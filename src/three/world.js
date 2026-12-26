@@ -127,6 +127,16 @@ class RoomsPass extends Pass {
   }
 }
 
+/** Mist, laid over the finished rooms, where their depth is there to be read: only with corner shading on, which keeps it anyway. */
+class MistPass extends Pass {
+  constructor(world) { super(); this.world = world; this.needsSwap = false }
+  render(r, _, read) {
+    const w = this.world, h = w.haze; if (!w.airy) return
+    const auto = r.autoClear; r.autoClear = false; h.visible = true; h.userData.soft(w.ao.beautyRenderTarget.depthTexture, read.width, read.height, w.cam)
+    r.setRenderTarget(read); r.render(h, w.cam); r.autoClear = auto; h.visible = false
+  }
+}
+
 const NOWHERE = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02); NOWHERE.position.y = -500
 /** Lets one picture be drawn before going on. */
 const breathe = () => new Promise((ok) => (document.hidden ? setTimeout(ok, 16) : requestAnimationFrame(() => setTimeout(ok))))
@@ -194,7 +204,7 @@ export class World {
     // … and only while you stand still, so it never costs you a step. A door that needs its room hurries it along.
     const idle = async () => { await breathe(); for (let i = 0; i < 40 && !this.hurry && !this.gone && performance.now() - this.went < 350; i++) await new Promise((ok) => setTimeout(ok, 100)) }
     this.later = (async () => {
-      for (const id of ORDER.slice(2)) { await this.#room(id, idle); if (this.gone) return; await this.#settle(id, idle); if (this.gone) return; this.#fit(id); this.emit() }
+      for (const id of [...ORDER.slice(2)].sort((a, b) => (b === 'garden') - (a === 'garden'))) { await this.#room(id, idle); if (this.gone) return; await this.#settle(id, idle); if (this.gone) return; this.#fit(id); this.emit() }
       this.whole = true
       setTimeout(async () => { for (const o of Object.values(this.rooms)) { if (this.gone) return; await this.#ready(o.scene) } }, 1500) // what moved in since: the pets, their bowls, what the wind carries
       this.emit()
@@ -668,7 +678,7 @@ export class World {
       Object.assign(ao.configuration, { aoRadius: 0.42, distanceFalloff: 0.7, intensity: 2.6, aoSamples: 16, denoiseSamples: 8, denoiseRadius: 10, halfRes: true, gammaCorrection: false, autoRenderBeauty: false }) // we fill its buffer ourselves
       ao.configuration.autoDetectTransparency = ao.configuration.transparencyAware = false
       ao.configuration.color = new THREE.Color(0.012, 0.007, 0.004)
-      c.addPass(ao)
+      c.addPass(ao); c.addPass(new MistPass(this))
       this.plain = new RoomsPass(this); this.plain.enabled = false; c.addPass(this.plain) // stands in for the corner shading if that proves too much
     } else c.addPass(new RoomsPass(this))
     this.film = graded(this.tier)
@@ -804,8 +814,11 @@ export class World {
   draw() {
     this.r.info.reset()
     this.#lens()
+    const h = this.haze, drawn = h?.visible
+    this.airy = Boolean(drawn && this.ao?.enabled && !this.doll.on && this.seen?.some((s) => s.id === 'porch'))
+    if (this.airy) h.visible = false; else h?.userData.soft(null, 0, 0, this.cam)
     if (this.ao?.enabled) this.drawRooms(this.ao.beautyRenderTarget)
-    this.composer.render(); this.#line()
+    this.composer.render(); if (h) h.visible = drawn; this.#line()
   }
   // in a handmade room they move like little models, twelve poses a second. In your arms, or at play, they stay smooth
   #pets(dt) {
@@ -896,7 +909,8 @@ export class World {
   #close(name) {
     if (name === 'doll') return this.doll.pose()
     const s = SHOTS[name], a = this.cam.aspect, text = s.panel
-    if (s.eye) { const tall = this.portrait; return { pos: point(s.room, s.eye).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 18 : 0), sx: tall ? 0 : 0.17 * this.side, sy: tall ? 0.24 : 0, near: 0.05 } }
+    if (s.eye) { const tall = this.portrait; if (s.mid) { const t = this.calm ? 0 : performance.now() / 1000, p = [...s.eye]; p[0] += Math.sin(t * 0.13) * 0.22; p[1] += Math.sin(t * 0.09) * 0.05; if (!this.calm) this.wake(); return { pos: point(s.room, p).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 22 : 0), sx: 0, sy: 0, near: 0.05 } } // the start screen: in the middle, and drifting a little, so near things slide past far ones
+      return { pos: point(s.room, s.eye).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 18 : 0), sx: tall ? 0 : 0.17 * this.side, sy: tall ? 0.24 : 0, near: 0.05 } }
     const rw = text && !this.portrait ? 0.56 : 1, rh = text && this.portrait ? 0.46 : 1
     let fov = s.fov ?? 26, v = Math.tan((fov * Math.PI) / 360), d = Math.max(s.r / (v * rh), s.r / (v * a * rw)) * 1.12
     const c = this.#spot(s, s.c), dir = (s.zone ? LV.zdir(s.zone, s.dir) : V3(...s.dir)).normalize(), [x0, z0, x1, z1] = ROOMS[s.room].size
