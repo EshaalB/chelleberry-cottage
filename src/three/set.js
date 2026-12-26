@@ -35,6 +35,8 @@ function bedParts(K) {
 const FAR = 0.4, folds = (x) => { const far = BED.x1 - x; return { x: BED.x1 - far * FAR, y: Math.min(1, Math.max(0, far * 5)) * (0.03 + 0.05 * Math.abs(Math.sin(far * 13))) } }
 /** How far something lying on it is carried along, in the room's own metres. */
 export const carried = (x, k0, k1) => { const l = x - IN, x0 = k0 ? BED.x1 - (BED.x1 - l) / FAR : l; return x0 < 1.42 || x0 > BED.x1 ? null : [(folds(x0).x - x0) * (k1 - k0), 0.07 * (k1 - k0)] }
+/** How high you lie under it, here: hips, then two legs, then toes. */
+const you = (x, z) => { const s = (a, b, q) => { const t = Math.min(1, Math.max(0, (q - a) / (b - a))); return t * t * (3 - 2 * t) }, d = Math.abs(z - 0.74), hips = 0.2 * (1 - s(1.5, 2.1, x)), legs = (0.115 + 0.05 * Math.exp(-(((x - 2.02) / 0.2) ** 2))) * s(1.4, 1.8, x) * (1 - s(2.5, 2.72, x)), feet = 0.06 * Math.exp(-(((x - 2.48) / 0.07) ** 2)); return Math.max(hips * (1 - s(0.1, 0.36, d)), (legs + feet) * (1 - s(0.05, 0.27, Math.abs(d - 0.09)))) }
 export function covers(M) {
   const { x1, z0, z1, top } = BED, d = z1 - z0, K = new Kit(M), B = new Kit(M)
   // duvet: one sheet that lies on the bed, rolls over the edge and hangs in folds
@@ -88,20 +90,21 @@ export function covers(M) {
     B.add(sheet(10, 2, (u, v) => V(s * u * 0.105, 0.03 - Math.pow(u, 1.5) * 0.034, (v - 0.5) * 0.165), { lu: 0.105, lv: 0.165 }), 'linen', '#5c3f38', { p: [1.72, by, 0.55], r: [0, 0.5, 0] })
     B.add(sheet(10, 2, (u, v) => V(s * u * 0.1, 0.022 - Math.pow(u, 1.5) * 0.03, (v - 0.5) * 0.155), { lu: 0.1, lv: 0.155 }), 'paper', '#e9e0cd', { p: [1.72, by, 0.55], r: [0, 0.5, 0] })
   }
-  const g = K.build(), bk = B.build(), all = []; g.position.x = IN; g.add(bk); bk.userData.air = true
+  const g = K.build(), bk = B.build(), all = []; g.userData.under = 0; g.position.x = IN; g.add(bk); bk.userData.air = true
   g.traverse((m) => { if (!m.isMesh || bk.getObjectById(m.id)) return
     m.userData.whole = true
     const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, a = { p: p.array.slice(), n: n.array.slice() }, b = m.geometry.clone(), q = b.attributes.position
     for (let i = 0; i < q.count; i++) { const f = folds(q.getX(i)), on = q.getY(i) > top - 0.03; q.setXYZ(i, f.x, q.getY(i) + (on ? f.y : 0), q.getZ(i) + (on ? 0 : f.y * 0.4)) }
-    b.computeVertexNormals(); all.push({ p, n, a, b: { p: q.array, n: b.attributes.normal.array } }) })
+    b.computeVertexNormals(); all.push({ p0: m.geometry, p, n, a, b: { p: q.array, n: b.attributes.normal.array } }) })
   const to = folds(1.72), set = (k) => {
-    for (const { p, n, a, b } of all) {
+    for (const { p, n, a, b, p0 } of all) {
       for (let i = 0; i < p.array.length; i++) { p.array[i] = a.p[i] + (b.p[i] - a.p[i]) * k; n.array[i] = a.n[i] + (b.n[i] - a.n[i]) * k }
-      const up = Math.sin(k * Math.PI) * 0.07
+      const up = Math.sin(k * Math.PI) * 0.07, lump = g.userData.under * (1 - k)
+      if (lump > 0.001) { for (let i = 0; i < p.array.length; i += 3) if (a.p[i + 1] > top - 0.02) p.array[i + 1] += lump * you(a.p[i], a.p[i + 2]); p0.computeVertexNormals() }
       if (up > 0.001) for (let i = 0; i < p.array.length; i += 3) if (p.array[i + 1] > top - 0.02) p.array[i + 1] += up * Math.min(1, (x1 - a.p[i]) * 1.2)
       p.needsUpdate = n.needsUpdate = true
     }
-    bk.position.set((to.x - 1.72) * k, to.y * k + Math.sin(k * Math.PI) * 0.05, 0); g.userData.ride?.(k)
+    bk.position.set((to.x - 1.72) * k, to.y * k + Math.sin(k * Math.PI) * 0.05 + g.userData.under * (1 - k) * you(1.72, 0.55), 0); g.userData.ride?.(k)
   }
   return { g, set, sec: 0.95, on: 'rustle', off: 'rustle', k: 0 }
 }

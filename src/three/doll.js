@@ -35,7 +35,7 @@ export class Doll {
     await w.wait(1.95); this.going = false; this.#hide(false); for (const r of ALL) w.dirty.add(r); w.emit(); w.wake()
   }
   #hide(v) {
-    const w = this.w, set = (g) => { if (g) g.visible = !v }; set(w.beams); set(w.woods); set(w.haze); set(w.beam); for (const id of ['garden', 'porch']) { const s = w.rooms[id]?.weather; if (s) set(s.sky.parent) }
+    const w = this.w, set = (g) => { if (g) g.visible = !v }; set(w.roof); set(w.woods); set(w.haze); set(w.beam); for (const id of ['garden', 'porch']) { const s = w.rooms[id]?.weather; if (s) set(s.sky.parent) }
     this.shy ??= w.glass.map((g) => g); this.shy.forEach(set)
   }
   walls(to, sec = 0.7) { const a = Math.min(this.cut, 3.8), b = to, w = this.w; this.low = to < 3; return w.animate(sec, (k) => { this.cut = a + (Math.min(b, 3.8) - a) * ease(k); if (k === 1) this.cut = b; w.wake() }, 'doll-walls') }

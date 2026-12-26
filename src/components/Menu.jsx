@@ -16,7 +16,7 @@ import { APP_NAME } from '../content/personal'
 
 const HOUSE = ['porch', 'hall', 'living', 'kitchen', 'bath', 'garden']
 /** 'pet-kitten' and the like go straight to what that one looks like. */
-export const isPage = (p) => ['menu', 'goals', 'settings'].includes(p) || Boolean(p?.startsWith('pet-'))
+export const isPage = (p) => ['menu', 'goals', 'settings', 'pets'].includes(p) || Boolean(p?.startsWith('pet-'))
 
 /** The game stops and this opens: one page with everything on it, the settings too. */
 export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
@@ -44,11 +44,11 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
       </Card>
     </>
   )
-  return <Settings title={APP_NAME} first={{ goals: 'goals', settings: 'graphics' }[page] ?? 'game'} onClose={onClose} more={[
+  return <Settings title={APP_NAME} first={{ goals: 'goals', settings: 'graphics', pets: 'pets' }[page] ?? 'game'} onClose={onClose} more={[
     { id: 'game', name: 'House', hint: 'Time, weather, rooms, decor', Icon: House, node: game },
     { id: 'goals', name: 'Goals', hint: 'What to do next', Icon: ListChecks, node: <Goals onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} /> },
     { id: 'you', name: 'You', hint: 'Skin, hair, clothes', Icon: User, node: <><You /><Clothes done={onClose} /></> },
-    { id: 'pets', name: 'Pets', hint: 'Names, looks, who’s home', Icon: PawPrint, node: <Pets done={onClose} setWho={setWho} /> },
+    { id: 'pets', name: 'Pets', hint: 'Names, looks, who’s home', Icon: PawPrint, node: <Pets cage={page === 'pets'} done={onClose} setWho={setWho} /> },
   ]} />
 }
 
@@ -113,7 +113,7 @@ function Clothes({ done }) {
 }
 const PET = { kitten: 'Kitten', rabbit: 'Rabbit', puppy: 'Puppy', green: 'Budgie', blue: 'Second budgie', parrot: 'Parrot' }, DOES = { preen: 'Tidying its feathers', talk: 'Chattering', sleep: 'Asleep', nap: 'Asleep', eat: 'Eating', munch: 'Eating', groom: 'Washing', bat: 'Playing', walk: 'Walking about' }
 /** Who lives here: their names, where they are, and whether they are in the house at all. */
-function Pets({ done, setWho }) {
+function Pets({ cage, done, setWho }) {
   const { world } = useWorld(), s = useOptions(), [, again] = useState(0), P = world?.pets, B = world?.birds
   if (!P) return null
   const change = (fn) => { fn(); world.keep(); world.wake(); again((n) => n + 1) }
@@ -126,14 +126,20 @@ function Pets({ done, setWho }) {
       {!out && <button type="button" className="btn" aria-pressed={Boolean(K.with[kind])} onClick={() => change(() => K.lead(p))}>{K.with[kind] ? 'Following you' : 'Follow me'}</button>}
       <button type="button" className="btn" onClick={() => change(() => K.bring(kind, out))}>{out ? 'Bring in' : 'Send out'}</button>
     </li>) }
-  return (
-    <Card title="Pets and birds" also="cat kitten dog puppy rabbit budgie parrot name dress up">
+  const birds = s.pets && <Card title="Birds" also="budgie parrot cage choose name dress up">
+      <ul className="clothes">{['green', 'blue', 'parrot'].map((k) => row(B, k, B.all.find((b) => b.kind === k)))}</ul>
+      <p className="note">{B.all.length ? 'They live in the cage by the garden wall. Open it and they fly out; hold out your hand and one comes to you. A bird that follows you comes indoors too, as long as the doors on the way are open.' : 'The cage by the garden wall is empty. Bring in as many as you like, and dress them up.'}</p>
+    </Card>
+  // asked at the cage, the birds come first
+  return (<>
+    {cage && birds}
+    <Card title="Pets" also="cat kitten dog puppy rabbit name dress up">
       <Switch label="Pets" value={s.pets} onChange={(pets) => options.set({ pets })} />
       {s.pets && <Switch label="More than one in the house" value={P.many} onChange={(v) => change(() => { P.many = v; P.one() })} />}
       {s.pets && !P.out.rabbit && <Switch label="The rabbit lives in the garden" value={P.yard} onChange={(v) => change(() => P.live(v))} />}
       {s.pets && <ul className="clothes">{P.all.map((p) => row(P, p.kind, p))}</ul>}
-      {s.pets && <ul className="clothes">{['green', 'blue', 'parrot'].map((k) => row(B, k, B.all.find((b) => b.kind === k)))}</ul>}
-      <p className="note">They look after themselves. Stroke them, fill the bowl on the kitchen floor, or throw something small and soft for the puppy to fetch. The rabbit likes carrots and lettuce from the garden. Open the cage and the birds fly out; hold out your hand and one comes to you. A bird that follows you comes indoors too, as long as the doors on the way are open.</p>
+      <p className="note">They look after themselves. Stroke them, fill the bowl on the kitchen floor, or throw something small and soft for the puppy to fetch. The rabbit likes carrots and lettuce from the garden.</p>
     </Card>
-  )
+    {!cage && birds}
+  </>)
 }

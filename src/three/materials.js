@@ -27,7 +27,9 @@ export const craft = { value: 0 }, craftIn = { value: new THREE.Vector4() }, cut
 // multiplied by nothing, and the soft edge of a lamp's shadow takes four looks instead of nine.
 const C = THREE.ShaderChunk
 C.lights_fragment_begin = C.lights_fragment_begin.replace(/(get(?:Point|Spot)LightInfo\([^;]+;)([\s\S]*?)(RE_Direct\([^;]+;)/g, '$1\n\t\tif ( directLight.visible ) {$2$3\n\t\t}')
-C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/shadow = \(\s*texture2DCompare\( shadowMap, cubeToUV[\s\S]*?\( 1\.0 \/ 9\.0 \);/, `shadow = 0.25 * ( ${['xyy', 'yyx', 'yxy', 'xxx'].map((o) => `texture2DCompare( shadowMap, cubeToUV( bd3D + offset.${o}, texelSize.y ), dp )`).join(' + ')} );`)
+// The shadow of a bare lamp, with an edge that fades evenly: nine looks at the map, weighed by where the point lies between its squares. Three.js looks at spread out places, which showed as steps
+C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/shadow = \(\s*texture2DCompare\( shadowMap, cubeToUV[\s\S]*?\( 1\.0 \/ 9\.0 \);/, `vec2 size = vec2( 1. ) / texelSize, at = cubeToUV( bd3D, texelSize.y ) * size, f = fract( at ), mid = floor( at ) + .5; vec3 wx = vec3( .5 * ( 1. - f.x ) * ( 1. - f.x ), .5 + f.x * ( 1. - f.x ), .5 * f.x * f.x ), wy = vec3( .5 * ( 1. - f.y ) * ( 1. - f.y ), .5 + f.y * ( 1. - f.y ), .5 * f.y * f.y );
+				shadow = ${[-1, 0, 1].map((y) => `wy[ ${y + 1} ] * ( ${[-1, 0, 1].map((x) => `wx[ ${x + 1} ] * texture2DCompare( shadowMap, ( mid + vec2( ${x}., ${y}. ) ) * texelSize, dp )`).join(' + ')} )`).join(' + ')};`)
 export const lite = { on: false } // weak graphics: leave out the layered noise, which every pixel would otherwise pay for
 const BOARDS = { kind: { value: 5 }, color: { value: new THREE.Color(0.62, 0.6, 0.58) } } // tongue and groove
 const drawn = (kind) => ({ kind: { value: kind }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }), PLANKS = drawn(6), BRICKS = drawn(7), STROKES = drawn(8)
@@ -35,7 +37,7 @@ const PLAIN = { kind: { value: 0 }, color: { value: new THREE.Color(0.5, 0.5, 0.
 /** The painted look, and most of why it runs easily: one calm colour to a surface, planks and bricks drawn as shapes, darker corners put in
  *  by hand, and light that is either on a thing or past it. No dents, no grain, one picture looked up instead of three. */
 export const FLAT = {
-  head: `uniform sampler2D uBrush, uFoot; uniform vec4 uFootAt; uniform float uFootK; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust;`, tail: `float N(vec2 p){ return vn(vec3(p, 2.)); }
+  head: `uniform sampler2D uBrush, uTread; uniform vec4 uFootAt; uniform float uFootK; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust;`, tail: `float N(vec2 p){ return vn(vec3(p, 2.)); }
     // brush marks lie flat on whichever way a surface faces; along the grain where there is grain
     vec3 strokes(vec3 p, vec3 n, float s){ vec3 a = abs(n), dx = dFdx(p), dy = dFdy(p); s = 1. / s; return a.y > max(a.x, a.z) ? textureGrad(uBrush, p.xz * s, dx.xz * s, dy.xz * s).rgb : a.x > a.z ? textureGrad(uBrush, p.zy * s, dx.zy * s, dy.zy * s).rgb : textureGrad(uBrush, p.xy * s, dx.xy * s, dy.xy * s).rgb; }` + DAPPLE,
   map: `#ifdef USE_MAP
@@ -56,7 +58,7 @@ export const FLAT = {
         diffuseColor.rgb *= 1. + (vh(vec3(floor(c.x), row, 2.)) - .5) * .17 * (1. - smoothstep(.04, .16, f)); diffuseColor.rgb *= 1. - .5 * j; }
       vec3 d = vec3(min(vWp.x - uIn.x, uIn.z - vWp.x), vWp.y, min(vWp.z - uIn.y, uIn.w - vWp.z)); float a = min(d.x, d.z), b = max(d.x, d.z); // how far into the corner this is
       float deep = min(b, max(a, d.y)) + (b1.r - .5) * .1; diffuseColor.rgb *= mix(vec3(.74, .7, .78), vec3(1.), smoothstep(-.15, .4, deep) * .5 + smoothstep(0., 1.3, deep) * .5);
-      if (uFootK > .01) { float o = texture2D(uFoot, (vWp.xz - uFootAt.xy) * uFootAt.zw).r * (1. - smoothstep(0., .55, vWp.y)) * step(-.3, vWp.y);
+      if (uFootK > .01) { float o = texture2D(uTread, (vWp.xz - uFootAt.xy) * uFootAt.zw).r * (1. - smoothstep(0., .55, vWp.y)) * step(-.3, vWp.y);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .44, .55), o * uFootK) * mix(vec3(1.), vec3(.8, .76, .82), uFootK * max((1. - smoothstep(-.1, .3, deep)) * .55, max(0., -Nw.y) * .8)); }
       { vec3 px = dFdx(vWp), py = dFdy(vWp), nx = dFdx(Nw), ny = dFdy(Nw); float p = max(length(px), length(py)), k = (dot(nx, px) + dot(ny, py)) / max(dot(px, px) + dot(py, py), 1e-9), near = (1. - smoothstep(.003, .0085, p)); // edges: paint is worn pale where hands and feet pass, and dark lies in every fold
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.45 + vec3(.05, .044, .03), smoothstep(45., 160., k) * near * smoothstep(.38, .56, b2.g * .6 + b1.r * .4) * .8);
@@ -86,7 +88,7 @@ export const FLAT = {
 export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
   mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...(mat.userData.lift ?? [1, 1, 1])) }; const grain = mat.userData.grain ?? 0, food = mat.userData.food; if (pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uCraft = craft; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uFoot = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
+    s.uniforms.uCraft = craft; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
     // outdoors: how wet it is, and whether water stands on it
     const [wet, pool] = mat.userData.wet?.() ?? [DRY, 0]
     s.uniforms.uWet = wet; s.uniforms.uPool = { value: pool }; s.uniforms.uFall = wx.uFall; s.uniforms.uSnow = mat.userData.wet ? wx.uSnow : DRY; s.uniforms.uTime ??= time
@@ -242,7 +244,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
     fur: std('fur', { sheen: 0.8 }),
     wax: vary(new THREE.MeshStandardMaterial({ roughness: 0.42, vertexColors: true, emissive: '#5a2b0c', emissiveIntensity: 0.25 }), 0.5),
     leaf: vary(new THREE.MeshStandardMaterial({ roughness: 0.8, vertexColors: true, side: THREE.DoubleSide, userData: { lift: [1.35, 1.7, 1.25] } }), 1.6),
-    soil: vary(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }), 3),
+    soil: vary(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true, userData: out ? { lift: [1.42, 1.32, 1.14] } : {} }), 3),
     liquid: vary(new THREE.MeshStandardMaterial({ roughness: 0.06, vertexColors: true }), 0),
     // thin glass: no refraction pass, just reflections over a faint body
     glass: new THREE.MeshStandardMaterial({ color: '#dfe9e6', roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.2 }),

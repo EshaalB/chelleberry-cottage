@@ -30,7 +30,6 @@ export function living(K) {
   })
   // the long wall over the desk and round the bench
   print(K, [1.22, 1.66, 5.392], [0, PI, 0], 0.42, 0.3, hills(['#c9b08a', '#a98a62', '#74805f', '#4d5b49']))
-  print(K, [6.1, 1.6, 0.012], [0, 0, 0], 0.5, 0.36, hills(['#d9c19a', '#c08f63', '#8f6b51', '#5d5148'])); print(K, [6.73, 1.74, 0.012], [0, 0, 0], 0.22, 0.29, pressed(11, '#5e7350'))
 }
 /** The small things about the living room: every one of them can be picked up. */
 export function sundries(M) {

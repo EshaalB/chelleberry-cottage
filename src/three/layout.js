@@ -54,11 +54,11 @@ export const DESK_DEFAULT = {
   lamp: { x: 0.88, y: 0.22, r: 0 }, mug: { x: 0.74, y: 0.52, r: 20 }, succulent: { x: 0.06, y: 0.2, r: 0 }, pens: { x: 0.17, y: 0.18, r: 0 },
   candle: { x: 0.26, y: 0.42, r: 0 }, care: { x: 0.52, y: 0.75, r: -4 }, pencil: { x: 0.34, y: 0.78, r: 12 }, tape: { x: 0.9, y: 0.76, r: 0 },
 }
-const dp = (id, room, preset, x, y, z, face, scale = 1) => ({ id, room, kind: 'preset', preset, x, y, z, face, rot: 0, scale, v: 6 })
+const dp = (id, room, preset, x, y, z, face, scale = 1) => ({ id, room, kind: 'preset', preset, x, y, z, face, rot: 0, scale, v: 7 })
 export const DECOR_DEFAULT = [
   dp('d-lights', 'living', 'fairy-lights', 0.8, 1.98, 0, 'n'), dp('d-frame1', 'living', 'frame-landscape', 0.58, 1.5, 0, 'n'), dp('d-frame2', 'living', 'frame-portrait', 1.02, 1.46, 0, 'n'),
-  dp('d-poster', 'living', 'poster-moon', X0, 1.62, 1.72, 'w'), dp('d-monstera', 'living', 'monstera', 4.88, 0, 1.62), dp('d-candles', 'living', 'candle-trio', 1.41, 0.647, 5.2), dp('d-plant', 'living', 'small-plant', 1.87, 0.647, 5.2), dp('d-photos', 'living', 'polaroids', L, 1.66, 4.86, 'e'),
-  dp('d-quilt', 'living', 'quilt', 5.2, 1.86, D, 's'), dp('d-hall', 'hall', 'frame-landscape', 0, 1.6, 0.42, 'w'), dp('d-hall2', 'hall', 'frame-portrait', 0, 1.52, 2.34, 'w'),
+  dp('d-poster', 'living', 'poster-moon', X0, 1.62, 1.72, 'w'), dp('d-monstera', 'living', 'monstera', 4.88, 0, 1.62), dp('d-candles', 'living', 'candle-trio', 1.41, 0.647, 5.2), dp('d-plant', 'living', 'small-plant', 1.87, 0.647, 5.2),
+  dp('d-quilt', 'living', 'quilt', 6.45, 1.78, 0, 'n'), dp('d-hall', 'hall', 'frame-landscape', 0, 1.6, 0.42, 'w'), dp('d-hall2', 'hall', 'frame-portrait', 0, 1.52, 2.34, 'w'),
 ]
 // flat places a thing can stand: [height, x0, x1, z0, z1]; the floor comes first
 export const TOPS = {
@@ -86,7 +86,9 @@ export const moved = (room, [x, y, z]) => (room === 'living' ? [far(x), y, z] : 
 const widened = (d) => { if (d.v >= 3) return d; const [x, y, z] = moved(d.room, d.v === 2 ? [d.x, d.y, d.z] : grown(d.room, [d.x, d.y, d.z])); return { ...d, x, y, z, v: 3 } }
 // the mantelpiece is lower now, with the television close over it: what stood on it stands on the sideboard
 const lowered = (d) => (d.room === 'living' && !d.face && Math.abs(d.y - 1.23) < 0.03 && d.z > 2.7 && d.z < 4.4 ? { ...d, x: clamp(7.34 + (d.z - 3.19) * 0.58, 6.95, 7.9), y: 0.647, z: 5.2 } : d)
-export const upgradeDecor = (list) => { const l = Array.isArray(list) && list.some((d) => d.v >= 4) ? list : hung(settled(list).map(widened).map(lowered)); return l.map((d) => (d.v >= 5 ? d : turned(d))).map(drawnOut) }
+export const upgradeDecor = (list) => { const l = Array.isArray(list) && list.some((d) => d.v >= 4) ? list : hung(settled(list).map(widened).map(lowered)); return l.map((d) => (d.v >= 5 ? d : turned(d))).map(drawnOut).filter(evened).map(across) }
+/** The fire's side of the room held everything: desk, window, board, quilt, lamp, photographs. The quilt hangs across from them now, and the photographs are down. Only what was still where the house had put it. */
+const evened = (d) => !(d.v < 7 && d.id === 'd-photos' && d.face === 'e' && Math.abs(d.z - 4.86) < 0.05), across = (d) => (d.v >= 7 ? d : d.id === 'd-quilt' && d.face === 's' && Math.abs(d.x - 5.2) < 0.05 ? { ...d, x: 6.45, y: 1.78, z: 0, face: 'n', v: 7 } : { ...d, v: 7 })
 /** Last: the bench came away from the window. What lay on it, or stood in its place, went along. */
 export const outward = (room, [x, y, z]) => (room === 'living' && z < 0.6 && x > 2.95 && x < 4.55 && y < 0.9 ? [x, y, z + OUT] : [x, y, z])
 const drawnOut = (d) => { if (d.v >= 6) return d; if (d.id === 'd-monstera' && Math.hypot(d.x - 2.42, d.z - 0.42) < 0.3) return { ...d, x: 4.88, z: 1.62, v: 6 }; const [x, y, z] = d.face ? [d.x, d.y, d.z] : outward(d.room, [d.x, d.y, d.z]); return { ...d, x, y, z, v: 6 } }

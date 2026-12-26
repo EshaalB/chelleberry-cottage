@@ -14,7 +14,7 @@ import { audio } from '../services/audio'
 import { fullStyle } from '../content/style'
 import { DECOR_DEFAULT, DESK_DEFAULT, THINGS, upgradeDecor } from '../three/world'
 import { lineFor } from '../content/lines'
-import { BEDS, ONE, START, clear, damp, growth, pick, rain, settled, sow, wait, water } from '../services/growth'
+import { BEDS, ONE, START, clear, damp, free, growth, pick, rain, settled, sow, wait, water } from '../services/growth'
 import Kitchen, { DRINK } from '../components/Kitchen'
 
 const Knit = lazy(() => import('../components/Knit'))
@@ -112,7 +112,7 @@ function Home({ to, onLeave }) {
     if (!key) return null
     try { const p = await loadImage(key, id); return p ? (urls.current[id] ??= URL.createObjectURL(p.blob)) : null } catch (e) { reportError(e, 'One of your photos couldn’t be opened'); return null }
   }, [key, reportError])
-  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 6))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
+  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 7))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
   useEffect(() => { if (world && decor) world.setDecor(decor, photo) }, [world, decor, photo])
   const refresh = useCallback(async () => {
     if (!key) return
@@ -169,6 +169,7 @@ function Home({ to, onLeave }) {
     if (t.act) return void world.hands.do(t.act)
     if (t.part) return void world.toggle(t.part)
     if (t.run) { world.run(t.run); if (t.bed !== undefined) { if (damp(garden, t.bed)) toast('That bed is still damp'); grow((g) => water(g, t.bed)) } return }
+    if (t.id === 'sow') { const id = free(garden); return id ? void tend({ state: 'empty', plot: id }) : toast('Every bed is full. Dig something up, or pick what’s ripe, to make room') }
     if (t.plot) return void tend(t)
     setPicked(t.decor ?? null); setScene(t.scene ?? t.id)
   }
@@ -182,7 +183,7 @@ function Home({ to, onLeave }) {
       <Guard onReset={close}>
         <Suspense fallback={null}>
           {panel === 'style' && <Furnish style={look} setStyle={setStyle} onClose={() => setPanel(null)} />}
-          {SEAT.includes(scene) && <Seat id={scene} {...p} onKnit={['bed', 'sofa'].includes(scene) ? () => setScene(`knit-${scene}`) : null} served={served} setServed={setServed} onDesk={scene === 'deskchair' ? () => { sat.current = true; setScene('desk') } : null} />}
+          {SEAT.includes(scene) && <Seat id={scene} {...p} onUse={open} onKnit={['bed', 'sofa'].includes(scene) ? () => setScene(`knit-${scene}`) : null} served={served} setServed={setServed} onDesk={scene === 'deskchair' ? () => { sat.current = true; setScene('desk') } : null} />}
           {scene === 'handheld' && <Play {...p} />}
           {scene === 'knit' && <Knit {...p} />}
           {(scene === 'knit-bed' || scene === 'knit-sofa') && <Knit at={scene} onClose={() => setScene(scene.slice(5))} />}

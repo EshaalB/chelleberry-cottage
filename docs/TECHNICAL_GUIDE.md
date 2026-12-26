@@ -598,3 +598,21 @@ what the thing in your hand does to another. The window markers draw on a canvas
 only offered when it is not raining. The Clothes page reads `laundry.js` directly, so it is never out of step with the house.
 
 The rocks follow ideas from GLSL Studies by Gökay Aydoğan (MIT licence); see the note in `three/rock.js`.
+
+## Fixes of 26 December, and the rules behind them
+
+**Names inside shaders are shared.** `materials.js`, `weather.js` and `eat.js` all add code to the same shader. Use one name twice and the
+shader fails without an error on the page: the thing just isn't drawn. That hid every bitten food and some leaves. Give new uniforms their own name.
+
+**Soft lamp shadows.** The lamp's shadow map is 256 pixels a side. Each pixel now blends nine looks at it (a B-spline), so the edge is a slope and not a staircase.
+
+**Your arms.** `put()` in `body.js` solves shoulder, elbow and wrist together and never lets a hand go further than the arm is long.
+The hand shower only runs while it is in your hand (`toggle` in `world.js`).
+
+**Using things while seated.** `world.handy` says you are on a chair where that makes sense, and `world.inReach(p)` limits it to 1.12 m.
+
+**Planting.** `soilAt` in `garden.js` is the height of the soil. Everything that stands in a bed asks it, so nothing floats over a dip.
+The first bed is empty and has a sign. `free()` in `growth.js` finds the next open place. Saved gardens move from `v: 2` to `v: 3`: the plants the
+house had put in the first bed go, and whatever the player sowed stays.
+
+**The tail.** Its bones are turned by two angles (up and round), not by "shortest turn", which twisted the skin flat when it curled past half a circle.

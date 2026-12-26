@@ -1,13 +1,16 @@
 // Everything that grows: one plant to a plot, each fruit by itself, so you take the very one you are looking at.
 import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, tube, sheet, leaf, noise, xf, merge, tint } from './geo'
-import { GARDEN, tips } from './garden'
+import { GARDEN, soilAt, tips } from './garden'
 import { windy } from './weather'
 import { APPLES, BEDS, COUNT, ONE, PLOTS } from '../services/growth'
+import { canvasTex } from './fx'
 
 const PI = Math.PI, HALFPI = PI / 2
 const TALL = { tomatoes: 1.1, peppers: 0.5, marigolds: 0.3, carrots: 0.32, lettuce: 0.2, strawberries: 0.16 }, CELL = new THREE.Box3(), RAY = new THREE.Ray()
-export const plotAt = (id) => { const [b, n] = id.split('-').map(Number), [x, z] = GARDEN.beds[b]; return [x - 0.6 + (n % 4) * 0.4, 0.246, z + (n < 4 ? -0.2 : 0.2)] }
+export const plotAt = (id) => { const [b, n] = id.split('-').map(Number), bed = GARDEN.beds[b], x = bed[0] - 0.6 + (n % 4) * 0.4, z = bed[1] + (n < 4 ? -0.2 : 0.2); return [x, soilAt(x, z, bed), z] }
+/** The colour each one is known by: on its marker, and on its packet of seed. */
+export const PACKET = { strawberries: '#d3182a', tomatoes: '#c22a14', peppers: '#e0a012', carrots: '#dd6a16', lettuce: '#5d8a30', marigolds: '#f08a12' }
 // leaf colour, dark at the stalk and light at the edge
 const green = (g, a, b, len) => {
   g = tint(g, '#fff')
@@ -127,6 +130,7 @@ export const fruit = (c) => (cache[c] ??= FRUITS[c]())
 /** One of them to carry about: the same shape as on the plant. */
 export function single(M, c, s = 1) { const m = new THREE.Mesh(fruit(c), M[MAT[c]]); m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); m.scale.setScalar(s); return g }
 
+export const SIGN = [2.38, 0, 2.98]
 const X = new THREE.Object3D(), C = new THREE.Color(), hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s) }
 export class Plots {
   constructor(M) {
@@ -145,7 +149,13 @@ export class Plots {
     for (const c of Object.keys(FRUITS)) this.mesh['f-' + c] = im(fruit(c), M[MAT[c]], c === 'apples' ? APPLES : n * COUNT[c])
     this.mesh.sprout = im(merge([0, PI].map((a) => xf(blade(0.026, 0.015, '#7fae4c', '#a8cc62', { droop: 0.2 }), { p: [0, 0.016, 0], r: [-0.35, a, 0] })).concat(tint(cyl(0.0012, 0.0016, 0.018, 5).translate(0, 0.008, 0), '#9cc05c'))), leafy, n)
     this.mesh.stick = im(merge([tint(box(0.022, 0.11, 0.003, { r: 0.001, seg: 1 }).translate(0, 0.045, 0), '#c9a878')]), M.wood, n)
-    this.mesh.hill = im(tint(new THREE.SphereGeometry(0.075, 14, 7, 0, 2 * PI, 0, PI / 2).scale(1, 0.24, 1), '#4a3727'), M.soil, n)
+    this.mesh.hill = im(tint(new THREE.SphereGeometry(0.075, 14, 7, 0, 2 * PI, 0, PI / 2).scale(1, 0.24, 1), '#8a6a4c'), M.soil, n)
+    this.mesh.tag = im(tint(box(0.03, 0.032, 0.006, { r: 0.001, seg: 1 }).translate(0, 0.095, 0), '#fff'), M.paper, n)
+    // a free place: a hole pressed in the soil, with what came out of it lying round
+    this.mesh.hole = im(merge([tint(new THREE.TorusGeometry(0.062, 0.02, 7, 20).rotateX(HALFPI).scale(1, 0.62, 1), '#9a7757'), tint(new THREE.CircleGeometry(0.056, 20).rotateX(-HALFPI).translate(0, 0.004, 0), '#5f4735')]), M.soil, n)
+    // the first bed is yours: a sign at its corner, turned to the door
+    const post = new THREE.Mesh(merge([tint(box(0.045, 0.72, 0.045, { r: 0.006, grain: 'y' }).translate(0, 0.36, -0.03), '#94805f'), tint(box(0.5, 0.2, 0.026, { r: 0.01 }).translate(0, 0.62, 0), '#d9bd8c')]), M.wood), face = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), new THREE.MeshStandardMaterial({ map: canvasTex(512, 190, (q) => { q.fillStyle = '#4a3324'; q.textAlign = 'center'; q.font = '600 88px "M Hut Hand", sans-serif'; q.fillText('Plant seeds here', 256, 122, 480) }), transparent: true, roughness: 0.9 }))
+    face.position.set(0, 0.62, 0.0145); post.castShadow = post.receiveShadow = true; const sign = new THREE.Group(); sign.add(post, face); sign.position.set(...SIGN); sign.rotation.y = -2.55; this.g.add(sign)
     // the lowest branches carry the fruit, so it can be reached
     const r = rng(5), low = tips().sort((a, b) => a.y - b.y)
     this.tree = Array.from({ length: APPLES }, (_, i) => { const p = low[(i * 2) % low.length]; return [p.x + r(-0.2, 0.2), Math.min(p.y - r(0.1, 0.22), r(1.98, 2.3)), p.z + r(-0.2, 0.2)] })
@@ -162,10 +172,11 @@ export class Plots {
       m.setColorAt(i, col ?? C.set('#fff'))
     }
     this.now = now; this.spots = {}
+    for (let b = 0; b < BEDS; b++) for (let n = 0; n < PLOTS; n++) if (!now.plots[`${b}-${n}`]) set('hole', plotAt(`${b}-${n}`), n * 1.3 + b, 1)
     for (const [id, { c, k, fruit: f }] of Object.entries(now.plots)) {
       const [x, y, z] = plotAt(id), h = hash(id.charCodeAt(0) * 9 + id.charCodeAt(2)), ry = h * 6.28, big = k < 0.12 ? 0 : 0.2 + 0.8 * Math.pow((k - 0.12) / 0.88, 0.75), size = (0.92 + h * 0.16) * big, spots = (this.spots[id] = [])
-      set('stick', [x + 0.13, y, z + 0.13], 0.4 + h, 1); set('hill', [x, y - 0.012, z], ry, 1)
-      if (k < 0.16) set('sprout', [x, y + 0.012, z], ry, 0.15 + Math.min(1, k / 0.1))
+      const peg = [x + 0.13, soilAt(x + 0.13, z + 0.13, GARDEN.beds[id[0]]), z + 0.13]; set('stick', peg, 0.4 + h, 1); set('tag', peg, 0.4 + h, 1, C.set(PACKET[c])); set('hill', [x, y - 0.012, z], ry, 1)
+      if (k < 0.16) set('sprout', [x, y + 0.012, z], ry, 0.7 + Math.min(1, k / 0.1))
       if (big && PLANT[c]) set(c, [x, y + 0.004, z], ry, size, C.setScalar(0.92 + h * 0.16))
       f.forEach((q, i) => {
         const [a, b, e] = FRUIT[c][i], co = Math.cos(ry), si = Math.sin(ry), p = [x + (a * co + e * si) * size, y + b * (PLANT[c] ? size : 1) + 0.004, z + (e * co - a * si) * size], s = (SIZE[c] ?? 1) * Math.pow(q, 0.6) * (0.9 + hash(h * 9 + i) * 0.2)
@@ -175,7 +186,7 @@ export class Plots {
     this.spots.tree = now.tree.map((q, i) => { const p = this.tree[i]; if (q > 0.04) set('f-apples', p, i, Math.pow(q, 0.6), tone('apples', q)); return q >= 1 ? { p, s: 1, ry: i } : null })
     for (const [k, m] of Object.entries(this.mesh)) { m.count = (put[k] ?? -1) + 1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true }
     const sum = (n) => Object.values(n.plots).reduce((a, p) => a + p.k + p.fruit.reduce((x, y) => x + y, 0) * 0.3, n.tree.reduce((x, y) => x + y, 0) * 0.3)
-    return Math.abs(sum(was) - sum(now)) > 0.02 || Object.keys(was.plots).length !== Object.keys(now.plots).length
+    return Math.abs(sum(was) - sum(now)) > 0.02 || Object.keys(was.plots).join() !== Object.keys(now.plots).join()
   }
   /** Which plant or patch of soil the line meets first, and where: a fruit it passes close to, or else the plot itself, as tall as what stands in it. */
   #met(ray) {
@@ -206,7 +217,7 @@ export class Plots {
     for (let b = 0; b < BEDS; b++) for (let n = 0; n < PLOTS; n++) {
       const id = `${b}-${n}`, p = plotAt(id); if (Math.hypot(p[0] - x, p[2] - z) > 1.9) continue
       const it = this.now.plots[id]
-      if (!it) { add(id, 'Plant something here', 'empty', p, -1, 0.09); continue }
+      if (!it) { add(id, 'Plant a seed here', 'empty', p, -1, 0.09); continue }
       const i = best(this.spots?.[id] ?? [], 1.9)
       if (i >= 0) add(id, it.c === 'lettuce' ? 'Cut the lettuce' : it.c === 'carrots' ? 'Pull up the carrot' : `Pick a ${ONE[it.c]}`, 'ready', this.spots[id][i].p, i, it.c === 'lettuce' ? 0.1 : 0.04); else add(id, `Look at the ${it.c}`, 'growing', [p[0], p[1] + 0.06, p[2]], -1, 0.07)
     }
