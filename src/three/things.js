@@ -7,7 +7,7 @@
 // Loose things that can be picked up are not here: they are tagged where they stand (placed.js) and kept by hands.js.
 //   when(w)       only there some of the time
 //   go            worth a line in the "Go to" menu
-import { ROOMS, DOORS } from './plan'
+import { ROOMS, DOORS, OUT } from './plan'
 import { HOB } from './kitchen'
 
 const it = (room, id, stand, rest) => ({ id, room, stand, ...rest })
@@ -31,11 +31,11 @@ export const THINGS = [
   it('living', 'sofa', [6.35, 2.75], { scene: 'sofa', label: 'Sit by the fire', box: [[5.3, 0.2, 2.62], [6.1, 0.85, 4.38]], go: 1 }),
   it('living', 'fire', [7.65, 3.3], { part: 'fire', say: ['Light the fire', 'Let the fire die down'], box: [[8.65, 0.1, 3.2], [8.8, 0.7, 3.88]] }),
   it('living', 'log', [7.65, 3.75], { run: 'log', label: 'Put a log on', box: [[8.5, 0.0, 3.95], [8.85, 0.35, 4.3]], when: (w) => w.isOn('fire') }),
-  it('living', 'window', [3.75, 1.0], { scene: 'window', label: 'Write on the window', box: [[3.0, 0.96, 0.05], [4.5, 2.26, 0.05]], go: 1 }),
-  it('living', 'windowseat', [4.0, 2.25], { scene: 'windowseat', label: 'Sit and look out', box: [[2.98, 0.38, 1.33], [4.52, 0.56, 1.79]] }),
-  it('living', 'knit', [3.1, 2.4], { scene: 'knit', label: 'Knit', box: [[3.2, 0.02, 1.7], [3.54, 0.42, 2.04]], go: 1 }),
+  it('living', 'window', [3.75, 1.5], { scene: 'window', label: 'Write on the window', box: [[3.0, 0.96, 0.05], [4.5, 2.26, 0.05]], go: 1 }),
+  it('living', 'windowseat', [4.0, 1.5], { scene: 'windowseat', label: 'Sit and look out', box: [[2.98, 0.38, OUT + 0.08], [4.52, 0.56, OUT + 0.54]] }),
+  it('living', 'knit', [2.75, 1.65], { scene: 'knit', label: 'Knit', box: [[2.52, 0.02, OUT + 0.14], [2.86, 0.42, OUT + 0.48]], go: 1 }),
   it('living', 'books', [8.3, 1.75], { scene: 'books', label: 'Books', box: [[8.68, 0.1, 1.25], [8.72, 2.06, 2.25]], go: 1 }),
-  it('living', 'stand-light', [8.1, 0.95], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
+  it('living', 'stand-light', [8.15, 1.0], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
   it('living', 'string-light', [2.6, 1.2], { part: 'string-light', say: ['Turn on the string of lights', 'Turn off the string of lights'], box: [[1.6, 2.2, 0], [2.8, 2.6, 0.12]] }),
   it('living', 'handheld', [6.5, 4.15], { scene: 'handheld', label: 'Play the handheld', at: 'handheld', go: 1 }),
   it('living', 'tv', [7.5, 3.5], { part: 'tv', say: ['Turn on the television', 'Turn off the television'], box: [[8.64, 1.0, 2.83], [8.7, 1.8, 4.27]], go: 1 }),
@@ -46,7 +46,7 @@ export const THINGS = [
   // the bed end of it
   it('living', 'bed', [2.15, 1.72], { scene: 'bed', label: 'Lie down', box: [[-0.2, 0.45, 0.1], [0.85, 0.64, 1.34]], wide: [[-0.27, 0.3, 0.06], [1.86, 0.6, 1.42]], look: 'covers', go: 1 }),
   it('living', 'covers', [1.95, 1.72], { part: 'covers', say: ['Throw back the blanket', 'Spread the blanket'], box: [[0.85, 0.3, 0.1], [1.85, 0.7, 1.4]], when: () => false }), // a second key while you point at the bed (world.here)
-  it('living', 'lantern', [0.65, 1.95], { scene: 'lantern', label: 'Breathe with the lantern', at: 'lantern', go: 1 }),
+  it('living', 'alarm', [0.65, 1.95], { scene: 'alarm', label: 'Set the alarm', at: 'alarm', go: 1 }),
   it('living', 'desk', [7.85, 4.25], { scene: 'desk', label: 'Desk', box: [[6.48, 0.6, 4.68], [8.08, 1.0, 5.2]], go: 1 }),
   it('living', 'deskchair', [6.72, 4.3], { scene: 'deskchair', label: 'Sit at the desk', look: 'deskchair', box: [[7.04, 0, 4.16], [7.52, 1.02, 4.66]] }),
   it('living', 'lamp-light', [7.85, 4.25], { part: 'lamp-light', say: ['Turn on the desk lamp', 'Turn off the desk lamp'], at: 'deskLamp' }),
@@ -101,7 +101,7 @@ export const THINGS = [
   it('kitchen', 'dispenser', [0.95, 3.2], { run: 'water', look: 'dispenser', label: 'Pour a glass of water', box: [[0, 0, 3.04], [0.35, 1.36, 3.36]], when: (w) => !w.hands.full, go: 1 }),
   it('kitchen', 'oven', [1.35, 1.35], { part: 'oven', say: ['Open the oven', 'Close the oven'], box: [[0.56, 0.12, 1.08], [0.62, 0.72, 1.62]] }),
   it('kitchen', 'toaster', [1.0, 1.85], { run: 'toast', label: 'Make some toast', box: [[0.16, 0.9, 1.72], [0.34, 1.1, 2.02]], when: (w) => !w.busyWith('toast') && !w.hands.full }),
-  it('kitchen', 'microwave', [0.98, 0.98], { run: 'milk', look: 'microwave', label: 'Warm some milk', box: [[0.14, 0.9, 0.14], [0.56, 1.18, 0.56]], when: (w) => !w.busyWith('milk') && !w.hands.full }),
+  it('kitchen', 'microwave', [0.98, 0.98], { run: 'milk', look: 'microwave', label: 'Warm a mug of milk', box: [[0.14, 0.9, 0.14], [0.56, 1.18, 0.56]], when: (w) => !w.busyWith('milk') && !w.hands.full }),
   it('kitchen', 'cupboard', [2.4, 0.98], { part: 'cupboard', say: ['Open the cupboard', 'Close the cupboard'], box: [[2.11, 1.54, 0.3], [2.75, 2.24, 0.34]] }),
   it('kitchen', 'cutlery', [2.35, 1.3], { part: 'cutlery', say: ['Open the cutlery drawer', 'Close the cutlery drawer'], box: [[1.96, 0.68, 0.56], [2.74, 0.85, 0.6]] }),
   it('kitchen', 'cupboard-low', [2.35, 1.35], { part: 'cupboard-low', say: ['Open the pan cupboard', 'Close the pan cupboard'], box: [[1.96, 0.1, 0.56], [2.74, 0.66, 0.6]] }),
@@ -113,6 +113,7 @@ export const THINGS = [
   it('garden', 'garden-light', [-1.0, 0.9], { part: 'garden-light', say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.02, 1.2, 0.0], [-0.9, 1.34, 0.05]] }),
   it('garden', 'sow', [1.95, 2.7], { label: 'Choose seeds to plant', box: [[2.16, 0.4, 2.8], [2.6, 0.76, 3.14]] }),
   it('garden', 'bench', [-3.2, 5.25], { scene: 'bench', label: 'Sit on the bench', box: [[-4.2, 0.1, 4.1], [-3.0, 0.95, 5.0]], go: 1 }),
+  it('garden', 'mat', [-1.05, 1.9], { scene: 'mat', label: 'Sit on the mat', box: [[-2.08, 0, 0.57], [-1.42, 0.06, 2.27]], go: 1 }),
   it('garden', 'pond', [-1.75, 6.4], { scene: 'pond', label: 'Sit down in the pond', box: [[-3.5, -0.3, 6.9], [-1.5, 0.05, 8.7]], go: 1 }),
   ...['seed', 'middle', 'far'].map((n, i) => it('garden', `water-${i}`, [2.2, 3.6 + i * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[2.45, 0.1, 3.2 + i * 1.9], [4.1, 0.5, 4.0 + i * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
 ]

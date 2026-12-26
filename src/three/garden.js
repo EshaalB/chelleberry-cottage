@@ -39,6 +39,8 @@ export function* gardenSet(K) {
   const t = new THREE.PlaneGeometry(6.4, 2.3), u = t.attributes.uv
   for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 6.4, u.getY(i) * 2.3)
   K.add(t, 'slab', '#fff', { p: [0, 0.012, 1.15], r: [-Math.PI / 2, 0, 0] })
+  // a mat on the paving, rolled out towards the pond
+  K.at({ p: [-1.75, 0.014, 1.42] }, () => { K.add(box(0.66, 0.012, 1.7, { r: 0.005 }), 'linen', '#d98a5a', { p: [0, 0.006, 0] }); for (const s of [-1, 1]) K.add(box(0.6, 0.0015, 0.014, { r: 0.0005 }), 'linen', '#fbe9cf', { p: [0, 0.0125, s * 0.79] }) })
   // stepping stones, each let into a strip of trodden earth
   K.add(sheet(26, 260, (a, b) => { const z = 2.32 + b * 7.9, s = a * 2 - 1, x = pathX(z) + s * 0.44, e = Math.abs(s) + noise(x * 6, z * 6, 3) * 0.4 + noise(x * 17, z * 17, 5) * 0.15; return V(x, ground(x, z) + 0.004 - Math.max(0, e - 0.45) * 0.05 + fbm(x * 13, z * 13, 1, 3) * 0.016, z) }, { lu: 0.88, lv: 7.9 }), 'stone', '#5f5038')
   for (const [i, z, x, s] of STEPS) { K.add(rock(i + 11, { size: [0.27 * s, 0.07, 0.23 * s], flat: true, n: 17, moss: 0.62, lichen: 0.55, sunk: -0.55 }), 'stone', '#fff', { p: [x, ground(x, z) - 0.014, z], r: [r(-0.025, 0.025), r(6.28), r(-0.025, 0.025)] }); yield }

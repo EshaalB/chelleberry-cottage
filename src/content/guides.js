@@ -91,7 +91,7 @@ export const GUIDES = [
       {
         heading: 'Lengthen the out-breath',
         body:
-          'Breathing out more slowly than you breathe in is one of the most reliable ways to calm down. Try in for four, out for six or eight, for a couple of minutes. The lantern by the bed can pace you.',
+          'Breathing out more slowly than you breathe in is one of the most reliable ways to calm down. Try in for four, out for six or eight, for a couple of minutes. The mat outside the kitchen can pace you.',
       },
       {
         heading: 'The double sigh',

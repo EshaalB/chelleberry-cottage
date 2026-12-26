@@ -5,6 +5,7 @@ import { kit, bottle } from './fittings'
 import { bowlGeo, mug } from './set'
 import { dish, plate, soil } from './dishes'
 import { canvasTex } from './fx'
+import { meals } from './meals'
 import { single } from './plants'
 import { SINK, DINE, basil, posy } from './kitchen'
 import { ROOMS, WINDOWS } from './plan'
@@ -145,6 +146,7 @@ export async function stores(M) {
   for (let i = 0; i < 3; i++) put(`carrots-${i + 1}`, 'carrot', F(-0.17 + i * 0.055, 0.68, 0.26), single(M, 'carrots', 0.9), { level: false, q: E(0, 0, HALF) }); put('peppers-1', 'pepper', F(0.07, 0.75, 0.24), single(M, 'peppers'), { level: false })
   // each piece stands on the glass, whatever its shape
   for (const g of out.slice(cold)) { const low = solidBox(new THREE.Box3(), g).min.y, top = [0.656, 0.905, 1.165, 1.425].reduce((a, b) => (Math.abs(b - low) < Math.abs(a - low) ? b : a)); g.position.y += top - low }
+  meals(M, put, china, F); await breathe()
   // the freezer
   put('peas', 'bag of peas', F(-0.14, 0.106, 0.3), packet(M, 'peas', 0.19, 0.2, 0.05), { ry: HALF, cook: 'peas', keep: 5, was: 'empty bag', way: 'Shake', up: 'paper' }); put('ice', 'tray of ice', F(-0.12, 0.3585, 0.28), kit(M, (K) => { K.add(box(0.12, 0.03, 0.26, { r: 0.005 }), 'enamel', '#9db0b8', { p: [0, 0.015, 0] }); for (let i = 0; i < 12; i++) K.add(box(0.044, 0.012, 0.034, { r: 0.006, seg: 3 }), 'liquid', '#dfeaee', { p: [(i % 2 - 0.5) * 0.054, 0.029, (Math.floor(i / 2) - 2.5) * 0.041] }) }), { ry: HALF })
   await breathe()

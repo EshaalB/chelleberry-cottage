@@ -21,7 +21,7 @@ import * as HL from './hall'
 import * as PO from './porch'
 import * as P from './props'
 import { prop } from './library'
-import { PLACE, stormLantern, microwave, kettle } from './placed'
+import { PLACE, digital, microwave, kettle } from './placed'
 import * as B from './bath'
 import * as G from './garden'
 import { kit, part, wallSwitch, spill, bubbles, soap } from './fittings'
@@ -34,7 +34,7 @@ import { LOOKS, options } from '../services/options'
 import { ROOMS, DOORS, LEVELS, LADDERS, WINDOWS, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side } from './plan'
 import { arrive } from '../content/weather'
 import { light, mix, LAMPS, lampOn, graded, sunAt } from './modes'
-import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
+import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, inward, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
 import { Knitting } from './knit'
 import { Laundry } from './clothes'
 import { Grub, muddy } from './grub'
@@ -54,6 +54,7 @@ import * as DI from './dishes'
 import { Worry } from './worry'
 import { Together } from './together'
 import { GUIDES } from '../content/guides'
+import { clock } from '../services/clock'
 import { PIGMENT, STYLE_DEFAULT } from '../content/style'
 import { View, wetGlass, canvasTex, sparks, time } from './fx'
 import { Weather, wx, foot, ripple } from './weather'
@@ -109,7 +110,7 @@ function footOf(id) {
   return { map, at: new THREE.Vector4(x0, z0, 1 / w, 1 / d) }
 }
 const MADE = ['porch', 'hall', 'living', 'bath', 'kitchen', 'garden'] // rooms drawn as if made by hand
-const SOFT = ['knit', 'knit-bed', 'knit-sofa', 'bowl', 'lantern', 'focus'] // close looks at one thing, with nothing to read around it
+const SOFT = ['knit', 'knit-bed', 'knit-sofa', 'bowl', 'alarm', 'focus'] // close looks at one thing, with nothing to read around it
 const INPUT = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'wheel', 'touchmove'] // any of these: somebody is playing
 const SLOW = 10 // ms for the trial above which only the lightest picture will do
 const PIXELS = [0.8e6, 1.25e6, 2.6e6] // the most each level will draw, however big the screen is
@@ -180,7 +181,7 @@ export class World {
     this.place = 'porch'; this.level = 0
     this.input = { f: 0, s: 0, t: 0 }
     this.dim = this.dimTo = 1
-    this.breath = 0.45; this.bowlGlow = 0; this.lastMove = 0; this.went = 0; this.touched = 0; this.onTouch = () => { this.touched = performance.now() }; for (const k of INPUT) addEventListener(k, this.onTouch, { passive: true, capture: true }); this.cost = 0 // lastMove: when anything last moved. went: when you did
+    this.bowlGlow = 0; this.lastMove = 0; this.went = 0; this.touched = 0; this.onTouch = () => { this.touched = performance.now() }; for (const k of INPUT) addEventListener(k, this.onTouch, { passive: true, capture: true }); this.cost = 0 // lastMove: when anything last moved. went: when you did
     this.bathful = 0; this.foam = 0; this.mist = 0; this.boost = 0
     this.vel = 0; this.stride = 0; this.soles = 0; this.lean = { now: V3(0, 0, 0), to: V3(0, 0, 0), t: 0 }
     this.sky = new Weather(); this.hands = new Hands(this); this.recipe = new Recipe(this); this.aim = new Aim(this)
@@ -349,8 +350,7 @@ export class World {
     const M = o.M
     this.setPiece('bedFrame', this.want.style?.bedFrame ?? 'spindle')
     const put = (...a) => this.#put(o, ...a)
-    put('lantern', await stormLantern(), [0.36, 0.613, 1.76], 0.5, 'bed')
-    const cv = S.covers(M); this.#parts(o, { covers: cv, ...LV.sideboardParts(M) }); for (const p of S.pillows(M)) o.root.add(p)
+    put('alarm', digital(M), [0.4, 0.614, 1.72], 0.62, 'bed'); this.clocks.push(this.alarm); const cv = S.covers(M); this.#parts(o, { covers: cv, ...LV.sideboardParts(M) }); for (const p of S.pillows(M)) o.root.add(p)
     // whatever lies on the blanket goes with it
     let ride = null, k0 = cv.k
     const lies = (i) => i.room === 'living' && i.g.position.y > S.MATTRESS.y && i.g.position.x > S.MATTRESS.box[0] && i.g.position.x < S.MATTRESS.box[2] && i.g.position.z < S.MATTRESS.box[3]
@@ -535,19 +535,19 @@ export class World {
       hall: { main: [1.02, 2.2, 2.75], fill: [1.82, 1.12, 1.115], sky: [[1.02, 2.9, -2.4], [1.02, 0.2, 1.5]] },
       bath: { main: [1.9, 2.36, 1.6], fill: [0.24, 2.04, 1.92], sky: [[1.5, 3.0, -1.7], [1.6, 0.3, 1.6]] },
       kitchen: { main: [KT.DINE.x, 1.71, KT.DINE.z], fill: [2.3, 1.46, 0.4], sky: [[1.4, 3.2, -1.9], [1.7, 0.3, 1.9]] },
-      living: { main: hearth, fill: [4.6, 2.8, 2.9], sky: [[3.4, 3.35, -2.3], [3.7, 0.3, 1.9]], a: [0.12, 1.0, 1.66], b: [8.35, TV.y - 0.1, TV.z], lamp: [[LV.LAMP.x, 1.46, LV.LAMP.z], [7.1, 0, 2]], desk: [[7.63, 1.2, 5.0], [7.53, 0.75, 4.9]], sun: [[0.4, 5.4, -6.4], [3.75, 1.6, 0]] },
+      living: { main: hearth, fill: [4.6, 2.8, 2.9], sky: [[3.4, 3.35, -2.3], [3.7, 0.3, 1.9]], a: [0.95, 2.0, 0.45], b: [8.35, TV.y - 0.1, TV.z], lamp: [[LV.LAMP.x, 1.46, LV.LAMP.z], [7.1, 0, 2]], desk: [[7.63, 1.2, 5.0], [7.53, 0.75, 4.9]], sun: [[0.4, 5.4, -6.4], [3.75, 1.6, 0]] },
     }[id]
     const big = id === 'living'
     add('main', this.#shadow(new THREE.PointLight(big ? 0xff9654 : 0xffd2a0, 1, big ? 5.2 : 8, 2), id === 'kitchen' ? 0.02 : 0.06, 8, 256, 1, -0.0012, 0.03), at.main)
     add('fill', new THREE.PointLight(big ? 0xffd2a4 : 0xffcf9a, 1, big ? 11 : 9, 1.6), at.fill)
-    add('sky', this.#shadow(Object.assign(new THREE.SpotLight(0xffffff, 1, 0, 0.72, 0.5, 2), { userData: { deep: 0.45 } }), 0.5, 11, hi, 7), ...at.sky)
+    add('sky', this.#shadow(Object.assign(new THREE.SpotLight(0xffffff, 1, 0, 0.72, 0.5, 2), { userData: { deep: 0.75 } }), 0.5, 11, hi, 7), ...at.sky)
     if (this.tier === 0 && !big) add('spare', new THREE.SpotLight(0xffffff, 0), at.fill, at.main) // dark, but it lets every room share one set of shaders
     if (this.tier > 0) add('key', full ? this.#shadow(new THREE.SpotLight(0xffd3a1, 0, 5, 0.42, 0.9, 2), 0.3, 4, hi, 3) : new THREE.SpotLight(0xffd3a1, 0, 5, 0.42, 0.9, 2), at.fill, at.main)
     if (!big) return
     add('lamp', this.#shadow(new THREE.SpotLight(warm, 1, 5, 1.25, 0.85, 2), 0.04, 4, hi, 4), ...at.lamp)
-    // a: the lantern and the string of lights by the bed. b: the television, or the candle while you sit with it. desk: the lamp there
+    // a: the string of lights over the bed. b: the television, or the candle while you sit with it. desk: the lamp there
     add('a', new THREE.PointLight(0xffb06c, 1, 4.6, 2), at.a); add('b', new THREE.PointLight(0xffffff, 0, 6, 1.8), at.b); this.tvAt = V3(...at.b)
-    if (this.tier > 0) { add('desk', new THREE.SpotLight(warm, 1, 4, 1.25, 0.85, 2), ...at.desk); add('side', new THREE.PointLight(0xffb676, 1, 3.6, 2), [5.82, 0.86, 2.26]) }
+    if (this.tier > 0) { add('desk', new THREE.SpotLight(warm, 1, 4, 1.25, 0.85, 2), ...at.desk) }
     if (!this.simple) add('sun', this.#shadow(new THREE.SpotLight(0xffdcae, 1, 0, 0.16, 0.02, 0), 5, 16, full ? 2048 : 1024, 2.5, -0.0004, 0.006), ...at.sun)
   }
   /** Light the room twice from its own reflection, so lamplight comes back off the walls. */
@@ -643,24 +643,30 @@ export class World {
       }
     }
   }
+  /** How much soft light a room has, 0 to 1: daylight through the window, and whatever is lit in it. All of it off at night leaves only the moon. */
+  #soft(id) {
+    const on = (k) => (this.lit(k) ? 1 : 0), a = this.cur.amb
+    return a + (1 - a) * (id === 'living' ? Math.min(1, on('stand-light') * 0.4 + on('lamp-light') * 0.2 + on('string-light') * 0.15 + (this.fireK ?? 1) * 0.35 + (this.telly?.glow ?? 0) * 0.12) : on(`${id}-light`)) * 0.6
+  }
   #levels(o, t) {
     const c = this.cur, L = o.L, d = this.dim, n = (s, f, a) => 1 + (this.calm ? 0 : noise(t * f, s) * a), on = (id) => (this.lit(id) ? 1 : 0)
     if (ROOMS[o.id].out) return
-    if (o.id === 'hall') { const k = on('hall-light'); L.main.intensity = c.hall * 0.6 * k * d; L.fill.intensity = (c.fill * 0.85 + c.hall * 0.13 * k) * d }
-    if (o.id === 'bath') { const k = on('bath-light'); L.main.intensity = c.bath * k * d; L.fill.intensity = (0.3 + c.fill * 0.2 + c.sun * 0.075 + 1.1 * k) * d }
-    if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d; L.fill.intensity = (c.fill * 0.62 + c.under * 1.9 * k) * (0.4 + 0.6 * d) }
+    const soft = this.#soft(o.id)
+    if (o.id === 'hall') { const k = on('hall-light'); L.main.intensity = c.hall * 0.6 * k * d; L.fill.intensity = (c.fill * 0.7 * soft + c.hall * 0.13 * k) * d }
+    if (o.id === 'bath') { const k = on('bath-light'); L.main.intensity = c.bath * k * d; L.fill.intensity = ((0.3 + c.fill * 0.2) * soft + c.sun * 0.06 + 1.1 * k) * d }
+    if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d * (this.bright ? 0.6 : 1); L.fill.intensity = (c.fill * 0.5 * soft + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
       L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 5.2 + this.draught * 4, 0.22 + this.draught * 0.3) * n(5, 1.3, 0.12) * (this.shot === 'bowl' ? 1 : d)
-      L.fill.intensity = c.fill * (this.bright ? 1.5 : 2.4) * (0.3 + 0.7 * d); L.lamp.intensity = c.stand * 1.7 * k * d
-      L.a.intensity = (c.lantern * (this.on_['out:lantern'] ? 0 : 1) * n(1, 3.1, 0.1) * (0.55 + this.breath) + c.fairy * 0.4 * on('string-light')) * (this.shot === 'lantern' ? 0.42 : d); if (L.desk) L.desk.intensity = c.lamp * on('lamp-light') * d
+      L.fill.intensity = c.fill * (this.bright ? 1.15 : 2.2) * soft * (0.3 + 0.7 * d); L.lamp.intensity = c.stand * 1.7 * k * d
+      L.a.intensity = (c.fairy * 0.5 * on('string-light')) * d; if (L.desk) L.desk.intensity = c.lamp * on('lamp-light') * d
       const glow = this.telly.glow
       if (this.candleOn) {
         L.b.position.copy(this.candleAt)
         L.b.color.setHex(0xffa865)
         L.b.intensity = 0.5 * n(3, 4.2, 0.12)
       } else { L.b.position.copy(this.tvAt); L.b.color.setRGB(...this.telly.now.col); L.b.intensity = glow * 2.2 * n(7, 0.7, 0.16) * d }
-      this.bowl.userData.glow(this.bowlGlow); this.lantern.userData.breathe(this.breath)
+      this.bowl.userData.glow(this.bowlGlow)
     }
     if (this.doll.on) L.fill.intensity += { day: 4.5, night: 0.5 }[this.time] ?? 2 // with the roof off, light falls in from above
     if (L.key) {
@@ -826,7 +832,7 @@ export class World {
       a.setRGB(d[0], d[1], d[2]).multiplyScalar(k * (0.16 + 0.05 * d[3]))
       b.copy(a).multiplyScalar(0.5)
     } else {
-      const l = (this.lit(`${id === 'living' ? 'stand' : id}-light`) ? 1 : 0) * 0.26, s = 0.08 + c.fill * 0.042
+      const l = (this.lit(`${id === 'living' ? 'stand' : id}-light`) ? 1 : 0) * 0.26, s = (0.08 + c.fill * 0.042) * (0.15 + 0.85 * this.#soft(id))
       a.setRGB(s * c.sky[0] + l, s * c.sky[1] + l * 0.78, s * c.sky[2] + l * 0.68).multiplyScalar(k * 1.2)
       b.copy(a).multiplyScalar(0.66)
     }
@@ -919,11 +925,13 @@ export class World {
   }
   #head([x, , z]) { const r = ROOMS[this.place]; return r.out ? 99 : this.place === 'living' ? Math.min(3.5, 2.5 + Math.max(0, toLocal('living', x, z)[1]) / 2.6) : r.h - 0.12 }
   #first() {
-    const m = this.me, s = this.seat, c = Math.cos(m.pitch), e = s ? point(s.room, s.eye) : null
+    const m = this.me, s = this.seat, e = s ? point(s.room, s.eye) : null
     const p = e ? e.toArray() : [m.x, this.eyeAt + (this.bob ?? 0) + this.dip, m.z], l = this.lean.now
     p[0] += l.x; p[1] += l.y; p[2] += l.z
+    let yaw = m.yaw, pitch = m.pitch; const A = this.body.act; if (s?.cross && A?.kind === 'stretch') { const k = A.k, d = point(s.room, s.look).sub(e).setY(0).normalize(); if (A.pose === 'fold') { p[0] += d.x * 0.26 * k; p[2] += d.z * 0.26 * k; p[1] -= 0.2 * k; pitch -= 0.5 * k } else if (A.pose === 'up') { p[1] += 0.03 * k; pitch += 0.55 * k } else if (A.pose === 'still') p[1] += 0.016 * k; else { yaw += (A.pose === 'left' ? 0.8 : -0.8) * k; pitch -= 0.3 * k } }
+    const c = Math.cos(pitch)
     if (this.perched || this.up > 0) p[1] = Math.min(p[1], this.#head(p)) // your head stays under the ceiling
-    return { pos: p, tgt: [p[0] + Math.sin(m.yaw) * c, p[1] + Math.sin(m.pitch), p[2] + Math.cos(m.yaw) * c], fov: ((f) => f - (s?.watch ? (f - s.watch) * (this.zoom ?? 0) : 0))(this.lens ?? this.opt.fov + (this.portrait ? 12 : 0)), sx: 0, sy: 0, near: 0.05 }
+    return { pos: p, tgt: [p[0] + Math.sin(yaw) * c, p[1] + Math.sin(pitch), p[2] + Math.cos(yaw) * c], fov: ((f) => f - (s?.watch ? (f - s.watch) * (this.zoom ?? 0) : 0))(this.lens ?? this.opt.fov + (this.portrait ? 12 : 0)), sx: 0, sy: 0, near: 0.05 }
   }
   #close(name) {
     if (name === 'doll') return this.doll.pose()
@@ -1386,13 +1394,13 @@ export class World {
   #moved(p) { this.wake(); if (p.live !== false && this.tier === 2 && (this.castN = ((this.castN ?? 0) + 1) % 6) === 0) this.dirty.add(p.room) }
   keep() { this.#keep() }
   #keep() {
-    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 5, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => k.startsWith('out:'))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
+    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 6, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => k.startsWith('out:'))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
   }
   /** Put the house back the way it was left. */
   restore(s) {
     if (!s) return
     { const i = VIEWS.findIndex((v) => v.id === s.view); if (i >= 0) { this.want.view = i; if (this.telly) this.telly.view = i } }
-    Object.assign(this.on_, s.on ?? {}); this.sky.restore(s.air); this.hands.restore(s.plan === 5 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).filter(([id, a]) => id !== 'cushion-3' || !Array.isArray(a) || a[0] !== 'living' || a[3] > 0.6).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...outward(a[0], s.plan === 4 ? a.slice(1, 4) : swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4))))), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
+    Object.assign(this.on_, s.on ?? {}); this.sky.restore(s.air); this.hands.restore(s.plan === 6 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).filter(([id, a]) => s.plan === 5 || id !== 'cushion-3' || !Array.isArray(a) || a[0] !== 'living' || a[3] > 0.6).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...inward(a[0], s.plan === 5 ? a.slice(1, 4) : outward(a[0], s.plan === 4 ? a.slice(1, 4) : swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4)))))), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
     for (const [id, p] of Object.entries(this.parts)) if (KEEP.includes(id) && id in (s.on ?? {})) { p.k = s.on[id] ? 1 : 0; p.set(p.k) }
     for (const k in this.on_) if (k.startsWith('out:') && this.on_[k]) this.flames0(k.slice(4))
     for (const id of Object.keys(s.doors ?? {})) if (this.doors[id] && !this.doors[id].open) this.#built(this.doors[id].def.b).then(() => {
@@ -1409,7 +1417,7 @@ export class World {
   }
   wait(sec) { return this.animate(sec, () => {}) }
   run_clock() {
-    const d = new Date(), h = d.getHours(), m = d.getMinutes(), n = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], r = Math.round(m / 5) * 5, w = { 0: '', 5: 'five past ', 10: 'ten past ', 15: 'a quarter past ', 20: 'twenty past ', 25: 'twenty-five past ', 30: 'half past ', 35: 'twenty-five to ', 40: 'twenty to ', 45: 'a quarter to ', 50: 'ten to ', 55: 'five to ', 60: '' }[r]
+    const d = clock.now(), h = d.getHours(), m = d.getMinutes(), n = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], r = Math.round(m / 5) * 5, w = { 0: '', 5: 'five past ', 10: 'ten past ', 15: 'a quarter past ', 20: 'twenty past ', 25: 'twenty-five past ', 30: 'half past ', 35: 'twenty-five to ', 40: 'twenty to ', 45: 'a quarter to ', 50: 'ten to ', 55: 'five to ', 60: '' }[r]
     this.hooks.say?.(`About ${w}${n[(h + (r > 30 ? 1 : 0)) % 12]}. There’s no hurry.`)
   }
   async run_log() {
@@ -1737,7 +1745,7 @@ export class World {
       if (Math.abs(z - (this.zoom ?? 0)) > 1e-4) this.wake()
       this.zoom = z
     }
-    const s = new Date().getSeconds()
+    const s = clock.now().getSeconds()
     if (s !== this.sec) {
       this.sec = s
       this.clock3?.userData.tell()
@@ -1887,7 +1895,7 @@ export class World {
     return [...THINGS.filter((t) => t.room === id && !t.level && (!t.when || t.when(this))), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(),
       ...(id === 'bath' && this.body.foam > 0.08 && !this.hands.full && !this.hands.busy && !this.busyWith('scrub') ? [{ id: 'sip', now: true, extra: true, label: this.scrubbed === 'hair' ? 'Rub your hair again' : 'Wash some more', do: () => this.scrub() }] : []),
       ...(this.prompt === 'face' && !this.hands.full ? [this.#also('wash'), this.#also('basin-tap'), this.#also('basin-plug')] : []),
-      ...(this.prompt === 'lantern' && !this.hands.full ? [this.wick('lantern', 'lantern')] : []),
+      ...(this.prompt === 'microwave' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: 'Warm some food', do: () => this.hooks.say?.('Pick up any food, plate or bowl, bring it here and press E. The fridge has dinner in it') }] : []),
       ...(this.prompt === 'bed' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: this.isOn('covers') ? 'Spread the blanket' : 'Throw back the blanket', do: () => this.toggle('covers') }] : []),
       ...(id === 'kitchen' && this.pendant && !this.hands.full ? [(this.lampT ??= { id: 'pendant', room: 'kitchen', box: [[KT.DINE.x - 0.16, 1.62, KT.DINE.z - 0.16], [KT.DINE.x + 0.16, 1.84, KT.DINE.z + 0.16]], stand: [2.75, 2.7], label: 'Give the lamp a push', do: () => this.nudge() })] : []),
       ...this.doorsHere(), ...(this.near?.door && !this.doors[this.near.door].open && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: 'Knock', do: () => this.knock(this.near) }] : [])]
@@ -1901,8 +1909,8 @@ export class World {
     return out
   }
   /** Candles: what F does to them, whether they burn, and showing it. They stay as you left them. */
-  wick(id, name) { const out = this.on_[`out:${id}`]; return { id: 'sip', now: true, extra: true, label: `${out ? 'Light' : 'Put out'} the ${name}`, do: () => { const g = id === 'lantern' ? this.lantern : this.hands.items.get(id).g; this.touch(g.getWorldPosition(V3()).toArray()); this.on_[`out:${id}`] = !out; this.hooks.sound?.(out ? 'match' : 'puff'); this.flames0(id); this.keep(); this.emit() } } }
-  flames0(id) { const g = id === 'lantern' ? this.lantern : this.hands.items.get(id)?.g, on = !this.on_[`out:${id}`]; if (!g) return; g.traverse((m) => { const u = m.material?.uniforms; if (u?.uLit || u?.uH) m.visible = on }); this.#apply(); this.wake() }
+  wick(id, name) { const out = this.on_[`out:${id}`]; return { id: 'sip', now: true, extra: true, label: `${out ? 'Light' : 'Put out'} the ${name}`, do: () => { const g = this.hands.items.get(id).g; this.touch(g.getWorldPosition(V3()).toArray()); this.on_[`out:${id}`] = !out; this.hooks.sound?.(out ? 'match' : 'puff'); this.flames0(id); this.keep(); this.emit() } } }
+  flames0(id) { const g = this.hands.items.get(id)?.g, on = !this.on_[`out:${id}`]; if (!g) return; g.traverse((m) => { const u = m.material?.uniforms; if (u?.uLit || u?.uH) m.visible = on }); this.#apply(); this.wake() }
   doorsHere() { return DOOR_THINGS.filter((t) => DOORS[t.door].a === this.place || DOORS[t.door].b === this.place) }
   seatsHere() { return THINGS.filter((t) => t.id === 'sofa' && t.room === this.place && (!t.when || t.when(this))) }
   /** Something made a noise here, 0 to 1. Whoever is about looks up. */

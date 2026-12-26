@@ -197,7 +197,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
     <main className="start"><div className="side">
       <h1>The house can’t be drawn here</h1>
       <p>This browser can’t draw in 3D at all. It’s often a setting: look for “Use graphics acceleration when available” in the browser’s system settings, turn it on and open Chelleberry Cottage again. Your diaries and the quieter things work without it.</p>
-      <ul className="list">{THINGS.filter((t) => ['lantern', 'window', 'desk', 'books', 'bowl'].includes(t.id)).map((t) => <li key={t.id}><button type="button" onClick={() => onOpen(t)}>{name(t)}</button></li>)}</ul>
+      <ul className="list">{THINGS.filter((t) => ['window', 'desk', 'books', 'bowl'].includes(t.id)).map((t) => <li key={t.id}><button type="button" onClick={() => onOpen(t)}>{name(t)}</button></li>)}</ul>
       <div className="row"><button type="button" className="btn" onClick={() => onPanel('settings')}>Settings</button><button type="button" className="btn" onClick={() => onPanel('goals')}>Goals</button></div>
     </div></main>
   )

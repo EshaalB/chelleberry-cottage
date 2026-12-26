@@ -4,16 +4,18 @@ import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { V, rng, fbm, box, cyl, boxUV, lathe, detail } from './geo'
 import { kit } from './fittings'
-import { toLocal, toWorld, vector, worldBox } from './plan'
+import { OUT, toLocal, toWorld, vector, worldBox } from './plan'
 import { SEATS, SHOTS } from './layout'
 import { KINDS, MOODS, build, inkFor, spine, balls } from './petbody'
 import { fullLook } from '../content/petlook'
 
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), C = (h) => new THREE.Color(h)
-const VOICE = { kitten: 'purr', rabbit: 'soft', puppy: 'pant' }
+const VOICE = { kitten: 'purr', rabbit: 'sniff', puppy: 'pant' }
+// what each says when it greets you, comes when called, is hungry, wakes up, or just feels like it. Rabbits don't call: they sniff, and thump a foot
+const SAYS = { kitten: { hi: 'mew', come: 'meow', want: 'meow', wake: 'trill', any: 'mew' }, rabbit: { hi: 'sniff', come: 'sniff', want: 'thump-foot', wake: 'sniff', any: 'sniff' }, puppy: { hi: 'bark', come: 'bark', want: 'whine', wake: 'sniff', any: 'bark' } }
 const HOME = ['living', 'hall', 'kitchen', 'garden'], BOWL = [4.3, 4.54], SEATED = ['sofa', 'bed', 'windowseat', 'bench']
 /** How wide each one's bed is, and its colour. There is a bed for whoever sleeps indoors and no more. */
-const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], BEDZ = 0.68, SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
+const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], BEDZ = 0.47, SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
 /** The rabbit's house on the lawn: where it stands, and where it hops out. */
 const HUTCH = { x: 4.98, z: 1.9, in: [4.96, 1.86], out: [4.24, 1.9], h: 0.075, r: [4.66, 1.42, 5.34, 2.38] }
 /** Round shapes [x,y,z, rx,ry,rz], melted together and skinned by looking outwards from a point inside. */
@@ -38,7 +40,7 @@ export function limb(pts, tone, n = Math.round(6 + 10 * detail.k)) {
 export const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300)) // Safari has no such thing
 export const PETS = Object.keys(KINDS)
 /** Soft places up off the floor, in the living room's metres: [x, z, from where they leap]. How high each is comes from the room itself. */
-const PERCH = [[3.95, 1.55, 3.95, 2.2], [5.82, 4.02, 6.4, 4.02], [5.82, 3.06, 6.4, 3.0], [1.45, 0.55, 1.6, 1.75]]
+const PERCH = [[3.95, OUT + 0.3, 3.95, OUT + 0.95], [5.82, 4.02, 6.4, 4.02], [5.82, 3.06, 6.4, 3.0], [1.45, 0.55, 1.6, 1.75]]
 /** A ribbon on a stick. It hangs from the tip and trails where you look, a chain of points that remember how fast they were going. */
 class Ribbon {
   constructor(M) {
@@ -66,7 +68,7 @@ const drawing = (k) => (DRAWN[k] ??= (() => {
 let shadeTex = null
 const shadow = (R) => { shadeTex ??= (() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), q = c.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(0.55, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })(); const m = new THREE.Mesh(new THREE.PlaneGeometry(R * 2, R * 3).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false })); m.position.y = 0.006; return m }
 
-const GLOW = [0.52, 0.5, 0.94], SHADE = C('#c3b9dc') // the least a pet is ever lit, how much a lamp adds, the most; and its shadow side, a cool violet
+const GLOW = [0.16, 0.95, 0.94], SHADE = C('#c3b9dc') // the least a pet is ever lit, how much a lamp adds, the most; and its shadow side, a cool violet
 /** How much light there is where a pet is, what colour, and from where. Worked out here once and not for every speck of it, so that it can be painted in two flat tones. */
 const lit = new WeakMap(), LUM = (c) => c.r * 0.3 + c.g * 0.6 + c.b * 0.1, lc = C('#fff'), lp = V(), lt = V(), ld = V()
 function lightAt(scene, at, out) {
@@ -89,7 +91,7 @@ export class Pets {
   outside(kind) { return kind === 'rabbit' && this.yard }
   rooms(p) { return this.outside(p.kind) && !this.with[p.kind] ? ['garden'] : HOME }
   /** The middle of its bed: they stand in a row by the wall, as many as there are pets indoors. */
-  bed(p) { const l = this.all.filter((q) => q === p || (!this.out[q.kind] && !this.outside(q.kind))), gap = 0.14, all = l.reduce((t, q) => t + BED[q.i][0] * 2 + gap, -gap); let x = 6.42 - all / 2; for (const q of l) { if (q === p) return [x + BED[q.i][0], BEDZ]; x += BED[q.i][0] * 2 + gap } }
+  bed(p) { const l = this.all.filter((q) => q === p || (!this.out[q.kind] && !this.outside(q.kind))), end = 8.9; let x = end /* the corner beside the bookcase, and along the wall from there */; for (const q of l) { const r = BED[q.i][0] + 0.062; if (q === p) return [x - r, BEDZ]; x -= r * 2 + 0.02 } }
   #settle() {
     const w = this.w, on = w.opt.pets !== false, key = on ? this.all.filter((p) => !this.out[p.kind]).map((p) => p.i).join() + this.yard : ''; if (key === this.set || !this.beds) return; this.set = key
     for (const p of this.all) { const b = this.beds[p.i], was = b.position.clone(); b.visible = on && !this.out[p.kind] && !this.outside(p.kind); const [x, z] = this.bed(p); b.position.set(x, 0, z); if (p.room === 'living' && p.state === 'nap' && b.visible) { const [a, c] = toLocal('living', p.x, p.z); if (Math.hypot(a - was.x, c - was.z) < 0.25) [p.x, p.z] = toWorld('living', x, z) } }
@@ -122,6 +124,13 @@ export class Pets {
   shown(p) { return this.w.opt.pets !== false && !this.out[p.kind] }
   save() { return { names: this.names, looks: this.looks, out: this.out, with: this.with, many: this.many, yard: this.yard, food: +this.food.toFixed(2) } }
   restore(s) { if (!s) return; for (const k of PETS) { if (typeof s.names?.[k] === 'string') this.names[k] = s.names[k].slice(0, 20); this.out[k] = Boolean(s.out?.[k]); this.with[k] = Boolean(s.with?.[k]); this.looks[k] = fullLook(k, s.looks?.[k]); this.#remake(k) } this.many = Boolean(s.many); this.yard = Boolean(s.yard); this.one(PETS.find((k) => !this.out[k] && !this.outside(k) && this.names[k]?.trim())); if (this.yard && !this.out.rabbit) { const p = this.all[1]; p.room = 'garden'; [p.x, p.z] = toWorld('garden', ...HUTCH.out) } this.#hutch(); this.food = clamp(Number(s.food) || 0) }
+  /** A word from one of them, from where it is. Not more than one every few seconds, whatever happens. */
+  say(p, what) {
+    const w = this.w, t = performance.now(); if (!this.shown(p) || !p.m || t < (p.hush ?? 0)) return; p.hush = t + 4000; p.chat = 25 + Math.random() * 50
+    const h = w.hear(V(p.x, 0.2, p.z), p.room); w.hooks.sound?.(SAYS[p.kind][what], { ...h, gain: (h.gain ?? 1) * (what === 'any' ? 0.6 : 1) }); p.nod = -0.28
+  }
+  /** Now and then, awake and in the same room, one of them says something; oftener when the bowl has been empty a while. */
+  #chat(p, dt) { if (p.state === 'nap' || p.room !== this.w.place || this.w.blind || (p.chat = (p.chat ?? 12) - dt * (p.full < 0.3 ? 1.8 : 1)) > 0) return; this.say(p, p.full < 0.3 ? 'want' : 'any') }
   /** Company: whoever comes in, the others go, unless you like a full house. */
   bring(kind, on = true) { this.out[kind] = !on; if (on) this.one(kind); this.#hutch() }
   /** A new coat, or something to wear. The old one stays until the new one is ready. */
@@ -161,7 +170,7 @@ export class Pets {
     return p.bye > performance.now() && p.state === 'walk' && w.seen?.some((r) => r.id === p.room)
   }
   one(kind = PETS.find((k) => !this.out[k] && !this.outside(k))) { if (!this.many && kind && !this.outside(kind)) for (const k of PETS) if (k !== kind && !this.outside(k)) this.out[k] = true }
-  call(p) { if (p === this.arms || p === this.game?.p || p.leap) return; if (this.w.seat && (p.by || this.#beside(p))) return; if (p.h > 0.02) return this.#jump(p, p.off, 0, ['stand', 0.3]); p.item = null; this.#go(p, [this.w.me.x, this.w.me.z], 'come') || (p.state = 'sit', p.t = 2) }
+  call(p) { if (p === this.arms || p === this.game?.p || p.leap) return; setTimeout(() => this.say(p, 'come'), 450); if (this.w.seat && (p.by || this.#beside(p))) return; if (p.h > 0.02) return this.#jump(p, p.off, 0, ['stand', 0.3]); p.item = null; this.#go(p, [this.w.me.x, this.w.me.z], 'come') || (p.state = 'sit', p.t = 2) }
   /** The bowl they share, on the kitchen floor. */
   build(room, o) {
     if (room === 'garden') return void setTimeout(() => this.#hutch()) // once the room is ready
@@ -183,7 +192,7 @@ export class Pets {
   /** Up into your arms. */
   up(p) {
     const w = this.w; if (this.arms || w.hands.full || w.body.act) return; if (p.item?.room === null) this.#drop(p); p.item = p.path = p.leap = null; p.h = 0; p.held = 0; p.from = p.m.g.position.clone(); p.state = 'held'; p.t = 1e9; this.arms = p; w.body.act = { kind: 'cradle', t: 0, big: p.kind === 'puppy' }
-    w.hooks.sound?.('cloth'); w.hooks.sound?.(VOICE[p.kind]); w.emit(); w.wake()
+    w.hooks.sound?.('cloth'); this.say(p, 'hi'); w.emit(); w.wake()
   }
   down(at) {
     const w = this.w, p = this.arms; if (!p) return; const m = w.me, put = at ? null : this.#spot(); this.arms = null; if (w.body.act?.kind === 'cradle') w.body.act = null
@@ -214,6 +223,8 @@ export class Pets {
   }
   /** Those who can be called to where you sit, or are with you already. */
   about() { const w = this.w; return w.opt.pets !== false && w.seat && SEATED.some((k) => SEATS[k] === w.seat) ? this.all.find((p) => p.m && this.shown(p) && p.room === w.seat.room) : null }
+  /** Off to its own bed, to curl up for a good while. */
+  toBed(p) { this.with[p.kind] = false; this.say(p, 'wake'); p.item = null; if (this.#go(p, toWorld('living', ...this.bed(p)), 'nap')) p.long = true; else { p.state = 'nap'; p.t = 180 } this.w.hooks.did?.('tucked', p.kind); this.w.keep(); this.w.emit() }
   /** Comes along wherever you go, or does as it likes. */
   lead(p) { this.with[p.kind] = !this.with[p.kind]; p.hurry = 0; this.w.hooks.sound?.(this.with[p.kind] ? 'call' : VOICE[p.kind]); this.w.keep(); this.w.emit() }
   #heel(p, dt) {
@@ -244,7 +255,7 @@ export class Pets {
       const T = p.T, n = this.name(p.kind), kind = h && (h.crop ?? h.id).replace(/-\d+$/, ''); T.room = p.room; T.stand = toLocal(p.room, p.x + Math.sin(w.me.yaw) * -0.5, p.z + Math.cos(w.me.yaw) * -0.5); T.act = undefined; T.pet = p.m.g; T.wide = true; T.wideBox = T.target
       if (h && p.m.s.likes.includes(kind) && !((h.done ?? 0) >= 9)) { T.label = `Give ${n} some`; T.act = 'pet'; T.do = () => this.feed(p) } else if (h) continue; else { T.label = p.state === 'nap' ? `Stroke ${n}, asleep` : `Stroke ${n}`; T.do = () => this.stroke(p) }
       out.push(T)
-      if (!h && w.prompt === T.id) for (const [label, go] of [[`Pick ${this.names[p.kind]?.trim() || 'it'} up`, () => this.up(p)], [this.with[p.kind] ? 'Stop following' : 'Follow me', () => this.lead(p)], ['Play with the ribbon', () => this.play(p)], ['Name and looks', () => w.hooks.panel?.(`pet-${p.kind}`)]]) out.push({ id: 'sip', now: true, extra: true, label, do: go })
+      if (!h && w.prompt === T.id) for (const [label, go] of [[`Pick ${this.names[p.kind]?.trim() || 'it'} up`, () => this.up(p)], [this.with[p.kind] ? 'Stop following' : 'Follow me', () => this.lead(p)], ['Play with the ribbon', () => this.play(p)], ...(p.state === 'nap' ? [] : [['Put to bed', () => this.toBed(p)]]), ['Name and looks', () => w.hooks.panel?.(`pet-${p.kind}`)]]) out.push({ id: 'sip', now: true, extra: true, label, do: go })
     }
     if (any && w.place === 'kitchen' && !h && this.food <= 0.7) { const T = (this.bowlT ??= { id: 'pet-bowl', room: 'kitchen', stand: [BOWL[0], BOWL[1] - 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), do: () => this.serve() }); T.label = 'Fill the pets’ bowl'; T.pet = this.bowl; out.push(T) }
     return out
@@ -310,7 +321,7 @@ export class Pets {
     if (p.zoom > 0) { p.zoom--; for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28, r = 1.4 + Math.random() * 1.8, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (this.#ok(x, z) && w.house.room(x, z) === p.room && this.#go(p, [x, z], 'zoom')) { p.path.fast = 2.6; return } } p.zoom = 0 }
     if (p.h < 0.02 && this.#loose(p.x, p.z)) for (let r = 0.2; r < 1; r += 0.1) for (let i = 0; i < 12; i++) { const x = p.x + Math.cos(i * 0.524) * r, z = p.z + Math.sin(i * 0.524) * r; if (this.#ok(x, z)) return this.#jump(p, [x, z], 0, ['sit', 3]) } // you put something on top of it
     if (this.with[p.kind] && d < 2 && w.place === p.room) { p.was = null; p.state = k < 0.45 ? 'sit' : k < 0.65 ? 'groom' : k < 0.85 ? 'stand' : 'loaf'; p.t = 4 + trick * 8; return } // it has come along with you
-    if (p.was === 'nap') { p.was = null; p.state = 'stretch'; p.t = 2.8; return }
+    if (p.was === 'nap') { p.was = null; p.long = false; this.say(p, 'wake'); p.state = 'stretch'; p.t = 2.8; return }
     if (d < 1.7 && w.place === p.room && trick > 0.2 && k < 0.62) { p.state = ['sit', 'groom', 'loaf'][Math.floor(k * 4.8)]; p.t = 9 + Math.random() * 12; return } // good company: it stays by you
     if (trick < 0.015 && d > 1.2) { p.zoom = 2 + Math.floor(Math.random() * 2); p.state = 'watch'; p.t = 0.5; return }
     if (trick < 0.09 && p.kind !== 'rabbit') { p.state = 'spin'; p.t = 1.6 + Math.random() * 1.6; p.dir = Math.random() < 0.5 ? 1 : -1; return }
@@ -337,7 +348,7 @@ export class Pets {
     if (then === 'perch') { const q = p.to; p.off = q.off; p.on = q.key; p.by = Boolean(q.by); this.#jump(p, q.at, q.h, [Math.random() < 0.6 ? 'nap' : 'loaf', 20 + Math.random() * 40]); return }
     if (then === 'zoom') { p.state = 'stand'; p.t = 0.05; return }
     if (then === 'bring') { this.#drop(p); p.state = 'sit'; p.t = 5; return }
-    p.item = null; p.state = ['come', 'heel'].includes(then) ? 'sit' : then; p.t = then === 'nap' ? 35 + Math.random() * 50 : then === 'eat' ? 5 : 3 + Math.random() * 7
+    p.item = null; p.state = ['come', 'heel'].includes(then) ? 'sit' : then; p.t = then === 'nap' ? (p.long ? 180 : 35 + Math.random() * 50) : then === 'eat' ? 5 : 3 + Math.random() * 7
   }
   #drop(p) { const it = p.item; p.item = null; if (it && it.room === null) { this.w.hands.bat(it, V(Math.sin(p.yaw) * 0.4, 0.2, Math.cos(p.yaw) * 0.4), p.room); this.w.emit() } }
   step(dt) {
@@ -351,7 +362,7 @@ export class Pets {
           m.g.add((m.shade = shadow(m.s.size))); m.shade.userData.moves = true; await w.hands.ahead(m.g); const o = p.m; if (o) { m.g.position.copy(o.g.position); m.g.rotation.copy(o.g.rotation); m.g.visible = o.g.visible; m.now = o.now; o.g.removeFromParent(); o.shade.geometry.dispose(); o.free() } p.m = m; p.tick = 1; this.making = false; w.wake()
         }; p.m ? go() : idle(go) }
       if (!p.m) continue
-      this.#one(p, Math.min(dt, 0.1))
+      this.#chat(p, dt); this.#one(p, Math.min(dt, 0.1))
     }
   }
   /** In your arms: across you, head on your left, looking up now and then. On your lap when you sit. */
@@ -440,7 +451,7 @@ export class Pets {
   light(p, sc, dt) {
     const U = p.m.U, L = (p.light ??= { c: C('#fff'), d: V(0, 1, 0), t: 0, w: C('#fff'), u: V(0, 1, 0) }); inkFor(this.w.w, this.w.h)
     if ((L.t -= dt) < 0) { L.t = 0.12; lightAt(sc, lt.copy(p.m.g.position).setY(p.m.g.position.y + 0.14).clone(), L); const l = LUM(L.c) || 0.01, to = clamp(GLOW[0] + l * GLOW[1], GLOW[0], GLOW[2]); L.w.copy(L.c).multiplyScalar(1 / l).lerp(lc.setRGB(1.05, 0.98, 0.9), 0.62).multiplyScalar(to); L.u.copy(L.d); L.u.y = Math.max(L.u.y, 0.35); L.u.normalize() }
-    const u = U.uLit.value, n = U.uSun.value; if (!(u.r + u.g + u.b > 0.3) || !(n.lengthSq() > 0.1)) { p.lamp = false; u.setRGB(1, 1, 1); n.set(0.4, 0.8, 0.5) } // it is blended from the last one, so one bad frame would stay for good
+    const u = U.uLit.value, n = U.uSun.value; if (!(u.r + u.g + u.b > 0.02) || !(n.lengthSq() > 0.1)) { p.lamp = false; u.setRGB(1, 1, 1); n.set(0.4, 0.8, 0.5) } // it is blended from the last one, so one bad frame would stay for good
     const e = p.lamp ? 1 - Math.exp(-5 * dt) : 1; p.lamp = true; U.uLit.value.lerp(L.w, e); U.uDim.value.copy(U.uLit.value).multiply(SHADE); U.uSun.value.lerp(lt.copy(this.w.cam.position).sub(p.m.g.position).setY(0.6).normalize().multiplyScalar(0.8).add(L.u).normalize(), e).normalize()
   }
   #box(p) { const s = p.m.s, r = s.size * 0.85, b = p.T.target, big = p.m.g.scale.y; if (p === this.arms) { const q = p.m.g.position; b.min.set(q.x - r, q.y, q.z - r); b.max.set(q.x + r, q.y + s.neck[1], q.z + r); return } const y = this.#floor(p); b.min.set(p.x - r, y, p.z - r); b.max.set(p.x + r, y + (s.neck[1] + 0.1 - p.lie * s.hip * 0.9) * big, p.z + r) }

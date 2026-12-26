@@ -4,6 +4,8 @@ import { audio } from '../services/audio'
 import { goals } from '../services/goals'
 import { Actions, drag, grab, steers } from './Room'
 import { DRINK, FOOD } from './Kitchen'
+import { useApp } from '../app/AppProvider'
+import { alarm, clock, hhmm, naps, nextAt } from '../services/clock'
 
 const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
 const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
@@ -47,6 +49,18 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
     const t = setTimeout(() => { world.blind = true }, 1500), r = setTimeout(() => goals.did('rest', id), 6000)
     return () => { clearTimeout(t); clearTimeout(r); world.blind = false; world.wake() }
   }, [world, shut, id])
+  // asleep: the eyes close, the clock goes on, and the light has changed by the time they open. The alarm wakes you if it comes first
+  const { sleepTo, toast } = useApp(), [nap, setNap] = useState(false), night = useRef(0)
+  useEffect(() => () => clearTimeout(night.current), [])
+  const sleep = ([what, , at]) => {
+    const a = alarm.get(), ring = a.on && nextAt(a.at) <= at, till = ring ? nextAt(a.at) : at, from = +clock.now()
+    if (world.isOn('covers')) world.toggle('covers')
+    setNap(false); setShut(true); clearTimeout(night.current)
+    night.current = setTimeout(() => {
+      sleepTo(till); if (!ring) goals.did('slept', what)
+      night.current = setTimeout(() => { setShut(false); const h = Math.round((till - from) / 36e5); toast(`It’s ${hhmm()}. You slept ${h < 1 ? 'a little while' : h === 1 ? 'an hour' : `${h} hours`}`) }, 3000)
+    }, 2200)
+  }
   const pal = world?.pets.about(), pet = useRef(null); pet.current = pal && !shut ? () => (pal.by ? world.pets.stroke(pal) : world.pets.call(pal)) : null
   const eyes = useRef(null); eyes.current = () => setShut((v) => !v)
   const have = useRef(null); have.current = meal ? (meal.left > 0 ? taste : null) : bite ? () => world.hands.sip() : null
@@ -57,6 +71,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
     wake()
     const key = (e) => {
       wake(); const k = e.key.toLowerCase(); if (e.repeat) return
+      if (nap) { const l = naps(alarm.get()); if (+k > 0 && +k <= l.length) { e.preventDefault(); return sleep(l[k - 1]) } if (k === 'escape' || k === 'z') { e.preventDefault(); return setNap(false) } }
+      if (k === 'z' && id === 'bed' && !shut) return setNap(true)
       if (k === 'c' || (shut && (k.length === 1 || k === 'escape' || k === 'enter'))) { e.preventDefault(); return eyes.current() }
       if (loo.current?.[k]) { e.preventDefault(); return void loo.current[k]() }
       if (k === 'p' && pet.current) return pet.current()
@@ -71,7 +87,7 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
     }
     window.addEventListener('pointermove', wake); window.addEventListener('keydown', key)
     return () => { clearTimeout(t); window.removeEventListener('pointermove', wake); window.removeEventListener('keydown', key) }
-  }, [onClose, onKnit, onDesk, tv, shut, id, world])
+  }, [onClose, onKnit, onDesk, tv, shut, id, world, nap]) // eslint-disable-line react-hooks/exhaustive-deps
   // the mouse goes on steering, as it does on your feet; Esc gets up. Where that isn't possible, drag.
   useEffect(() => {
     if (!world) return
@@ -102,7 +118,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
       <div className={`lids ${shut ? 'is-shut' : ''}`} aria-hidden="true"><i /><i /></div>
       {world?.handy && !shut && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
       {world?.handy && !coarse && <Actions world={world} near={near} more={more} name={name} use={use.current} />}
-      <div className={`seated ${show || meal || bite ? '' : 'is-away'}`} onFocus={() => setShow(true)}>
+      {nap && !shut && <div className="naps" role="group" aria-label="Sleep until">{naps(alarm.get()).map((n, i) => <button key={n[0]} type="button" className="btn" onClick={() => sleep(n)}><K>{i + 1}</K>{n[1]}<span className="note">{hhmm(n[2])}</span></button>)}</div>}
+      <div className={`seated ${show || nap || meal || bite ? '' : 'is-away'}`} onFocus={() => setShow(true)}>
         {meal && (meal.left > 0 ? <button type="button" className="btn primary" disabled={busy} onClick={taste}><K>F</K>{DRINK[meal.kind].verb}</button> : <button type="button" className="btn primary" onClick={clear}>Clear it away</button>)}
         {coarse && near && <button type="button" className="btn primary" onClick={() => use.current(near)}>{name(near)}</button>}
         {coarse && !bite && more.map((t) => <button key={t.label} type="button" className="btn" onClick={() => use.current(t)}>{t.label}</button>)}
@@ -114,6 +131,7 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
         {id === 'bed' && !shut && <button type="button" className="btn" onClick={() => world.toggle('covers')}><K>B</K>{world?.isOn('covers') ? 'Pull up the blanket' : 'Throw off the blanket'}</button>}
         {pal && !shut && <button type="button" className="btn" onClick={() => pet.current()}><K>P</K>{pal.by ? 'Stroke' : 'Call'} {world.pets.name(pal.kind)}</button>}
         {onKnit && !shut && <button type="button" className="btn" onClick={onKnit}><K>K</K>{world?.knit.now ? 'Go on knitting' : 'Knit'}</button>}
+        {id === 'bed' && !shut && <button type="button" className="btn primary" aria-expanded={nap} onClick={() => setNap(!nap)}><K>Z</K>{nap ? 'Not yet' : 'Sleep'}</button>}
         {id !== 'table' && <button type="button" className="btn" onClick={() => eyes.current()}><K>C</K>{shut ? 'Open your eyes' : 'Close your eyes'}</button>}
         <button type="button" className="btn" onClick={onClose} autoFocus><K>{near ? 'W' : 'E'}</K>{UP[id] ?? 'Get up'}</button>
       </div>
