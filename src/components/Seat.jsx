@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useWorld } from '../app/WorldProvider'
 import { audio } from '../services/audio'
 import { goals } from '../services/goals'
-import { drag, grab, steers } from './Room'
+import { Actions, drag, grab, steers } from './Room'
 import { DRINK, FOOD } from './Kitchen'
 
 const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
 const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
 /** Sitting down. Nothing on screen but a way to get up, whatever you brought with you, and the television if you can see it. */
-export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setServed }) {
+export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served, setServed }) {
   const id = seat === 'table2' ? 'table' : seat // the other side of the same table
-  const { world } = useWorld()
+  const { world, prompt } = useWorld()
   const [show, setShow] = useState(true)
   const [busy, setBusy] = useState(false)
   const [shut, setShut] = useState(false)
@@ -25,6 +25,10 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setSer
   }, [world, id, seat])
   useEffect(() => { if (on) goals.did('watch', id) }, [on, id])
   useEffect(() => { if (id === 'sofa' && fire) goals.did('fireside') }, [id, fire])
+  // what stands within reach of where you sit: point at it, and it can be picked up, eaten from, or put down again
+  const list = world && !shut ? world.here() : [], near = list.find((t) => t.id === prompt), more = list.filter((t) => t.extra).slice(0, 4), name = (t) => world.label(t)
+  const use = useRef(null); use.current = (t) => { if (!t) return false; world.press(); if (!t.now) world.touch(world.centre(t)); onUse(t); return true }
+  const now = useRef(null); now.current = { near, more }
   const taste = async () => {
     if (busy) return
     setBusy(true)
@@ -34,7 +38,7 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setSer
   }
   // up, lid down, and away it goes
   const gone = useRef(false), flush = async () => { gone.current = true; onClose(); await new Promise((ok) => setTimeout(ok, 350)); world.run('flush'); goals.did('flush'); setTimeout(() => world.hooks.say?.('Now wash your hands'), 2600) }
-  const loo = useRef(null); loo.current = id === 'toilet' ? { p: () => world.toggle('paper'), g: () => world.toggle('shattaf-spray'), f: flush } : null
+  const loo = useRef(null); loo.current = id === 'toilet' ? { p: () => world.run('paper'), g: () => world.toggle('shattaf-spray'), f: flush } : null
   const clear = () => { audio.play('set-down'); setServed(null) }
   const tv = useCallback((next) => { if (!world || !screen) return; if (next) { if (world.isOn('tv')) world.run('tv', next < 0 ? 'back' : undefined) } else world.toggle('tv') }, [world, screen])
   // eyes shut: the picture stops being drawn, and you go on hearing the house
@@ -60,6 +64,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setSer
       if (k === 'r' && onDesk) return onDesk()
       if (k === 'b' && id === 'bed') return void world?.toggle('covers')
       if (k === 'f' && have.current) { e.preventDefault(); return void have.current() }
+      if (k === 'f' && now.current.more[0]) { e.preventDefault(); return void use.current(now.current.more[0]) }
+      if (k === 'e' && now.current.near) { e.preventDefault(); return void use.current(now.current.near) }
       if (k === 't') return tv(false); if (k === 'r') return tv(1); if (k === 'q') return tv(-1)
       if (['escape', 'w', 's', 'a', 'd', 'e'].includes(k)) { e.preventDefault(); onClose() }
     }
@@ -71,8 +77,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setSer
     if (!world) return
     const n = el.current
     let d = null, was = false, gone = false
-    const down = (e) => { if (document.pointerLockElement === n) return; d = { x: e.clientX, y: e.clientY }; n.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse' && steers()) grab(n) }
-    const move = (e) => { if (d && document.pointerLockElement !== n) { drag(world, e, e.clientX - d.x, e.clientY - d.y); d = { x: e.clientX, y: e.clientY } } }, up = () => (d = null)
+    const down = (e) => { if (document.pointerLockElement === n) return void use.current(now.current.near); d = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; n.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse' && steers()) grab(n) }
+    const move = (e) => { if (d && document.pointerLockElement !== n) { drag(world, e, e.clientX - d.x, e.clientY - d.y); Object.assign(d, { x: e.clientX, y: e.clientY }) } }, up = (e) => { const g = d; d = null; if (g && e.type === 'pointerup' && world.handy && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 7) use.current(world.pickAt(e.clientX, e.clientY)) }
     const turn = (e) => { if (document.pointerLockElement === n && Math.abs(e.movementX) < 260 && Math.abs(e.movementY) < 260) world.look(-e.movementX, world.invert ? e.movementY : -e.movementY) }
     const lock = () => { if (document.pointerLockElement === n) { was = true; d = null } else if (was && !gone) onClose() }
     n.addEventListener('pointerdown', down); n.addEventListener('pointermove', move); n.addEventListener('pointerup', up); n.addEventListener('pointercancel', up)
@@ -94,10 +100,14 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setSer
     <section className="closeup" role="dialog" aria-label={WORDS[id]}>
       <div className="look" ref={el} />
       <div className={`lids ${shut ? 'is-shut' : ''}`} aria-hidden="true"><i /><i /></div>
+      {world?.handy && !shut && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
+      {world?.handy && !coarse && <Actions world={world} near={near} more={more} name={name} use={use.current} />}
       <div className={`seated ${show || meal || bite ? '' : 'is-away'}`} onFocus={() => setShow(true)}>
         {meal && (meal.left > 0 ? <button type="button" className="btn primary" disabled={busy} onClick={taste}><K>F</K>{DRINK[meal.kind].verb}</button> : <button type="button" className="btn primary" onClick={clear}>Clear it away</button>)}
-        {bite && <button type="button" className="btn primary" onClick={() => world.hands.sip()}><K>F</K>{bite}</button>}
-        {id === 'toilet' && !shut && <><button type="button" className="btn primary" onClick={flush}><K>F</K>Flush</button><button type="button" className="btn" onClick={() => world.toggle('paper')}><K>P</K>Paper</button><button type="button" className="btn" onClick={() => world.toggle('shattaf-spray')}><K>G</K>{world?.isOn('shattaf-spray') ? 'Water off' : 'Hand shower'}</button></>}
+        {coarse && near && <button type="button" className="btn primary" onClick={() => use.current(near)}>{name(near)}</button>}
+        {coarse && !bite && more.map((t) => <button key={t.label} type="button" className="btn" onClick={() => use.current(t)}>{t.label}</button>)}
+        {bite && coarse && <button type="button" className="btn primary" onClick={() => world.hands.sip()}><K>F</K>{bite}</button>}
+        {id === 'toilet' && !shut && <><button type="button" className="btn primary" onClick={flush}><K>F</K>Flush</button><button type="button" className="btn" onClick={() => world.run('paper')}><K>P</K>Use the paper</button><button type="button" className="btn" onClick={() => world.toggle('shattaf-spray')}><K>G</K>{world?.isOn('shattaf-spray') ? 'Water off' : 'Hand shower'}</button></>}
         {onDesk && !shut && <button type="button" className="btn primary" onClick={onDesk}><K>R</K>Use the desk</button>}
         {screen && !shut && <button type="button" className={`btn ${on ? '' : 'primary'}`} onClick={() => tv(false)}><K>T</K>{on ? 'Turn it off' : 'Turn on the television'}</button>}
         {on && !shut && <><button type="button" className="btn" onClick={() => tv(-1)}><K>Q</K>Last view</button><button type="button" className="btn" onClick={() => tv(1)}><K>R</K>Next view</button></>}
@@ -105,7 +115,7 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setSer
         {pal && !shut && <button type="button" className="btn" onClick={() => pet.current()}><K>P</K>{pal.by ? 'Stroke' : 'Call'} {world.pets.name(pal.kind)}</button>}
         {onKnit && !shut && <button type="button" className="btn" onClick={onKnit}><K>K</K>{world?.knit.now ? 'Go on knitting' : 'Knit'}</button>}
         {id !== 'table' && <button type="button" className="btn" onClick={() => eyes.current()}><K>C</K>{shut ? 'Open your eyes' : 'Close your eyes'}</button>}
-        <button type="button" className="btn" onClick={onClose} autoFocus><K>E</K>{UP[id] ?? 'Get up'}</button>
+        <button type="button" className="btn" onClick={onClose} autoFocus><K>{near ? 'W' : 'E'}</K>{UP[id] ?? 'Get up'}</button>
       </div>
     </section>
   )

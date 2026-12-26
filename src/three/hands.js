@@ -468,7 +468,7 @@ export class Hands {
     for (const [h, s] of [[0.034, 'clink'], [0.046, 'crack']]) { let hit = false; await w.animate(0.34, (k) => { const d = k < 0.5 ? Math.sin(k * Math.PI) * 0.35 : 1 - (k - 0.5) * 2; g.position.y = rim[1] + (k < 0.5 ? 0.014 + h * d : (0.014 + h * 0.35) * d * d); if (!hit && k > 0.94) { hit = true; w.hooks.sound?.(s, { gain: 0.5 }) } w.wake() }, 'tap') }
     const s = shell(M), root = g.parent, drop = [over.x, over.y + top + 0.1, over.z]; s.userData.open(0); s.position.copy(g.position); s.quaternion.copy(lie); root.add(s); g.visible = false
     const a = s.position.clone(), b = V3(...drop), flat = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(you.x, you.z))
-    await w.animate(0.42, (k) => { s.position.lerpVectors(a, b, ease(k)); s.position.y += Math.sin(k * Math.PI) * 0.03; s.quaternion.slerpQuaternions(lie, flat, ease(k)); w.wake() }, 'over')
+    await w.animate(0.42, (k) => { s.position.lerpVectors(a, b, ease(k)); s.position.y += Math.sin(k * Math.PI) * 0.03; s.quaternion.slerpQuaternions(lie, flat, ease(k)); g.position.copy(s.position); g.quaternion.copy(s.quaternion); w.wake() }, 'over')
     // what was in it: clear white that stretches as it falls, with the yolk in it
     const drip = new THREE.Group(), white = new THREE.Mesh(new THREE.SphereGeometry(0.017, 24, 16), new THREE.MeshStandardMaterial({ color: '#f6f1df', roughness: 0.08, transparent: true, opacity: 0.55, depthWrite: false })), yolk = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 24, 16), new THREE.MeshStandardMaterial({ color: '#ee9a14', roughness: 0.16 })); drip.add(yolk, white); drip.position.copy(b); drip.scale.setScalar(0.01); root.add(drip)
     const low = o.g.position.y + 0.014
@@ -476,7 +476,7 @@ export class Hands {
       s.userData.open(ease(Math.min(1, k * 1.7))); const f = Math.max(0, (k - 0.4) / 0.6); drip.scale.set(Math.min(1, k * 3) * (1 - f * 0.18), Math.min(1, k * 3) * (1 + Math.sin(f * Math.PI) * 0.9), Math.min(1, k * 3) * (1 - f * 0.18))
       drip.position.y = b.y + (low - b.y) * f * f; w.wake()
     }, 'drip')
-    w.hooks.sound?.(o.hot > 0.3 ? 'hiss' : 'set-down', { gain: 0.6 }); drip.removeFromParent(); s.removeFromParent(); drip.traverse((m) => { m.geometry?.dispose(); m.material?.dispose() })
+    w.hooks.sound?.(o.hot > 0.3 ? 'hiss' : 'set-down', { gain: 0.6 }); drip.removeFromParent(); s.removeFromParent(); this.lifted = null; drip.traverse((m) => { m.geometry?.dispose(); m.material?.dispose() })
     w.animate(0.5, (k) => { if (o.pieces) o.pieces.scale.setScalar(0.72 + 0.28 * ease(k)); w.wake() }, 'spread')
     return drop
   }
@@ -1087,13 +1087,14 @@ export class Hands {
       it.from = Math.atan2(d.z, d.x) - step / 2
     } // the first cut is on your side
     const cut = this.#open(it), scene = w.rooms[w.eyeRoom].scene
-    g.parent.add(s)
+    g.parent.add(s); const ink = []; s.traverse((m) => m.userData.ink && ink.push(m)); ink.forEach((m) => m.removeFromParent()); this.lifted = null
+    const A = (w.body.act = { kind: 'slice', t: 0, at: V3() })
     s.traverse((m) => { if (m.isMesh) m.castShadow = false })
     const src = []
     g.traverse((m) => m.isMesh && src.push(m.userData.uncut))
     let i = 0
     s.traverse((m) => { if (m.isMesh) m.userData = { uncut: src[i++] } })
-    const part = bitable(s, it.c, food(it)), lo = was * step; part.u.uFrom.value = it.from; part.u.uLo.value = lo; part.u.uHi.value = lo + step; scene.attach(s)
+    const part = bitable(s, it.c, food(it)), lo = was * step; part.u.uFrom.value = it.from; part.u.uLo.value = lo; part.u.uHi.value = lo + step; scene.attach(s); near(s, w)
     await w.r.compileAsync(s, w.cam, scene).catch(() => {})
     try {
       cut.u.uLo.value = lo + step; it.done = was + 1; w.hooks.sound?.('pick'); if (it.room) w.dirty.add(it.room)
@@ -1103,19 +1104,20 @@ export class Hands {
         s.quaternion.slerpQuaternions(q0, q1, k)
         w.cam.localToWorld(end.set(0, -0.1 - pull * 0.03, -0.32 + pull * 0.05))
         s.position.lerpVectors(a, end, k)
-        s.position.y += Math.sin(k * Math.PI) * 0.05
+        s.position.y += Math.sin(k * Math.PI) * 0.05; A.at.copy(s.position)
         s.position.sub(mid.clone().applyQuaternion(s.quaternion))
         w.wake()
       }
       await w.animate(0.75, (k) => pose(ease(k)), 'slice')
-      for (const cutIn of [0.56, 0.84, 2]) { w.hooks.sound?.('bite'); part.u.uIn.value = it.r * cutIn; await w.animate(0.5, (k) => pose(1, Math.sin(k * Math.PI) * 0.4), 'slice') }
+      for (const cutIn of [0.56, 0.84, 2]) { w.hooks.sound?.('bite'); part.u.uCore.value = it.r * cutIn; await w.animate(0.5, (k) => pose(1, Math.sin(k * Math.PI) * 0.4), 'slice') }
       this.#finish(it)
-    } finally { s.removeFromParent(); part.off(); this.busy = false; w.emit() }
+    } finally { s.removeFromParent(); part.off(); if (w.body.act === A) w.body.act = null; this.busy = false; w.emit() }
   }
 
   /* ------------------------------------------------------------ every frame */
   /** You walked off in the middle of it: what your hands were at stops where it had got to, and the thing comes with you. */
   #left() {
+    if (!this.busy) this.lifted = this.held?.it ?? null // what was put down is let go of
     const w = this.w, m = w.me, it = this.lifted; if (!this.busy || this.held || !it?.g.parent) { this.stood = null; this.gone = false; return }
     this.stood ??= [m.x, m.z]; const p = it.g.getWorldPosition((this.far ??= V3())); if (!this.gone && (Math.hypot(m.x - this.stood[0], m.z - this.stood[1]) < 0.55 || Math.hypot(p.x - m.x, p.z - m.z) < 1.05)) return
     this.gone = true; for (const t of [...w.tweens]) if (HALF.has(t.key)) { w.tweens.delete(t); t.ok() } else if (WHOLE.has(t.key)) t.t = t.sec
@@ -1171,9 +1173,9 @@ export class Hands {
     g.quaternion.slerpQuaternions(h.q, q, h.k)
     if (can) g.userData.aim.set(Math.sin(w.me.yaw), 0, Math.cos(w.me.yaw)).multiplyScalar(0.8)
     if (w.doll.held) return
-    if (this.busy || w.shot || w.seat || w.path) { if (this.spot || this.back) { this.spot = null; this.back = false; w.emit() } return this.ring(null) }
+    if (this.busy || w.shot || (w.seat && !w.handy) || w.path) { if (this.spot || this.back) { this.spot = null; this.back = false; w.emit() } return this.ring(null) }
     const was = `${this.back}${this.spot ? 1 : 0}`
-    this.back = this.#homeward(); this.spot = this.back || it.tool ? null : this.#aim()
+    this.back = this.#homeward(); this.spot = this.back || it.tool ? null : this.#aim(); if (w.seat && this.spot && !w.inReach(point(w.place, [this.spot.x, this.spot.y, this.spot.z]))) this.spot = null
     if (w.winding && !it.decor) { const s = this.#target(); this.ring(s.top ? { ...s, room: w.place } : null) } else this.ring(this.spot)
     if (was !== `${this.back}${this.spot ? 1 : 0}`) w.emit()
   }

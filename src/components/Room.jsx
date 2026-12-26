@@ -223,7 +223,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
 
 /** What you can do, written on the thing itself, each with its own key; and in the corner, what you can do with what you hold. */
 const KEYS = ['alt', 'turn', 'tip', 'more']
-function Actions({ world, near, more, name, use }) {
+export function Actions({ world, near, more, name, use }) {
   const ref = useRef(null), held = world.hands.held?.it, target = near && world.target(near)
   useLayoutEffect(() => { world.acts = target ? { el: ref.current, target } : null; world.wake(); return () => { world.acts = null } }, [world, target])
   const row = (k, text, fn, main) => <button key={k + text} type="button" className={main ? 'act is-main' : 'act'} onClick={fn}><kbd>{keys.name(k)}</kbd><span>{text}</span></button>

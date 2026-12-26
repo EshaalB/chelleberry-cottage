@@ -9,11 +9,11 @@ const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), C 
 /* Everything in metres, nose to +z. head: where its middle is; skull: how wide, tall and deep. leg: how far apart, then the joints front and back. */
 export const KINDS = {
   kitten: {
-    speed: 0.8, stride: 0.052, likes: [], size: 0.12, hip: 0.112, neck: [0, 0.176, 0.118],
-    hips: [0, 0.114, -0.084], chest: [0, 0.112, 0.06], r: [0.054, 0.055, 0.043], head: [0, 0.176, 0.118], skull: [0.05, 0.0425, 0.045], cheek: [0.019, -0.012, 0.014, 0.026, 0.0225, 0.026], muzzle: [0, -0.0145, 0.0385, 0.0165, 0.0112, 0.0145],
-    x: 0.027, front: [[0.094, 0.068], [0.05, 0.058], [0.0165, 0.064]], back: [[0.1, -0.086], [0.058, -0.064], [0.0165, -0.094]], legs: [0.021, 0.0165, 0.0142, 0.036, 0.021, 0.0135], paw: 0.0155, toe: 0.014,
+    speed: 0.8, stride: 0.05, likes: [], size: 0.12, hip: 0.112, neck: [0, 0.178, 0.112],
+    hips: [0, 0.112, -0.068], chest: [0, 0.112, 0.056], r: [0.055, 0.055, 0.043], head: [0, 0.178, 0.112], skull: [0.0535, 0.0455, 0.0475], cheek: [0.021, -0.013, 0.014, 0.0275, 0.0235, 0.0275], muzzle: [0, -0.0145, 0.0385, 0.0165, 0.0112, 0.0145],
+    x: 0.027, front: [[0.094, 0.068], [0.05, 0.058], [0.0165, 0.064]], back: [[0.098, -0.07], [0.057, -0.048], [0.0165, -0.078]], legs: [0.021, 0.0165, 0.0142, 0.036, 0.021, 0.0135], paw: 0.0155, toe: 0.014,
     ears: { up: [[0.0275, 0.027, -0.004], [0.038, 0.06, -0.008], 0.0225, 0.0035, 0.36], long: [[0.0275, 0.027, -0.004], [0.042, 0.08, -0.014], 0.0225, 0.0015, 0.36], folded: [[0.028, 0.028, -0.002], [0.042, 0.045, 0.02], 0.02, 0.007, 0.45] },
-    tail: [0, 0.02, -0.03], tailL: 0.215, tailR: [0.0162, 0.0125, 0.0112, 0.0082], face: { ex: 0.0205, ey: 0.0005, rx: 0.0068, ry: 0.0084, ny: -0.0112, nose: 0.0031, mouth: 0.005 }, whisk: true,
+    tail: [0, 0.018, -0.032], tailL: 0.19, tailR: [0.0168, 0.0142, 0.0136, 0.0112], face: { ex: 0.0222, ey: 0, rx: 0.0074, ry: 0.0091, ny: -0.0112, nose: 0.0031, mouth: 0.005 }, whisk: true,
   },
   rabbit: {
     speed: 0.9, hop: true, stride: 0.05, likes: ['carrots', 'lettuce', 'apples', 'apple', 'strawberries', 'peppers', 'berries', 'pear'], size: 0.12, hip: 0.075, neck: [0, 0.142, 0.075],
@@ -54,7 +54,7 @@ export function poses(s) {
   out.bat = { ...out.crouch, chest: [0, s.r[2] + 0.034, s.chest[2] + 0.008], paws: [[X * 0.6, 0.075, fz + 0.085], ...out.crouch.paws.slice(1)] }
   out.leap = { hips: [0, y, s.hips[2] - 0.014], chest: [0, y + 0.02, s.chest[2] + 0.02], head: [0, H[1] * 0.7, H[2] * 1.1], look: [-0.1, 0, 0], paws: [...two(X * 0.9, y - 0.035, s.chest[2] + 0.115), ...two(X, y - 0.06, s.hips[2] - 0.085)], tail: [0.35, 0.05, 0, 0] }
   out.roll = { ...out.stand, chest: [0, s.chest[1], s.chest[2] - 0.004], head: [0, 0.01, H[2] * 1.2], look: [0.25, 0.25, 0.2], paws: [...two(X * 1.15, 0.05, fz + 0.01), ...two(X * 1.5, 0.045, bz + 0.012)], tail: [0.2, 0.1, 0.3, 0.2] }
-  out.held = { ...out.loaf, chest: [0, low + 0.016, s.chest[2] * 0.86], paws: [...two(X * 0.8, fy + 0.012, s.chest[2] + 0.05), ...two(X, by, s.hips[2] * 0.5)], tail: [-0.8, 0.1, 0.1, 0.1] }
+  out.held = { ...out.loaf, chest: [0, low + 0.016, s.chest[2] * 0.86], hips: [0, low, s.hips[2] * 0.8], paws: [...two(X * 0.8, fy + 0.012, s.chest[2] + 0.04), ...two(X, by, s.hips[2] * 0.4)], tail: [-0.1, 0.02, dog ? 0.3 : 0.7, dog ? 0.2 : 0.62] } // the tail lies along its side, not down between your knees
   return Object.fromEntries(Object.entries(out).map(([k, o]) => [k, flat({ tail: up, ...o })]))
 }
 
@@ -114,7 +114,7 @@ async function net(S, lo, hi, h, rest) {
 export const NAMES = ['hips', 'belly', 'chest', 'neck', 'head', 'earL', 'earR', ...Array.from({ length: 6 }, (_, i) => `t${i}`), ...[0, 1, 2, 3].flatMap((i) => [`u${i}`, `l${i}`, `p${i}`])], B = Object.fromEntries(NAMES.map((n, i) => [n, i]))
 /** How much a point is of the second colour, white, and pink. The shader cuts each off sharp at a half, as a brush would. */
 function painter(s, L, kind) {
-  const H = s.head, cat = kind === 'kitten', seed = { kitten: 3.1, rabbit: 8.2, puppy: 5.4 }[kind], spot = (x, y, z, c, r) => 1 - Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]) / 2, wob = (x, y, z, q = 22) => (fbm(x * q + seed, y * q, z * q, 2)) * 0.09
+  const H = s.head, cat = kind === 'kitten', seed = { kitten: 3.1, rabbit: 8.2, puppy: 5.4 }[kind], spot = (x, y, z, c, r) => 1 - Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]) / 2, wob = (x, y, z, q = 22) => (fbm(x * q + seed, y * q, z * q, 1)) * 0.06
   return (part, x, y, z, k, leg, front, arm) => {
     const hx = x, hy = y - H[1], hz = z - H[2], b = part === 'body' || part === 'leg', w = wob(x, y, z), back = (y - s.hips[1]) / s.r[1]; let m = 0, white = 0, pink = 0
     if (L.marks === 'patches') m = part === 'tail' ? (k > 0.3 ? 1 : 0) : part === 'ear' ? 1 : part === 'head' ? Math.max(spot(Math.abs(hx), hy, hz, [s.skull[0] * 0.78, s.skull[1] * 0.72, -0.004], [s.skull[0] * 0.64, s.skull[1] * 1.0, 0.075])) + w * 0.5 : leg < 2 && x > 0 ? 0.5 + (0.0035 - arm) * 90 + w : part === 'body' ? spot(x, y, z, [0.024, s.hips[1] + 0.05, s.hips[2] + 0.034], [0.07, 0.08, 0.078]) + w : 0
@@ -222,7 +222,7 @@ export async function build(kind, L, rest = async () => {}) {
     const wear = L.neck === 'jumper' ? 0.5 + Math.min((z - s.hips[2] * 0.6) * 60, (1 - (part === 'head' ? 1.4 : 0)) * 0.6, part === 'leg' ? (leg < 3 ? (0.52 - k) * 6 : -0.6) : 0.6, part === 'ear' || part === 'tail' ? -1 : 1, (H[1] - s.skull[1] * 0.72 - y) * 60) : 0
     paint.set([a, b, pink, wear], i * 4); aux.set([part === 'head' ? 1 : 0, part === 'leg' && y < s.paw * 2 ? 1 : 0, 0], i * 3); if (wear > 0.4) for (let j = 0; j < 3; j++) m.P[i * 3 + j] += m.G[i * 3 + j] * 0.0042 * step(0.4, 0.6, wear)
   }
-  for (let t = ['stripes', 'spots'].includes(L.marks) ? 4 : 0; t < 5; t++) { const sum = new Float32Array(n * 3); for (let i = 0; i < m.ix.length; i += 3) for (let a = 0; a < 3; a++) { const p = m.ix[i + a], q = m.ix[i + ((a + 1) % 3)]; sum[p * 3] += paint[q * 4]; sum[p * 3 + 1] += paint[q * 4 + 1]; sum[p * 3 + 2]++ } for (let i = 0; i < n; i++) if (sum[i * 3 + 2]) for (let a = 0; a < 2; a++) paint[i * 4 + a] = lerp(paint[i * 4 + a], sum[i * 3 + a] / sum[i * 3 + 2], 0.6) } // the edge of a patch is one easy curve
+  for (let t = ['stripes', 'spots'].includes(L.marks) ? 11 : 0; t < 12; t++) { const sum = new Float32Array(n * 3); for (let i = 0; i < m.ix.length; i += 3) for (let a = 0; a < 3; a++) { const p = m.ix[i + a], q = m.ix[i + ((a + 1) % 3)]; sum[p * 3] += paint[q * 4]; sum[p * 3 + 1] += paint[q * 4 + 1]; sum[p * 3 + 2]++ } for (let i = 0; i < n; i++) if (sum[i * 3 + 2]) for (let a = 0; a < 2; a++) paint[i * 4 + a] = lerp(paint[i * 4 + a], sum[i * 3 + a] / sum[i * 3 + 2], 0.6) } // the edge of a patch is one easy curve
   await rest()
   const geo = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', m.P, 3], ['normal', m.G, 3], ['skinIndex', si, 4], ['skinWeight', sw, 4], ['paint', paint, 4], ['aux', aux, 3], ['tint', tint, 4]]) geo.setAttribute(k, new THREE.BufferAttribute(a, z)); geo.setIndex(m.ix)
   // the bones, all side by side: each is put where it belongs, not hung from the last
@@ -258,7 +258,7 @@ function place(rig, p) {
   if (!rig.rest) { rig.rest = {}; rig.rest.hips = face(a2.copy(at.belly).sub(at.hips), new THREE.Quaternion()).clone().invert(); rig.rest.belly = face(a2.copy(at.chest).sub(at.hips), new THREE.Quaternion()).invert(); rig.rest.chest = face(a2.copy(at.chest).sub(at.belly), new THREE.Quaternion()).invert(); rig.rest.neck = a2.copy(at.head).sub(at.chest).normalize().clone(); rig.len = [0, 1, 2, 3].map((i) => [at[`u${i}`].distanceTo(at[`l${i}`]), at[`l${i}`].distanceTo(at[`p${i}`])]); rig.seg = at.t0.distanceTo(at.t1) }
   const bend = (k, from, to) => face(a2.copy(to).sub(from), q0).multiply(rig.rest[k])
   const H = put('hips', hips, bend('hips', hips, mid)); put('belly', mid, bend('belly', hips, chest)); const Ch = put('chest', chest, bend('chest', mid, chest)); put('neck', a3.copy(chest).lerp(head, 0.5), q0.setFromUnitVectors(rig.rest.neck, a2.copy(head).sub(chest).normalize())); put('head', head, q0.setFromEuler(eu.set(p[12], p[13], p[14], 'YXZ')))
-  const o = a3.copy(at.t0).sub(at.hips).applyQuaternion(H.quaternion).add(hips); let pt = p[27], yw = p[29]; const wv = rig.wave; for (let i = 0; i < 6; i++) { const sw = wv ? Math.sin(wv.t - i * 0.8) * wv.a * (0.4 + i * 0.25) : 0, c = Math.cos(pt); a2.set(Math.sin(yw + sw) * c, Math.sin(pt), -Math.cos(yw + sw) * c); put(`t${i}`, o, q0.setFromUnitVectors(a1.set(0, 0, -1), a2)); o.addScaledVector(a2, rig.seg); o.y = Math.max(o.y, s.tailR[1] * 0.9); pt += p[28] * 0.66; yw += p[30] * 0.66 }
+  const o = a3.copy(at.t0).sub(at.hips).applyQuaternion(H.quaternion).add(hips); let pt = p[27], yw = p[29]; const wv = rig.wave; for (let i = 0; i < 6; i++) { const sw = wv ? Math.sin(wv.t - i * 0.8) * wv.a * (0.4 + i * 0.25) : 0, c = Math.cos(pt); a2.set(Math.sin(yw + sw) * c, Math.sin(pt), -Math.cos(yw + sw) * c); put(`t${i}`, o, q0.setFromEuler(eu.set(pt, -yw - sw, 0, 'YXZ'))); o.addScaledVector(a2, rig.seg); o.y = Math.max(o.y, s.tailR[1] * 0.9); pt += p[28] * 0.66; yw += p[30] * 0.66 }
   for (let i = 0; i < 4; i++) {
     const [l1, l2] = rig.len[i], up = i < 2 ? Ch : H, base = i < 2 ? at.chest : at.hips, S = V().copy(at[`u${i}`]).sub(base).applyQuaternion(up.quaternion).add(up.position), P = V(p[15 + i * 3], p[16 + i * 3], p[17 + i * 3]), d = V().copy(P).sub(S), D = clamp(d.length(), Math.abs(l1 - l2) + 0.002, l1 + l2 - 0.0005); d.normalize()
     const c = (l1 * l1 + D * D - l2 * l2) / (2 * D), hgt = Math.sqrt(Math.max(0, l1 * l1 - c * c)), side = V(0, 0, i < 2 ? -1 : 1).addScaledVector(up.quaternion ? a1.set(0, 1, 0).applyQuaternion(up.quaternion) : a1, 0.15); side.addScaledVector(d, -side.dot(d)).normalize(); const K = V().copy(S).addScaledVector(d, c).addScaledVector(side, hgt)

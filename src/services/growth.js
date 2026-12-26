@@ -8,13 +8,16 @@ export const ONE = { tomatoes: 'tomato', lettuce: 'lettuce', carrots: 'carrot', 
 export const APPLES = 12, PLOTS = 8, BEDS = 3
 const WET = 20 * 6e4, H = 36e5
 const old = (c) => ({ c, at: 0, extra: 0, picked: {} })
-export const START = { v: 2, wet: {}, rained: null, tree: {}, plots: Object.fromEntries([
-  ['tomatoes', 'tomatoes', 'tomatoes', 'tomatoes', 'strawberries', 'strawberries', 'strawberries', null],
-  ['lettuce', 'lettuce', 'lettuce', 'marigolds', 'lettuce', 'lettuce', null, 'marigolds'],
-  ['carrots', 'carrots', 'carrots', 'carrots', 'peppers', 'peppers', null, null],
+export const START = { v: 3, wet: {}, rained: null, tree: {}, plots: Object.fromEntries([
+  [], // yours to fill
+  ['tomatoes', 'tomatoes', 'tomatoes', 'marigolds', 'strawberries', 'strawberries', 'strawberries', 'marigolds'],
+  ['carrots', 'carrots', 'peppers', 'peppers', 'lettuce', 'lettuce', 'lettuce', 'carrots'],
 ].flatMap((b, i) => b.map((c, n) => [`${i}-${n}`, c]).filter(([, c]) => c).map(([id, c]) => [id, old(c)]))) }
-/** A garden saved by an earlier version was three whole beds; it starts again, fully grown. */
-export const settled = (g) => (g?.v === 2 ? g : START)
+const kept = (g) => Object.fromEntries(Object.entries(g.plots).filter(([, p]) => p.at > 0))
+/** The first version was three whole beds, and starts again. The second had something growing in the first bed: that is cleared for you, but whatever you sowed yourself stays where it is. */
+export const settled = (g) => (g?.v === 3 ? g : g?.v === 2 ? { ...g, v: 3, plots: { ...START.plots, ...kept(g) } } : START)
+/** The next free place, your own bed first. */
+export const free = (g) => Array.from({ length: BEDS * PLOTS }, (_, i) => `${Math.floor(i / PLOTS)}-${i % PLOTS}`).find((id) => !g.plots[id])
 
 const clamp = (v) => Math.min(1, Math.max(0, v)), whole = (c) => COUNT[c] === 1
 /** How far everything is, 0 to 1: { plots: { '0-3': { c, k, fruit: [] } }, tree: [] } */

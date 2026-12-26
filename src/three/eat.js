@@ -67,10 +67,11 @@ export function peeled(M) {
 }
 /** Gives every part of `g` a copy of its material that can be bitten into. c: the middle, in the thing's own frame. */
 export function bitable(g, c, { crumb, wedge, thin, cream }) {
-  const u = { uC: { value: c }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uEnd: { value: 9 }, uBow: { value: 10 }, uFrom: { value: 0 }, uLo: { value: 0 }, uHi: { value: 7 }, uIn: { value: 0 }, uCrumb: { value: new THREE.Color(crumb) }, uCream: { value: new THREE.Color(cream ?? crumb) }, uWedge: { value: wedge ? 1 : 0 }, uSolid: { value: thin ? 0 : 1 } }
+  const u = { uC: { value: c }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uEnd: { value: 9 }, uBow: { value: 10 }, uFrom: { value: 0 }, uLo: { value: 0 }, uHi: { value: 7 }, uCore: { value: 0 }, uCrumb: { value: new THREE.Color(crumb) }, uCream: { value: new THREE.Color(cream ?? crumb) }, uWedge: { value: wedge ? 1 : 0 }, uRim: { value: new THREE.Vector2() }, uSolid: { value: thin ? 0 : 1 } }
   g.updateWorldMatrix(true, true)
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); g.matrixWorld.decompose(p, q, s)
   const frame = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)).invert(), made = []
+  if (wedge) { const b = new THREE.Box3(), at = new THREE.Vector3(); g.traverse((m) => { const a = m.isMesh && !m.userData.ink && m.geometry.attributes.position; if (a) for (let i = 0; i < a.count; i += 7) b.expandByPoint(at.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).applyMatrix4(frame)) }); u.uRim.value.set(Math.min(b.max.x - c.x, b.max.z - c.z) * 0.97, b.max.y - c.y) } // how far the cake itself reaches
   const all = []; g.traverse((m) => all.push(m)); all.forEach((m) => {
     if (!m.isMesh) return
     if (m.userData.ink) return void m.removeFromParent() // the line goes round the whole of it, and it is not whole any more
@@ -80,22 +81,22 @@ export function bitable(g, c, { crumb, wedge, thin, cream }) {
       was.onBeforeCompile?.(sh, r); Object.assign(sh.uniforms, u, { uTo: to })
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBite, vEye, vAt; uniform mat4 uTo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBite = (uTo * vec4(position, 1.)).xyz; vEye = (uTo * inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = mvPosition.xyz;')
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vBite, vEye, vAt; uniform vec3 uC, uAx, uCrumb, uCream; uniform float uEnd, uBow, uFrom, uLo, uHi, uIn, uWedge, uSolid; uniform highp mat4 projectionMatrix;
+        varying vec3 vBite, vEye, vAt; uniform vec3 uC, uAx, uCrumb, uCream; uniform float uEnd, uBow, uFrom, uLo, uHi, uCore, uWedge, uSolid; uniform vec2 uRim; uniform highp mat4 projectionMatrix;
         float crumbs(vec3 p){ p = fract(floor(p * 420.) * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         bool flesh = !gl_FrontFacing && uWedge > .5; float along = 1.; gl_FragDepth = gl_FragCoord.z;
         { vec3 bq = vBite - uC;
-          if (uWedge > .5) { float a = mod(atan(bq.z, bq.x) - uFrom, 6.28319); if (a < uLo || a >= uHi || length(bq.xz) < uIn + .0022 * sin(a * 15. + bq.y * 70.) + .0014 * sin(a * 37. - bq.y * 130.)) discard;
+          if (uWedge > .5) { float a = mod(atan(bq.z, bq.x) - uFrom, 6.28319); if (a < uLo || a >= uHi || length(bq.xz) < uCore + .0022 * sin(a * 15. + bq.y * 70.) + .0014 * sin(a * 37. - bq.y * 130.)) discard;
             if (flesh) { // the face the knife left: where the line from your eye goes in through one of its two sides
               vec3 o = vEye - uC, d = vBite - vEye; float best = 0.;
-              for (int i = 0; i < 2; i++) { float e = uFrom + (i == 0 ? uLo : min(uHi, 6.28319)); vec2 along2 = vec2(cos(e), sin(e)), n = vec2(-along2.y, along2.x); float t = -dot(o.xz, n) / dot(d.xz, n); if (t > best && t < 1. && dot(o.xz + d.xz * t, along2) > uIn) best = t; }
-              if (best > 0.) { along = best; vec4 at = projectionMatrix * vec4(vAt * best, 1.); gl_FragDepth = at.z / at.w * .5 + .5; } } }
+              for (int i = 0; i < 2; i++) { float e = uFrom + (i == 0 ? uLo : min(uHi, 6.28319)); vec2 along2 = vec2(cos(e), sin(e)), n = vec2(-along2.y, along2.x); float t = -dot(o.xz, n) / dot(d.xz, n); float far = dot(o.xz + d.xz * t, along2); if (t > best && t < 1. && far > uCore && far < uRim.x && o.y + d.y * t < uRim.y) best = t; }
+              if (best > 0.) { along = best; vec4 at = projectionMatrix * vec4(vAt * best, 1.); gl_FragDepth = gl_DepthRange.near + gl_DepthRange.diff * (at.z / at.w * .5 + .5); } } }
           else { float al = dot(bq, uAx); vec3 off = bq - uAx * al; if (al > uEnd + dot(off, off) * uBow) discard;
             if (!gl_FrontFacing && uSolid > .5) { // where does the line from your eye to here go in through the bite?
               vec3 o = vEye - uC, d = vBite - vEye; float ao = dot(o, uAx), ad = dot(d, uAx); vec3 po = o - uAx * ao, pd = d - uAx * ad;
               float A = uBow * dot(pd, pd), B = 2. * uBow * dot(po, pd) - ad, C = uBow * dot(po, po) + uEnd - ao, D = B * B - 4. * A * C;
               if (D > 0.) { float q = sqrt(D), t = B < 0. ? (-B + q) / (2. * A) : 2. * C / (-B - q);
-                if (t > 0. && t < 1.) { flesh = true; along = t; vec4 at = projectionMatrix * vec4(vAt * t, 1.); gl_FragDepth = at.z / at.w * .5 + .5; } } } } }
+                if (t > 0. && t < 1.) { flesh = true; along = t; vec4 at = projectionMatrix * vec4(vAt * t, 1.); gl_FragDepth = gl_DepthRange.near + gl_DepthRange.diff * (at.z / at.w * .5 + .5); } } } } }
         vec3 inside = mix(vEye, vBite, along);`)
         .replace('#include <color_fragment>', '#include <color_fragment>\nif (flesh) { diffuseColor.rgb = uCrumb * (.94 + .1 * step(.8, crumbs(inside * .4))); if (uWedge > .5) { vec3 q = inside - uC; float w = fwidth(q.y) + .0004; diffuseColor.rgb = mix(diffuseColor.rgb, uCream, max((1. - smoothstep(.0035, .0035 + w, abs(q.y + .016))), max(smoothstep(.086, .087, length(q.xz)), smoothstep(.0125, .0135, q.y)))); } }')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (flesh) { vec3 v = vAt * along; normal = uWedge > .5 ? normalize(-vAt) : normalize(cross(dFdx(v), dFdy(v))); }')

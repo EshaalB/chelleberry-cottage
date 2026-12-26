@@ -13,6 +13,11 @@ import { ROOMS, WINDOWS } from './plan'
 // silvered glass: what stands in front of it, a shade cooler (three's own mixes by overlay, which reddens cream walls)
 const SILVER = { ...Reflector.ReflectorShader, fragmentShader: 'uniform vec3 color; uniform sampler2D tDiffuse; varying vec4 vUv;\n#include <logdepthbuf_pars_fragment>\nvoid main() {\n#include <logdepthbuf_fragment>\n  gl_FragColor = vec4(texture2DProj(tDiffuse, vUv).rgb * color, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }
 const PI = Math.PI
+/** Shower glass you can see is there: a pale tint, two strokes of light across it, and a frosted band at waist height. */
+const pane = () => new THREE.MeshStandardMaterial({ roughness: 0.12, transparent: true, depthWrite: false, side: THREE.DoubleSide, map: canvasTex(256, 512, (c) => {
+  c.fillStyle = 'rgba(206,232,230,.2)'; c.fillRect(0, 0, 256, 512); c.fillStyle = 'rgba(238,247,245,.5)'; c.fillRect(0, 214, 256, 104); c.fillRect(0, 204, 256, 4); c.fillRect(0, 324, 256, 4)
+  for (const [x, w] of [[40, 46], [104, 14]]) { c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.moveTo(x + 150, 0); c.lineTo(x + 150 + w, 0); c.lineTo(x + w - 60, 512); c.lineTo(x - 60, 512); c.fill() }
+}) })
 /** The washstand, seen from in front of it: how far along the wall, how high its floor and its shelf are, how deep. */
 export const VANITY = { x: [-0.28, 0.73], y: 0.2, shelf: 0.49, d: 0.42 }
 /** Where the towels are: a rail with a shelf under it, on the wall by the door. */
@@ -358,6 +363,11 @@ export function bathProps(M) {
     gyre.scale.set(rx * 0.97, 1, rz * 0.97); froth.rotation.y = a; froth.scale.set((rx + rz) / 2 * 0.94, deep, (rx + rz) / 2 * 0.94); froth.material.opacity = foam * 0.85
   }
   P.pan(1)
+  { // used paper, floating in the bowl
+    const r = rng(8), wad = new THREE.Group(), g = kit(M, (K) => { for (let i = 0; i < 3; i++) K.add(sheet(10, 10, (u, v) => V((u - 0.5) * 0.085, Math.abs(Math.sin(u * 7 + i) * Math.cos(v * 6 - i)) * 0.012 + i * 0.003, (v - 0.5) * 0.075), { lu: 0.08, lv: 0.08 }), 'paper', '#f7f3ea', { p: [r(-0.02, 0.02), 0, r(-0.02, 0.02)], r: [0, r(0, 6), 0] }) }); wad.add(g); wad.visible = false; pan.add(wad)
+    P.paper = (on) => { wad.visible = Boolean(on); if (on) wad.position.set(0, pond.position.y + 0.003, pond.position.z) }; const was = P.pan
+    P.pan = (h, o = {}) => { was(h, o); const d = o.dip ?? 0; wad.position.set(Math.cos(o.a ?? 0) * 0.03 * d, pond.position.y + 0.003 - d * 0.05, pond.position.z + Math.sin(o.a ?? 0) * 0.03 * d); wad.rotation.y = -(o.a ?? 0); if (h < 0.1) wad.visible = false }
+  }
   { const q = paper(M); parts.paper = { ...q, g: lo(q.g) } }
   const btn = kit(M, (K) => K.add(cyl(0.02, 0.02, 0.012, 24), 'brass', '#a98652'))
   parts.flush = part(lo(btn), (k) => btn.position.set(0, 0.806 - Math.sin(k * PI) * 0.006, 0.1), { sec: 0.5, on: 'flush', once: true, live: false })
@@ -401,12 +411,18 @@ export function bathProps(M) {
   }, { sec: 0.35, on: 'tap', off: 'tap', loop: 'spray', limit: 20, live: false })
 
   // shower: glass, door, water, steam
-  const sx = BATH.shower, gl = () => new THREE.MeshStandardMaterial({ color: '#3c4a47', roughness: 0.04, transparent: true, opacity: 0.09, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide })
+  const sx = BATH.shower, gl = () => pane()
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.93), gl()); p1.position.set(sx.x0, 1.03, sx.z); p1.rotation.y = PI / 2; g.add(p1)
+  g.add(kit(M, (K) => { // the fixed pane stands in a frame, and a rail over both holds the door's post
+    for (const z of [-0.45, 0.45]) K.add(box(0.022, 1.98, 0.022, { r: 0.003 }), 'brass', '#a98652', { p: [sx.x0, 1.04, sx.z + z] })
+    for (const y of [0.06, 2.01]) K.add(box(0.022, 0.022, 0.9, { r: 0.003 }), 'brass', '#a98652', { p: [sx.x0, y, sx.z] })
+    K.add(box(0.95, 0.022, 0.022, { r: 0.003 }), 'brass', '#a98652', { p: [sx.x0 + 0.475, 2.01, 0.93] })
+  }))
   // hung from the wall side, so it swings clear of the way in
   const sd = hinged(M, [sx.x0 + 0.95, 0.06, 0.93], -1, 0.93, 1.3, (K) => {
-    for (const x of [0.008, 0.922]) K.add(box(0.014, 1.92, 0.014, { r: 0.002 }), 'brass', '#a98652', { p: [x, 0.97, 0] })
-    K.add(tube([[0.07, 0.86, 0.006], [0.07, 0.88, 0.04], [0.07, 1.06, 0.04], [0.07, 1.08, 0.006]], 0.007, { seg: 24, rs: 10 }), 'brass', '#a98652')
+    for (const x of [0.01, 0.92]) K.add(box(0.022, 1.92, 0.022, { r: 0.003 }), 'brass', '#a98652', { p: [x, 0.97, 0] })
+    for (const y of [0.021, 1.919]) K.add(box(0.9, 0.022, 0.022, { r: 0.003 }), 'brass', '#a98652', { p: [0.465, y, 0] })
+    for (const s of [-1, 1]) K.add(tube([[0.09, 0.8, 0.006 * s], [0.09, 0.83, 0.05 * s], [0.09, 1.13, 0.05 * s], [0.09, 1.16, 0.006 * s]], 0.011, { seg: 24, rs: 10 }), 'brass', '#a98652')
   }, { on: 'glass-door', off: 'glass-door', live: false })
   const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.9), gl()); p2.position.set(-0.465, 0.97, 0); p2.renderOrder = 3; sd.g.add(p2); parts['shower-door'] = sd
   const fall = spray(1700, 0.1, 0.17, 2.05, 0.05); fall.userData.light.value = 0.75; fall.position.set(sx.x, 2.12, sx.z); g.add(fall)

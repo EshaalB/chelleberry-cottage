@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { HOURS } from '../services/growth'
 
-const SEEDS = [['strawberries', 'Strawberries', '#d3182a'], ['tomatoes', 'Tomatoes', '#c22a14'], ['peppers', 'Peppers', '#e0a012'], ['carrots', 'Carrots', '#dd6a16'], ['lettuce', 'Lettuce', '#5d8a30'], ['marigolds', 'Marigolds', '#f08a12']]
+const SEEDS = [['strawberries', 'Strawberries', '#d3182a'], ['tomatoes', 'Tomatoes', '#c22a14'], ['peppers', 'Peppers', '#e0a012'], ['carrots', 'Carrots', '#dd6a16'], ['lettuce', 'Lettuce', '#5d8a30'], ['marigolds', 'Marigolds', '#f08a12']] // the colours are PACKET in plants.js; not brought in, so this card needs no 3D code
 const long = (h) => (h < 0.04 ? 'any moment now' : h < 1 ? `in about ${Math.max(5, Math.round((h * 60) / 5) * 5)} minutes` : `in about ${Math.round(h)} ${Math.round(h) === 1 ? 'hour' : 'hours'}`)
 /** An empty patch of soil: what shall go in it? Or one with something in: how is it doing? */
 export default function Seeds({ plant, hours, grown, onSow, onClear, onClose }) {
@@ -23,6 +23,7 @@ export default function Seeds({ plant, hours, grown, onSow, onClear, onClose }) 
       ) : (
         <>
           <h2>What shall go in here?</h2>
+          <p>Pick one to put in the soil. The time is how long it takes to grow.</p>
           <ul>{SEEDS.map(([c, name, col], i) => <li key={c}><button type="button" autoFocus={!i} onClick={() => onSow(c)} style={{ '--seed': col }}><kbd>{i + 1}</kbd><b>{name}</b><small>{long(HOURS[c]).replace('in about ', '')}</small></button></li>)}</ul>
           <button type="button" className="btn" onClick={onClose}>Not now</button>
         </>

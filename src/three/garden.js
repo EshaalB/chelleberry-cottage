@@ -12,6 +12,8 @@ import { rock, pebbles, strew } from './rock'
 import { ROOMS } from './plan'
 
 export const GARDEN = { x0: -6, x1: 6, z1: 11.5, pond: [-2.5, 7.8, 1.12, 1.08], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6] }
+/** How high the soil lies in a raised bed. Whatever stands in it asks here, so nothing hangs over a dip. */
+export const soilAt = (x, z, [bx, bz]) => { const a = (x - bx + 0.8) / 1.6, v = (z - bz) / 0.85 + 0.5; return 0.235 + fbm(a * 8, v * 6, bz, 3) * 0.05 + Math.abs(noise(a * 34, v * 19, bz)) * 0.018 }
 const hill = (x, z) => fbm(x * 0.25, z * 0.25, 3, 2) * 0.1 * Math.min(1, Math.max(0, (z - 2.4) / 1.5))
 const inPond = (x, z, k = 1) => ((x - GARDEN.pond[0]) / (GARDEN.pond[2] * k)) ** 2 + ((z - GARDEN.pond[1]) / (GARDEN.pond[3] * k)) ** 2 < 1
 /** The lie of the land. Under the pond it drops away, out of sight below the stone. */
@@ -22,7 +24,7 @@ export const POND = { top: -0.055, ledge: -0.46, floor: -0.92 }
 export const footing = (x, z) => (inPond(x, z, 0.72) ? POND.floor : inPond(x, z, 0.98) ? POND.ledge : hill(x, z))
 export const wetAt = (x, z) => inPond(x, z, 0.98)
 /** Where there is something to brush through: tall grass, flowers, the hedge, the tomatoes. */
-export const thick = (x, z) => Math.abs(x) > 4.75 || z > 10.1 || (inPond(x, z, 1.7) && !inPond(x, z, 1.18) && z > 7.4) || (z > 3 && z < 4.2 && x > 2 && x < 4.6)
+export const thick = (x, z) => Math.abs(x) > 4.75 || z > 10.1 || (inPond(x, z, 1.7) && !inPond(x, z, 1.18) && z > 7.4) || (z > 4.9 && z < 6.1 && x > 2 && x < 4.6)
 export const tips = () => TIPS.map(([p]) => p)
 /** The stepping stones: [number, z, x, how big]. */
 const STEPS = Array.from({ length: 13 }, (_, i) => { const q = rng(i + 5), z = 2.7 + i * 0.6 + q(-0.04, 0.04); return [i, z, 0.3 + Math.sin(z * 0.55) * 0.55 + q(-0.06, 0.06), q(0.84, 1.12)] })
@@ -64,11 +66,11 @@ export function* gardenSet(K) {
       K.add(box(1.7, 0.28, 0.05, { r: 0.006 }), 'wood', '#94805f', { p: [bx, 0.14, bz + s * 0.45] })
       K.add(box(0.05, 0.28, 0.85, { r: 0.006 }), 'wood', '#94805f', { p: [bx + s * 0.825, 0.14, bz] })
     }
-    K.add(sheet(64, 34, (a, v) => V(bx - 0.8 + a * 1.6, 0.235 + fbm(a * 8, v * 6, bz, 3) * 0.05 + Math.abs(noise(a * 34, v * 19, bz)) * 0.018, bz + (v - 0.5) * 0.85)), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), '#5a4431')
+    K.add(sheet(64, 34, (a, v) => V(bx - 0.8 + a * 1.6, soilAt(bx - 0.8 + a * 1.6, bz + (v - 0.5) * 0.85, [bx, bz]), bz + (v - 0.5) * 0.85)), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), '#7d5f45')
     // turned earth is lumps of all sizes
     for (let i = 0; i < 150; i++) {
       const s = 0.005 + 0.016 * Math.pow(r(), 3), x = bx + r(-0.78, 0.78), z = bz + r(-0.4, 0.4)
-      K.add(new THREE.IcosahedronGeometry(s, 1), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), new THREE.Color('#5a4431').multiplyScalar(r(0.7, 1.25)), { p: [x, 0.242 + fbm(((x - bx + 0.8) / 1.6) * 8, ((z - bz) / 0.85 + 0.5) * 6, bz, 3) * 0.05 + s * 0.4, z], r: [r(6), r(6), 0], s: [1, 0.7, r(0.7, 1.2)] })
+      K.add(new THREE.IcosahedronGeometry(s, 1), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), new THREE.Color('#7d5f45').multiplyScalar(r(0.75, 1.2)), { p: [x, soilAt(x, z, [bx, bz]) + s * 0.2, z], r: [r(6), r(6), 0], s: [1, 0.7, r(0.7, 1.2)] })
     }
   }
   yield

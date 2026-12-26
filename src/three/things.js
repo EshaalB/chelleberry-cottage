@@ -35,7 +35,7 @@ export const THINGS = [
   it('living', 'windowseat', [4.0, 2.25], { scene: 'windowseat', label: 'Sit and look out', box: [[2.98, 0.38, 1.33], [4.52, 0.56, 1.79]] }),
   it('living', 'knit', [3.1, 2.4], { scene: 'knit', label: 'Knit', box: [[3.2, 0.02, 1.7], [3.54, 0.42, 2.04]], go: 1 }),
   it('living', 'books', [8.3, 1.75], { scene: 'books', label: 'Books', box: [[8.68, 0.1, 1.25], [8.72, 2.06, 2.25]], go: 1 }),
-  it('living', 'stand-light', [7.85, 4.6], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
+  it('living', 'stand-light', [8.1, 0.95], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
   it('living', 'string-light', [2.6, 1.2], { part: 'string-light', say: ['Turn on the string of lights', 'Turn off the string of lights'], box: [[1.6, 2.2, 0], [2.8, 2.6, 0.12]] }),
   it('living', 'handheld', [6.5, 4.15], { scene: 'handheld', label: 'Play the handheld', at: 'handheld', go: 1 }),
   it('living', 'tv', [7.5, 3.5], { part: 'tv', say: ['Turn on the television', 'Turn off the television'], box: [[8.64, 1.0, 2.83], [8.7, 1.8, 4.27]], go: 1 }),
@@ -111,9 +111,10 @@ export const THINGS = [
 
   // the garden
   it('garden', 'garden-light', [-1.0, 0.9], { part: 'garden-light', say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.02, 1.2, 0.0], [-0.9, 1.34, 0.05]] }),
+  it('garden', 'sow', [1.95, 2.7], { label: 'Choose seeds to plant', box: [[2.16, 0.4, 2.8], [2.6, 0.76, 3.14]] }),
   it('garden', 'bench', [-3.2, 5.25], { scene: 'bench', label: 'Sit on the bench', box: [[-4.2, 0.1, 4.1], [-3.0, 0.95, 5.0]], go: 1 }),
   it('garden', 'pond', [-1.75, 6.4], { scene: 'pond', label: 'Sit down in the pond', box: [[-3.5, -0.3, 6.9], [-1.5, 0.05, 8.7]], go: 1 }),
-  ...['first', 'middle', 'far'].map((n, i) => it('garden', `water-${i}`, [2.2, 3.6 + i * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[2.45, 0.1, 3.2 + i * 1.9], [4.1, 0.5, 4.0 + i * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
+  ...['seed', 'middle', 'far'].map((n, i) => it('garden', `water-${i}`, [2.2, 3.6 + i * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[2.45, 0.1, 3.2 + i * 1.9], [4.1, 0.5, 4.0 + i * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
 ]
 /** Where "Go to" takes you in each room, and which way you end up facing. */
 export const PLACES = { porch: [[1.0, -1.7], [0.4, 0.6, -8]], hall: [[1.02, 2.8], [1.02, 1.3, 0]], living: [[0.75, 2.6], [8.3, 1.1, 3.0]], bath: [[1.9, 2.1], [1.4, 0.7, 0.3]], kitchen: [[2.0, 2.1], [1.5, 1.2, 0.2]], garden: [[0.2, 2.0], [-0.6, 1.0, 8]] }

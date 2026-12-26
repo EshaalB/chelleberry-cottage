@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { V, box, cyl, lathe, round, tube, sheet, pillow, fbm, rng, xf } from './geo'
 import { windowSet, bookshelf, hearth, sofaRug } from './set'
-import { shellOf, floorPlane, rafters, casement } from './shell'
+import { shellOf, floorPlane, vault, casement } from './shell'
 import { carcass, drawer, hinged, kit, tray } from './fittings'
 import { ROOMS, WINDOWS, MORE, SWAP } from './plan'
 import * as BD from './bedroom'
@@ -21,7 +21,7 @@ export function livingShell(K) {
 }
 /** Over the desk: the wall there is an outside one. */
 function deskWindow(K) { const w = WINDOWS.desk; K.at({ p: [L, 0, D], r: [0, Math.PI, 0] }, () => casement(K, { ...w, x0: L - w.x1, x1: L - w.x0 }, { sill: 0.18 })) }
-export const beams = (M) => kit(M, (K) => rafters(K, ROOMS.living.size[0], L))
+export const roof = (M) => kit(M, (K) => vault(K, ROOMS.living.size[0], L))
 export const jobs = [[livingShell], [windowSet], [deskWindow], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug], [lounge], [lived], ...BD.jobs]
 
 /* ------------------------------------------------------------------ sofa and what's in front of it */
@@ -73,7 +73,7 @@ export function sideboardParts(M) {
   return out
 }
 
-export const LAMP = { x: 7.54 + MORE, z: 5.04 }
+export const LAMP = { x: 8.52, z: 0.46 }
 export const TABLE = { x: 5.78 + MORE, z: 3.5, y: 0.4 }
 function lounge(K) {
   const { x, z, y } = TABLE
@@ -97,7 +97,7 @@ function lounge(K) {
       const r = rng(77); for (let i = 0; i < 26; i++) { const a = i * 2.4, l = r(0.26, 0.46), o = r(0.05, 0.2), x = Math.cos(a), z = Math.sin(a) * 0.7, tip = V(x * o, 0.18 + l, z * o); K.add(tube([[x * 0.01, 0.15, z * 0.01], [x * o * 0.35, 0.18 + l * 0.55, z * o * 0.35], tip.toArray()], 0.0013, { seg: 8, rs: 4 }), 'leaf', '#b9924e'); const col = ['#e8c987', '#f0ddb0', '#d98f6a', '#c9a35a'][i % 4]; K.add(new THREE.SphereGeometry(1, 8, 6), 'leaf', col, { p: tip.toArray(), s: i % 4 === 2 ? [0.013, 0.013, 0.013] : [0.007, 0.034, 0.007], r: [z * o * 2, 0, -x * o * 2] }) }
     })
   })
-  // floor lamp in the corner beside the television
+  // floor lamp in the corner beside the bookcase, across the room from the desk
   K.at({ p: [LAMP.x, 0, LAMP.z] }, () => {
     K.add(lathe([[0, 0], [0.14, 0], [0.142, 0.012], [0.03, 0.028], [0, 0.03]], { seg: 40 }), 'iron', '#3a3632')
     K.add(tube([[0, 0.02, 0], [0, 0.8, 0], [0, 1.36, 0]], 0.0095, { seg: 16, rs: 12 }), 'brass', '#8f7448')

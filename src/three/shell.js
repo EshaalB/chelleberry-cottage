@@ -1,6 +1,6 @@
 // Walls, ceilings, windows and doors. The openings come from the floor plan, so nothing can drift out of line.
 import * as THREE from 'three'
-import { V, rng, box, cyl, tube, sheet, fbm, noise, Kit } from './geo'
+import { V, box, cyl, tube, sheet, fbm, Kit } from './geo'
 import { ROOMS, DOORS, WINDOWS, T, toLocal } from './plan'
 
 const PI = Math.PI, TRIM = '#d6ccb8'
@@ -100,18 +100,10 @@ export function shellOf(K, room, { finish = 'boards', ceiling = true, extra = []
   }
 }
 /** The living room goes up into the roof. */
-export function rafters(K, x0, x1) {
+export function vault(K, x0, x1) {
   const sl = Math.atan2(1.0, 2.6), H = 3.62, w = x1 - x0, cx = (x0 + x1) / 2
   plaster(K, w, 2.8, { p: [cx, 3.12, 1.3], r: [PI / 2 - sl, 0, 0] })
   plaster(K, w, 2.9, { p: [cx, H, 4.02], r: [PI / 2, 0, 0] })
-  const r = rng(15)
-  for (let x = x0 + 0.45; x < x1; x += 1.5) {
-    const q = box(2.95, 0.15, 0.11, { r: 0.012 }), p = q.attributes.position
-    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + noise(p.getX(i) * 2.2 + x * 9, 3) * 0.008)
-    q.computeVertexNormals()
-    K.add(q, 'wood', new THREE.Color('#a9845e').multiplyScalar(r(0.85, 1.15)), { p: [x, 3.03, 1.3], r: [-sl, PI / 2, 0] })
-    K.add(box(2.9, 0.15, 0.11, { r: 0.012 }), 'wood', new THREE.Color('#a9845e').multiplyScalar(r(0.85, 1.15)), { p: [x, H - 0.06, 4.0], r: [0, PI / 2, 0] })
-  }
 }
 
 /** A plain casement with an oak sill, and curtains if asked. Faces +z, in the wall at z = 0. */
