@@ -59,6 +59,7 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
     vec3 cool = vec3(.034, .150, .062), olive = vec3(.150, .190, .030); float drift = gn(at * .55 + 11.), tuft = cl.a + (r4 - .5) * .55 * (1. - .6 * vFar);
     vTint = mix(lush, sunny, clamp(land.b * .75 + (r4 - .5) * .3 * (1. - vFar), 0., .9)); vTint = mix(vTint, cool, .75 * smoothstep(.52, .82, drift * .6 + tuft * .45)); vTint = mix(vTint, olive, .6 * (1. - smoothstep(.12, .38, drift * .5 + tuft * .5))); if (r1 * r2 > .8) vTint = mix(vTint, dry, .35 * (1. - .7 * vFar));
     vTint *= 1. + smoothstep(.45, 1.05, gust) * min(1., s * 1.6) * .75 * t; // the back of a bent blade catches the light: that is the wave you see run over a field
+    vTint = mix(vTint, vec3(.125, .225, .036), .5 * vFar); // further off the greens come together: a quiet place for the eye, and the detail stays near you
     if (uDap > .01) vTint *= dappled(at + uRoot.xz - base.y * ${DOWN}, uDap);
   } }
 #ifdef USE_TANGENT

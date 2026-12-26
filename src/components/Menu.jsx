@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react'
-import { Check as Tick, ChevronRight, Plus, X } from 'lucide-react'
+import { useState } from 'react'
+import { Check as Tick, House, ListChecks, PawPrint, Plus, User, X } from 'lucide-react'
 import { useApp } from '../app/AppProvider'
 import { useWorld } from '../app/WorldProvider'
 import { useGoals } from '../hooks/useGoals'
@@ -10,7 +10,7 @@ import { ROOMS } from '../three/plan'
 import { CLOTHES } from '../three/clothes'
 import { audio } from '../services/audio'
 import PetLook from './PetLook'
-import Settings, { Card, Pick, Slide, Switch, You } from './Settings'
+import Settings, { Card, Line, Pick, Slide, Switch, You } from './Settings'
 import { lightAt, SKIES, TIMES } from '../content/weather'
 import { APP_NAME } from '../content/personal'
 
@@ -22,21 +22,21 @@ export const isPage = (p) => ['menu', 'goals', 'settings'].includes(p) || Boolea
 export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
   const { world, place } = useWorld(), { when, setWhen, sky, setSky } = useApp(), s = useOptions(), own = page.startsWith('pet-') && page.slice(4), [who, setWho] = useState(own || null)
   if (who) return <div className="dressing"><PetLook kind={who} onClose={() => (own ? onClose() : setWho(null))} /></div>
-  const line = (name, note, fn) => <button type="button" className="opt is-line" onClick={() => { audio.ensure(); audio.play('soft'); fn() }}><span>{name}{note && <small>{note}</small>}</span><ChevronRight size={20} strokeWidth={2} aria-hidden="true" /></button>
+  const line = (name, note, fn) => <Line name={name} note={note} onClick={() => { audio.ensure(); audio.play('soft'); fn() }} />
   const things = world ? world.here().filter((t) => t.go) : []
   const game = (
     <>
-      <Card title="Outside">
-        <Pick label="Time" note={when === 'now' ? `By your clock. It’s ${lightAt()} now` : 'Real time follows your clock'} value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
+      <Card title="Time and weather">
+        <Pick label="Time of day" note={when === 'now' ? `By your clock. It’s ${lightAt()} now` : 'Real time follows your clock'} value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
         <Pick label="Weather" value={sky} list={SKIES} onChange={(v) => { audio.ensure(); setSky(v) }} />
         <Slide label="Wind" max={2} step={0.1} value={s.wind} onChange={(wind) => options.set({ wind })} />
       </Card>
-      <Card title="Go to">
+      <Card title="Walk to a room" also="go porch deck hall living kitchen bathroom garden">
         <div className="rooms">{HOUSE.map((id) => <button key={id} type="button" className="btn" aria-current={id === place ? 'location' : undefined} onClick={() => { onClose(); world?.visit(id) }}>{ROOMS[id].name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())}</button>)}</div>
         {things.length > 0 && <details><summary>Something in this room</summary><div className="rooms">{things.map((t) => <button key={t.id} type="button" className="btn" onClick={async () => { onClose(); if (await world.approach(t)) onOpen(t) }}>{world.label(t)}</button>)}</div></details>}
-        {line('Home menu', 'Everything is kept as you left it', onLeave)}
+        {line('Back to the start screen', 'Everything is kept as you left it', onLeave)}
       </Card>
-      <Card title="The house">
+      <Card title="Change the house">
         {line('Furnish', 'Colours, fabrics and furniture', onStyle)}
         {!ROOMS[place].out && line('Decorate', 'Move and hang things in this room', () => onOpen({ id: 'decorate' }))}
         {line('Hold the house', 'Turn it round like a doll’s house', () => onOpen({ id: 'doll', now: true }))}
@@ -44,14 +44,15 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
       </Card>
     </>
   )
-  return <Settings title={APP_NAME} first={{ goals: 'goals', settings: 'picture' }[page] ?? 'game'} onClose={onClose} more={[
-    ['game', 'Game', game],
-    ['goals', 'Goals', <Goals key="g" onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} />],
-    ['yours', 'You and pets', <Fragment key="y"><You /><Clothes done={onClose} /><Pets done={onClose} setWho={setWho} /></Fragment>],
+  return <Settings title={APP_NAME} first={{ goals: 'goals', settings: 'graphics' }[page] ?? 'game'} onClose={onClose} more={[
+    { id: 'game', name: 'House', hint: 'Time, weather, rooms, decor', Icon: House, node: game },
+    { id: 'goals', name: 'Goals', hint: 'What to do next', Icon: ListChecks, node: <Goals onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} /> },
+    { id: 'you', name: 'You', hint: 'Skin, hair, clothes', Icon: User, node: <><You /><Clothes done={onClose} /></> },
+    { id: 'pets', name: 'Pets', hint: 'Names, looks, who’s home', Icon: PawPrint, node: <Pets done={onClose} setWho={setWho} /> },
   ]} />
 }
 
-function Goals({ onWay }) {
+export function Goals({ onWay }) {
   const s = useGoals()
   const { key } = useApp()
   const [text, setText] = useState('')
@@ -72,7 +73,7 @@ function Goals({ onWay }) {
           }}>{g.done ? <Tick size={16} strokeWidth={3} /> : null}</button> : <i className="tickbox is-auto" aria-hidden="true">{g.done ? <Tick size={16} strokeWidth={3} /> : null}</i>}
           <span>{g.text}{g.done && !g.own ? <span className="sr-only">, done</span> : null}</span>
           {g.far && !g.done && <em>{g.far[0]} of {g.far[1]}</em>}
-          {!g.done && g.where && <button type="button" className="link" onClick={() => onWay(g)}>Show the way</button>}
+          {onWay && !g.done && g.where && <button type="button" className="link" onClick={() => onWay(g)}>Show the way</button>}
           {g.done && !g.own ? <button type="button" className="link" onClick={() => goals.choose(g.id)}>Again</button> : null}
           <button type="button" className="icon" aria-label={`Remove ${g.text}`} onClick={() => (g.own ? goals.remove(g.id) : goals.drop(g.id))}><X size={16} strokeWidth={1.75} /></button>
         </li>))}</ul>}
@@ -103,7 +104,7 @@ function Clothes({ done }) {
       </li>)
   }
   return (
-    <Card title="Clothes">
+    <Card title="Clothes" also="wear jumper shirt laundry outfit">
       <ul className="clothes"><li><i className="swatch" style={{ background: '#e9e4d8' }} aria-hidden="true" /><span>White top and dark trousers<em>{on === null ? 'Nothing over it' : 'Underneath'}</em></span></li>{on !== null && row(on)}</ul>
       <ul className="clothes">{CLOTHES.map((_, i) => i).filter((i) => i !== on).map(row)}</ul>
       <p className="note">Open the wardrobe to take something out. With it in your hands, press the second key, or the second button on a phone, to put it on.</p>
@@ -126,7 +127,7 @@ function Pets({ done, setWho }) {
       <button type="button" className="btn" onClick={() => change(() => K.bring(kind, out))}>{out ? 'Bring in' : 'Send out'}</button>
     </li>) }
   return (
-    <Card title="Pets and birds">
+    <Card title="Pets and birds" also="cat kitten dog puppy rabbit budgie parrot name dress up">
       <Switch label="Pets" value={s.pets} onChange={(pets) => options.set({ pets })} />
       {s.pets && <Switch label="More than one in the house" value={P.many} onChange={(v) => change(() => { P.many = v; P.one() })} />}
       {s.pets && !P.out.rabbit && <Switch label="The rabbit lives in the garden" value={P.yard} onChange={(v) => change(() => P.live(v))} />}

@@ -46,12 +46,14 @@ export function beam(win, dir) {
 
 /** Mist lying on the ground: a few wide sheets that fade as you look along them. */
 export function mist(cx, cz, r, y) {
-  const g = new THREE.Group(), u = { uK: { value: 0 }, uTime: time, uWind: wx.uWind, uColor: { value: new THREE.Color() } }
+  const g = new THREE.Group(), u = { uK: { value: 0 }, uTime: time, uWind: wx.uWind, uColor: { value: new THREE.Color() }, tDepth: { value: null }, uLens: { value: new THREE.Vector4() } } // uLens: the picture's size, near, far
   const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vP; varying vec2 vR; void main(){ vR = uv * 2. - 1.; vP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }',
-    fragmentShader: N2 + /* glsl */ `varying vec3 vP; varying vec2 vR; uniform float uK, uTime; uniform vec3 uColor, uWind;
+    fragmentShader: N2 + /* glsl */ `varying vec3 vP; varying vec2 vR; uniform float uK, uTime; uniform vec3 uColor, uWind; uniform vec4 uLens; uniform highp sampler2D tDepth;
+      float metres(float z){ return uLens.z * uLens.w / (uLens.w - z * (uLens.w - uLens.z)); }
       void main(){ vec3 d = vP - cameraPosition; float l = length(d); vec2 q = vP.xz * .21 + vP.y * 3. + uWind.xy * uTime * .02;
         float a = smoothstep(.38, .72, fb(q)) * (1. - smoothstep(.55, 1., length(vR))) * smoothstep(.02, .22, abs(d.y) / l) * smoothstep(1., 4., l) * (1. - smoothstep(9., 20., l));
+        if (uLens.x > 0.) a *= smoothstep(0., .9, metres(texture2D(tDepth, gl_FragCoord.xy / uLens.xy).r) - metres(gl_FragCoord.z)); // it thins out before it touches a trunk or the ground
         gl_FragColor = vec4(uColor, a * uK);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -59,6 +61,8 @@ export function mist(cx, cz, r, y) {
   const disc = new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2)
   for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(disc, m); s.position.set(cx, y + 0.25 + i * 0.3, cz); s.renderOrder = 3; g.add(s) }
   g.userData.air = true; g.visible = false
+  /** With a picture of how far away everything is, the mist can fade where it meets things. Without one it is cut off at them. */
+  g.userData.soft = (depth, w, h, cam) => { m.depthTest = !depth; u.tDepth.value = depth; u.uLens.value.set(depth ? w : 0, h, cam.near, cam.far) }
   g.userData.step = (k, c) => { g.visible = k > 0.001; u.uK.value = k; u.uColor.value.setRGB(...c) }
   return g
 }

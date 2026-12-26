@@ -37,15 +37,15 @@ export default function App() {
 }
 function Shell() {
   const [inside, setInside] = useState(false)
-  const go = useCallback(() => setInside(true), []), leave = useCallback(() => { audio.stopAllAmbient(); setInside(false) }, [])
-  return inside ? <Home onLeave={leave} /> : <Start onStart={go} />
+  const go = useCallback((to) => setInside(to || 'porch'), []), leave = useCallback(() => { audio.stopAllAmbient(); setInside(false) }, [])
+  return inside ? <Home to={inside} onLeave={leave} /> : <Start onStart={go} />
 }
 
 const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'pond', 'tub', 'lookout', 'glade']
 const onDesk = (s) => (s && !['hand', 'table'].includes(s.at) ? s : null)
 const today = () => new Date().toLocaleDateString('en-CA')
 
-function Home({ onLeave }) {
+function Home({ to, onLeave }) {
   const { time, sky, key, reportError } = useApp()
   const { world } = useWorld()
   const [scene, setScene] = useState(null)
@@ -66,6 +66,7 @@ function Home({ onLeave }) {
   const place = world?.place ?? 'hall'
 
   useEffect(() => { world?.setMode(time, sky) }, [world, time, sky])
+  useEffect(() => { if (!world || to === 'porch') return; const t = setTimeout(() => world.visit(to), 900); return () => clearTimeout(t) }, [world, to]) // where you asked to be walked to on the way in
 
   const look = useMemo(() => fullStyle(style), [style])
   useEffect(() => { const t = setTimeout(() => world?.setStyle(look), 30); return () => clearTimeout(t) }, [world, look])

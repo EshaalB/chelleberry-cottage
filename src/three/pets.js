@@ -13,7 +13,7 @@ const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ea
 const VOICE = { kitten: 'purr', rabbit: 'soft', puppy: 'pant' }
 const HOME = ['living', 'hall', 'kitchen', 'garden'], BOWL = [4.3, 4.54], SEATED = ['sofa', 'bed', 'windowseat', 'bench']
 /** How wide each one's bed is, and its colour. There is a bed for whoever sleeps indoors and no more. */
-const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], BEDZ = 0.68, SOFT = 0.088
+const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], BEDZ = 0.68, SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
 /** The rabbit's house on the lawn: where it stands, and where it hops out. */
 const HUTCH = { x: 4.98, z: 1.9, in: [4.96, 1.86], out: [4.24, 1.9], h: 0.075, r: [4.66, 1.42, 5.34, 2.38] }
 /** Round shapes [x,y,z, rx,ry,rz], melted together and skinned by looking outwards from a point inside. */
@@ -282,7 +282,9 @@ export class Pets {
   feed(p) { const w = this.w; w.body.touch([p.x, this.#floor(p) + 0.2, p.z]); if (!w.hands.give()) return; p.path = null; p.state = 'munch'; p.t = 2.6; w.hooks.sound?.('munch'); w.emit() }
   #floor(p) { return (p.room === 'garden' ? this.w.earth(...toLocal('garden', p.x, p.z)) : 0) + (p.h ?? 0) + (p.h > 0.02 ? 0 : p.base ?? 0) }
   /** A rug, a mat, a stone in the path: how far off the floor that puts its feet. */
-  #base(p) { const s = this.w.hands.spaces[p.room]; if (!s?.ready) return 0; const [x, z] = toLocal(p.room, p.x, p.z), g = p.room === 'garden' ? this.w.earth(x, z) : 0; let top = 0; for (const [a, b] of [[0, 0], [0.07, 0], [-0.07, 0], [0, 0.07], [0, -0.07]]) top = Math.max(top, (s.under(x + a, z + b, g + 0.25) ?? g) - g); if (p.room === 'living' && this.beds?.some((b, i) => b.visible && Math.hypot(b.position.x - x, b.position.z - z) < BED[i][0])) top = Math.max(top, SOFT); return Math.max(top, this.#bed(p.room, x, z, g)) }
+  #base(p) { const s = this.w.hands.spaces[p.room], [x, z] = toLocal(p.room, p.x, p.z), i = p.room === 'living' ? (this.beds?.findIndex((b, i) => b.visible && Math.hypot(b.position.x - x, b.position.z - z) < BED[i][0] + 0.04) ?? -1) : -1
+    if (i >= 0) return Math.hypot(this.beds[i].position.x - x, this.beds[i].position.z - z) > BED[i][0] - 0.05 ? RIM : SOFT // known from the start: the room itself is only measured some seconds in
+    if (!s?.ready) return 0; const g = p.room === 'garden' ? this.w.earth(x, z) : 0; let top = 0; for (const [a, b] of [[0, 0], [0.07, 0], [-0.07, 0], [0, 0.07], [0, -0.07]]) top = Math.max(top, (s.under(x + a, z + b, g + 0.25) ?? g) - g); return Math.max(top, this.#bed(p.room, x, z, g)) }
   /** A cushion on the floor is not in the way: it is the best place in the house. How high it is just there. */
   #bed(room, x, z, g = 0) { for (const i of this.w.hands.items.values()) if (i.room === room && i.soft && !i.gone && !i.fly && i.r > 0.15 && i.tall < 0.26 && i.g.position.y + i.low < g + 0.05) { const d = Math.hypot(i.g.position.x + i.c.x - x, i.g.position.z + i.c.z - z) / i.r; if (d < 1.05) return i.tall * 0.86 * (1 - 0.35 * d ** 4) } return 0 }
   /** Something lying about that it would sink into: a cushion, a blanket, a basket you put down. */
@@ -374,7 +376,7 @@ export class Pets {
     this.#heel(p, dt); p.t -= dt; p.full = Math.max(0, p.full - dt / 420); let v = 0
     if (p === this.arms) { if (w.climb || w.level || w.wading || w.free) this.down(); else if (w.place === 'porch') { this.down(toWorld('hall', 1.0, 1.0)); w.hooks.say?.(`${this.name(p.kind).replace(/^./, (c) => c.toUpperCase())} would rather stay in`) } }
     if (p === this.game?.p) { if (w.climb || w.level || w.seat || w.wading || p.room !== w.place) this.stop(); else v = this.#chase(p, dt) }
-    p.base = damp(p.base ?? 0, p.h > 0.02 || p.leap ? 0 : this.#base(p), 14, dt)
+    { const to = p.h > 0.02 || p.leap ? 0 : this.#base(p); p.base = damp(p.base ?? to, to, 14, dt) }
     if (p.leap) { const q = p.leap; q.k = Math.min(1, q.k + dt / q.sec); const e = q.k; p.x = q.a[0] + (q.b[0] - q.a[0]) * e; p.z = q.a[1] + (q.b[1] - q.a[1]) * e; p.h = q.h0 + (q.h1 - q.h0) * e + Math.sin(e * PI) * (q.up + Math.max(0, q.h1 - q.h0) * 0.35); if (Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 0.1 && q.up) p.yaw += turn(p.yaw, Math.atan2(q.b[0] - q.a[0], q.b[1] - q.a[1])) * (1 - Math.exp(-14 * dt)); if (q.k >= 1) { p.leap = null; p.h = q.h1; [p.state, p.t] = p.next; w.hooks.sound?.('soft', { gain: 0.35 }) } w.wake() }
     else if (p === this.arms || p.state === 'play' || p.state === 'pose') { /* yours to say */ }
     else if (p.state === 'spin' && p.t > 0) { p.yaw += p.dir * dt * (6.5 + Math.sin(now * 3) * 2); v = 0.35 }

@@ -458,6 +458,14 @@ drawn on the graphics chip, with fewer and wider ones far off. The far end thins
 call: the porch went from 168 draw calls to 46, the garden from 134 to 88. Gravel has 20 faces a stone below High. Far trees did not get impostors: their
 leaves are already flat painted cards, about 3% of the triangles there.
 
+**Memory.** The painted look has no dents, so `textures.js` no longer loads bump and roughness pictures for it. That saves a calculated 53 MB of graphics
+memory on Medium and 162 MB on High. "As it was" still loads them.
+
+**Mist.** On High and Best, `MistPass` in `world.js` lays the mist over the finished picture. By then the depth of everything is known, so the mist fades out
+before it touches a trunk. Medium has no such depth picture, so there it is still cut off where it meets things.
+
+**Quiet places.** Far grass drifts towards one green, and far bricks lose their lines. Detail stays near you.
+
 **Leaves (`three/crown.js`).** `crowns()` builds every tree, hedge and climber from painted sprigs on small curved cards, lit as one round shape.
 
 **Clothes (`three/drape.js`).** `Drape` is a hanging layer, `Swing` moves it as you walk. Layers go on in order: top, second top, cardigan or coat.
@@ -477,7 +485,7 @@ PatternCraft and Neat make backgrounds for web pages, not surfaces inside a 3D r
 
 The target is *Behind the Frame*: backgrounds are soft paint with no outline, and only what is near you, and the pets, has a thin
 line. `PIGMENT` in `content/style.js` holds the colours. The brush marks are in `materials.js` (`uCraft`). The line is `ink()` in
-`modes.js`: it looks for sudden steps in depth, and fades out by 1.6 metres. Settings, Picture, Art style switches it off.
+`modes.js`: it looks for sudden steps in depth, and fades out by 1.6 metres. Settings, Graphics, Art style switches it off.
 
 Shade is never black: `RE_Flat` in `materials.js` turns from light to shade slowly, and shadows keep the colour of the thing. Lines are
 warm brown. If something looks harsh, lighten its colour or `lift` before touching the light, which changes every room.
@@ -554,9 +562,20 @@ thing, and puts a clock over the pan while it heats. Serving gives a good or a b
 
 Messages have a tone: `world.hooks.say(text, 'good' | 'bad')` sets the colour, the movement and the sound.
 
+## The start screen (`components/Start.jsx`)
+
+The view is the `home` shot in `layout.js`: the cottage from its own garden, drifting a few centimetres so near things slide past far
+ones. The garden is therefore built first among the later rooms, and plain sky shows until it stands. Time and weather are the same
+settings as in the menu. "Walk me to" calls `world.visit()` after you come in, so you walk through the real doors.
+
 ## The menu (`components/Menu.jsx`, `components/Settings.jsx`)
 
-The pause menu and Settings are one page. `Menu.jsx` adds the tabs Game, Goals, and You and pets in front of the settings tabs.
+The pause menu and Settings are one page. `Menu.jsx` adds the pages House, Goals, You and Pets
+in front of the settings pages: Graphics, Screen and comfort, Controls, Sound, Backup and privacy.
+
+**Find a setting.** Each row hides itself when its name, its note or one of its other words (`ALSO` in `Settings.jsx`) doesn't fit what
+was typed. A new row is found by its name with no extra work; add to `ALSO` only for words people use that aren't on the screen.
+
 Related settings sit together in a `Card`, two columns on a computer and one on a phone. Rare ones are folded.
 
 ## Kitchen, window, clothes

@@ -20,7 +20,7 @@ export const SHOTS = {
   'see-kitchen': { room: 'kitchen', eye: [2.5, 1.65, 3.1], look: [1.9, 0.85, 0.2], fov: 58 },
   'see-bath': { room: 'bath', eye: [3.3, 1.65, 2.5], look: [1.3, 0.9, 0.3], fov: 62 },
   'see-garden': { room: 'garden', eye: [-1.4, 1.5, 2.6], look: [-2.6, 0.3, 7.8], fov: 58 },
-  gate: { room: 'porch', c: [1.02, 1.32, 0], r: 0.98, dir: [-0.3, 0.05, -1], panel: true, fov: 46 },
+  home: { room: 'garden', eye: [-2.5, 1.95, 10.7], look: [0.35, 1.75, 0], fov: 50, mid: true },
   lantern: { room: 'living', zone: 'bed', c: [0.38, 0.77, 1.72], r: 0.2, dir: [1, 0.24, 0.42], panel: true },
   window: { room: 'living', c: [3.75, 1.5, -0.15], r: 0.83, dir: [0, 0, 1], fov: 34 },
   desk: { room: 'living', zone: 'desk', c: [5.78, 0.75, 0.42], r: 0.62, dir: [0, 0.94, 0.56], panel: true, fov: 32, key: [[5.0, 2.3, 1.7], 1.6], up: 1 },
