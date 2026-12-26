@@ -67,11 +67,17 @@ const lining = (K, x0, x1, h, part, near) => {
   K.add(box(x1 - x0, 0.012, d + 0.01 + past, { r: 0.001 }), 'wood', '@wood*0.7', { p: [(x0 + x1) / 2, 0.002 - e, (0.01 - d - past) / 2] })
 }
 
+/** The sides and the top of a window opening. */
+function reveal(K, win, finish) {
+  const w = win.x1 - win.x0, hh = win.y1 - win.y0, c = finish === 'tiles' ? '#f0e7d8' : '@wall'
+  for (const x of [win.x0 - 0.01, win.x1 + 0.01]) K.add(box(0.02, hh + 0.04, 0.2, { r: 0 }), 'plaster', c, { p: [x, win.y0 + hh / 2, -0.1] })
+  K.add(box(w + 0.04, 0.02, 0.2, { r: 0 }), 'plaster', c, { p: [win.x0 + w / 2, win.y1 + 0.01, -0.1] })
+}
 /** The four walls of a room and its flat ceiling, with every door and window cut where the plan says. */
 export function shellOf(K, room, { finish = 'boards', ceiling = true, extra = [] } = {}) {
   const { size: [x0, z0, x1, z1], h } = ROOMS[room], win = WINDOWS[room]
   const walls = { n: { p: [x0, 0, z0], r: 0, len: x1 - x0, u: (x) => x - x0 }, e: { p: [x1, 0, z0], r: -PI / 2, len: z1 - z0, u: (_, z) => z - z0 }, s: { p: [x1, 0, z1], r: PI, len: x1 - x0, u: (x) => x1 - x }, w: { p: [x0, 0, z1], r: PI / 2, len: z1 - z0, u: (_, z) => z1 - z } }
-  const cuts = { n: win ? [{ ...win, x0: win.x0 - x0, x1: win.x1 - x0 }] : [], e: [], s: [], w: [] }
+  const south = room === 'living' && WINDOWS.desk, cuts = { n: win ? [{ ...win, x0: win.x0 - x0, x1: win.x1 - x0 }] : [], e: [], s: south ? [{ ...south, x0: x1 - south.x1, x1: x1 - south.x0 }] : [], w: [] }
   for (const d of Object.values(DOORS)) {
     if (d.a !== room && d.b !== room) continue
     const [x, z] = toLocal(room, ...d.mid), k = z < z0 ? 'n' : z > z1 ? 's' : x < x0 ? 'w' : 'e', u = walls[k].u(x, z)
@@ -86,13 +92,8 @@ export function shellOf(K, room, { finish = 'boards', ceiling = true, extra = []
       casing(K, c.x0, c.x1, c.y1)
       const near = c.door.b === room
       lining(K, c.x0, c.x1, c.y1, ROOMS[near ? c.door.a : c.door.b].out ? 'all' : near ? 'near' : 'far', near)
-    }
+    } else reveal(K, c, finish)
   })
-  if (win) {
-    const w = win.x1 - win.x0, hh = win.y1 - win.y0
-    for (const x of [win.x0 - 0.01, win.x1 + 0.01]) K.add(box(0.02, hh + 0.04, 0.2, { r: 0 }), 'plaster', finish === 'tiles' ? '#f0e7d8' : '@wall', { p: [x, win.y0 + hh / 2, -0.1] })
-    K.add(box(w + 0.04, 0.02, 0.2, { r: 0 }), 'plaster', finish === 'tiles' ? '#f0e7d8' : '@wall', { p: [win.x0 + w / 2, win.y1 + 0.01, -0.1] })
-  }
   if (ceiling) {
     plaster(K, x1 - x0, z1 - z0, { p: [(x0 + x1) / 2, h, (z0 + z1) / 2], r: [PI / 2, 0, 0] })
     for (const [p, r, l] of [[[(x0 + x1) / 2, h - 0.03, z0 + 0.02], 0, x1 - x0], [[(x0 + x1) / 2, h - 0.03, z1 - 0.02], 0, x1 - x0], [[x0 + 0.02, h - 0.03, (z0 + z1) / 2], PI / 2, z1 - z0], [[x1 - 0.02, h - 0.03, (z0 + z1) / 2], PI / 2, z1 - z0]]) K.add(box(l, 0.06, 0.04, { r: 0.012 }), 'plaster', '#d8d0c2', { p, r: [0, r, 0] })

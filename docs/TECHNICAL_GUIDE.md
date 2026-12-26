@@ -217,9 +217,17 @@ and `mix` blends from one to the next. Snow settles in about 16 seconds and melt
 Baked lightmaps (light painted into textures in advance) would be
 faster, but then lamps couldn't really switch on and off, so they don't suit this house.
 
-**Cosy things** (`three/cosy.js`): rugs, cushions, prints, herbs, small lamps and garden lanterns. The glow round a lamp (`halo`) is a flat
+**Cosy things** (`three/cosy.js`): rugs, cushions, prints, herbs and garden lanterns. The glow round a lamp (`halo`) is a flat
 picture that always faces you, added to what is behind it. It costs almost nothing, where a real extra light costs every pixel.
 Anything named `bulb` goes dark with its switch.
+
+**Shade on Low and Medium.** High works out the soft dark line where things meet (ambient occlusion) for every pixel, every frame. Low and
+Medium can't afford that, so `footOf` in `world.js` draws each room's furniture from above into a 128 × 128 picture once, blurs it, and
+`base` in `materials.js` darkens the floor and the foot of things with it: one texture look per pixel. It only knows the floor plan, so
+things you carry about cast none. Low also has real sun shadows now; Lightest still has no shadows at all.
+
+**The window by the desk.** The kitchen stands between that wall and the garden, so an honest view would be of the kitchen's side. The opening
+draws the live garden with the camera moved by `slide` (see `portals` in `world.js`): same weather, light and growth, seen from closer.
 
 ## 7. Movement and physics
 
@@ -577,6 +585,10 @@ in front of the settings pages: Graphics, Screen and comfort, Controls, Sound, B
 was typed. A new row is found by its name with no extra work; add to `ALSO` only for words people use that aren't on the screen.
 
 Related settings sit together in a `Card`, two columns on a computer and one on a phone. Rare ones are folded.
+
+**Changing graphics never makes shaders again.** A lamp's `castShadow` is part of every shader near it, so flipping it froze the page for
+about 4 seconds. Shadows are switched with `light.shadow.intensity` instead. If the browser loses the graphics chip anyway, `WorldProvider`
+reloads by itself; a second loss within two minutes also picks a lighter level.
 
 ## Kitchen, window, clothes
 

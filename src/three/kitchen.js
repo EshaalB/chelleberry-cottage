@@ -315,8 +315,8 @@ export function kitchenParts(M, mwave) {
   return P
 }
 /** Clear glass for the window over the sink; the garden beyond it is the real one. */
-export function pane() {
-  const w = WINDOWS.kitchen, m = new THREE.Mesh(new THREE.PlaneGeometry(w.x1 - w.x0 - 0.08, w.y1 - w.y0 - 0.08), new THREE.MeshStandardMaterial({ color: '#dfe8e6', roughness: 0.05, transparent: true, opacity: 0.07, envMapIntensity: 1.2, depthWrite: false }))
+export function pane(w = WINDOWS.kitchen) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w.x1 - w.x0 - 0.08, w.y1 - w.y0 - 0.08), new THREE.MeshStandardMaterial({ color: '#dfe8e6', roughness: 0.05, transparent: true, opacity: 0.07, envMapIntensity: 1.2, depthWrite: false }))
   m.position.set((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, -0.115)
   return m
 }

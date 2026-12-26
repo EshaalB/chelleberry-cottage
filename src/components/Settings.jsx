@@ -96,7 +96,7 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
 
 const DETAIL = [[0, 'Low'], [1, 'Medium'], [2, 'High']]
 function Graphics() {
-  const { world } = useWorld(), q = useContext(Find), s = useOptions(), o = options.all(world?.auto), plain = o.detail === 0
+  const { world } = useWorld(), q = useContext(Find), s = useOptions(), o = options.all(world?.auto), plain = o.simple
   const set = (v) => options.set(v), levels = [['auto', 'Automatic'], ...Object.entries(PRESETS).map(([id, p]) => [id, p.name])]
   return (
     <>
@@ -115,9 +115,9 @@ function Graphics() {
           <Pick label="Detail" note="Models, textures and lamps" value={o.detail} list={DETAIL} onChange={(detail) => set({ detail })} />
           <Slide label="Sharpness" note="The biggest difference to speed" min={0.3} max={1.5} step={0.05} value={o.sharp} onChange={(sharp) => set({ sharp })} />
           <Slide label="Grass" see="see-garden" max={1.5} step={0.1} value={o.grass} onChange={(grass) => set({ grass })} />
-          <Switch label="Shadows" see="see-walls" note={plain ? 'Needs medium detail' : null} off={plain} value={o.shadows && !plain} onChange={(shadows) => set({ shadows })} />
+          <Switch label="Shadows" see="see-walls" note={plain ? 'Not on the lightest setting' : null} off={plain} value={o.shadows && !plain} onChange={(shadows) => set({ shadows })} />
           <Switch label="Corner shadows" see="see-wood" note={o.detail < 2 ? 'Needs high detail' : null} off={o.detail < 2} value={o.ao && o.detail > 1} onChange={(ao) => set({ ao })} />
-          <Switch label="Glow round lights" see="see-fire" note={plain ? 'Needs medium detail' : null} off={plain} value={o.glow && !plain} onChange={(glow) => set({ glow })} />
+          <Switch label="Glow round lights" see="see-fire" note={plain ? 'Not on the lightest setting' : null} off={plain} value={o.glow && !plain} onChange={(glow) => set({ glow })} />
           <Switch label="Smooth edges" value={o.edges} onChange={(edges) => set({ edges })} />
           <Switch label="Garden through the windows" see="see-window" note="Off: plain sky until you go out" value={o.outside} onChange={(outside) => set({ outside })} />
         </details>

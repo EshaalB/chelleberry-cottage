@@ -244,7 +244,7 @@ export class Pets {
       const T = p.T, n = this.name(p.kind), kind = h && (h.crop ?? h.id).replace(/-\d+$/, ''); T.room = p.room; T.stand = toLocal(p.room, p.x + Math.sin(w.me.yaw) * -0.5, p.z + Math.cos(w.me.yaw) * -0.5); T.act = undefined; T.pet = p.m.g; T.wide = true; T.wideBox = T.target
       if (h && p.m.s.likes.includes(kind) && !((h.done ?? 0) >= 9)) { T.label = `Give ${n} some`; T.act = 'pet'; T.do = () => this.feed(p) } else if (h) continue; else { T.label = p.state === 'nap' ? `Stroke ${n}, asleep` : `Stroke ${n}`; T.do = () => this.stroke(p) }
       out.push(T)
-      if (!h && w.prompt === T.id) for (const [label, go] of [[`Pick ${this.names[p.kind]?.trim() || 'it'} up`, () => this.up(p)], [this.with[p.kind] ? 'Stop following' : 'Follow me', () => this.lead(p)], ['Play with the ribbon', () => this.play(p)], ['Change how it looks', () => w.hooks.panel?.(`pet-${p.kind}`)]]) out.push({ id: 'sip', now: true, extra: true, label, do: go })
+      if (!h && w.prompt === T.id) for (const [label, go] of [[`Pick ${this.names[p.kind]?.trim() || 'it'} up`, () => this.up(p)], [this.with[p.kind] ? 'Stop following' : 'Follow me', () => this.lead(p)], ['Play with the ribbon', () => this.play(p)], ['Name and looks', () => w.hooks.panel?.(`pet-${p.kind}`)]]) out.push({ id: 'sip', now: true, extra: true, label, do: go })
     }
     if (any && w.place === 'kitchen' && !h && this.food <= 0.7) { const T = (this.bowlT ??= { id: 'pet-bowl', room: 'kitchen', stand: [BOWL[0], BOWL[1] - 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), do: () => this.serve() }); T.label = 'Fill the pets’ bowl'; T.pet = this.bowl; out.push(T) }
     return out

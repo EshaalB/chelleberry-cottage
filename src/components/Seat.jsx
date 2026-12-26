@@ -5,10 +5,10 @@ import { goals } from '../services/goals'
 import { drag, grab, steers } from './Room'
 import { DRINK, FOOD } from './Kitchen'
 
-const WORDS = { sofa: 'By the fire', windowseat: 'In the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
-const SOUND = { table: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
+const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'In the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
+const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
 /** Sitting down. Nothing on screen but a way to get up, whatever you brought with you, and the television if you can see it. */
-export default function Seat({ id: seat, onClose, onKnit, served, setServed }) {
+export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setServed }) {
   const id = seat === 'table2' ? 'table' : seat // the other side of the same table
   const { world } = useWorld()
   const [show, setShow] = useState(true)
@@ -57,6 +57,7 @@ export default function Seat({ id: seat, onClose, onKnit, served, setServed }) {
       if (loo.current?.[k]) { e.preventDefault(); return void loo.current[k]() }
       if (k === 'p' && pet.current) return pet.current()
       if (k === 'k' && onKnit) return onKnit()
+      if (k === 'r' && onDesk) return onDesk()
       if (k === 'b' && id === 'bed') return void world?.toggle('covers')
       if (k === 'f' && have.current) { e.preventDefault(); return void have.current() }
       if (k === 't') return tv(false); if (k === 'r') return tv(1); if (k === 'q') return tv(-1)
@@ -64,7 +65,7 @@ export default function Seat({ id: seat, onClose, onKnit, served, setServed }) {
     }
     window.addEventListener('pointermove', wake); window.addEventListener('keydown', key)
     return () => { clearTimeout(t); window.removeEventListener('pointermove', wake); window.removeEventListener('keydown', key) }
-  }, [onClose, onKnit, tv, shut, id, world])
+  }, [onClose, onKnit, onDesk, tv, shut, id, world])
   // the mouse goes on steering, as it does on your feet; Esc gets up. Where that isn't possible, drag.
   useEffect(() => {
     if (!world) return
@@ -97,6 +98,7 @@ export default function Seat({ id: seat, onClose, onKnit, served, setServed }) {
         {meal && (meal.left > 0 ? <button type="button" className="btn primary" disabled={busy} onClick={taste}><K>F</K>{DRINK[meal.kind].verb}</button> : <button type="button" className="btn primary" onClick={clear}>Clear it away</button>)}
         {bite && <button type="button" className="btn primary" onClick={() => world.hands.sip()}><K>F</K>{bite}</button>}
         {id === 'toilet' && !shut && <><button type="button" className="btn primary" onClick={flush}><K>F</K>Flush</button><button type="button" className="btn" onClick={() => world.toggle('paper')}><K>P</K>Paper</button><button type="button" className="btn" onClick={() => world.toggle('shattaf-spray')}><K>G</K>{world?.isOn('shattaf-spray') ? 'Water off' : 'Hand shower'}</button></>}
+        {onDesk && !shut && <button type="button" className="btn primary" onClick={onDesk}><K>R</K>Use the desk</button>}
         {screen && !shut && <button type="button" className={`btn ${on ? '' : 'primary'}`} onClick={() => tv(false)}><K>T</K>{on ? 'Turn it off' : 'Turn on the television'}</button>}
         {on && !shut && <><button type="button" className="btn" onClick={() => tv(-1)}><K>Q</K>Last view</button><button type="button" className="btn" onClick={() => tv(1)}><K>R</K>Next view</button></>}
         {id === 'bed' && !shut && <button type="button" className="btn" onClick={() => world.toggle('covers')}><K>B</K>{world?.isOn('covers') ? 'Pull up the blanket' : 'Throw off the blanket'}</button>}
