@@ -1,0 +1,600 @@
+[
+  {
+    "id": "bananas",
+    "name": "Bananas",
+    "authors": [
+      "Alexander Shulha"
+    ],
+    "triangles": 46868,
+    "size_mm": [
+      600.0183820724487,
+      244.05436217784882,
+      178.7654608488083
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/bananas",
+    "resolution": "1k"
+  },
+  {
+    "id": "food_apple_01",
+    "name": "Food Apple 01",
+    "authors": [
+      "Oliver Harries"
+    ],
+    "triangles": 7012,
+    "size_mm": [
+      97.56118059158325,
+      95.90170904994011,
+      85.38994403897959
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/food_apple_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "food_avocado_01",
+    "name": "Food Avocado 01",
+    "authors": [
+      "Oliver Harries"
+    ],
+    "triangles": 7743,
+    "size_mm": [
+      95.18590942025185,
+      94.56679597496986,
+      143.23448191862553
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/food_avocado_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "food_kiwi_01",
+    "name": "Food Kiwi 01",
+    "authors": [
+      "Oliver Harries"
+    ],
+    "triangles": 7748,
+    "size_mm": [
+      69.51959803700447,
+      68.62715631723404,
+      90.06310164477327
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/food_kiwi_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "food_lime_01",
+    "name": "Food Lime 01",
+    "authors": [
+      "Oliver Harries"
+    ],
+    "triangles": 8100,
+    "size_mm": [
+      60.0700993090868,
+      61.33793853223324,
+      75.4411633242853
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/food_lime_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "food_pomegranate_01",
+    "name": "Food Pomegranate 01",
+    "authors": [
+      "Oliver Harries"
+    ],
+    "triangles": 8142,
+    "size_mm": [
+      114.2711341381073,
+      115.35424366593361,
+      114.9565652012825
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/food_pomegranate_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "lemon",
+    "name": "Lemon",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "triangles": 4012,
+    "size_mm": [
+      68.68193298578262,
+      68.2600848376751,
+      95.36931291222572
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/lemon",
+    "resolution": "1k"
+  },
+  {
+    "id": "yellow_onion",
+    "name": "Yellow Onion",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "triangles": 5444,
+    "size_mm": [
+      72.4824033677578,
+      68.636579439044,
+      86.37567976256832
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/yellow_onion",
+    "resolution": "1k"
+  },
+  {
+    "id": "sweet_potato",
+    "name": "Sweet Potato",
+    "authors": [
+      "Jan Martens"
+    ],
+    "triangles": 2042,
+    "size_mm": [
+      58.12427029013634,
+      60.989297926425934,
+      100.46296194195747
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/sweet_potato",
+    "resolution": "1k"
+  },
+  {
+    "id": "croissant",
+    "name": "Croissant",
+    "authors": [
+      "Greg Zaal",
+      "Dario Barresi"
+    ],
+    "triangles": 1990,
+    "size_mm": [
+      200.00000298023224,
+      75.51151886582375,
+      61.99566961731762
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/croissant",
+    "resolution": "1k"
+  },
+  {
+    "id": "carrot_cake",
+    "name": "Carrot Cake",
+    "authors": [
+      "Greg Zaal",
+      "James Ray Cock"
+    ],
+    "triangles": 13790,
+    "size_mm": [
+      225.42137652635574,
+      225.38353502750397,
+      97.57296415045857
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/carrot_cake",
+    "resolution": "1k"
+  },
+  {
+    "id": "wooden_cutting_board",
+    "name": "Wooden Cutting Board",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "triangles": 3520,
+    "size_mm": [
+      449.8896151781082,
+      246.6525286436081,
+      41.25304119224893
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wooden_cutting_board",
+    "resolution": "1k"
+  },
+  {
+    "id": "wooden_spoon",
+    "name": "Wooden Spoon",
+    "authors": [
+      "Ronnie Barter"
+    ],
+    "triangles": 6576,
+    "size_mm": [
+      86.66010573506355,
+      277.6350826025009,
+      25.113525800406933
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wooden_spoon",
+    "resolution": "1k"
+  },
+  {
+    "id": "wooden_bowl_02",
+    "name": "Wooden Bowl 02",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "triangles": 4666,
+    "size_mm": [
+      130.71347028017044,
+      124.53967705368996,
+      73.09794479806442
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wooden_bowl_02",
+    "resolution": "1k"
+  },
+  {
+    "id": "brass_pan_01",
+    "name": "Brass Pan 01",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "triangles": 4340,
+    "size_mm": [
+      191.2703588604927,
+      449.6646225452423,
+      52.509385510347784
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/brass_pan_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "jug_01",
+    "name": "Jug 01",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "triangles": 5770,
+    "size_mm": [
+      275.3216624259949,
+      167.5262302160263,
+      211.31345149478875
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/jug_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "tea_set_01",
+    "name": "Tea Set 01",
+    "authors": [
+      "James Ray Cock",
+      "Rico Cilliers",
+      "Jurita Burger"
+    ],
+    "triangles": 40296,
+    "size_mm": [
+      918.4822738170624,
+      483.876571059227,
+      164.99304870376363
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/tea_set_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "vintage_electric_kettle",
+    "name": "Vintage Electric Kettle",
+    "authors": [
+      "SV Garip"
+    ],
+    "triangles": 14838,
+    "size_mm": [
+      320.89072465896606,
+      248.55303764343262,
+      304.7400116920471
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/vintage_electric_kettle",
+    "resolution": "1k"
+  },
+  {
+    "id": "vintage_microwave",
+    "name": "Vintage Microwave",
+    "authors": [
+      "Adam Nekola"
+    ],
+    "triangles": 8120,
+    "size_mm": [
+      1073.7111568450928,
+      745.5552816390991,
+      525.8261561393738
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/vintage_microwave",
+    "resolution": "1k"
+  },
+  {
+    "id": "wicker_basket_01",
+    "name": "Wicker Basket 01",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "triangles": 22276,
+    "size_mm": [
+      383.2242637872696,
+      295.01520097255707,
+      117.42293369024992
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wicker_basket_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "wicker_basket_02",
+    "name": "Wicker Basket 02",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "triangles": 17850,
+    "size_mm": [
+      374.6650815010071,
+      270.6727311015129,
+      218.15226320177317
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wicker_basket_02",
+    "resolution": "1k"
+  },
+  {
+    "id": "wall_clock",
+    "name": "Wall Clock",
+    "authors": [
+      "PierreB3D"
+    ],
+    "triangles": 3658,
+    "size_mm": [
+      320.4909861087799,
+      47.2230945505423,
+      320.4909861087799
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wall_clock",
+    "resolution": "1k"
+  },
+  {
+    "id": "alarm_clock_01",
+    "name": "Alarm Clock 01",
+    "authors": [
+      "Yann Kervran",
+      "James Ray Cock"
+    ],
+    "triangles": 13006,
+    "size_mm": [
+      227.71471738815308,
+      168.41959953308105,
+      174.15538430213928
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/alarm_clock_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "Lantern_01",
+    "name": "Lantern 01",
+    "authors": [
+      "Rajil Jose Macatangay"
+    ],
+    "triangles": 33902,
+    "size_mm": [
+      122.08568677306175,
+      97.18310832977295,
+      294.2466139793396
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/Lantern_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "desk_lamp_arm_01",
+    "name": "Desk Lamp Arm 01",
+    "authors": [
+      "Yann Kervran",
+      "Kuutti Siitonen"
+    ],
+    "triangles": 25710,
+    "size_mm": [
+      617.3093914985657,
+      408.02252292633057,
+      879.0190517902374
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/desk_lamp_arm_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "book_encyclopedia_set_01",
+    "name": "Book Encyclopedia Set 01",
+    "authors": [
+      "John Malcolm"
+    ],
+    "triangles": 67306,
+    "size_mm": [
+      551.2974057346582,
+      163.06233406066895,
+      237.41818653931634
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/book_encyclopedia_set_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "binder_notebook",
+    "name": "Binder Notebook",
+    "authors": [
+      "DaDrood"
+    ],
+    "triangles": 18077,
+    "size_mm": [
+      584.0288400650024,
+      199.95832443237305,
+      25.289426557719707
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/binder_notebook",
+    "resolution": "1k"
+  },
+  {
+    "id": "gamepad",
+    "name": "Gamepad",
+    "authors": [
+      "Josh Dean"
+    ],
+    "triangles": 9546,
+    "size_mm": [
+      404.0517807006836,
+      434.9614977836609,
+      18.924321746453643
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/gamepad",
+    "resolution": "1k"
+  },
+  {
+    "id": "ceramic_vase_01",
+    "name": "Ceramic Vase 01",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "triangles": 2548,
+    "size_mm": [
+      204.87193763256073,
+      206.37669414281845,
+      401.379804010503
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/ceramic_vase_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "potted_plant_02",
+    "name": "Potted Plant 02",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "triangles": 69806,
+    "size_mm": [
+      701.1570334434509,
+      657.3865860700607,
+      841.1787391305552
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/potted_plant_02",
+    "resolution": "1k"
+  },
+  {
+    "id": "potted_plant_04",
+    "name": "Potted Plant 04",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "triangles": 6097,
+    "size_mm": [
+      170.27407884597778,
+      185.9453096985817,
+      267.5964875961654
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/potted_plant_04",
+    "resolution": "1k"
+  },
+  {
+    "id": "watering_can_metal_01",
+    "name": "Watering Can Metal 01",
+    "authors": [
+      "Charles Nderitu"
+    ],
+    "triangles": 11837,
+    "size_mm": [
+      191.01857393980026,
+      452.33607292175293,
+      196.81852799840271
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/watering_can_metal_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "planter_pot_clay",
+    "name": "Planter Pot Clay",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "triangles": 3080,
+    "size_mm": [
+      265.9967243671417,
+      263.4630501270294,
+      221.87034250237048
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/planter_pot_clay",
+    "resolution": "1k"
+  },
+  {
+    "id": "trowel_01",
+    "name": "Trowel 01",
+    "authors": [
+      "Satyaki Mandal"
+    ],
+    "triangles": 5242,
+    "size_mm": [
+      99.12503510713577,
+      346.8870371580124,
+      102.62799635529518
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/trowel_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "garden_gloves_01",
+    "name": "Garden Gloves 01",
+    "authors": [
+      "Satyaki Mandal"
+    ],
+    "triangles": 6822,
+    "size_mm": [
+      226.55709087848663,
+      299.04240369796753,
+      76.02626085281372
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/garden_gloves_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "rubber_boots",
+    "name": "Rubber Boots",
+    "authors": [
+      "L"
+    ],
+    "triangles": 35004,
+    "size_mm": [
+      891.4438188076019,
+      269.26907896995544,
+      373.04434180259705
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/rubber_boots",
+    "resolution": "1k"
+  },
+  {
+    "id": "wooden_broom",
+    "name": "Wooden Broom",
+    "authors": [
+      "Balen"
+    ],
+    "triangles": 14258,
+    "size_mm": [
+      490.23744463920593,
+      112.51410469412804,
+      1453.56784760952
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wooden_broom",
+    "resolution": "1k"
+  }
+]

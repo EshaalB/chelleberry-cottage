@@ -1,0 +1,333 @@
+import * as THREE from 'three'
+import { lite } from './materials'
+import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm, noise, xf, merge, tint, Kit, scatter } from './geo'
+
+import { wall } from './shell'
+import { time } from './fx'
+import { water, caustic } from './water'
+import { crowns } from './crown'
+import { wx, windy, SKY } from './weather'
+import { lawn as grassland } from './grass'
+import { rock, pebbles, strew } from './rock'
+import { ROOMS } from './plan'
+
+export const GARDEN = { x0: -6, x1: 6, z1: 11.5, pond: [-2.5, 7.8, 1.12, 1.08], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6] }
+const hill = (x, z) => fbm(x * 0.25, z * 0.25, 3, 2) * 0.1 * Math.min(1, Math.max(0, (z - 2.4) / 1.5))
+const inPond = (x, z, k = 1) => ((x - GARDEN.pond[0]) / (GARDEN.pond[2] * k)) ** 2 + ((z - GARDEN.pond[1]) / (GARDEN.pond[3] * k)) ** 2 < 1
+/** The lie of the land. Under the pond it drops away, out of sight below the stone. */
+export const ground = (x, z) => hill(x, z) - (inPond(x, z, 1.02) ? 1.1 : 0)
+/** The water's surface; the ledge you can sit on; the bottom. A little deeper than your waist. */
+export const POND = { top: -0.055, ledge: -0.46, floor: -0.92 }
+/** What is under your feet: grass, the ledge in the pond, or its floor. */
+export const footing = (x, z) => (inPond(x, z, 0.72) ? POND.floor : inPond(x, z, 0.98) ? POND.ledge : hill(x, z))
+export const wetAt = (x, z) => inPond(x, z, 0.98)
+/** Where there is something to brush through: tall grass, flowers, the hedge, the tomatoes. */
+export const thick = (x, z) => Math.abs(x) > 4.75 || z > 10.1 || (inPond(x, z, 1.7) && !inPond(x, z, 1.18) && z > 7.4) || (z > 3 && z < 4.2 && x > 2 && x < 4.6)
+export const tips = () => TIPS.map(([p]) => p)
+/** The stepping stones: [number, z, x, how big]. */
+const STEPS = Array.from({ length: 13 }, (_, i) => { const q = rng(i + 5), z = 2.7 + i * 0.6 + q(-0.04, 0.04); return [i, z, 0.3 + Math.sin(z * 0.55) * 0.55 + q(-0.06, 0.06), q(0.84, 1.12)] })
+export const pathX = (z) => 0.3 + Math.sin(z * 0.55) * 0.55
+
+/** It stops for breath after every stone (yield), so the picture never freezes while it is made. */
+export function* gardenSet(K) {
+  const { x0, x1, z1, pond, bench, beds, tree } = GARDEN, r = rng(31)
+  const W = x1 - x0
+  K.add(sheet(90, 90, (u, v) => { const x = x0 - 1 + u * (W + 2), z = v * (z1 + 1); return V(x, ground(x, z) - 0.012, z) }, { lu: W + 2, lv: z1 + 1 }), 'turf', lite.on ? '#6f9150' : '#4d6a38')
+  // terrace
+  const t = new THREE.PlaneGeometry(6.4, 2.3), u = t.attributes.uv
+  for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 6.4, u.getY(i) * 2.3)
+  K.add(t, 'slab', '#fff', { p: [0, 0.012, 1.15], r: [-Math.PI / 2, 0, 0] })
+  // stepping stones, each let into a strip of trodden earth
+  K.add(sheet(26, 260, (a, b) => { const z = 2.32 + b * 7.9, s = a * 2 - 1, x = pathX(z) + s * 0.44, e = Math.abs(s) + noise(x * 6, z * 6, 3) * 0.4 + noise(x * 17, z * 17, 5) * 0.15; return V(x, ground(x, z) + 0.004 - Math.max(0, e - 0.45) * 0.05 + fbm(x * 13, z * 13, 1, 3) * 0.016, z) }, { lu: 0.88, lv: 7.9 }), 'stone', '#5f5038')
+  for (const [i, z, x, s] of STEPS) { K.add(rock(i + 11, { size: [0.27 * s, 0.07, 0.23 * s], flat: true, n: 17, moss: 0.62, lichen: 0.55, sunk: -0.55 }), 'stone', '#fff', { p: [x, ground(x, z) - 0.014, z], r: [r(-0.025, 0.025), r(6.28), r(-0.025, 0.025)] }); yield }
+  // and stones that were dug out on the way, left lying beside it
+  for (let i = 0; i < 30; i++) {
+    const z = 2.7 + (i + r(0.8)) * 0.245, side = r() < 0.5 ? -1 : 1, x = pathX(z) + side * r(0.42, 0.6), s = r() < 0.3 ? r(0.11, 0.17) : r(0.045, 0.09)
+    K.add(rock(i + 100, { size: [s, s * r(0.6, 0.85), s * r(0.7, 1)], n: s > 0.1 ? 12 : 7, moss: r(0.25, 0.85), sunk: 0 }), 'stone', '#fff', { p: [x, ground(x, z) + s * 0.16, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
+  }
+  // the back of the house: brick, with the door you came out of
+  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.92, x1: 7.08, y0: 0, y1: 2.08 }, { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }], { boards: false, mat: 'brick', col: '#cfc6ba' }))
+  for (const x of [-0.63, 0.63]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'painted', '#d6ccb8', { p: [x, 1.08, 0.02] })
+  K.add(box(1.4, 0.11, 0.14, { r: 0.008 }), 'painted', '#d6ccb8', { p: [0, 2.14, 0.03] })
+  K.add(box(1.24, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [2.05, 1.1, 0.06] })
+  K.add(box(1.24, 0.1, 0.06, { r: 0.006 }), 'painted', '#d6ccb8', { p: [2.05, 2.17, 0.03] })
+  K.add(box(1.7, 0.06, 0.5, { r: 0.01 }), 'slab', '#fff', { p: [0, 0.03, 0.22] })
+  K.add(box(13, 0.12, 0.3, { r: 0.02 }), 'painted', '#5b574f', { p: [0, 3.42, 0.12] })
+  // boundary fence, silvered by weather
+  const pale = (x, z, ry) => K.add(box(0.14, 1.7, 0.02, { r: 0.003, grain: 'y', seg: 1 }), 'wood', new THREE.Color('#8b8272').multiplyScalar(r(0.72, 1.06)), { p: [x, 0.85 + r(-0.012, 0.012), z], r: [r(-0.008, 0.008), ry, r(-0.008, 0.008)] })
+  for (let x = x0; x <= x1; x += 0.15) { pale(x, z1, 0); yield }
+  for (let z = 0.1; z < z1; z += 0.15) { pale(x0, z, Math.PI / 2); pale(x1, z, Math.PI / 2); yield }
+  // raised beds
+  for (const [bx, bz] of beds) {
+    yield
+    for (const s of [-1, 1]) {
+      K.add(box(1.7, 0.28, 0.05, { r: 0.006 }), 'wood', '#94805f', { p: [bx, 0.14, bz + s * 0.45] })
+      K.add(box(0.05, 0.28, 0.85, { r: 0.006 }), 'wood', '#94805f', { p: [bx + s * 0.825, 0.14, bz] })
+    }
+    K.add(sheet(64, 34, (a, v) => V(bx - 0.8 + a * 1.6, 0.235 + fbm(a * 8, v * 6, bz, 3) * 0.05 + Math.abs(noise(a * 34, v * 19, bz)) * 0.018, bz + (v - 0.5) * 0.85)), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), '#5a4431')
+    // turned earth is lumps of all sizes
+    for (let i = 0; i < 150; i++) {
+      const s = 0.005 + 0.016 * Math.pow(r(), 3), x = bx + r(-0.78, 0.78), z = bz + r(-0.4, 0.4)
+      K.add(new THREE.IcosahedronGeometry(s, 1), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), new THREE.Color('#5a4431').multiplyScalar(r(0.7, 1.25)), { p: [x, 0.242 + fbm(((x - bx + 0.8) / 1.6) * 8, ((z - bz) / 0.85 + 0.5) * 6, bz, 3) * 0.05 + s * 0.4, z], r: [r(6), r(6), 0], s: [1, 0.7, r(0.7, 1.2)] })
+    }
+  }
+  yield
+  // the roof you live under: slate in courses, a gutter, a downpipe and a chimney
+  {
+    const p = new THREE.PlaneGeometry(13.4, 4.6), u = p.attributes.uv
+    for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 9, u.getY(i) * 4.6)
+    K.add(p, 'brick', '#59616b', { p: [0, 4.42, -1.62], r: [-0.98, 0, 0] })
+  }
+  K.add(box(13.4, 0.09, 0.14, { r: 0.03 }), 'slab', '#6a6f76', { p: [0, 5.72, -3.52] })
+  K.add(sheet(2, 12, (a, v) => { const q = Math.PI * (1 + v); return V((a - 0.5) * 13.3, 3.14 + Math.sin(q) * 0.06, 0.35 + Math.cos(q) * 0.06) }), 'iron', '#4b4f50')
+  K.add(sheet(2, 12, (a, v) => { const q = Math.PI * (2 - v); return V((a - 0.5) * 13.3, 3.14 + Math.sin(q) * 0.055, 0.35 + Math.cos(q) * 0.055) }), 'iron', '#3b3f40')
+  K.add(tube([[-4.7, 3.09, 0.35], [-4.7, 2.98, 0.32], [-4.7, 2.84, 0.09], [-4.7, 2.68, 0.06], [-4.7, 0.2, 0.06], [-4.7, 0.09, 0.16]], 0.034, { seg: 60, rs: 14 }), 'iron', '#4b4f50')
+  for (const y of [0.7, 1.6, 2.5]) K.add(box(0.1, 0.03, 0.08, { r: 0.004 }), 'iron', '#4b4f50', { p: [-4.7, y, 0.035] })
+  K.add(box(0.7, 1.5, 0.55, { r: 0.006 }), 'brick', '#c6bdb0', { p: [3.6, 5.6, -2.5] })
+  K.add(box(0.8, 0.09, 0.65, { r: 0.012 }), 'slab', '#8a857b', { p: [3.6, 6.38, -2.5] })
+  for (const s of [-1, 1]) K.add(lathe([[0.085, 0], [0.075, 0.24], [0.09, 0.27], [0.09, 0.3], [0.07, 0.3], [0.066, 0]], { seg: 24 }), 'plaster', '#a8674a', { p: [3.6 + s * 0.16, 6.42, -2.5] })
+  // where the light cable is tied to the wall
+  K.add(tube([[-2.6, 2.9, 0], [-2.6, 2.9, 0.09], [-2.6, 2.93, 0.11], [-2.6, 2.95, 0.09]], 0.005, { seg: 12, rs: 8 }), 'iron', '#3b3f40')
+  yield
+  // bench
+  K.at({ p: [bench[0], 0, bench[1]], r: [0, 0.5, 0] }, () => {
+    const c = '#8f7d62'
+    for (let i = 0; i < 4; i++) K.add(box(1.3, 0.024, 0.085, { r: 0.006 }), 'wood', c, { p: [0, 0.43, -0.16 + i * 0.1] })
+    for (let i = 0; i < 3; i++) K.add(box(1.3, 0.085, 0.022, { r: 0.006 }), 'wood', c, { p: [0, 0.58 + i * 0.115, -0.25 - i * 0.018], r: [-0.14, 0, 0] })
+    for (const s of [-1, 1]) {
+      K.add(box(0.05, 0.43, 0.05, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.215, 0.13] })
+      K.add(box(0.05, 0.9, 0.05, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.45, -0.235], r: [-0.1, 0, 0] })
+      K.add(box(0.06, 0.028, 0.46, { r: 0.008 }), 'wood', c, { p: [s * 0.58, 0.64, -0.03] })
+      K.add(box(0.045, 0.2, 0.045, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.54, 0.15] })
+    }
+  })
+  yield
+  // the pond: a stone basin with a ledge to sit on, and stones round the edge
+  { const P = [[1.17, 0.035], [1.06, 0.03], [1.02, -0.05], [1.0, -0.3], [0.97, -0.44], [0.93, -0.462], [0.78, -0.465], [0.73, -0.5], [0.71, -0.8], [0.66, -0.9], [0.5, -0.92], [0, -0.925]]
+    K.add(sheet(72, 44, (u, v) => {
+      const t = v * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, a = -u * Math.PI * 2, q = P[i][0] + (P[i + 1][0] - P[i][0]) * f, y = P[i][1] + (P[i + 1][1] - P[i][1]) * f, n = fbm(Math.cos(a) * 3 + 5, y * 5, Math.sin(a) * 3, 3) * 0.05 * Math.min(1, q * 2)
+      return V(pond[0] + Math.cos(a) * pond[2] * (q + n), y + n * 0.25, pond[1] + Math.sin(a) * pond[3] * (q + n))
+    }, { lu: 6.6, lv: 2 }), 'slab', '#b9b2a2') }
+  // flat ones laid round the rim, then rounder ones pushed into the gaps from outside
+  for (let i = 0; i < 17; i++) {
+    const a = (i + r(-0.12, 0.12)) / 17 * 6.283, k = r(1.09, 1.14), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k
+    K.add(rock(i + 200, { size: [r(0.13, 0.17), r(0.09, 0.12), r(0.24, 0.28)], flat: true, n: 14, moss: r(0.5, 0.95), sunk: -0.5 }), 'stone', '#e4e0d6', { p: [x, hill(x, z) + r(0, 0.02), z], r: [r(-0.05, 0.05), -a, r(-0.02, 0.07)] }); yield
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = r(6.283), k = r(1.27, 1.42), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k, s = r(0.05, i < 6 ? 0.19 : 0.11)
+    K.add(rock(i + 240, { size: [s, s * r(0.6, 0.9), s * r(0.75, 1)], n: s > 0.1 ? 11 : 7, moss: r(0.4, 1), sunk: 0 }), 'stone', '#fff', { p: [x, hill(x, z) + s * 0.2, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
+  }
+  // apple tree
+  const limb = (a, b, r0, r1, d) => {
+    K.add(tube([a, a.clone().lerp(b, 0.5).add(V(r(-0.09, 0.09), r(-0.03, 0.07), r(-0.09, 0.09))), b], r0, { seg: 12, rs: 10, taper: (q) => 1 - q * (1 - r1 / r0) }), 'bark', '#fff')
+    TIPS.push([b, d])
+  }
+  const base = V(tree[0], hill(...tree), tree[1]), fork = base.clone().add(V(0.06, 1.25, 0.03))
+  limb(base.clone().add(V(0, -0.1, 0)), fork, 0.145, 0.1, 9); TIPS.length = 0
+  limb(fork, fork.clone().add(V(-0.08, 1.5, 0.1)), 0.07, 0.024, 1); limb(fork, fork.clone().add(V(0.2, 0.95, -0.12)), 0.05, 0.02, 1)
+  // a leader up the middle so the crown comes out round
+  const lead = fork.clone().add(V(-0.08, 1.5, 0.1))
+  for (let i = 0; i < 11; i++) {
+    const a = i * 2.4, q = r(0.45, 1), w = 0.75 * Math.sin(Math.PI * Math.min(1, 1.35 - q)) + 0.18
+    limb(fork.clone().lerp(lead, q), fork.clone().lerp(lead, q).add(V(Math.cos(a) * w, r(0.15, 0.42), Math.sin(a) * w)), 0.02, 0.007, 0)
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + r(0.4), e = fork.clone().add(V(Math.cos(a) * r(0.6, 0.95), r(0.55, 1.05), Math.sin(a) * r(0.6, 0.95)))
+    limb(fork, e, 0.062, 0.028, 1)
+    for (let j = 0; j < 4; j++) {
+      const b = a + r(-1, 1)
+      limb(fork.clone().lerp(e, r(0.5, 1)), e.clone().add(V(Math.cos(b) * r(0.2, 0.55), r(-0.05, 0.5), Math.sin(b) * r(0.2, 0.55))), 0.022, 0.007, 0)
+    }
+  }
+  yield
+  // watering can, boots, pots by the door
+  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-2.5, 0.42, 1.7]]) K.add(new THREE.CircleGeometry(0.105 * s, 28), 'soil', '#33261d', { p: [x, 0.012 + 0.172 * s, z], r: [-Math.PI / 2, 0, 0] }) // the pots themselves are in placed.js
+  // potting bench against the house: somewhere to put things down, with seed trays and a shelf below
+  K.at({ p: [4.35, 0.012, 0.46] }, () => {
+    const c = '#9a8262'
+    for (let i = 0; i < 4; i++) K.add(box(1.3, 0.028, 0.118, { r: 0.005 }), 'wood', c, { p: [0, 0.82, -0.18 + i * 0.122] })
+    for (const x of [-0.6, 0.6]) for (const z of [-0.19, 0.19]) K.add(box(0.055, 0.81, 0.055, { r: 0.006, grain: 'y' }), 'wood', c, { p: [x, 0.405, z] })
+    for (let i = 0; i < 3; i++) K.add(box(1.2, 0.02, 0.13, { r: 0.005 }), 'wood', c, { p: [0, 0.24, -0.14 + i * 0.14] })
+    K.add(box(1.3, 0.2, 0.024, { r: 0.005 }), 'wood', c, { p: [0, 0.94, -0.225] })
+    // a tray of soil on the shelf, and packets of seed standing along the back
+    K.add(box(0.46, 0.07, 0.3, { r: 0.006 }), 'wood', '#7d684c', { p: [-0.28, 0.285, 0] }); K.add(box(0.43, 0.01, 0.27, { r: 0.002 }), 'soil', '#4a3727', { p: [-0.28, 0.32, 0] })
+    ;['#c22a14', '#d3182a', '#e0a012', '#c4480c', '#5d8a30', '#dd6a16'].forEach((h, i) => K.at({ p: [-0.5 + i * 0.105, 0.836, -0.185], r: [-0.16, r(-0.12, 0.12), 0] }, () => {
+      K.add(box(0.08, 0.115, 0.007, { r: 0.002, seg: 1 }), 'paper', '#e8dcc0', { p: [0, 0.058, 0] })
+      K.add(box(0.062, 0.05, 0.001, { r: 0, seg: 1 }), 'paper', h, { p: [0, 0.062, 0.004] })
+      K.add(box(0.05, 0.007, 0.001, { r: 0, seg: 1 }), 'paper', '#5b4a36', { p: [0, 0.1, 0.004] })
+    }))
+  })
+}
+const TIPS = [], step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+/** The lawn at a point: how tall, the height of the ground, how sunny a green. Long in drifts and where nobody walks, worn by the path. */
+function turf(x, z) {
+  const { beds, pond } = GARDEN, path = Math.abs(x - pathX(z)), wild = fbm(x * 0.55, z * 0.55, 7, 3), edge = Math.min(1, Math.max(0, Math.max(Math.abs(x) - 4.4, z - 9.7, 0) * 0.8 + wild * 0.75 + 0.1))
+  const off = (d, soft = 0.09) => step(0, soft, d) // grows up from nothing over a hand's width
+  let k = off(Math.max(z - 2.33, Math.abs(x) - 3.24)) * off((Math.hypot((x - pond[0]) / pond[2], (z - pond[1]) / pond[3]) - 1.23) * 1.1, 0.12) * (z < 10.1 ? 0.12 + 0.88 * step(0.2, 0.75, path + wild * 0.12) : 1) * (z < 10.1 ? step(0.13, 0.26, path + wild * 0.08) : 1)
+  for (const [a, b] of beds) k *= off(Math.max(Math.abs(x - a) - 0.87, Math.abs(z - b) - 0.49), 0.07)
+  if (z < 0.85 && ((x > 3.5 && x < 5.2) || (x > -3.9 && x < -3.0))) k = 0
+  return [k * (0.25 + edge * 0.7), hill(x, z), Math.min(1, Math.max(0, wild + 0.38))]
+}
+
+/** Thousands of small leaves and blades, one draw call each. */
+export function foliage(M, tier) {
+  const g = new THREE.Group(), r = rng(8), { x0, x1, z1, tree, beds } = GARDEN, k = [0.3, 0.55, 1][tier]
+  const o = new THREE.Object3D(), c = new THREE.Color()
+  const inst = (geo, mat, list, cast = true) => { const m = scatter(geo, mat, list, cast && tier > 1); g.add(m); return m }
+  const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()
+  const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass); g.userData.grass = grass
+  // gravel trodden into the path, thinning out into the grass, and washed up along the pond and the paving
+  const loose = strew(rng(77), 3200 * k, (q) => {
+    const w = q()
+    if (w < 0.82) { const z = q(2.35, 10.1), x = pathX(z) + (q() + q() - 1) * 0.5; return STEPS.some((s) => Math.hypot(x - s[2], z - s[1]) < 0.235 * s[3]) ? null : [x, ground(x, z), z, 0.006 + 0.026 * q() ** 2.2] }
+    if (w < 0.93) { const a = q(6.283), e = q(1.24, 1.5), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * e, z = GARDEN.pond[1] + Math.sin(a) * GARDEN.pond[3] * e; return [x, hill(x, z), z, q(0.007, 0.028)] }
+    const x = q(-3.2, 3.2), z = 2.31 + q() ** 2 * 0.16; return [x, ground(x, z), z, q(0.005, 0.018)]
+  })
+  pebbles().forEach((geo, i) => inst(geo, M.stone, loose[i], false))
+  // daisies and clover in the lawn
+  const daisy = merge([...Array.from({ length: 9 }, (_, i) => xf(tint(leaf(0.0105, 0.0045, { nu: 1, nv: 2, droop: 0.2 }), '#f3efe4'), { r: [-0.1, i * 0.698, 0] })), tint(new THREE.SphereGeometry(0.0034, 6, 4).scale(1, 0.6, 1), '#e2a516')]), lawn = []
+  for (let i = 0; i < 420 * k; i++) {
+    const c0 = Math.floor(r(9)), x = [-3.9, -1.2, 1.9, -4.4, 4.7, -0.9, 1.6, -3.2, 2.0][c0] + r(-0.75, 0.75) * r(0.3, 1), z = [3.4, 4.6, 9.9, 9.6, 8.9, 9.4, 5.0, 6.2, 3.1][c0] + r(-0.75, 0.75) * r(0.3, 1)
+    if (inPond(x, z, 1.3) || Math.abs(x - pathX(z)) < 0.3 || beds.some(([a, b]) => Math.abs(x - a) < 0.95 && Math.abs(z - b) < 0.57)) continue
+    lawn.push([[x, ground(x, z) + r(0.055, 0.1), z], [r(-0.3, 0.3), r(6), r(-0.3, 0.3)], r(1, 1.5), '#fff'])
+  }
+  {
+    const m = new THREE.InstancedMesh(daisy, M.leaf, lawn.length)
+    lawn.forEach(([p, ro, sc], i) => { o.position.set(...p); o.rotation.set(...ro); o.scale.setScalar(sc); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
+    m.receiveShadow = true
+    g.add(m)
+  }
+  // hedge and climbers: cards of leaves
+  const wild = [], apple = [], small = []
+  for (let x = x0 + 0.5; x < x1; x += 0.8) wild.push([[x + r(-0.1, 0.1), 0.62 + r(0.25), z1 - 0.36], [0.62, 0.72 + r(0.34), 0.36], '#4c8238', '#a9c653'])
+  for (const s of [x0 + 0.35, x1 - 0.3]) for (let z = 3; z < z1 - 0.6; z += 1.05) wild.push([[s, 0.5 + r(0.25), z], [0.36, 0.6 + r(0.38), 0.68], '#467a3a', '#98bd55'])
+  TIPS.forEach(([p]) => apple.push([[p.x, p.y + 0.05, p.z], [0.5 + r(0.12), 0.38 + r(0.1), 0.5 + r(0.12)], '#55923e', '#b7d560']))
+  // climbing plant round the door
+  for (let i = 0; i < 26; i++) {
+    const t = i / 25, a = t * Math.PI
+    small.push([[-1.05 + Math.sin(i * 1.7) * 0.1 + (t < 0.6 ? 0 : (t - 0.6) * 5.2), t < 0.6 ? t * 3.9 : 2.36 + Math.sin(a) * 0.08, 0.1], [0.19, 0.18, 0.1], '#4f8a3c', '#a8c957'])
+  }
+  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-2.5, 0.42, 1.7]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#4f8f45', '#b3d163'])
+  const leafM = windy(M.leaf, 'leaf')
+  g.add(crowns(wild, { size: 0.46, thick: 1.5, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.38, thick: 1.35, tier, cast: tier > 0, seed: 32 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
+  const strap = leaf(0.24, 0.02, { nu: 2, nv: 6, droop: 0.9 }), tops = []
+  // tall grasses by the pond
+  for (let i = 0; i < 260 * k; i++) {
+    const a = r(2.6, 5.4), q = r(1.24, 1.55), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * q, z = GARDEN.pond[1] - Math.sin(a) * GARDEN.pond[3] * q
+    tops.push([[x, 0, z], [-1.1 + r(-0.3, 0.3), r(6.28), 0], r(1.8, 3.4), mix('#4f6a3a', '#8c9a56', r())])
+  }
+  inst(strap, leafM, tops)
+  // flowers: petals in a ring, a few kinds of colour, planted in drifts
+  const pet = merge(Array.from({ length: 6 }, (_, i) => xf(leaf(0.026, 0.016, { nu: 2, nv: 3, droop: 0.25, cup: 0.4 }), { r: [-0.35, i * 1.047, 0] })))
+  const bloom = [], stem = []
+  const drift = (n, cx, cz, rx, rz, cols, h) => {
+    for (let i = 0; i < n * (0.5 + k * 0.5); i++) {
+      const x = cx + r(-rx, rx), z = cz + r(-rz, rz), y = ground(x, z), H = h * r(0.7, 1.25)
+      bloom.push([[x, y + H, z], [r(-0.5, 0.3), r(6.28), r(-0.4, 0.4)], r(0.9, 1.5), cols[Math.floor(r(cols.length))]])
+      stem.push([[x, y, z], [r(-0.06, 0.06), 0, r(-0.06, 0.06)], [1, H / 0.3, 1], '#5f7a41'])
+    }
+  }
+  drift(120, -5.1, 5.2, 0.45, 2.3, ['#c9b9d6', '#9d86b4', '#e6dcec'], 0.5)
+  drift(110, 5.2, 5.6, 0.35, 2.6, ['#d98f6a', '#e8c58a', '#c9604a'], 0.42)
+  drift(90, 0, 10.6, 4.6, 0.3, ['#e9e2d2', '#d8a9a0', '#c7b26a'], 0.45)
+  drift(46, -3.9, 9.3, 0.8, 0.5, ['#e9e2d2', '#c9b9d6'], 0.36)
+  inst(pet, leafM, bloom, false); inst(cyl(0.0022, 0.003, 0.3, 5).translate(0, 0.15, 0), leafM, stem, false)
+  return g
+}
+
+/** The watering can, with its spout along +x and its handle where you would hold it. */
+export const CAN = [1.25, 0.012, 0.42]
+export function can(body) {
+  const g = new THREE.Group(); body.rotation.y = Math.PI / 2; body.scale.setScalar(1.25); g.add(body); g.position.set(...CAN); g.rotation.y = -0.7
+  // water leaving the rose: a handful of drops that fall for real
+  const n = 60, m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0042, 6, 5).scale(0.7, 2.6, 0.7), new THREE.MeshStandardMaterial({ color: '#cfdde0', roughness: 0.05, transparent: true, opacity: 0.6, envMapIntensity: 2 }), n), a = Array.from({ length: n }, () => ({ p: V(0, -9, 0), v: V(0, 0, 0), on: false })), x = new THREE.Matrix4(), from = V(0, 0, 0)
+  m.frustumCulled = false; m.visible = false
+  g.userData = { drops: m, fall(dt, pour, floor) {
+    let live = false; g.localToWorld(from.set(0.35, 0.18, 0)); m.parent.worldToLocal(from)
+    for (const d of a) {
+      if (!d.on && pour && Math.random() < dt * 9) {
+        d.on = true
+        d.p.copy(from).add(V((Math.random() - 0.5) * 0.05, 0, (Math.random() - 0.5) * 0.05))
+        d.v.set((Math.random() - 0.5) * 0.5, -0.4, (Math.random() - 0.5) * 0.5).add(g.userData.aim)
+      }
+      if (d.on) { live = true; d.v.y -= 9.8 * dt; d.p.addScaledVector(d.v, dt); if (d.p.y < floor) { d.on = false; d.p.y = -9 } }
+    }
+    a.forEach((d, i) => m.setMatrixAt(i, x.makeTranslation(d.p.x, d.p.y, d.p.z))); m.instanceMatrix.needsUpdate = true; m.visible = live
+  }, aim: V(0, 0, 0) }
+  return g
+}
+
+export function pondWater() {
+  const p = GARDEN.pond, w = new THREE.Mesh(new THREE.CircleGeometry(1, 60).rotateX(-Math.PI / 2), water('#7fb8ab', 0.16, 1.2, true, { deep: '#2b6f66' })), dance = caustic(1, 0.75, 3.2)
+  dance.position.y = POND.floor - POND.top + 0.02; dance.scale.setScalar(0.74); w.add(dance); w.userData.dance = dance
+  w.scale.set(p[2] * 1.03, 1, p[3] * 1.03); w.position.set(p[0], POND.top, p[1])
+  return w
+}
+export function lilies(M) {
+  const K = new Kit(M), r = rng(4), p = GARDEN.pond
+  for (let i = 0; i < 5; i++) {
+    const a = 0.9 + i * 0.32 + r(0.2), q = r(0.76, 0.9), s = r(0.05, 0.09)
+    K.add(new THREE.CircleGeometry(s, 28, 0.25, 5.9), 'leaf', i % 2 ? '#5f7a41' : '#4f6b3a', { p: [p[0] + Math.cos(a) * p[2] * q, POND.top + 0.006 + i * 0.0006, p[1] + Math.sin(a) * p[3] * q], r: [-Math.PI / 2, 0, r(6)] })
+  }
+  return K.build()
+}
+/** Bulbs on a cable from the house to the tree. */
+export function cable() {
+  const g = new THREE.Group(), a = V(-2.6, 2.9, 0.1), b = V(1.15, 2.55, 8.3), n = 17, at = (t) => a.clone().lerp(b, t).add(V(0, -0.55 * 4 * t * (1 - t), 0))
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => at(i / 23))), 80, 0.004, 5), new THREE.MeshStandardMaterial({ color: '#1d1a17', roughness: 0.8 })))
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.021, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.3).multiplyScalar(6) }), n), m = new THREE.Matrix4()
+  for (let i = 0; i < n; i++) { const p = at((i + 0.5) / n); im.setMatrixAt(i, m.makeTranslation(p.x, p.y - 0.03, p.z)) }
+  im.name = 'bulb'; g.add(im)
+  return g
+}
+
+/** Sky dome, falling rain, and fireflies after dark. */
+export function weather(front) {
+  const g = new THREE.Group()
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(38, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, fog: false, // it writes depth, or the shading pass takes the sky for a hole
+    uniforms: { uSnow: wx.uSnow, uTime: time, uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uStars: { value: 0 }, uCloud: { value: 1 }, uSun: { value: new THREE.Vector3(-0.5, 0.62, 0.6) }, uSunC: { value: new THREE.Color() } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: /* glsl */ `varying vec3 vD; uniform float uTime; ${SKY}
+      void main(){ vec3 c = skyAt(normalize(vD));
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }))
+  sky.position.set(0, -1, front ? -5 : 5)
+  const N = 1400, geo = new THREE.InstancedBufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); geo.setIndex([0, 1, 2, 0, 2, 3])
+  const a = new Float32Array(N * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random()
+  geo.setAttribute('s', new THREE.InstancedBufferAttribute(a, 4)); geo.instanceCount = N
+  const rain = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: time, uWind: wx.uWind, uSnow: { value: 0 }, uA: { value: 1 }, uC: { value: new THREE.Vector3() } },
+    vertexShader: /* glsl */ `attribute vec4 s; uniform float uTime, uSnow; uniform vec3 uC, uWind; varying float vA; varying vec2 vQ;
+      void main(){ vec3 p = vec3(mod(s.x * 14. - uC.x + 7., 14.) - 7. + uC.x, 0., mod(s.z * 14. - uC.z + 7., 14.) - 7. + uC.z); p.y = uC.y + 6. - mod(uTime * mix(6.5 + s.w * 2., .55 + s.w * .5, uSnow) + s.y * 6.4, 6.4); vQ = position.xy - vec2(0., .5);
+        if (uSnow > .5) p.xz += vec2(sin(uTime * (.5 + s.w * .5) + s.x * 40.), cos(uTime * (.4 + s.x * .5) + s.z * 40.)) * .22;
+        vec3 lean = vec3(-uWind.x, 0., -uWind.y) * uWind.z * .3; p += lean * (p.y - 1.5);
+        vec4 v = modelViewMatrix * vec4(p, 1.); vec3 along = mat3(modelViewMatrix) * normalize(vec3(0., 1., 0.) + lean); if (uSnow > .5) v.xy += vQ * (.022 + .03 * s.w * s.w); else { v.xyz += along * position.y * .19; v.xy += normalize(vec2(along.y, -along.x) + 1e-4) * position.x * .0035; } vA = smoothstep(.4, 1.6, -v.z) * (1. - smoothstep(4., 9., -v.z)); gl_Position = projectionMatrix * v; }`,
+    fragmentShader: 'uniform float uA, uSnow; varying float vA; varying vec2 vQ; void main(){ gl_FragColor = uSnow > .5 ? vec4(vec3(.95, .97, 1.), .9 * uA * vA * (1. - smoothstep(.28, .5, length(vQ)))) : vec4(vec3(.62, .7, .8), .3 * uA * vA); }' }))
+  rain.frustumCulled = false; rain.renderOrder = 8
+  const F = 34, fg = new THREE.BufferGeometry(), fp = new Float32Array(F * 3)
+  for (let i = 0; i < F; i++) fp.set([-5 + Math.random() * 10, 0.3 + Math.random() * (front ? 3 : 1.4) - (front ? 2.75 : 0), (3 + Math.random() * 8) * (front ? -0.9 : 1)], i * 3)
+  fg.setAttribute('position', new THREE.BufferAttribute(fp, 3))
+  const flies = new THREE.Points(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uPx: { value: 900 } },
+    vertexShader: 'uniform float uTime, uPx; varying float vL; void main(){ vec3 p = position; float k = dot(position, vec3(7.1, 3.3, 1.9)); p += vec3(sin(uTime * .4 + k), sin(uTime * .7 + k * 2.) * .4, cos(uTime * .33 + k)) * .5; vL = pow(max(0., sin(uTime * .9 + k * 3.)), 3.); vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = uPx * .02 / -v.z; }',
+    fragmentShader: 'varying float vL; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.75, 1., .25) * vL * ((1. - smoothstep(0., .3, d)) * 5. + (1. - smoothstep(0., 1., d)) * .35), 1.); }' }))
+  flies.frustumCulled = false
+  // pollen in the morning sun: a small cloud of it that goes where you go, brightest toward the light
+  const pn = 70, pp = new Float32Array(pn * 3), pr = rng(91); for (let i = 0; i < pn; i++) { pp[i * 3] = pr(-4, 4); pp[i * 3 + 1] = pr(-1.3, 1.5); pp[i * 3 + 2] = pr(-4, 4) }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3))
+  const pollen = new THREE.Points(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uPx: { value: 900 }, uC: { value: new THREE.Vector3() } },
+    vertexShader: `uniform float uTime, uPx; uniform vec3 uC; varying float vA; void main(){ float id = float(gl_VertexID), big = step(.88, fract(id * .618));
+      vec3 p = position + vec3(uTime * .05 + sin(uTime * .31 + id) * .16, sin(uTime * .23 + id * 1.7) * .12, cos(uTime * .27 + id * .6) * .16);
+      p.x = uC.x + mod(p.x - uC.x + 4., 8.) - 4.; p.z = uC.z + mod(p.z - uC.z + 4., 8.) - 4.; p.y += uC.y;
+      vec4 v = modelViewMatrix * vec4(p, 1.); float d = -v.z; vec3 sun = normalize((viewMatrix * vec4(${front ? '-8., 11., -11.' : '-11., 10.5, 9.'}, 0.)).xyz);
+      float to = pow(max(0., dot(normalize(v.xyz), sun)) , 2.); vA = (.16 + .84 * to) * (.65 + .35 * sin(uTime * .9 + id * 2.3)) * (1. - smoothstep(3., 4.4, d)) * smoothstep(.35, .9, d) * mix(1., .3, big);
+      gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * mix(.0035, .015, big) / d, 1.5, 26.); }`,
+    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1.5, 1.12, .62) * vA * (1. - smoothstep(.2, 1., d)) * .8, 1.); }` }))
+  pollen.frustumCulled = false; pollen.visible = false
+  g.add(sky, rain, flies, pollen)
+  g.userData = { sky, rain, flies, pollen }
+  return g
+}
