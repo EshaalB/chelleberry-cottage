@@ -1,0 +1,58 @@
+// How the game is set up on this device: picture, view, keys. Plain preferences, kept in localStorage.
+import { settings } from './storage'
+
+/** What a computer or phone is asked to draw. detail is read once, when the house is built; everything else changes as you watch. */
+const P = (detail, sharp, grass, shadows, ao, glow, edges, outside) => ({ detail, sharp, grass, shadows, ao, glow, edges, outside })
+export const PRESETS = {
+  lightest: { name: 'Lightest', note: 'For computers with no graphics card', ...P(0, 0.7, 0.25, false, false, false, false, true), simple: true },
+  low: { name: 'Low', note: 'Older laptops and phones', ...P(0, 0.85, 0.7, false, false, true, false, true) },
+  medium: { name: 'Medium', note: 'Most laptops and newer phones', ...P(1, 1, 1, true, false, true, true, true) },
+  high: { name: 'High', note: 'A computer with its own graphics card', ...P(2, 1, 1, true, true, true, true, true) },
+  best: { name: 'Best', note: 'A strong graphics card. Runs hot on a laptop', ...P(2, 1.3, 1.5, true, true, true, true, true) },
+}
+const DEFAULT = { preset: 'auto', adapt: true, cap: 60, look: 'house', style: 'made', bright: 1, grain: 1, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, hair: null, pets: true }
+export const SKINS = ['#ecd0bf', '#d8b098', '#b6876a', '#875d47', '#54382b'], TONES = ['Fair', 'Light', 'Medium', 'Brown', 'Deep']
+/** How the house is drawn. */
+export const STYLES = { made: 'Handmade', plain: 'As it was' }
+/** Colour, as a film stock would do it: [saturation, warmth, contrast, black and white, grain]. */
+export const LOOKS = { house: ['The house', 1, 0, 1, 0, 1], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
+
+class Options {
+  constructor() {
+    this.listeners = new Set(); this.s = { ...DEFAULT, ...settings.get('options', {}) }
+    const old = settings.get('tier', null)
+    if (old !== null) { settings.remove('tier'); if (this.s.preset === 'auto') this.set({ preset: ['low', 'medium', 'high'][old] ?? 'auto' }) } // from before there were presets
+  }
+  /** The options in force: the preset, with whatever you changed by hand on top. auto: the detail this device was given. */
+  all(auto = 1) { const p = PRESETS[this.s.preset] ?? PRESETS[['low', 'medium', 'high'][auto] ?? 'lightest']; return { ...p, ...(this.s.preset === 'auto' && matchMedia('(pointer: coarse)').matches ? { grass: Math.min(p.grass, 0.5) } : null), ...this.s } }
+  get detail() { return this.s.detail ?? PRESETS[this.s.preset]?.detail ?? null }
+  set(v) { this.s = { ...this.s, ...v }; settings.set('options', this.s); this.listeners.forEach((f) => f(this.s)) }
+  preset(id) { const s = { ...this.s, preset: id, adapt: id === 'auto' }; for (const k of Object.keys(PRESETS.low)) delete s[k]; this.s = s; this.set({}) }
+  /** These, back to how they came. */
+  restore(ids) { this.set(Object.fromEntries(ids.filter((k) => k in DEFAULT).map((k) => [k, DEFAULT[k]]))) }
+  on(f) { this.listeners.add(f); return () => this.listeners.delete(f) }
+}
+export const options = new Options()
+
+export const ACTIONS = [['forward', 'Walk forward', 'w'], ['back', 'Walk back', 's'], ['left', 'Step left', 'a'], ['right', 'Step right', 'd'], ['run', 'Run', 'Shift'], ['jump', 'Jump', ' '], ['crouch', 'Crouch, and stand up', 'c'], ['throw', 'Throw what you hold', 'q'], ['turn', 'Turn what you hold, or a second thing to do', 'r'], ['tip', 'Tip it over, or a third thing to do', 't'], ['more', 'A fourth thing to do', 'x'], ['use', 'Use, pick up, put down', 'e'], ['alt', 'Something else to do with it', 'f'], ['call', 'Call the pets', 'b'], ['way', 'Follow the wind to your goal', 'v'], ['goals', 'Goals', 'g'], ['photo', 'Take a photo', 'p'], ['doll', 'Hold the house like a doll’s house', 'h']]
+const FIXED = ['Escape', 'Tab', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '[', ']', 'm', 'Meta', 'Control', 'Alt']
+const plain = (k) => (k.length === 1 ? k.toLowerCase() : k)
+export const keys = {
+  get map() { const own = settings.get('keys', {}); return Object.fromEntries(ACTIONS.map(([id, , k]) => [id, own[id] ?? k])) },
+  /** Which action a key press means, if any. */
+  of(e) { const k = plain(e.key), m = (this.now ??= this.map); return Object.keys(m).find((a) => m[a] === k) ?? null },
+  name(id) { const k = (this.now ??= this.map)[id]; return k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k },
+  /** Gives an action a new key. If something else had it, that takes the old one. False if the key is spoken for. */
+  bind(id, key) {
+    const k = plain(key)
+    if (FIXED.includes(k)) return false
+    const m = this.map, other = Object.keys(m).find((a) => m[a] === k && a !== id)
+    if (other) m[other] = m[id]
+    m[id] = k
+    settings.set('keys', m)
+    this.now = m
+    options.set({})
+    return true
+  },
+  reset() { settings.remove('keys'); this.now = null; options.set({}) },
+}

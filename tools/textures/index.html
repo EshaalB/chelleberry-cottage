@@ -1,0 +1,14 @@
+<!doctype html><title>Textures</title><script type="module">
+// Paints every recipe in bake.js and hands the pixels to tools/build-textures.mjs.
+import * as THREE from 'three'
+import { bakeAll } from './bake.js'
+const r = new THREE.WebGLRenderer(), tex = await bakeAll(r, 1), names = Object.keys(tex)
+window.take = async (name, i) => {
+  const rt = tex[name].rt, n = rt.width, px = new Uint8Array(n * n * 4)
+  r.readRenderTargetPixels(rt, 0, 0, n, n, px, undefined, i)
+  const flip = new Uint8Array(px.length); for (let y = 0; y < n; y++) flip.set(px.subarray(y * n * 4, (y + 1) * n * 4), (n - 1 - y) * n * 4)
+  const url = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(new Blob([flip])) })
+  return { n, size: tex[name].size, data: url.split(',')[1] }
+}
+window.names = names
+</script>

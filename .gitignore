@@ -1,0 +1,25 @@
+node_modules
+dist
+.DS_Store
+# kept on this computer only
+_before-house/
+_illustrated-version/
+_reference/
+.claude/
+.impeccable/
+# pages with screenshots of other people's games
+docs/art-styles.html
+docs/two-and-a-half-d.html
+docs/img/
+# original models and recordings (88 MB, all CC0). What the game needs is already in src/assets; the licences stay
+assets-src/**/*.bin
+assets-src/**/*.gltf
+assets-src/**/*.jpg
+assets-src/**/*.png
+assets-src/**/*.exr
+assets-src/**/*.ogg
+assets-src/**/*.wav
+assets-src/**/*.mp3
+assets-src/**/*.flac
+src-tauri/target/
+.env*

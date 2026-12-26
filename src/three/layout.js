@@ -1,0 +1,124 @@
+// Where the camera goes for a close look, where you can sit, and where things stand until you move them.
+// All in a room's own coordinates; `zone` is for pieces drawn against another wall.
+import { ROOMS, WINDOWS, far } from './plan'
+import { TABLE as T } from './living'
+import { DECOR } from './props'
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), X0 = ROOMS.living.size[0], [, , L, D] = ROOMS.living.size, [, , KW, KD] = ROOMS.kitchen.size, win = WINDOWS.living
+/* subject, size, the direction the camera looks from */
+export const SHOTS = {
+  doll: { room: 'living' }, // the whole house from outside: doll.js
+  pet: { room: 'living', eye: [0, 0, 0], look: [0, 0, 0], fov: 34 }, // wherever the one you are dressing is: Pets.pose sets it
+  // what you are changing, while you change it
+  'see-bed': { room: 'living', eye: [2.75, 1.75, 3.0], look: [0.6, 0.55, 0.75], fov: 50 },
+  'see-sofa': { room: 'living', eye: [7.8, 1.7, 1.75], look: [6.0, 0.4, 3.5], fov: 52 },
+  'see-wood': { room: 'living', eye: [4.3, 1.65, 3.3], look: [6.9, 0.8, 0.5], fov: 56 },
+  'see-window': { room: 'living', eye: [3.75, 1.55, 3.1], look: [3.75, 1.35, 0], fov: 52 },
+  'see-walls': { room: 'living', eye: [2.6, 1.65, 4.6], look: [5.2, 1.2, 0], fov: 62 },
+  'see-floor': { room: 'living', eye: [1.9, 1.7, 4.4], look: [3.5, 0, 2.0], fov: 60 },
+  'see-fire': { room: 'living', eye: [6.6, 1.45, 3.45], look: [8.8, 1.15, 3.5], fov: 56 },
+  'see-kitchen': { room: 'kitchen', eye: [2.5, 1.65, 3.1], look: [1.9, 0.85, 0.2], fov: 58 },
+  'see-bath': { room: 'bath', eye: [3.3, 1.65, 2.5], look: [1.3, 0.9, 0.3], fov: 62 },
+  'see-garden': { room: 'garden', eye: [-1.4, 1.5, 2.6], look: [-2.6, 0.3, 7.8], fov: 58 },
+  gate: { room: 'porch', c: [1.02, 1.32, 0], r: 0.98, dir: [-0.3, 0.05, -1], panel: true, fov: 46 },
+  lantern: { room: 'living', zone: 'bed', c: [0.38, 0.77, 1.72], r: 0.2, dir: [1, 0.24, 0.42], panel: true },
+  window: { room: 'living', c: [3.75, 1.5, -0.15], r: 0.83, dir: [0, 0, 1], fov: 34 },
+  desk: { room: 'living', zone: 'desk', c: [5.78, 0.75, 0.42], r: 0.62, dir: [0, 0.94, 0.56], panel: true, fov: 32, key: [[5.0, 2.3, 1.7], 1.6], up: 1 },
+  focus: { room: 'living', zone: 'desk', c: [5.4, 0.85, 0.34], r: 0.17, dir: [0.18, 0.2, 1], panel: true },
+  bowl: { room: 'living', zone: 'fire', c: [11.83, 0.55, 0.65], r: 0.185, dir: [-0.38, 0.62, 0.8], panel: true, key: [[11.3, 1.9, 1.7], 2.6] },
+  books: { room: 'living', zone: 'books', c: [7.31, 1.385, 0.2], r: 0.3, dir: [0.12, 0.05, 1], panel: true, key: [[7.5, 2.1, 1.7], 3.2] },
+  kitchen: { room: 'kitchen', c: [2.26, 1.03, 0.36], r: 0.33, dir: [-0.1, 0.3, 1], fov: 28, key: [[1.4, 2.2, 1.7], 2.2] },
+  sink: { room: 'kitchen', c: [1.98, 1.03, 0.36], r: 0.5, dir: [-0.06, 0.3, 1], fov: 30, key: [[1.4, 2.2, 1.7], 2.2] },
+  knit: { room: 'living', c: [3.75, 0.925, 0.98], r: 0.15, dir: [0, 0.42, -1], fov: 40, key: [[3.2, 1.9, 0.6], 2.4] },
+  'knit-bed': { room: 'living', c: [0.68, 0.805, 0.74], r: 0.15, dir: [-1, 0.42, 0], fov: 40, key: [[0.6, 1.9, 1.6], 2.4] }, 'knit-sofa': { room: 'living', c: [6.46, 0.805, 3.42], r: 0.15, dir: [-1, 0.42, 0], fov: 40, key: [[6.0, 1.9, 2.6], 2.4] },
+  note: { room: 'hall', c: [1.6, 0.72, 1.48], r: 0.2, dir: [-0.62, 1, 0.1], panel: true, up: 1 },
+  game: { room: 'living', c: [T.x, 0.84, T.z], r: 0.066, dir: [-0.85, 0.42, 0.1], key: [[T.x - 0.9, 1.9, T.z + 0.8], 2.4] },
+}
+/* places to stop and stay: your eye, then what you face */
+export const SEATS = {
+  sofa: { room: 'living', eye: [5.92, 1.0, 3.42], look: [8.8, 1.02, 3.55], watch: 52 },
+  windowseat: { room: 'living', eye: [3.28, 1.18, 0.36], look: [4.6, 1.3, -0.5] },
+  bed: { room: 'living', eye: [0.1, 0.96, 0.74], look: [8.7, 1.55, 3.45], watch: 34 },
+  tub: { room: 'bath', eye: [0.92, 0.92, 0.62], look: [2.1, 1.3, 0.0] },
+  toilet: { room: 'bath', eye: [3.3, 1.08, 2.12], look: [1.5, 0.98, 2.0] },
+  table: { room: 'kitchen', eye: [3.6, 1.13, 4.15], look: [3.67, 0.78, 3.35], chair: 'chair', side: 1 },
+  table2: { room: 'kitchen', eye: [3.6, 1.13, 2.85], look: [3.53, 0.78, 3.65], chair: 'chair2', side: -1 },
+  lookout: { room: 'porch', eye: [3.98, 3.66, -2.1], look: [1.2, 3.2, -6] },
+  glade: { room: 'porch', eye: [-3.62, -1.62, -5.62], look: [1.6, -1.2, -2.6] },
+  bench: { room: 'garden', eye: [-3.52, 1.12, 4.72], look: [-2.4, 0.55, 7.8] },
+  pond: { room: 'garden', eye: [-3.02, 0.36, 8.42], look: [0.4, 0.95, 4.2] },
+}
+
+export const DESK_DEFAULT = {
+  lamp: { x: 0.88, y: 0.22, r: 0 }, mug: { x: 0.74, y: 0.52, r: 20 }, succulent: { x: 0.06, y: 0.2, r: 0 }, pens: { x: 0.17, y: 0.18, r: 0 },
+  candle: { x: 0.26, y: 0.42, r: 0 }, care: { x: 0.52, y: 0.75, r: -4 }, pencil: { x: 0.34, y: 0.78, r: 12 }, tape: { x: 0.9, y: 0.76, r: 0 },
+}
+const dp = (id, room, preset, x, y, z, face, scale = 1) => ({ id, room, kind: 'preset', preset, x, y, z, face, rot: 0, scale, v: 4 })
+export const DECOR_DEFAULT = [
+  dp('d-lights', 'living', 'fairy-lights', 0.8, 1.98, 0, 'n'), dp('d-frame1', 'living', 'frame-landscape', 0.58, 1.5, 0, 'n'), dp('d-frame2', 'living', 'frame-portrait', 1.02, 1.46, 0, 'n'),
+  dp('d-poster', 'living', 'poster-moon', X0, 1.62, 1.72, 'w'), dp('d-monstera', 'living', 'monstera', 2.42, 0, 0.42), dp('d-candles', 'living', 'candle-trio', 7.34, 0.647, 5.2), dp('d-plant', 'living', 'small-plant', 7.8, 0.647, 5.2), dp('d-photos', 'living', 'polaroids', L, 1.66, 4.86, 'e'),
+  dp('d-quilt', 'living', 'quilt', 5.2, 1.86, D, 's'), dp('d-hall', 'hall', 'frame-landscape', 0, 1.6, 0.42, 'w'), dp('d-hall2', 'hall', 'frame-portrait', 0, 1.52, 2.34, 'w'),
+]
+// flat places a thing can stand: [height, x0, x1, z0, z1]; the floor comes first
+export const TOPS = {
+  hall: [[0, 0.1, 1.94, 0.05, 5.3], [0.833, 1.76, 2.0, 1.0, 1.95]],
+  living: [[0, X0 + 0.1, L - 0.1, 0.05, D - 0.1], [win.y0, 2.95, 4.55, -0.12, 0.16], [0.51, 3.0, 4.5, 0.1, 0.52], [2.094, L - 0.32, L - 0.02, 1.25, 2.25], [T.y, T.x - 0.4, T.x + 0.4, T.z - 0.4, T.z + 0.4], [0.647, 6.5, 8.0, D - 0.4, D - 0.05],
+    [0.613, -0.2, 0.24, 1.52, 1.92], [0.62, 0.35, 1.75, 0.1, 1.33], [0.75, 0.59, 2.11, D - 0.75, D - 0.05], [1.631, 0.4, 0.87, D - 0.15, D - 0.02], [2.062, X0 + 0.06, 0.14, 3.78, 4.58]],
+  bath: [[0, 0.1, 3.7, 0.05, 2.9], [1.32, 0.98, 2.02, -0.14, 0.02]],
+  kitchen: [[0, 0.1, KW - 0.1, 0.05, KD - 0.1], [0.9, 1.8, 2.72, 0.05, 0.58], [0.9, 0.05, 1.1, 0.08, 0.58], [0.745, 3.28, 3.92, 3.18, 3.82], [0.89, 0.28, 1.12, KD - 0.4, KD - 0.06], [1.14, 0.95, 1.95, -0.12, 0.08]],
+}
+export const FACE = { n: 0, e: -Math.PI / 2, s: Math.PI, w: Math.PI / 2 }
+/** The television hangs on the chimney breast, so nothing else does. */
+export const onBreast = (room, z, y) => room === 'living' && z > 2.8 && z < 4.3 && y > 0.96
+const GONE = ['plush-bear']
+
+/** Bring a saved arrangement up to date, whichever version of the house it came from. */
+/** The living room and the kitchen were smaller once. Where a point in the old rooms is now. */
+export function grown(room, [x, y, z]) {
+  if (room === 'living') return x > 3.2 && !(z < 0.7 && x < 4.6) ? [x + 0.8, y, z] : [x, y, z]
+  if (room !== 'kitchen') return [x, y, z]
+  if (Math.hypot(x - 3.2, z - 2.75) < 0.5 && y > 0.7) return [x + 0.4, y, z + 0.4]
+  return [x > 4.1 ? x + 0.6 : x, y, z > 3.6 ? z + 0.5 : z]
+}
+/** And again: the living room is longer, and the kitchen table stands further from the garden doors. */
+export const moved = (room, [x, y, z]) => (room === 'living' ? [far(x), y, z] : room === 'kitchen' && y > 0.7 && Math.hypot(x - 3.6, z - 3.15) < 0.5 ? [x, y, z + 0.35] : [x, y, z])
+const widened = (d) => { if (d.v >= 3) return d; const [x, y, z] = moved(d.room, d.v === 2 ? [d.x, d.y, d.z] : grown(d.room, [d.x, d.y, d.z])); return { ...d, x, y, z, v: 3 } }
+// the mantelpiece is lower now, with the television close over it: what stood on it stands on the sideboard
+const lowered = (d) => (d.room === 'living' && !d.face && Math.abs(d.y - 1.23) < 0.03 && d.z > 2.7 && d.z < 4.4 ? { ...d, x: clamp(7.34 + (d.z - 3.19) * 0.58, 6.95, 7.9), y: 0.647, z: 5.2 } : d)
+export const upgradeDecor = (list) => hung(settled(list).map(widened).map(lowered))
+/** The long wall was bare. A home from before the quilt gets one, once; taken down, it stays down. */
+const hung = (l) => (l.some((d) => d.v >= 4) ? l : [...l.map((d) => ({ ...d, v: 4 })), DECOR_DEFAULT.find((d) => d.id === 'd-quilt')])
+const settled = (list) => { const l = older(list); return l.some((d) => d.room === 'bedroom' || (d.face === 'e' && onBreast(d.room, d.z, d.y))) ? l.map(together) : l }
+/** The bedroom and the living room became one. Everything that hung or stood in either keeps its place, or the nearest there is. */
+function together(d) {
+  const wall = d.kind === 'photo' || DECOR[d.preset]?.on === 'wall'
+  if (d.room === 'living') {
+    if (d.face === 'e' && onBreast(d.room, d.z, d.y)) return { ...d, z: 4.86 }
+    if (d.id === 'd-monstera' && d.x < 2.2) return { ...d, x: 2.42 }
+    return !wall && d.z > 4.9 && d.x > 2.4 && d.x < 4.2 ? { ...d, x: d.x + 2.05 } : d
+  }
+  if (d.room !== 'bedroom') return d
+  const o = { ...d, room: 'living' }
+  if (wall) return d.face === 'w' ? { ...o, x: X0, z: clamp(d.z, 0.3, 2.2) } : d.face === 's' ? { ...o, x: 2.42, z: D } : { ...o, face: 'n', x: d.face === 'e' ? 2.4 : clamp(d.x - 0.4, 0, 2.5), z: 0 }
+  if (d.x > 3.8 && d.z < 0.85 && d.y > 0.6) return { ...o, x: 6.07 - d.x, z: D - d.z }
+  return d.y > 1.9 ? { ...o, x: X0 + 0.28, z: clamp(D - 2.9 + d.x * 0.9, 3.85, 4.5) } : { ...o, x: clamp(d.x - 0.4, X0 + 0.2, 2.6) }
+}
+function older(list) {
+  if (!Array.isArray(list)) return DECOR_DEFAULT
+  list = list.filter((d) => !GONE.includes(d.preset))
+  if (list.every((d) => ROOMS[d.room] || d.room === 'bedroom')) return list
+  const wallish = (d) => d.kind === 'photo' || DECOR[d.preset]?.on === 'wall'
+  // the very first version was a flat picture; its things have no wall to hang on
+  const flat = list.some((d) => !d.room && wallish(d) && !d.face)
+  if (flat) list = list.filter((d) => !DECOR_DEFAULT.some((q) => q.id === d.id) && !['d-smallplant', 'd-polaroids'].includes(d.id)).map((d) => wallish(d) ? { ...d, x: clamp((d.x > 13 ? d.x / 4200 : d.x / 12.1) * L, 1.9, L - 0.4), y: d.y > 13 ? clamp((830 - d.y) / 320, 1.15, 2.3) : d.y, z: 0, face: 'n', rot: d.x > 13 ? -(d.rot || 0) : d.rot || 0, scale: clamp(d.scale ?? 1, 0.5, 1.6) } : { ...d, x: 2.5, y: 0, z: 2.2, scale: 1 })
+  // then it was one big room; the bed end is the bedroom now, and the desk went with it
+  const out = list.map((d) => {
+    if (d.room) return d
+    if (d.face === 'w') return { ...d, room: 'bedroom', z: clamp(d.z, 0.3, 4) }
+    if (d.x < 2.45 && d.z < 2.4) return { ...d, room: 'bedroom' }
+    if (d.x > 4.75 && d.z < 0.85) return { ...d, room: 'bedroom', x: clamp(d.x - 1.06, 3.9, 5.6) }
+    if (d.id === 'd-monstera') return { ...d, room: 'living', x: 1.96, z: 0.42 }
+    return { ...d, room: 'living', x: clamp(d.x, 1.8, L) }
+  })
+  return flat ? [...DECOR_DEFAULT, ...out.filter((d) => !DECOR_DEFAULT.some((q) => q.id === d.id))] : out
+}

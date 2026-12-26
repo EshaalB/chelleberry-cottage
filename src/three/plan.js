@@ -1,0 +1,93 @@
+// The floor plan. One set of world coordinates for the whole house, in metres.
+// Every room is drawn in its own frame (`p` is where its corner sits, `r` how it is turned),
+// so a doorway in one room lines up with the same doorway in the next.
+import * as THREE from 'three'
+
+export const T = 0.16 // wall thickness
+/** The living room grew at the fire end: everything past the window moved over by this much. */
+export const MORE = 1.1, far = (x) => (x > 4.15 ? x + MORE : x)
+const PI = Math.PI
+
+/** size: [x0, z0, x1, z1] in the room's own frame. solids: rects [x0,z0,x1,z1] or ovals [cx,cz,rx,rz,'o']. */
+export const ROOMS = {
+  porch: { name: 'The treehouse deck', p: [-0.6, -T], r: 0, size: [-1.6, -3.5, 4.5, 0], h: 9, floor: 'wood', out: true,
+    solids: [[-0.1, -0.5, 0.36, 0], [1.72, -0.42, 2.14, 0], [3.2, -2.05, 0.4, 0.4, 'o'], [1.93, -2.3, 2.07, -1.8], [2.0, -3.4, 2.14, -3.24], [4.3, -3.4, 4.5, -3.2], [2.0, -0.92, 2.14, -0.78], [4.3, -0.95, 4.5, -0.75]] },
+  hall: { name: 'The hall', p: [-0.6, 0], r: 0, size: [0, 0, 2.04, 5.4], h: 2.72, floor: 'tile', spill: 0.8,
+    solids: [[1.76, 0.42, 0.15, 0.15, 'o'], [0, 0.16, 0.32, 1.65], [1.72, 0.95, 2.04, 2.0], [0.04, 4.6, 0.28, 4.84]] },
+  // one long room: the bed at one end, the fire and the television at the other
+  living: { name: 'The living room', p: [2, 0], r: 0, size: [-0.4, 0, 7.9 + MORE, 5.4], h: 3.6, floor: 'wood',
+    solids: [[5.82, 2.26, 0.17, 0.17, 'o'], [2.95, 0, 4.55, 0.56], [3.18, 0.44, 3.56, 0.82], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.25, 4.27, 9, 5.4], [6.5, 4.96, 8.0, 5.4], [5.26, 2.6, 6.1, 4.4], [6.88, 3.5, 0.4, 0.4, 'o'], [2.42, 0.42, 0.18, 0.18, 'o'],
+      [-0.4, 0, 1.86, 1.42], [-0.24, 1.48, 0.28, 1.96], [0.52, 4.62, 2.12, 5.4], [1.57, 3.95, 2.07, 4.45], [-0.4, 3.72, 0.2, 4.66]] },
+  bath: { name: 'The bathroom', p: [2.72, 8.56], r: PI, size: [0, 0, 3.8, 3.0], h: 2.7, floor: 'tile',
+    gate: [2.86, 0.9, 3.8, 0.97], // the shower door, while it is shut
+    solids: [[0.6, 0.1, 2.55, 1.0], [0, 1.55, 0.44, 2.56], [0.68, 2.68, 1.32, 3.0], [3.16, 1.86, 3.8, 2.34], [2.8, 0, 2.86, 0.94], [3.46, 2.62, 3.8, 3.0]] },
+  kitchen: { name: 'The kitchen', p: [7.7, 10.36], r: PI, size: [0, 0, 4.82, 4.8], h: 2.72, floor: 'tile',
+    solids: [[0, 0, 2.75, 0.64], [0, 0, 0.64, 2.72], [0.25, 4.36, 1.15, 4.8], [3.6, 3.5, 0.46, 0.46, 'o'], [3.38, 2.7, 3.82, 3.11], [3.38, 3.9, 3.82, 4.31], [0, 3.02, 0.36, 3.38], [4.4, 0.08, 4.82, 1.0], [2.76, 4.61, 0.15, 0.15, 'o']] },
+  garden: { name: 'The garden', p: [4.2, 10.52], r: 0, size: [-5.72, 0, 5.72, 11.0], h: 9, floor: 'grass', out: true,
+    soft: [[-2.5, 7.8, 1.3, 1.26, 'o']], // the pond: you can walk in, but nobody is led through it
+    solids: [[1.1, 8.6, 0.16, 0.16, 'o'], [2.42, 3.1, 4.18, 4.1], [2.42, 5.0, 4.18, 6.0], [2.42, 6.9, 4.18, 7.9], [-4.25, 4.1, -3.0, 5.0], [-2.75, 0, -1.1, 0.72], [1.15, 0.2, 2.65, 0.7], [3.68, 0.18, 5.02, 0.72], [-3.8, 0, -3.1, 0.74], [-4.95, 3.3, 0.06, 0.06, 'o'], [-5.3, 0.15, -4.14, 0.95]] },
+}
+
+/** The big tree the deck is built round. */
+export const TRUNK = { x: 3.2, z: -2.05, r: 0.34 }
+/** Above and below the deck, in its own frame. You only get there by the ladders. */
+export const LEVELS = {
+  1: { name: 'The lookout', y: 2.55, floor: 'wood', size: [2.05, -3.35, 4.45, -0.8], solids: [[3.2, -2.05, 0.3, 0.3, 'o'], [3.94, -2.85, 4.3, -1.3]], posts: [[2.07, -3.32], [4.4, -3.32], [2.07, -0.85], [4.4, -0.85]] },
+  '-1': { name: 'The clearing', y: -2.75, floor: 'grass', size: [-6.6, -10, 7.6, -0.1], log: [-3.7, -5.6, 0.7], solids: [[3.2, -2.05, 0.55, 0.55, 'o'], [-5, -3.6, 0.32, 0.32, 'o'], [-5.7, -7.6, 0.4, 0.4, 'o'], [-1.9, -9.6, 0.34, 0.34, 'o'], [2.6, -9.2, 0.42, 0.42, 'o'], [6, -5.4, 0.36, 0.36, 'o'], [6.9, -8.8, 0.32, 0.32, 'o'], [-3.7, -5.6, 0.85, 0.75, 'o'], [-1.5, -3.4, 0.09, 0.09, 'o'], [1.45, -3.4, 0.09, 0.09, 'o'], [4.4, -3.4, 0.09, 0.09, 'o']] },
+}
+/** x, z: the rungs. at: where you hang while climbing. foot, head: where you stand below and above. You face +x. */
+export const LADDERS = {
+  up: { x: 2.0, z: -2.05, y0: 0, y1: 2.55, at: 1.68, foot: [1.62, -2.05], head: [2.42, -2.05], from: 0, to: 1 },
+  down: { x: -1.68, z: -2.4, y0: -2.8, y1: 0, at: -2.0, foot: [-2.1, -2.4], head: [-1.2, -2.4], from: -1, to: 0 },
+}
+
+/**
+ * Doors hang in the wall between `a` and `b` and swing either way: whoever opens one pushes it away from them.
+ * max: how far into b. A swing into a stops at BACK, clear of what stands there.
+ * mid: centre of the opening, in the middle of the wall. n: from a to b. along: the way the door is wide.
+ * hinge: which end of `along` the hinges are on (0 means a pair of leaves, one each side).
+ */
+export const BACK = 1.5
+export const DOORS = {
+  front: { a: 'porch', b: 'hall', mid: [0.42, -T / 2], n: [0, 1], along: [1, 0], w: 0.92, h: 2.08, hinge: 1, max: 1.5, name: 'front door', glass: true },
+  living: { a: 'hall', b: 'living', mid: [1.52, 3.05], n: [1, 0], along: [0, 1], w: 0.9, h: 2.04, hinge: 1, max: 1.75, name: 'living room door' },
+  bath: { a: 'hall', b: 'bath', mid: [0.42, 5.48], n: [0, 1], along: [1, 0], w: 0.82, h: 2.04, hinge: -1, max: 1.6, name: 'bathroom door' },
+  kitchen: { a: 'living', b: 'kitchen', mid: [5.9, 5.48], n: [0, 1], along: [1, 0], w: 0.9, h: 2.04, hinge: -1, max: 1.6, name: 'kitchen door' },
+  garden: { a: 'kitchen', b: 'garden', mid: [4.2, 10.44], n: [0, 1], along: [1, 0], w: 1.16, h: 2.08, hinge: 0, max: 1.85, name: 'garden doors', glass: true },
+}
+for (const [id, d] of Object.entries(DOORS)) d.id = id
+
+export const WINDOWS = {
+  living: { x0: 3.02, x1: 4.48, y0: 0.96, y1: 2.24 },
+  bath: { x0: 0.95, x1: 2.05, y0: 1.32, y1: 2.12 },
+  kitchen: { x0: 0.92, x1: 1.98, y0: 1.14, y1: 2.12 },
+}
+
+const spin = (r, x, z) => (r ? [-x, -z] : [x, z]) // rooms are only ever turned by half a circle
+export const toWorld = (room, x, z) => { const { p, r } = ROOMS[room], [a, b] = spin(r, x, z); return [p[0] + a, p[1] + b] }
+export const toLocal = (room, x, z) => { const { p, r } = ROOMS[room]; return spin(r, x - p[0], z - p[1]) }
+export const point = (room, [x, y, z]) => { const [a, b] = toWorld(room, x, z); return new THREE.Vector3(a, y, b) }
+export const vector = (room, [x, y, z]) => { const [a, b] = spin(ROOMS[room].r, x, z); return new THREE.Vector3(a, y, b) }
+export const rect = (room, [x0, z0, x1, z1]) => {
+  const a = toWorld(room, x0, z0), b = toWorld(room, x1, z1)
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]
+}
+export const worldBox = (room, lo, hi) => new THREE.Box3().setFromPoints([point(room, lo), point(room, hi)])
+
+/** Where the hinge of a leaf is, and which way the leaf points from it when shut. side: which leaf of a pair. */
+export function leafAt(d, side = d.hinge) {
+  const w = d.hinge ? d.w : d.w / 2, off = T / 2 - 0.022
+  return { w, dir: [-side * d.along[0], -side * d.along[1]], at: [d.mid[0] + (d.along[0] * side * d.w) / 2 + d.n[0] * off, d.mid[1] + (d.along[1] * side * d.w) / 2 + d.n[1] * off] }
+}
+export const leaves = (d) => (d.hinge ? [d.hinge] : [-1, 1])
+/** The rotation about y of a leaf that has been opened by `a` radians. */
+export function leafTurn(d, side, a) {
+  const { dir } = leafAt(d, side), c = Math.cos(a), s = Math.sin(a), x = dir[0] * c + d.n[0] * s, z = dir[1] * c + d.n[1] * s
+  return Math.atan2(-z, x)
+}
+export const doorBox = (d) => {
+  const [x, z] = d.mid, hx = d.along[0] ? d.w / 2 : T / 2 + 0.02, hz = d.along[1] ? d.w / 2 : T / 2 + 0.02
+  return new THREE.Box3(new THREE.Vector3(x - hx, 0, z - hz), new THREE.Vector3(x + hx, d.h, z + hz))
+}
+/** Which side of a door a point is on: negative in `a`, positive in `b`. */
+export const side = (d, x, z) => (x - d.mid[0]) * d.n[0] + (z - d.mid[1]) * d.n[1]
