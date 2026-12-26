@@ -1,5 +1,6 @@
 // Knitting in the window: one press, one stitch. The work hangs from two needles in your lap; at the end of a row it is turned round.
 // What you finish is a thing in the house, to carry about and put where you like.
+import { OUT } from './plan'
 import * as THREE from 'three'
 import { cyl, tube, folded, merge, box } from './geo'
 import { kit } from './fittings'
@@ -16,7 +17,7 @@ const LEAST = 8, MOST = 8 // rows before you can cast off; finished things kept
 export const sound = (k) => (k && MAKES[k.what] && KINDS[k.kind] && Array.isArray(k.rows) && k.rows.length <= 200 && k.rows.every((c) => YARN[c]) && YARN[k.yarn] ? { what: k.what, kind: k.kind, yarn: k.yarn, rows: k.rows, at: Math.min(MAKES[k.what].n - 1, Math.max(0, Math.floor(k.at) || 0)) } : null)
 
 /** Where the work is held: where you sit, and which way you face. */
-export const LAP = { knit: [[3.75, 0.98, 0.98], PI, 'on the window seat', [3.95, 0.51, 0.3]], 'knit-bed': [[0.68, 0.86, 0.74], -PI / 2, 'on the bed', [1.1, 0.62, 0.95]], 'knit-sofa': [[6.46, 0.86, 3.42], -PI / 2, 'beside you on the sofa', [5.8, 0.5, 3.05]] }
+export const LAP = { knit: [[3.75, 0.98, OUT + 0.98], PI, 'on the bench', [3.95, 0.51, OUT + 0.3]], 'knit-bed': [[0.68, 0.86, 0.74], -PI / 2, 'on the bed', [1.1, 0.62, 0.95]], 'knit-sofa': [[6.46, 0.86, 3.42], -PI / 2, 'beside you on the sofa', [5.8, 0.5, 3.05]] }
 export class Knitting {
   constructor(world) { this.lap = 'knit'; this.w = world; this.now = null; this.made = []; this.busy = false }
   get can() { return Boolean(this.now && this.now.rows.length >= LEAST) }
@@ -98,7 +99,7 @@ export class Knitting {
     }) })
     g.position.set(3.95, 0.51, 0.3); this.o.root.add(g)
     const it = w.hands.add(g, 'living', { id: m.id, name: MAKES[m.what].name.toLowerCase(), soft: true, up: 'cloth', down: 'cloth', knit: true })
-    if (fresh) { const p = LAP[this.lap][3], at = w.hands.clear('living', p, it) ?? w.hands.clear('living', LAP.knit[3], it) ?? [3.95, 0.51 + this.made.length * 0.02, 0.3]; g.position.set(...at); it.away = true; w.hands.moved(it); w.dirty.add('living') }
+    if (fresh) { const p = LAP[this.lap][3], at = w.hands.clear('living', p, it) ?? w.hands.clear('living', LAP.knit[3], it) ?? [3.95, 0.51 + this.made.length * 0.02, OUT + 0.3]; g.position.set(...at); it.away = true; w.hands.moved(it); w.dirty.add('living') }
     return it
   }
 }

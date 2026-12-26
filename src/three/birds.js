@@ -4,7 +4,7 @@
 // Food goes in through a little door of its own beside the seed cup, so nobody has to be let out to be fed.
 import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { V, rng, box, cyl, lathe, tube } from './geo'
+import { V, rng, box, lathe, tube } from './geo'
 import { canvasTex } from './fx'
 import { kit } from './fittings'
 import { blob, limb, idle } from './pets'

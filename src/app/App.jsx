@@ -112,7 +112,7 @@ function Home({ to, onLeave }) {
     if (!key) return null
     try { const p = await loadImage(key, id); return p ? (urls.current[id] ??= URL.createObjectURL(p.blob)) : null } catch (e) { reportError(e, 'One of your photos couldn’t be opened'); return null }
   }, [key, reportError])
-  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 5))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
+  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 6))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
   useEffect(() => { if (world && decor) world.setDecor(decor, photo) }, [world, decor, photo])
   const refresh = useCallback(async () => {
     if (!key) return

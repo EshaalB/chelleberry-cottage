@@ -4,7 +4,6 @@
 import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { V, rng, fbm, noise, boxUV, detail } from './geo'
-import { lite } from './materials'
 
 const C = (h) => new THREE.Color(h), mix = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t)), ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 const PALE = C('#c2baa9'), DEEP = C('#5f5c56'), WARM = C('#a88c69'), MOSS = C('#4e5e24'), MOSS2 = C('#7c8a38'), EARTH = C('#5a4836'), LICHEN = [C('#d9dcc6'), C('#c9a552'), C('#aeb8a0')]
@@ -12,7 +11,7 @@ const BALLS = {} // the round lumps they are all cut from, one of each fineness
 const ball = (n) => (BALLS[n] ??= (() => { const g = new THREE.IcosahedronGeometry(1, n); g.deleteAttribute('uv'); g.deleteAttribute('normal'); return mergeVertices(g, 1e-4) })()).clone()
 /** One stone, its middle at the origin. size: half its width, height and depth. flat: a paving stone, level on top. sunk: how far up the earth has stained it. */
 export function rock(seed, { size = [0.2, 0.14, 0.18], flat = false, n = 10, moss = 0.5, lichen = 0.6, sunk = 0.1 } = {}) {
-  if (lite.flat) n = n && Math.max(2, Math.round(n * 0.6)) // painted flat, a stone needs its outline and little else
+  n = n && Math.max(2, Math.round(n * 0.6)) // painted flat, a stone needs its outline and little else
   const r = rng(seed * 7 + 3), cuts = [], [sx, sy, sz] = size, S = Math.min(sx, sz), P = flat ? 26 : 13
   if (flat) { const m = 5 + Math.floor(r(3)); for (let i = 0; i < m; i++) { const a = (i + r(-0.28, 0.28)) / m * 6.283; cuts.push([V(Math.cos(a), r(-0.12, 0.2), Math.sin(a)).normalize(), r(0.76, 0.94)]) } cuts.push([V(r(-0.05, 0.05), 1, r(-0.05, 0.05)).normalize(), 0.62], [V(0, -1, 0), 0.7]) }
   else { for (let i = 0; i < 11; i++) { const y = 1 - (i + 0.5) / 5.5, a = i * 2.4 + r(-0.5, 0.5), q = Math.sqrt(1 - y * y); cuts.push([V(Math.cos(a) * q, y, Math.sin(a) * q), r(0.64, 0.95)]) } }

@@ -9,6 +9,8 @@ New to 3D? Read [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md). It explains 
 
 The name and the note in the hall drawer are in [`src/content/personal.js`](src/content/personal.js).
 
+**Play it:** https://eshaalb.github.io/chelleberry-cottage/
+
 ## Running it
 
 ```bash

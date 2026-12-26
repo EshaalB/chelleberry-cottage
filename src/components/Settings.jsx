@@ -9,7 +9,7 @@ import { audio } from '../services/audio'
 import { exportEverything, readBackupFile, restoreBackup, BackupError } from '../services/backup'
 import { storageEstimate } from '../services/db'
 import { goals } from '../services/goals'
-import { keys, LOOKS, options, PRESETS, STYLES, TONES } from '../services/options'
+import { keys, LOOKS, options, PRESETS, TONES } from '../services/options'
 import { settings } from '../services/storage'
 import { HAIR } from '../three/head'
 import { MODES, Pad, Touch } from './Pad'
@@ -54,7 +54,7 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
   // this page as it came, or all of them
   const restore = (all) => {
     audio.play('tick'); const t = all ? null : tab
-    if (!t || t === 'graphics') { options.preset('auto'); options.restore(['adapt', 'cap', 'style', 'look', 'bright', 'grain']) }
+    if (!t || t === 'graphics') { options.preset('auto'); options.restore(['adapt', 'cap', 'look', 'bright', 'grain']) }
     if (!t || t === 'screen') { options.restore(['fps', 'fov', 'bob', 'hud', 'hints', 'dot']); setCalm(false); goals.show(true) }
     if (!t) { options.restore(['wind', 'body', 'skin', 'hair']); setWhen('now'); setSky('clear') }
     if (!t || t === 'controls') { keys.reset(); for (const k of ['mouse-look', 'look-speed', 'look-invert']) settings.remove(k); if (world) { world.sensitivity = 1; world.invert = false } }
@@ -100,8 +100,7 @@ function Graphics() {
   const set = (v) => options.set(v), levels = [['auto', 'Automatic'], ...Object.entries(PRESETS).map(([id, p]) => [id, p.name])]
   return (
     <>
-      <Card title="Colours and style">
-        <Pick label="Art style" value={s.style} list={Object.entries(STYLES)} onChange={(style) => set({ style })} />
+      <Card title="Colours">
         <Pick label="Colours" value={s.look} list={Object.entries(LOOKS).map(([id, [n]]) => [id, n])} onChange={(look) => set({ look })} />
         <Slide label="Brightness" min={0.6} max={1.6} value={s.bright} onChange={(bright) => set({ bright })} />
         <Slide label="Film grain" max={3} step={0.1} value={s.grain} onChange={(grain) => set({ grain })} />

@@ -15,11 +15,11 @@ let id = 0; const open = new Map(); ws.onmessage = (e) => { const m = JSON.parse
 const js = (expression) => new Promise((ok) => { open.set(++id, (r) => ok(r.result?.value)); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })) })
 let names; while (!(names = await js('window.names'))) await wait(300)
 const only = process.argv[2], sizes = only ? JSON.parse(fs.readFileSync(`${OUT}/sizes.json`)) : {}; let bytes = 0 // npm run textures stone: just that one
-for (const name of names.filter((n) => !only || n === only)) for (const [i, kind] of ['map', 'normal', 'rough'].entries()) {
-  const t = await js(`take('${name}', ${i})`), raw = { raw: { width: t.n, height: t.n, channels: 4 } }; sizes[name] = t.size
+for (const name of names.filter((n) => !only || n === only)) {
+  const t = await js(`take('${name}', 0)`), raw = { raw: { width: t.n, height: t.n, channels: 4 } }; sizes[name] = t.size
   for (const n of new Set([512, t.n].map((v) => Math.min(v, t.n)))) {
-    let s = sharp(Buffer.from(t.data, 'base64'), raw).removeAlpha(); if (kind === 'rough') s = s.extractChannel(1); if (n < t.n) s = s.resize(n, n, { kernel: 'cubic' })
-    const f = `${OUT}/${name}.${kind}.${n > 512 ? 'l' : 's'}.webp`; await s.webp({ quality: kind === 'normal' ? 88 : 82, smartSubsample: true }).toFile(f); bytes += fs.statSync(f).size
+    let s = sharp(Buffer.from(t.data, 'base64'), raw).removeAlpha(); if (n < t.n) s = s.resize(n, n, { kernel: 'cubic' })
+    const f = `${OUT}/${name}.map.${n > 512 ? 'l' : 's'}.webp`; await s.webp({ quality: 82, smartSubsample: true }).toFile(f); bytes += fs.statSync(f).size
   }
 }
 fs.writeFileSync(`${OUT}/sizes.json`, JSON.stringify(sizes)); console.log(`${names.length} textures, ${(bytes / 1e6).toFixed(1)} MB`)

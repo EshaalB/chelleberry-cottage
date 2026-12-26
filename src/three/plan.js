@@ -8,6 +8,8 @@ export const T = 0.16 // wall thickness
 export const MORE = 1.1, far = (x) => (x > 4.15 ? x + MORE : x)
 /** How far apart the desk and the sideboard stand. They changed places, so that the desk has a window onto the garden. */
 export const SWAP = 5.93
+/** The bench by the window stands this far out into the room, facing the trees, with the plant and the wool beside it. */
+export const OUT = 1.25
 const PI = Math.PI
 
 /** size: [x0, z0, x1, z1] in the room's own frame. solids: rects [x0,z0,x1,z1] or ovals [cx,cz,rx,rz,'o']. */
@@ -18,7 +20,7 @@ export const ROOMS = {
     solids: [[1.76, 0.42, 0.15, 0.15, 'o'], [0, 0.16, 0.32, 1.65], [1.72, 0.95, 2.04, 2.0], [0.04, 4.6, 0.28, 4.84]] },
   // one long room: the bed at one end, the fire and the television at the other
   living: { name: 'The living room', p: [2, 0], r: 0, size: [-0.4, 0, 7.9 + MORE, 5.4], h: 3.6, floor: 'wood',
-    solids: [[2.95, 0, 4.55, 0.56], [3.18, 0.44, 3.56, 0.82], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.25, 4.27, 9, 5.4], [0.57, 4.96, 2.07, 5.4], [5.26, 2.6, 6.1, 4.4], [6.88, 3.5, 0.4, 0.4, 'o'], [2.42, 0.42, 0.18, 0.18, 'o'],
+    solids: [[2.95, OUT + 0.04, 4.55, OUT + 0.56], [3.18, OUT + 0.44, 3.56, OUT + 0.82], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.25, 4.27, 9, 5.4], [0.57, 4.96, 2.07, 5.4], [5.26, 2.6, 6.1, 4.4], [6.88, 3.5, 0.4, 0.4, 'o'], [4.88, 1.62, 0.18, 0.18, 'o'],
       [-0.4, 0, 1.86, 1.42], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.22, 7.52, 4.65], [-0.4, 3.72, 0.2, 4.66]] },
   bath: { name: 'The bathroom', p: [2.72, 8.56], r: PI, size: [0, 0, 3.8, 3.0], h: 2.7, floor: 'tile',
     gate: [2.86, 0.9, 3.8, 0.97], // the shower door, while it is shut

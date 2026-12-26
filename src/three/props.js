@@ -10,7 +10,7 @@ export const HAND = '"M Hut Hand", "Alegreya Sans", sans-serif'
 export const SERIF = HAND
 const kit = (M, fn, o) => { const K = new Kit(M); fn(K); return K.build(o) }
 const flat = (M, w, h, tex, { curl = 0.004, ...o } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ map: tex, normalMap: M.paper.normalMap, roughness: 0.85, side: THREE.DoubleSide, ...o })
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide, ...o })
   const g = sheet(10, 10, (u, v) => V((u - 0.5) * w, (0.5 - v) * h, Math.pow(Math.abs(u - 0.5) * 2, 3) * curl + Math.pow(v, 5) * curl * 1.6))
   const uv = g.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))

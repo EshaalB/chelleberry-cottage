@@ -9,7 +9,7 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js'
 import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { surfaces } from './textures'
-import { craft, craftIn, base, cut, keep, makeMaterials, Slots, lite, alike, kinds, lineRes, inked, tasty } from './materials'
+import { craft, craftIn, base, cut, keep, makeMaterials, Slots, lite, alike, kinds, lineRes, inked } from './materials'
 import { Kit, box, cyl, lathe, noise, detail } from './geo'
 import * as S from './set'
 import * as LV from './living'
@@ -34,7 +34,7 @@ import { LOOKS, options } from '../services/options'
 import { ROOMS, DOORS, LEVELS, LADDERS, WINDOWS, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side } from './plan'
 import { arrive } from '../content/weather'
 import { light, mix, LAMPS, lampOn, graded, sunAt } from './modes'
-import { SHOTS, SEATS, TOPS, grown, moved, swapped, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
+import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
 import { Knitting } from './knit'
 import { Laundry } from './clothes'
 import { Grub, muddy } from './grub'
@@ -158,8 +158,8 @@ export class World {
     r.debug.checkShaderErrors = import.meta.env.DEV && /[?&]shaders/.test(location.search)
     this.auto = pickTier(r); this.tier = Math.max(0, this.auto); if (import.meta.env.DEV) this.trial = () => trial(r)
     this.opt = options.all(this.auto); this.simple = Boolean(this.opt.simple); this.off = options.on(() => this.setOptions()); this.bare = !this.opt.outside; this.way = leavesOnTheWind()
-    detail.k = this.simple ? 0.3 : [0.5, this.coarse ? 0.55 : 0.72, 1][this.tier]; lite.on = this.tier === 0; if (!this.coarse && this.tier < 2) this.fine = 2; lite.flat = options.s.style === 'made'
-    r.toneMapping = lite.flat ? THREE.NeutralToneMapping : THREE.AgXToneMapping // painted colours should come out as they were mixed
+    detail.k = this.simple ? 0.3 : [0.5, this.coarse ? 0.55 : 0.72, 1][this.tier]; lite.on = this.tier === 0; if (!this.coarse && this.tier < 2) this.fine = 2
+    r.toneMapping = THREE.NeutralToneMapping // painted colours should come out as they were mixed
     r.shadowMap.enabled = !this.simple
     r.shadowMap.type = THREE.VSMShadowMap
     r.shadowMap.autoUpdate = false
@@ -169,7 +169,7 @@ export class World {
     this.envSize = this.tier === 2 ? 128 : 64
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 60)
     this.slots = new Slots()
-    this.slots.own = (name, v, room) => (this.opt.style === 'made' && MADE.includes(room) && v === STYLE_DEFAULT.color[name] ? PIGMENT[name] : null)
+    this.slots.own = (name, v, room) => (MADE.includes(room) && v === STYLE_DEFAULT.color[name] ? PIGMENT[name] : null)
     for (const [k, v] of Object.entries(STYLE_DEFAULT.color)) this.slots.set(k, v, STYLE_DEFAULT.pattern[k])
     this.hot = new Map(); this.listeners = new Set(); this.tweens = new Set(); this.hooks = {}
     this.rooms = {}; this.parts = {}; this.doors = makeDoors(); this.glass = []; this.dirty = new Set(); this.todo = new Set(); this.busyIds = new Set(); this.loops = new Map(); this.timers = {}
@@ -521,7 +521,7 @@ export class World {
   // Every small room has the same four lamps, so they can share shaders. The living room has a longer list.
   #lights(o) {
     const full = this.tier === 2, hi = full ? 1024 : 512, warm = 0xffc48a, L = o.L, id = o.id
-    const add = (k, l, p, t) => { L[k] = l; if (lite.flat && !l.isDirectionalLight) l.color.lerp(MILK, 0.88) // lamps that are orange make every wall orange
+    const add = (k, l, p, t) => { L[k] = l; if (!l.isDirectionalLight) l.color.lerp(MILK, 0.88) // lamps that are orange make every wall orange
       l.position.set(...p); o.root.add(l); if (l.target) { l.target.position.set(...t); o.root.add(l.target) } return l }
     if (ROOMS[id].out) { // the sun or moon, where it shines, two lamps, and how far the second one reaches
       const [to, a, b, reach] = id === 'porch' ? [[1, 0, -3.5], [1.84, 1.8, -0.3], [3.0, 4.2, -2.6], 7] : [[0, 0, 5.5], [-0.9, 2.1, 4.4], [0.9, 2.3, 0.6], 6], from = sunAt(id, 'day')
@@ -613,7 +613,7 @@ export class World {
         if (q.name === 'shade') q.material.emissiveIntensity = on ? 0.4 * c.bulb : 0; else q.material.color.copy(q.userData.base).multiplyScalar(k)
       })
       const L = o.L
-      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 0.45, bath: 0.8, kitchen: 0.9 }[o.id] ?? 1) }
+      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 1.05, bath: 0.8, kitchen: 0.9 }[o.id] ?? 1) }
       if (L.sun && !ROOMS[o.id].out) { L.sun.intensity = c.sun; if (this.time === 'sunset') L.sun.color.setRGB(1, 0.42, 0.18); else L.sun.color.setRGB(1, 0.716, 0.423) }
       if (o.weather) {
         const q = c.out, u = o.weather.sky.material.uniforms
@@ -646,13 +646,13 @@ export class World {
   #levels(o, t) {
     const c = this.cur, L = o.L, d = this.dim, n = (s, f, a) => 1 + (this.calm ? 0 : noise(t * f, s) * a), on = (id) => (this.lit(id) ? 1 : 0)
     if (ROOMS[o.id].out) return
-    if (o.id === 'hall') { const k = on('hall-light'); L.main.intensity = c.hall * (this.opt.style === 'made' ? 0.6 : 1) * k * d; L.fill.intensity = (c.fill * (this.opt.style === 'made' ? 0.34 : 0.1) + c.hall * 0.13 * k) * d }
-    if (o.id === 'bath') { const k = on('bath-light'); L.main.intensity = c.bath * k * d; L.fill.intensity = (0.3 + c.fill * (this.opt.style === 'made' ? 0.2 : 0.06) + c.sun * 0.075 + 1.1 * k) * d }
-    if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d; L.fill.intensity = (c.fill * (this.opt.style === 'made' ? 0.62 : 0.16) + c.under * 1.9 * k) * (0.4 + 0.6 * d) }
+    if (o.id === 'hall') { const k = on('hall-light'); L.main.intensity = c.hall * 0.6 * k * d; L.fill.intensity = (c.fill * 0.85 + c.hall * 0.13 * k) * d }
+    if (o.id === 'bath') { const k = on('bath-light'); L.main.intensity = c.bath * k * d; L.fill.intensity = (0.3 + c.fill * 0.2 + c.sun * 0.075 + 1.1 * k) * d }
+    if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d; L.fill.intensity = (c.fill * 0.62 + c.under * 1.9 * k) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
       L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 5.2 + this.draught * 4, 0.22 + this.draught * 0.3) * n(5, 1.3, 0.12) * (this.shot === 'bowl' ? 1 : d)
-      L.fill.intensity = c.fill * (this.opt.style === 'made' && !this.bright ? 2.4 : 1.5) * (0.3 + 0.7 * d); L.lamp.intensity = c.stand * 1.7 * k * d
+      L.fill.intensity = c.fill * (this.bright ? 1.5 : 2.4) * (0.3 + 0.7 * d); L.lamp.intensity = c.stand * 1.7 * k * d
       L.a.intensity = (c.lantern * (this.on_['out:lantern'] ? 0 : 1) * n(1, 3.1, 0.1) * (0.55 + this.breath) + c.fairy * 0.4 * on('string-light')) * (this.shot === 'lantern' ? 0.42 : d); if (L.desk) L.desk.intensity = c.lamp * on('lamp-light') * d
       const glow = this.telly.glow
       if (this.candleOn) {
@@ -704,7 +704,7 @@ export class World {
   setOptions(first) {
     if (!this.film) { this.opt = options.all(this.auto); return } // chosen on the front step, before there is a picture
     const was = this.opt, o = (this.opt = options.all(this.auto)), u = this.film.material.uniforms, [, sat, warm, con, mono, grain] = LOOKS[o.look] ?? LOOKS.house, eq = (...k) => !first && k.every((q) => was[q] === o[q])
-    u.uLook.value.set(sat, warm, con, mono); u.uPrint.value.set(o.bright, (o.style === 'made' ? 0.35 : 1) * grain * o.grain); this.sky.k = o.wind
+    u.uLook.value.set(sat, warm, con, mono); u.uPrint.value.set(o.bright, 0.35 * grain * o.grain); this.sky.k = o.wind
     if (!eq('sharp', 'ao', 'glow', 'edges', 'outside', 'adapt', 'preset')) { // a fresh start for whatever had been given up along the way
       this.shut = this.stark = this.cpuBound = this.noFine = false; this.top = 1; this.tried = this.rising = null; this.recent = []; this.bare = !o.outside; if (this.bloom) this.bloom.enabled = o.glow
       if (this.ao) {
@@ -716,7 +716,7 @@ export class World {
       } else if (this.crisp.samples !== (o.edges ? this.fine : 0)) this.#samples(o.edges ? this.fine : 0)
       this.scale = 1; if (!first) { const b = this.blend; this.resize(); this.blend = b }
     }
-    if (!eq('style')) { this.r.toneMapping = o.style === 'made' ? THREE.NeutralToneMapping : THREE.AgXToneMapping; this.slots.repaint(); const made = o.style === 'made'; if (this.bloom) Object.assign(this.bloom, made ? { strength: 0.34, radius: 0.95, threshold: 1.05 } : { strength: 0.3, radius: 0.75, threshold: 1.1 }) } // made by hand: light spreads like it does through mist
+    if (first && this.bloom) Object.assign(this.bloom, { strength: 0.34, radius: 0.95, threshold: 1.05 }) // light spreads like it does through mist
     if (!eq('grass')) this.#sow()
     if (!eq('shadows')) { for (const l of this.shades ?? []) l.shadow.intensity = o.shadows ? 1 : 0; for (const id of Object.keys(this.rooms)) this.dirty.add(id) }
     if (!first) this.wake()
@@ -810,7 +810,7 @@ export class World {
       const stale = (r.shadowMap.needsUpdate = this.dirty.delete(s.id) && this.opt.shadows); this.rooms[s.id].together?.check(); if (this.simple) this.#around(s.id); r.setRenderTarget(rt)
       // it still has to throw its shadow there: those are drawn first, through a camera that sees nothing
       if (stale && hid[s.id]) { for (const g of hid[s.id]) g.visible = true; r.render(this.rooms[s.id].scene, NOWHERE); for (const g of hid[s.id]) g.visible = false }
-      craft.value = this.opt.style === 'made' && MADE.includes(s.id) ? 1 : 0; wx.uDap.value = ROOMS[s.id].out ? this.cur.out.dap : 0
+      craft.value = MADE.includes(s.id) ? 1 : 0; wx.uDap.value = ROOMS[s.id].out ? this.cur.out.dap : 0
       if (craft.value) { const { size: [, , l, d] } = ROOMS[s.id], a = point(s.id, [0, 0, 0]), b = point(s.id, [l, 0, d]); craftIn.value.set(Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)) }
       { const f = (this.rooms[s.id].foot ??= footOf(s.id)); base.map.value = f.map; base.at.value.copy(f.at); base.k.value = this.ao?.enabled ? 0 : 1 }
       const back = this.#slid(s); if (back) { const e = rectOf('garden', ROOMS.garden.size); keep.value.set(e[0], e[1] + 0.8, e[2], e[3]) }
@@ -849,7 +849,6 @@ export class World {
   #lens() {
     const u = this.film?.material.uniforms, s = SOFT.includes(this.shot) && SHOTS[this.shot]; if (!u?.uSoft) return
     const k = damp(u.uSoft.value, s ? 1 : this.doll.on && !this.blend ? 0.5 : 0, 3, this.dt ?? 0.016); u.uSoft.value = k < 0.004 ? 0 : k; u.uAspect.value = this.w / this.h
-    u.uInk.value = this.opt.style === 'made' ? 1 : 0
     const on = Boolean(s) || u.uSoft.value > 0
     // the picture only keeps how far away everything is while something needs to know
     if (on !== Boolean(this.composer.renderTarget1.depthTexture)) for (const t of [this.crisp, this.composer.renderTarget1, this.composer.renderTarget2]) { t.resolveDepthBuffer = on; t.depthTexture?.dispose(); t.depthTexture = on ? new THREE.DepthTexture(t.width, t.height) : null; t.dispose() }
@@ -1382,13 +1381,13 @@ export class World {
   #moved(p) { this.wake(); if (p.live !== false && this.tier === 2 && (this.castN = ((this.castN ?? 0) + 1) % 6) === 0) this.dirty.add(p.room) }
   keep() { this.#keep() }
   #keep() {
-    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 4, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => k.startsWith('out:'))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
+    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 5, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => k.startsWith('out:'))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
   }
   /** Put the house back the way it was left. */
   restore(s) {
     if (!s) return
     { const i = VIEWS.findIndex((v) => v.id === s.view); if (i >= 0) { this.want.view = i; if (this.telly) this.telly.view = i } }
-    Object.assign(this.on_, s.on ?? {}); this.sky.restore(s.air); this.hands.restore(s.plan === 4 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4)))), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
+    Object.assign(this.on_, s.on ?? {}); this.sky.restore(s.air); this.hands.restore(s.plan === 5 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).filter(([id, a]) => id !== 'cushion-3' || !Array.isArray(a) || a[0] !== 'living' || a[3] > 0.6).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...outward(a[0], s.plan === 4 ? a.slice(1, 4) : swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4))))), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
     for (const [id, p] of Object.entries(this.parts)) if (KEEP.includes(id) && id in (s.on ?? {})) { p.k = s.on[id] ? 1 : 0; p.set(p.k) }
     for (const k in this.on_) if (k.startsWith('out:') && this.on_[k]) this.flames0(k.slice(4))
     for (const id of Object.keys(s.doors ?? {})) if (this.doors[id] && !this.doors[id].open) this.#built(this.doors[id].def.b).then(() => {
@@ -1874,7 +1873,6 @@ export class World {
     return [...THINGS.filter((t) => t.room === id && !t.level && (!t.when || t.when(this))), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(),
       ...(id === 'bath' && this.body.foam > 0.08 && !this.hands.full && !this.hands.busy && !this.busyWith('scrub') ? [{ id: 'sip', now: true, extra: true, label: this.scrubbed === 'hair' ? 'Rub your hair again' : 'Wash some more', do: () => this.scrub() }] : []),
       ...(this.prompt === 'face' && !this.hands.full ? [this.#also('wash'), this.#also('basin-tap'), this.#also('basin-plug')] : []),
-      ...(this.prompt === 'windowseat' && !this.hands.full ? [{ ...THINGS.find((t) => t.id === 'window'), now: true, extra: true }] : []),
       ...(this.prompt === 'lantern' && !this.hands.full ? [this.wick('lantern', 'lantern')] : []),
       ...(this.prompt === 'bed' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: this.isOn('covers') ? 'Spread the blanket' : 'Throw back the blanket', do: () => this.toggle('covers') }] : []),
       ...(id === 'kitchen' && this.pendant && !this.hands.full ? [(this.lampT ??= { id: 'pendant', room: 'kitchen', box: [[KT.DINE.x - 0.16, 1.62, KT.DINE.z - 0.16], [KT.DINE.x + 0.16, 1.84, KT.DINE.z + 0.16]], stand: [2.75, 2.7], label: 'Give the lamp a push', do: () => this.nudge() })] : []),

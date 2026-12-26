@@ -130,42 +130,40 @@ export function sparks(n = 70) {
 
 /* ------------------------------------------------------------------ view + glass */
 const VIEW = /* glsl */ `
-varying vec2 vUv; uniform vec3 uTop, uLow, uTown, uLamp; uniform float uLit, uMist, uSnow;
-float roof(float x, float n, float seed){ float i = floor(x * n), f = fract(x * n); float h = hh(vec2(i, seed)); float g = h > .45 ? (.5 - abs(f - .5)) * .55 : 0.; float ch = step(.62, f) * step(f, .72) * step(.4, hh(vec2(i, seed + 3.))) * .16; return h * .34 + max(g, ch + g * .6); }
+varying vec2 vUv; uniform vec3 uTop, uLow, uTrees; uniform float uMist, uSnow; // uTrees: the green of the trees
+// one row of treetops, firs and round crowns mixed: how high it stands at x
+float wood(float x, float n, float seed){ float h = 0.;
+  for (int k = -1; k < 2; k++) { float i = floor(x * n) + float(k), f = x * n - i - .5 - (hh(vec2(i, seed)) - .5) * .5, tall = .5 + .5 * hh(vec2(i, seed + 3.));
+    float fir = tall * max(0., 1. - abs(f) * 1.75 - .1 * abs(fract(abs(f) * 7.) - .5)), crown = tall * .72 * sqrt(max(0., 1. - f * f * 1.7)); h = max(h, hh(vec2(i, seed + 7.)) > .45 ? fir : crown); }
+  return h + fb(vec2(x * n * 3., seed)) * .09; }
 void main(){
   vec2 p = vUv;
   vec3 c = mix(uLow, uTop, smoothstep(.3, .95, p.y));
   c *= .9 + fb(p * vec2(3., 6.)) * .24;
-  // hills, then two rows of roofs, each a little less lost in the mist
-  float hill = .4 + fb(vec2(p.x * 3., 2.)) * .12;
-  c = mix(c, mix(uTown, uLow, .72 * uMist), (1. - smoothstep(-.012, .012, p.y - hill)));
-  for (int k = 0; k < 2; k++) {
-    float fk = float(k); float n = 15. - fk * 6.;
-    float y = .3 - fk * .13 + roof(p.x + fk * .37, n, 3. + fk * 5.) * (.2 + fk * .1);
-    float m = (1. - smoothstep(-.003, .003, p.y - y));
-    vec3 wall = mix(uTown * (1.1 - fk * .55), uLow, (.42 - fk * .28) * uMist);
-    wall = mix(wall, uLow * .92 + .03, uSnow * smoothstep(y - .022, y - .014, p.y));
-    c = mix(c, wall, m);
-    vec2 g = vec2((p.x + fk * .37) * n * 4., p.y * (62. - fk * 26.)); vec2 id = floor(g), f = fract(g);
-    float win = step(.3, f.x) * step(f.x, .72) * step(.22, f.y) * step(f.y, .78) * step(.8 - fk * .03, hh(id + 11. + fk)) * step(p.y, y - .03);
-    c += win * uLamp * (1.5 + hh(id) * 4.) * uLit * mix(1., .75, hh(id + 2.));
+  // hills, then three rows of trees, each a little less lost in the mist
+  float hill = .46 + fb(vec2(p.x * 3., 2.)) * .14;
+  c = mix(c, mix(uTrees, uLow, .72 * uMist), (1. - smoothstep(-.012, .012, p.y - hill)));
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k), n = 17. - fk * 4.5, y = .36 - fk * .15 + wood(p.x + fk * .37, n, 3. + fk * 5.) * (.15 + fk * .04);
+    vec3 leaf = uTrees * (1. - fk * .12) * (.86 + .3 * smoothstep(.12, 0., y - p.y) + (fb(vec2(p.x * n * 2.2, p.y * 34.)) - .5) * .5); // lit from above, darker inside
+    leaf = mix(leaf, uLow, (.5 - fk * .2) * uMist + .16 * smoothstep(.05, .22, y - p.y)); // mist gathers round the trunks
+    leaf = mix(leaf, uLow * .92 + .03, uSnow * smoothstep(.05, .0, y - p.y) * .85);
+    c = mix(c, leaf, 1. - smoothstep(-.003, .003, p.y - y));
   }
-  // street lamps along the lane
-  for (int i = 0; i < 6; i++) { vec2 l = vec2(.09 + float(i) * .165 + hh(vec2(float(i), 2.)) * .05, .13 + hh(vec2(float(i), 5.)) * .05); float d = length((p - l) * vec2(1.6, 1.)); c += uLamp * uLit * ((1. - smoothstep(.003, .007, d)) * 26. + .012 / (d * 30. + .1)); }
   gl_FragColor = vec4(c, 1.);
 }`
 export class View {
   constructor(renderer) {
     this.r = renderer
     this.rt = new THREE.WebGLRenderTarget(1024, 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false })
-    this.u = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uTown: { value: new THREE.Color() }, uLamp: { value: new THREE.Color(1, 0.55, 0.2) }, uLit: { value: 1 }, uMist: { value: 1 }, uSnow: { value: 0 } }
+    this.u = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uTrees: { value: new THREE.Color() }, uMist: { value: 1 }, uSnow: { value: 0 } }
     this.scene = new THREE.Scene()
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: N2 + VIEW })))
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   }
-  paint({ top, low, town, lit, mist }, snow) {
+  paint({ top, low, trees, mist }, snow) {
     this.u.uSnow.value = snow
-    this.u.uTop.value.set(...top); this.u.uLow.value.set(...low); this.u.uTown.value.set(...town); this.u.uLit.value = lit; this.u.uMist.value = mist
+    this.u.uTop.value.set(...top); this.u.uLow.value.set(...low); this.u.uTrees.value.set(...trees); this.u.uMist.value = mist
     const prev = this.r.getRenderTarget()
     this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.cam); this.r.setRenderTarget(prev)
   }

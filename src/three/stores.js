@@ -6,7 +6,6 @@ import { bowlGeo, mug } from './set'
 import { dish, plate, soil } from './dishes'
 import { canvasTex } from './fx'
 import { single } from './plants'
-import { lite } from './materials'
 import { SINK, DINE, basil, posy } from './kitchen'
 import { ROOMS, WINDOWS } from './plan'
 import { solidBox } from './aim'
@@ -45,7 +44,7 @@ const packet = (M, k, w, h, d) => { const g = kit(M, (K) => K.add(box(w, h, d, {
 // a slice through a tin loaf, lying flat: straight sides, and the top that rose
 const SHAPE = (k) => { const s = new THREE.Shape(), a = 0.043 * k, b = 0.045 * k; s.moveTo(-a, -b); s.lineTo(a, -b); s.bezierCurveTo(a * 1.02, -b * 0.3, a * 0.98, b * 0.2, a * 1.08, b * 0.42); s.bezierCurveTo(a * 1.22, b * 1.0, a * 0.5, b * 1.18, 0, b * 1.16); s.bezierCurveTo(-a * 0.5, b * 1.18, -a * 1.22, b * 1.0, -a * 1.08, b * 0.42); s.bezierCurveTo(-a * 0.98, b * 0.2, -a * 1.02, -b * 0.3, -a, -b); return s }
 export const breadGeo = (k, t, bevel = 0.0018) => new THREE.ExtrudeGeometry(SHAPE(k), { depth: t - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, bevel).rotateX(-HALF)
-const crumb = () => (labels.crumb ??= canvasTex(256, 256, (q) => { const r = rng(9); q.fillStyle = '#f3e4c2'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < (lite.flat ? 90 : 1500); i++) { const a = r(0.5, 3.6) * (lite.flat ? 1.6 : 1); q.fillStyle = r() < 0.6 ? `rgba(176,132,76,${r(0.08, 0.32)})` : `rgba(255,250,232,${r(0.2, 0.6)})`; q.beginPath(); q.ellipse(r(256), r(256), a, a * r(0.5, 1), r(3), 0, 7); q.fill() } }))
+const crumb = () => (labels.crumb ??= canvasTex(256, 256, (q) => { const r = rng(9); q.fillStyle = '#f3e4c2'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < 90; i++) { const a = r(0.5, 3.6) * 1.6; q.fillStyle = r() < 0.6 ? `rgba(176,132,76,${r(0.08, 0.32)})` : `rgba(255,250,232,${r(0.2, 0.6)})`; q.beginPath(); q.ellipse(r(256), r(256), a, a * r(0.5, 1), r(3), 0, 7); q.fill() } }))
 /** One slice. toast(k): 0 bread, 1 toast. */
 export function slice() {
   const g = new THREE.Group(), cr = new THREE.MeshStandardMaterial({ color: '#d3924e', roughness: 0.85 }), t = crumb().clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 9); t.needsUpdate = true

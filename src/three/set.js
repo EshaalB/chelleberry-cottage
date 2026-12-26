@@ -1,7 +1,7 @@
 // Furniture that never moves, each piece drawn against the wall it was made for. Units are metres.
 import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, round, tube, sheet, pillow, fbm, noise, leaf, xf, Kit, knob } from './geo'
-import { WINDOWS, SWAP } from './plan'
+import { WINDOWS, SWAP, OUT } from './plan'
 import { drawer, tray } from './fittings'
 
 const OAK = '@wood', OAKD = '@wood*0.74', WALNUT = '@wood*0.55', DARK = '#45372c'
@@ -219,7 +219,8 @@ export function windowSet(K) {
     for (let i = 0; i < 8; i++) K.add(new THREE.TorusGeometry(0.018, 0.0025, 8, 18), 'iron', '#56504a', { p: [edge + ((inner - edge) * i) / 7.4, y1 + 0.163, 0.09], r: [0, Math.PI / 2 + 0.2, 0] })
   }
 
-  // window seat
+  // the bench, out in the room and facing the window
+  K.at({ p: [0, 0, OUT] }, () => {
   const bw = 1.56, bz = 0.3
   K.add(box(bw, 0.03, 0.5, { r: 0.008 }), 'wood', OAK, { p: [cx, 0.42, bz] })
   for (const s of [-1, 1]) for (const zz of [0.1, 0.5]) K.add(box(0.045, 0.41, 0.045, { r: 0.006 }), 'wood', OAK, { p: [cx + s * (bw / 2 - 0.05), 0.205, zz] })
@@ -245,6 +246,7 @@ export function windowSet(K) {
     for (let i = 0; i < 22; i++) K.add(new THREE.TorusGeometry(rr * yr(0.94, 1.0), 0.0032, 5, 34), 'knit', c, { p: [cx + x, y, zz], r: [yr(3), yr(3), yr(3)] })
   }
   for (const s of [-1, 1]) K.add(cyl(0.003, 0.003, 0.3, 8), 'wood', OAK, { p: [cx - 0.36 + s * 0.02, 0.33, 0.6], r: [0.3 * s, 0, 0.4 + s * 0.2] })
+  })
 
   mug(K, [x0 + 0.26, y0, 0.02], '#b99c8c', -0.7, '#3a2417')
 }

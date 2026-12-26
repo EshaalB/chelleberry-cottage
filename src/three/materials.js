@@ -15,18 +15,10 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
   return mix(mix(mix(vh(i), vh(i+vec3(1,0,0)), f.x), mix(vh(i+vec3(0,1,0)), vh(i+vec3(1,1,0)), f.x), f.y),
              mix(mix(vh(i+vec3(0,0,1)), vh(i+vec3(1,0,1)), f.x), mix(vh(i+vec3(0,1,1)), vh(i+vec3(1,1,1)), f.x), f.y), f.z); }
 `
-/** 1 while a room is drawn as if made by hand: clay, paint and felt instead of photographed surfaces. The world sets it before each room. */
 /** Soft shade round the foot of everything that stands in a room, from the floor plan: what corner shading does on the strong settings, for one look at a small picture. */
 export const base = { map: { value: null }, at: { value: new THREE.Vector4() }, k: { value: 0 } }
+/** craft: 1 while a room of the house is drawn, whose lines all lean a little. The world sets it before each room. */
 export const craft = { value: 0 }, craftIn = { value: new THREE.Vector4() }, cut = { value: 99 }, keep = { value: new THREE.Vector4(-1e3, -1e3, 1e3, 1e3) } // the room's own walls: x0, z0, x1, z1. cut: nothing stands higher than this, as when you lower the walls of a doll's house. keep: what lies outside these lines is folded flat, so the garden brings no wall or roof of its own
-// noise that also says which way it slopes, so one look is enough to dent a surface: x = height, yzw = slope
-const DENT = /* glsl */ `
-vec4 dent(vec3 x){ vec3 i = floor(x), f = fract(x), u = f*f*(3.-2.*f), du = 6.*f*(1.-f);
-  float a = vh(i), b = vh(i+vec3(1,0,0)), c = vh(i+vec3(0,1,0)), d = vh(i+vec3(1,1,0)), e = vh(i+vec3(0,0,1)), g = vh(i+vec3(1,0,1)), h = vh(i+vec3(0,1,1)), k = vh(i+vec3(1,1,1));
-  float k1 = b-a, k2 = c-a, k3 = e-a, k4 = a-b-c+d, k5 = a-c-e+h, k6 = a-b-e+g, k7 = -a+b+c-d+e-g-h+k;
-  return vec4(a + k1*u.x + k2*u.y + k3*u.z + k4*u.x*u.y + k5*u.y*u.z + k6*u.z*u.x + k7*u.x*u.y*u.z,
-    du * vec3(k1 + k4*u.y + k6*u.z + k7*u.y*u.z, k2 + k5*u.z + k4*u.x + k7*u.z*u.x, k3 + k6*u.x + k5*u.y + k7*u.x*u.y)); }
-`
 /**
  * One shader for nearly everything. What differs (wear, cloth pattern, nap) is a number, not
  * a new program, because compiling programs is what makes a 3D page slow to open.
@@ -36,7 +28,7 @@ vec4 dent(vec3 x){ vec3 i = floor(x), f = fract(x), u = f*f*(3.-2.*f), du = 6.*f
 const C = THREE.ShaderChunk
 C.lights_fragment_begin = C.lights_fragment_begin.replace(/(get(?:Point|Spot)LightInfo\([^;]+;)([\s\S]*?)(RE_Direct\([^;]+;)/g, '$1\n\t\tif ( directLight.visible ) {$2$3\n\t\t}')
 C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/shadow = \(\s*texture2DCompare\( shadowMap, cubeToUV[\s\S]*?\( 1\.0 \/ 9\.0 \);/, `shadow = 0.25 * ( ${['xyy', 'yyx', 'yxy', 'xxx'].map((o) => `texture2DCompare( shadowMap, cubeToUV( bd3D + offset.${o}, texelSize.y ), dp )`).join(' + ')} );`)
-export const lite = { on: false, flat: false } // weak graphics: leave out the layered noise, which every pixel would otherwise pay for
+export const lite = { on: false } // weak graphics: leave out the layered noise, which every pixel would otherwise pay for
 const BOARDS = { kind: { value: 5 }, color: { value: new THREE.Color(0.62, 0.6, 0.58) } } // tongue and groove
 const drawn = (kind) => ({ kind: { value: kind }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }), PLANKS = drawn(6), BRICKS = drawn(7), STROKES = drawn(8)
 const PLAIN = { kind: { value: 0 }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }
@@ -92,7 +84,7 @@ export const FLAT = {
     #endif`,
 }
 export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
-  mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...((lite.flat && mat.userData.lift) || [1, 1, 1])) }; const flat = lite.flat, grain = mat.userData.grain ?? 0, food = flat && mat.userData.food; if (flat && pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
+  mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...(mat.userData.lift ?? [1, 1, 1])) }; const grain = mat.userData.grain ?? 0, food = mat.userData.food; if (pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
   mat.onBeforeCompile = (s) => {
     s.uniforms.uCraft = craft; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uFoot = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
     // outdoors: how wet it is, and whether water stands on it
@@ -111,17 +103,12 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
           mvPosition = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * mvPosition; }
         #endif`)
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vLp; varying vec2 vPat; uniform float uCraft, uPat, uWear, uNap; uniform vec3 uPatC; uniform float uWet, uPool, uFall, uSnow, uTime; float wetK, poolK;\n' + (flat ? FLAT.head : '') + (food ? 'uniform float uShine, uEdge;' : '') + VARY + (flat ? FLAT.tail : DENT) + RINGS)
-      .replace('#include <lights_physical_pars_fragment>', (q) => q + (flat ? FLAT.light : ''))
-      .replace('#include <lights_fragment_maps>', (q) => (flat ? FLAT.env : q)).replace('#include <lights_fragment_end>', (q) => q + (flat ? FLAT.soft : ''))
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vLp; varying vec2 vPat; uniform float uCraft, uPat, uWear, uNap; uniform vec3 uPatC; uniform float uWet, uPool, uFall, uSnow, uTime; float wetK, poolK;\n' + FLAT.head + (food ? 'uniform float uShine, uEdge;' : '') + VARY + FLAT.tail + RINGS)
+      .replace('#include <lights_physical_pars_fragment>', (q) => q + FLAT.light)
+      .replace('#include <lights_fragment_maps>', () => FLAT.env).replace('#include <lights_fragment_end>', (q) => q + FLAT.soft)
       .replace('#include <map_fragment>', food ? `#ifdef USE_MAP
         { vec3 t = texture2D(map, vMapUv, ${food.blur}).rgb; diffuseColor.rgb *= ${food.blur > 2 && food.blur < 5 ? 'mix(t, sqrt(t), .42)' : 't'}; } // photographs of fruit are darker than paint
-        #endif` : flat ? FLAT.map : `#ifdef USE_MAP
-        vec4 sampledDiffuseColor = texture2D(map, vMapUv);
-        // paint keeps the colour of a surface and only a blurred hint of its grain
-        if (uCraft * uWear > .01) sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, mix(textureLod(map, vMapUv, 10.).rgb, texture2D(map, vMapUv, 2.4).rgb, .7), uCraft);
-        diffuseColor *= sampledDiffuseColor;
-        #endif`)
+        #endif` : FLAT.map)
       .replace('#include <color_fragment>', `#include <color_fragment>
         wetK = poolK = 0.;
         if (uWet > .004) { float up = clamp(dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
@@ -129,12 +116,7 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
           wetK = uWet * mix(.55 * (1. - smoothstep(.1, 2.6, vWp.y + vn(vWp * vec3(2.6, .5, 2.6)) * 1.1)), 1., up);
           float n = vn(vec3(vWp.xz * 1.15, 4.)) * .7 + vn(vec3(vWp.xz * 4.2, 1.)) * .3; poolK = max(0., uPool) * up * smoothstep(1. - uWet * .56, 1.05 - uWet * .56, n);
           diffuseColor.rgb *= mix(1., .6, wetK) * mix(1., .72, poolK); }
-        ${flat ? FLAT.color : lite.on ? '' : `float vA = vn(vWp * 2.3) * .6 + vn(vWp * 7.1) * .4;
-        diffuseColor.rgb *= 1. + (vA - .5) * .22 * uWear;`}
-        ${flat ? '' : `if (uCraft * uWear > .01) { float m = vn(vLp * 3.3 + 5.), g = dot(diffuseColor.rgb, vec3(.3, .6, .1)); // mixed by hand: a little warmer here, cooler there
-          diffuseColor.rgb = max(vec3(0.), mix(vec3(g), diffuseColor.rgb, 1. - .06 * uCraft)) * mix(vec3(1.), mix(vec3(.9, .97, 1.06), vec3(1.1, 1.03, .92), m), uCraft);
-          { vec3 b = vLp * vec3(20., 5., 20.) + vn(vLp * 2.6) * 3.; float w = max(length(dFdx(b)), length(dFdy(b))), s = smoothstep(.34, .6, vn(b)) * .6 + smoothstep(.4, .56, vn(b.zxy * .43 + 9.)) * .4; // brush marks, that melt together when they are too small to see
-            diffuseColor.rgb *= mix(1., .85 + .26 * s, uCraft * (1. - smoothstep(.35, 1.3, w))); } }`}
+        ${FLAT.color}
         if (uPat > 5.5) {} else if (uPat > 4.5) { float w = .094, g = .005, x = vPat.y / w, f = max(fwidth(x) * 1.2, .0001), at = abs(fract(x) - .5) * w, wide = max(g, f * w);
           // a groove narrower than a pixel is spread over the pixel and made fainter by as much, so its darkness stays the same
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uPatC, (1. - smoothstep(wide * .5 - .0006, wide * .5 + f * w * .5 + .0006, w * .5 - at)) * g / wide);
@@ -148,23 +130,15 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
         if (uSnow > .01) { float up = dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), n = vn(vWp * 1.7) * .6 + vn(vWp * 6.3) * .4; // it lies on what faces the sky, in drifts first
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.58, .65, .78) * (.92 + .14 * n), smoothstep(.42, .72, up + (n - .5) * .5) * smoothstep(0., .55, uSnow * 1.5 - (1. - n) * .9)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        ${lite.on || flat ? '' : 'roughnessFactor = clamp(roughnessFactor + (vn(vWp * 5.3 + 9.) - .5) * .2 * uWear, .05, 1.);'}
-        roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .78), uCraft * step(.01, uWear) * ${flat ? '0.' : '.8'});
         roughnessFactor = mix(mix(roughnessFactor, uPool < -.5 ? roughnessFactor * .8 : roughnessFactor * .42 + .06, wetK * .85), .035, max(0., poolK));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        ${lite.on || flat ? '' : `if (uCraft * uWear > .01) { // thumb marks in clay, or the fuzz of felt. Marks too small to see at this distance fade out instead of glittering
-          normal = normalize(mix(normal, nonPerturbedNormal, .55 * uCraft));
-          vec3 px = dFdx(vLp), py = dFdy(vLp); float w = length(px) + length(py), felt = step(.01, uNap), f2 = mix(31., 150., felt);
-          vec3 s1 = dent(vLp * 10.).yzw * 10. * mix(.0062, .0024, felt), s2 = dent(vLp * f2 + 7.).yzw * f2 * mix(.0012, .0008, felt) * (1. - smoothstep(.2, .7, w * f2));
-          vec3 sl = (s1 * (1. - smoothstep(.2, .7, w * 10.)) + s2) * uCraft, sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
-          float det = dot(sx, r1); normal = normalize(abs(det) * normal - sign(det) * (dot(sl, px) * r1 + dot(sl, py) * r2)); }`}
         if (poolK > .01) { vec2 g = rings(vWp.xz, uTime) * uFall * .3; normal = normalize(mix(normal, normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz), poolK)); }`)
       // the soft pale edge that wool and linen have where they turn away from you
       .replace('#include <opaque_fragment>', `outgoingLight += reflectedLight.indirectDiffuse * uNap * (1. + uCraft) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6);
         ${food ? FLAT.food : ''}
         #include <opaque_fragment>`)
   }
-  mat.customProgramCacheKey = () => (food ? 'food' + food.blur : flat ? 'flat' : 'vary')
+  mat.customProgramCacheKey = () => (food ? 'food' + food.blur : 'flat')
   return mat
 }
 const dished = new WeakMap(), GRAINY = ['wicker', 'cork', 'rug', 'knit', 'bark'] // what is woven keeps its weave
@@ -183,19 +157,18 @@ function pen() {
   INK.customProgramCacheKey = () => 'ink'; return INK
 }
 export function inked(g) {
-  if (!lite.flat) return g; const list = []
+  const list = []
   g.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !m.userData.ink && !m.userData.inky && m.geometry.attributes.normal && !Array.isArray(m.material) && m.material.isMeshStandardMaterial && !m.material.transparent && m.material.blending === THREE.NormalBlending && m.material.side !== THREE.DoubleSide) list.push(m) })
   for (const m of list) { m.userData.inky = true; const o = new THREE.Mesh(m.geometry, pen()); o.name = 'ink'; o.userData.ink = true; o.raycast = () => {}; m.add(o) }
   return g
 }
 /** Gives a thing to eat its paint. A material that belongs to the whole room is copied first, once; one of its own is changed where it is. */
-export function tasty(g, food = true) {
-  if (!lite.flat) return g
+export function tasty(g, food = true, blur) {
   g.traverse((m) => {
     const was = m.isMesh && m.material; if (!was?.isMeshStandardMaterial || was.userData.ink || (!food && was.userData.adopted) || was.isMeshPhysicalMaterial || (was.transparent && !was.opacity) || was.userData.food || (was.transparent && was.opacity < 0.5)) return
     if (dished.has(was)) return void (m.material = dished.get(was))
     const { room } = was.userData, q = room ? was.clone() : was, scan = !room && was.map && !was.map.isCanvasTexture
-    Object.assign(q.userData, { food: { shine: room === 'leaf' ? 0 : was.roughness < 0.6 || scan ? 0.9 : 0.3, edge: room === 'leaf' || !food ? 0 : 0.85, blur: GRAINY.includes(room) ? '1.' : room ? '9.' : scan ? (food ? '2.4' : '4.5') : '0.' }, room: undefined, lift: undefined })
+    Object.assign(q.userData, { food: { shine: room === 'leaf' ? 0 : was.roughness < 0.6 || scan ? 0.9 : 0.3, edge: room === 'leaf' || !food ? 0 : 0.85, blur: blur ?? (GRAINY.includes(room) ? '1.' : room ? '9.' : scan ? (food ? '2.4' : '4.5') : '0.') }, room: undefined, lift: undefined })
     if (scan) { q.normalMap = q.roughnessMap = q.metalnessMap = q.aoMap = null; q.metalness = 0 } q.roughness = 0.9; vary(q, 0); q.needsUpdate = true
     if (room) dished.set(was, q); m.material = q
   })
@@ -229,18 +202,16 @@ export function kinds() {
 }
 
 export function makeMaterials(tex, tier, slots, out, room) {
-  for (const t of Object.values(tex)) for (const m of [t.map, t.normalMap, t.ormMap]) m?.repeat.set(1 / t.size[0], 1 / t.size[1])
+  for (const t of Object.values(tex)) t.map.repeat.set(1 / t.size[0], 1 / t.size[1])
 
   const std = (name, o = {}) => {
-    const t = tex[name]
-    const { n = 1, sheen, vary: v = 1, grain = 0, drawn: d = 0, flat, lift, ...rest } = o, plain = lite.flat
+    const { sheen, vary: v = 1, grain = 0, drawn: d = 0, flat = 0.92, lift, ...rest } = o
     const m = new THREE.MeshStandardMaterial({
-      map: t.map,
-      ...(tier > 0 && !plain ? { normalMap: t.normalMap, normalScale: new THREE.Vector2(n, n), roughnessMap: t.ormMap } : {}),
-      roughness: 1,
+      map: tex[name].map,
+      roughness: flat,
       metalness: 0,
       vertexColors: true,
-      ...rest, ...(plain ? { roughness: flat ?? 0.92 } : {}),
+      ...rest,
     })
     Object.assign(m.userData, { grain, drawn: d, lift })
     return vary(m, v, undefined, sheen ? sheen * 3 : 0)
@@ -258,27 +229,26 @@ export function makeMaterials(tex, tier, slots, out, room) {
     brick: std('brick', { drawn: 7, lift: out ? [1.75, 1.6, 1.7] : undefined, shadowSide: THREE.DoubleSide }),
     glaze: std('glaze', { envMapIntensity: 1.2, grain: 0.25, flat: 0.3 }),
     ceramic: std('ceramic', { flat: 0.4 }),
-    iron: std('metal', { metalness: lite.flat ? 0.1 : 0.75, roughness: 1.15, flat: 0.46 }),
-    brass: std('metal', { metalness: lite.flat ? 0.15 : 1, roughness: 0.52, n: 0.45, color: '#e6ecdc', vary: 0.4, flat: 0.34 }),
-    enamel: std('metal', { metalness: 0, roughness: 0.6, n: 0.6, flat: 0.4 }),
+    iron: std('metal', { metalness: 0.1, flat: 0.46 }),
+    brass: std('metal', { metalness: 0.15, color: '#e6ecdc', vary: 0.4, flat: 0.34 }),
+    enamel: std('metal', { flat: 0.4 }),
     wicker: std('wicker', { grain: 0.7 }),
     bark: std('bark', { grain: 0.3, lift: [2.1, 1.95, 1.85] }),
     cork: std('cork', { grain: 0.4 }),
-    turf: std('turf', { grain: 0.15, ...(lite.flat ? { color: new THREE.Color(1.9, 3.4, 1.35) } : {}) }),
+    turf: std('turf', { grain: 0.15, color: new THREE.Color(1.9, 3.4, 1.35) }),
     slab: std('slab', { grain: 0.3 }),
-    stone: std('stone', { grain: 0.2, n: 1.3 }),
+    stone: std('stone', { grain: 0.2 }),
     paper: std('paper', { side: THREE.DoubleSide }),
-    fur: std('fur', { sheen: 0.8, n: 1.4 }),
+    fur: std('fur', { sheen: 0.8 }),
     wax: vary(new THREE.MeshStandardMaterial({ roughness: 0.42, vertexColors: true, emissive: '#5a2b0c', emissiveIntensity: 0.25 }), 0.5),
-    leaf: vary(new THREE.MeshStandardMaterial({ roughness: lite.flat ? 0.8 : 0.5, vertexColors: true, side: THREE.DoubleSide, userData: { lift: [1.35, 1.7, 1.25] } }), 1.6),
+    leaf: vary(new THREE.MeshStandardMaterial({ roughness: 0.8, vertexColors: true, side: THREE.DoubleSide, userData: { lift: [1.35, 1.7, 1.25] } }), 1.6),
     soil: vary(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }), 3),
     liquid: vary(new THREE.MeshStandardMaterial({ roughness: 0.06, vertexColors: true }), 0),
     // thin glass: no refraction pass, just reflections over a faint body
     glass: new THREE.MeshStandardMaterial({ color: '#dfe9e6', roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.2 }),
   }
-  if (lite.flat) { // painted glass: hardly there in the middle, drawn at its edges, so you can find it on a white sink
-    M.glass.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float e = 1. - abs(dot(normal, normalize(vViewPosition))); e = smoothstep(.35, .95, e); diffuseColor.a = mix(.2, .72, e); outgoingLight = mix(outgoingLight, outgoingLight * vec3(.5, .68, .7), e); }\n#include <opaque_fragment>`) }; M.glass.customProgramCacheKey = () => 'glass-flat'
-  }
+  // painted glass: hardly there in the middle, drawn at its edges, so you can find it on a white sink
+  M.glass.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float e = 1. - abs(dot(normal, normalize(vViewPosition))); e = smoothstep(.35, .95, e); diffuseColor.a = mix(.2, .72, e); outgoingLight = mix(outgoingLight, outgoingLight * vec3(.5, .68, .7), e); }\n#include <opaque_fragment>`) }; M.glass.customProgramCacheKey = () => 'glass-flat'
   vary(M.boarded, 1, BOARDS); M.boarded.userData.boards = true
   // userData is copied as plain text when a material is cloned, so this is handed on by name
   const soak = (m, k) => { if (out) m.userData.wet = () => [k.startsWith('soil') ? wx.beds[k.slice(4) || 0] : wx.uWet, k === 'slab' ? 1 : k.startsWith('soil') || k === 'turf' ? -1 : 0]; return m }

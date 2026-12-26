@@ -379,9 +379,6 @@ Sounds are placed in the house (left/right and distance), and a shut door muffle
 
 ## 13. Testing
 
-- `npm run dev`, then `/lab.html?quality=1` opens the house without the start screen. In the browser
-  console, `at('kitchen', 2, 3, 1, 1, 1)` stands you somewhere and `w.setMode('sunset', 'snow')` changes the time and weather.
-- `/models.html` shows every downloaded model alone.
 - **Checked by script on 24 December 2026:** all switches, drawers, taps and lids; all six doors walked
   through both ways; saving, wrong PIN, locking; backup and restore into a second browser; loading and
   unlocking with the server switched off; keyboard focus; reduced motion; a phone-sized touch screen.
@@ -395,7 +392,11 @@ Sounds are placed in the house (left/right and distance), and a shut door muffle
   after a reload; the toilet; knitting; eleven television views; Furnish and Settings showing what they change.
 - **Never checked:** looking round with a captured mouse by script (a hidden browser can't capture one); a real phone, Safari, Firefox, a screen reader, a very old computer.
 
-A frame-time display inside the lab is **optional** and would be handy.
+## Publishing
+
+Every push to `main` runs `.github/workflows/pages.yml`, which builds the game and puts it on GitHub Pages. All addresses in the build are relative
+(`base: './'` in `vite.config.js`), so it works in a subfolder and will work unchanged on a domain of its own. Saved homes belong to the exact web
+address: before moving to a new domain, players should save a backup and restore it there.
 
 ## 14. Roadmap
 
@@ -466,8 +467,8 @@ drawn on the graphics chip, with fewer and wider ones far off. The far end thins
 call: the porch went from 168 draw calls to 46, the garden from 134 to 88. Gravel has 20 faces a stone below High. Far trees did not get impostors: their
 leaves are already flat painted cards, about 3% of the triangles there.
 
-**Memory.** The painted look has no dents, so `textures.js` no longer loads bump and roughness pictures for it. That saves a calculated 53 MB of graphics
-memory on Medium and 162 MB on High. "As it was" still loads them.
+**Memory.** The painted look has no dents, so there are no bump or roughness pictures for the house's own surfaces. That saves a calculated 53 MB of graphics
+memory on Medium and 162 MB on High. The older photographic art style, the only thing that used them, was removed on 26 December 2026, which made the built game 4 MB smaller.
 
 **Mist.** On High and Best, `MistPass` in `world.js` lays the mist over the finished picture. By then the depth of everything is known, so the mist fades out
 before it touches a trunk. Medium has no such depth picture, so there it is still cut off where it meets things.
@@ -493,7 +494,7 @@ PatternCraft and Neat make backgrounds for web pages, not surfaces inside a 3D r
 
 The target is *Behind the Frame*: backgrounds are soft paint with no outline, and only what is near you, and the pets, has a thin
 line. `PIGMENT` in `content/style.js` holds the colours. The brush marks are in `materials.js` (`uCraft`). The line is `ink()` in
-`modes.js`: it looks for sudden steps in depth, and fades out by 1.6 metres. Settings, Graphics, Art style switches it off.
+`modes.js`: it looks for sudden steps in depth, and fades out by 1.6 metres.
 
 Shade is never black: `RE_Flat` in `materials.js` turns from light to shade slowly, and shadows keep the colour of the thing. Lines are
 warm brown. If something looks harsh, lighten its colour or `lift` before touching the light, which changes every room.

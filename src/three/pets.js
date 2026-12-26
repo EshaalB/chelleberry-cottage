@@ -1,7 +1,7 @@
 // A kitten, a rabbit and a puppy, one of them at a time unless you ask for more. They live in the house: follow you, wander, sleep by the fire, eat, and play with what is on the floor.
 // How they are drawn is in petbody.js; this is what they do. They never ask for anything and nothing happens to them if you are away.
 import * as THREE from 'three'
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { V, rng, fbm, box, cyl, boxUV, lathe, detail } from './geo'
 import { kit } from './fittings'
 import { toLocal, toWorld, vector, worldBox } from './plan'
@@ -38,7 +38,7 @@ export function limb(pts, tone, n = Math.round(6 + 10 * detail.k)) {
 export const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300)) // Safari has no such thing
 export const PETS = Object.keys(KINDS)
 /** Soft places up off the floor, in the living room's metres: [x, z, from where they leap]. How high each is comes from the room itself. */
-const PERCH = [[3.95, 0.3, 3.95, 0.86], [5.82, 4.02, 6.4, 4.02], [5.82, 3.06, 6.4, 3.0], [1.45, 0.55, 1.6, 1.75]]
+const PERCH = [[3.95, 1.55, 3.95, 2.2], [5.82, 4.02, 6.4, 4.02], [5.82, 3.06, 6.4, 3.0], [1.45, 0.55, 1.6, 1.75]]
 /** A ribbon on a stick. It hangs from the tip and trails where you look, a chain of points that remember how fast they were going. */
 class Ribbon {
   constructor(M) {
@@ -148,8 +148,8 @@ export class Pets {
     if (!p) return w.preview(null)
     if (p === this.arms) this.down(); if (p === this.game?.p) this.stop(); if (p.item?.room === null) this.#drop(p); p.path = p.leap = p.item = null; p.h = 0
     // somewhere with room to look at it from
-    let best; for (const [x, z] of [[p.x, p.z], toWorld('living', 3.75, 1.7)]) { for (let i = 0; i < 8 && !best; i++) { const a = p.yaw + i * PI / 4, far = (r) => w.house.free(x + Math.sin(a) * r, z + Math.cos(a) * r, false, 0.12) && w.house.room(x + Math.sin(a) * r, z + Math.cos(a) * r) === w.house.room(x, z); if ([0.3, 0.6, 0.9, 1.15].every(far) && this.#seen(p, x, z, a)) best = [x, z, a] } if (best) break }
-    [p.x, p.z, p.yaw] = best ?? [...toWorld('living', 3.75, 1.7), 0]; p.room = w.house.room(p.x, p.z) ?? 'living'; p.state = 'pose'; p.t = 1e9
+    let best; for (const [x, z] of [[p.x, p.z], toWorld('living', 3.75, 2.7)]) { for (let i = 0; i < 8 && !best; i++) { const a = p.yaw + i * PI / 4, far = (r) => w.house.free(x + Math.sin(a) * r, z + Math.cos(a) * r, false, 0.12) && w.house.room(x + Math.sin(a) * r, z + Math.cos(a) * r) === w.house.room(x, z); if ([0.3, 0.6, 0.9, 1.15].every(far) && this.#seen(p, x, z, a)) best = [x, z, a] } if (best) break }
+    [p.x, p.z, p.yaw] = best ?? [...toWorld('living', 3.75, 2.7), 0]; p.room = w.house.room(p.x, p.z) ?? 'living'; p.state = 'pose'; p.t = 1e9
     const S = SHOTS.pet, y = this.#floor(p), at = (r, h) => { const [a, b] = toLocal(p.room, p.x + Math.sin(p.yaw) * r, p.z + Math.cos(p.yaw) * r); return [a, y + h, b] }; S.room = p.room; S.eye = at(1.05, 0.34); S.look = at(0, 0.15); p.gaze = [p.x + Math.sin(p.yaw), p.z + Math.cos(p.yaw), Infinity]
     if (w.shot === 'pet') w.shot = null; w.preview('pet', -1)
   }
