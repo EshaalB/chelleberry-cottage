@@ -1,7 +1,7 @@
 // Furniture that never moves, each piece drawn against the wall it was made for. Units are metres.
 import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, round, tube, sheet, pillow, fbm, noise, leaf, xf, Kit, knob } from './geo'
-import { WINDOWS } from './plan'
+import { WINDOWS, SWAP } from './plan'
 import { drawer, tray } from './fittings'
 
 const OAK = '@wood', OAKD = '@wood*0.74', WALNUT = '@wood*0.55', DARK = '#45372c'
@@ -261,6 +261,8 @@ export function mug(K, p, c, ry = 0, liquid) {
 }
 
 /* ---------------------------------------------------------------- desk */
+export const BOARD = 6.64
+const SHELF_AT = 6.5 + SWAP // over the sideboard
 export const DESK = { x0: 5.0, x1: 6.56, z0: 0.05, z1: 0.75, y: 0.75 }
 export function desk(K) {
   const { x0, x1, z0, z1, y } = DESK, cx = (x0 + x1) / 2, w = x1 - x0, d = z1 - z0
@@ -280,27 +282,28 @@ export function desk(K) {
     K.add(knob(), 'brass', '#a98652', { p: [cx + s * 0.36, y - 0.08, z1 - 0.04], r: [Math.PI / 2, 0, 0] })
   }
   // cork board
-  const bx = 5.62, by = 1.52
+  const bx = BOARD, by = 1.52
   K.add(box(0.94, 0.62, 0.012, { r: 0 }), 'cork', '#fff', { p: [bx, by, 0.02] })
   for (const s of [-1, 1]) {
     K.add(box(1.0, 0.032, 0.028, { r: 0.004 }), 'wood', OAKD, { p: [bx, by + s * 0.325, 0.02] })
     K.add(box(0.032, 0.65, 0.028, { r: 0.004 }), 'wood', OAKD, { p: [bx + s * 0.485, by, 0.02] })
   }
   // little shelf above the lamp
-  K.add(box(0.5, 0.022, 0.15, { r: 0.004 }), 'wood', OAKD, { p: [6.5, 1.62, 0.08] })
-  for (const s of [-1, 1]) K.add(tube([[6.5 + s * 0.19, 1.5, 0.008], [6.5 + s * 0.19, 1.6, 0.012], [6.5 + s * 0.19, 1.607, 0.05], [6.5 + s * 0.19, 1.608, 0.13]], 0.004, { seg: 18, rs: 6 }), 'iron', '#4a4540')
+  K.add(box(0.5, 0.022, 0.15, { r: 0.004 }), 'wood', OAKD, { p: [SHELF_AT, 1.62, 0.08] })
+  for (const s of [-1, 1]) K.add(tube([[SHELF_AT + s * 0.19, 1.5, 0.008], [SHELF_AT + s * 0.19, 1.6, 0.012], [SHELF_AT + s * 0.19, 1.607, 0.05], [SHELF_AT + s * 0.19, 1.608, 0.13]], 0.004, { seg: 18, rs: 6 }), 'iron', '#4a4540')
   const r = rng(21)
-  let x = 6.29
+  let x = SHELF_AT - 0.21
   for (let i = 0; i < 6; i++) {
     const t = r(0.016, 0.034)
     book(K, [x, 1.631, 0.145], { w: r(0.11, 0.13), h: r(0.16, 0.22), t, c: CLOTH[(i * 5) % 12], band: i % 2 ? [0.3, -0.3] : null, rz: i === 5 ? -0.16 : 0 })
     x += t + 0.001
   }
-  plantPot(K, [6.66, 1.631, 0.08], 0.045, 0.075, '#a8674a')
-  trailing(K, [6.66, 1.7, 0.08], 4, 8, 0.32)
-
-  // ladder-back chair, pushed aside
-  K.at({ p: [5.34, 0, 1.22], r: [0, 2.62, 0] }, () => {
+  plantPot(K, [SHELF_AT + 0.16, 1.631, 0.08], 0.045, 0.075, '#a8674a')
+  trailing(K, [SHELF_AT + 0.16, 1.7, 0.08], 4, 8, 0.32)
+}
+/** The ladder-back chair at the desk. It faces +z. */
+export function deskChair(K) {
+  K.at({}, () => {
     for (const [a, b] of [[-1, 1], [1, 1]]) K.add(xf(cyl(0.017, 0.013, 0.45, 14), {}), 'wood', WALNUT, { p: [a * 0.18, 0.225, b * 0.17], r: [0.05, 0, a * 0.04] })
     for (const a of [-1, 1]) K.add(tube([[a * 0.175, 0, -0.22], [a * 0.18, 0.44, -0.18], [a * 0.185, 0.7, -0.2], [a * 0.18, 0.97, -0.27]], 0.0165, { seg: 24, rs: 12, taper: (t) => 1 - t * 0.25 }), 'wood', WALNUT)
     // each rail has a front and a back
@@ -480,7 +483,6 @@ export function rug(K, cx, cz, w, d, bands, ry, seed) {
     })
   }
 const N = '#5a5661', C = '#c4b698', RR = '#8b5648'
-export const bedRug = (K) => rug(K, 1.75, 2.1, 1.9, 0.95, [[0.07, N], [0.025, C], [0.05, N], [0.02, RR], [0.06, N], [0.02, C], [0.51, N], [0.02, C], [0.06, N], [0.02, RR], [0.05, N], [0.025, C], [0.07, N]], 0.03, 4)
 export const runner = (K) => rug(K, 1.02, 3.0, 0.78, 2.5, [[0.06, RR], [0.03, C], [0.08, N], [0.03, C], [0.6, RR], [0.03, C], [0.08, N], [0.03, C], [0.06, RR]], 0, 9)
 export function sofaRug(K) {
   rug(K, 6.85, 3.5, 2.5, 1.9, [[0.06, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.09, '@rug'], [0.012, C], [0.536, '@rug'], [0.012, C], [0.09, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.06, '@rug']], 0, 11)

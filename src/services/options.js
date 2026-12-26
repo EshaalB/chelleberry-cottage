@@ -5,7 +5,7 @@ import { settings } from './storage'
 const P = (detail, sharp, grass, shadows, ao, glow, edges, outside) => ({ detail, sharp, grass, shadows, ao, glow, edges, outside })
 export const PRESETS = {
   lightest: { name: 'Lightest', note: 'For computers with no graphics card', ...P(0, 0.7, 0.25, false, false, false, false, true), simple: true },
-  low: { name: 'Low', note: 'Older laptops and phones', ...P(0, 0.85, 0.7, false, false, true, false, true) },
+  low: { name: 'Low', note: 'Older laptops and phones', ...P(0, 0.85, 0.7, true, false, true, false, true) },
   medium: { name: 'Medium', note: 'Most laptops and newer phones', ...P(1, 1, 1, true, false, true, true, true) },
   high: { name: 'High', note: 'A computer with its own graphics card', ...P(2, 1, 1, true, true, true, true, true) },
   best: { name: 'Best', note: 'A strong graphics card. Runs hot on a laptop', ...P(2, 1.3, 1.5, true, true, true, true, true) },

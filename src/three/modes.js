@@ -79,5 +79,5 @@ export function light(time, sky) {
 /** Where the sun stands, seen from the middle of the place. It never climbs to noon: low light and long shadows are what make an afternoon. */
 export const sunAt = (id, time) => { const [x, y, z] = id === 'porch' ? [-8, 9, -11] : [-11, 8.4, 9]; return [x, time === 'sunset' ? 5.2 : y, z] }
 /** Lamps you never touched look after themselves: on in the rain and once the sun is low, off by day. */
-export const LAMPS = ['hall-light', 'stand-light', 'side-light', 'string-light', 'lamp-light', 'bath-light', 'kitchen-light', 'garden-light']
+export const LAMPS = ['hall-light', 'stand-light', 'string-light', 'lamp-light', 'bath-light', 'kitchen-light', 'garden-light']
 export const lampOn = (state, id, bright) => state[id] ?? !bright

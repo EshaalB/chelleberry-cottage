@@ -2,7 +2,20 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { World } from '../three/world'
 import { useApp } from './AppProvider'
 import { audio } from '../services/audio'
+import { options } from '../services/options'
 import { settings } from '../services/storage'
+
+/** The graphics chip was reset (too much asked of it, or the phone needed it): start again by itself. A second time within two minutes, on a lighter level. */
+function again() {
+  if (document.querySelector('textarea')) return false // never while something is being written
+  try {
+    const last = Number(sessionStorage.getItem('mhut.reset') ?? 0), soon = Date.now() - last < 12e4
+    if (soon && options.s.preset === 'lightest') return false // nothing lighter is left
+    if (soon) options.preset(options.s.preset === 'low' ? 'lightest' : 'low')
+    sessionStorage.setItem('mhut.reset', String(Date.now()))
+  } catch { return false } // it couldn't be remembered, so it might go round for ever
+  location.reload(); return true
+}
 
 const Ctx = createContext({ world: null, failed: false })
 export const useWorld = () => useContext(Ctx)
@@ -39,7 +52,7 @@ export function WorldProvider({ children }) {
     })()
     const ro = new ResizeObserver(onSize)
     ro.observe(canvas.current.parentElement)
-    const lost = (e) => { e.preventDefault(); setFailed(true); setWorld(null) }
+    const lost = (e) => { e.preventDefault(); if (again()) return; setFailed(true); setWorld(null) }
     const c = canvas.current
     c.addEventListener('webglcontextlost', lost)
     return () => {

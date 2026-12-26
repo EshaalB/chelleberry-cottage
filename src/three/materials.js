@@ -16,6 +16,8 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
              mix(mix(vh(i+vec3(0,0,1)), vh(i+vec3(1,0,1)), f.x), mix(vh(i+vec3(0,1,1)), vh(i+vec3(1,1,1)), f.x), f.y), f.z); }
 `
 /** 1 while a room is drawn as if made by hand: clay, paint and felt instead of photographed surfaces. The world sets it before each room. */
+/** Soft shade round the foot of everything that stands in a room, from the floor plan: what corner shading does on the strong settings, for one look at a small picture. */
+export const base = { map: { value: null }, at: { value: new THREE.Vector4() }, k: { value: 0 } }
 export const craft = { value: 0 }, craftIn = { value: new THREE.Vector4() }, cut = { value: 99 }, keep = { value: new THREE.Vector4(-1e3, -1e3, 1e3, 1e3) } // the room's own walls: x0, z0, x1, z1. cut: nothing stands higher than this, as when you lower the walls of a doll's house. keep: what lies outside these lines is folded flat, so the garden brings no wall or roof of its own
 // noise that also says which way it slopes, so one look is enough to dent a surface: x = height, yzw = slope
 const DENT = /* glsl */ `
@@ -41,7 +43,7 @@ const PLAIN = { kind: { value: 0 }, color: { value: new THREE.Color(0.5, 0.5, 0.
 /** The painted look, and most of why it runs easily: one calm colour to a surface, planks and bricks drawn as shapes, darker corners put in
  *  by hand, and light that is either on a thing or past it. No dents, no grain, one picture looked up instead of three. */
 export const FLAT = {
-  head: `uniform sampler2D uBrush; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust;`, tail: `float N(vec2 p){ return vn(vec3(p, 2.)); }
+  head: `uniform sampler2D uBrush, uFoot; uniform vec4 uFootAt; uniform float uFootK; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust;`, tail: `float N(vec2 p){ return vn(vec3(p, 2.)); }
     // brush marks lie flat on whichever way a surface faces; along the grain where there is grain
     vec3 strokes(vec3 p, vec3 n, float s){ vec3 a = abs(n), dx = dFdx(p), dy = dFdy(p); s = 1. / s; return a.y > max(a.x, a.z) ? textureGrad(uBrush, p.xz * s, dx.xz * s, dy.xz * s).rgb : a.x > a.z ? textureGrad(uBrush, p.zy * s, dx.zy * s, dy.zy * s).rgb : textureGrad(uBrush, p.xy * s, dx.xy * s, dy.xy * s).rgb; }` + DAPPLE,
   map: `#ifdef USE_MAP
@@ -62,6 +64,8 @@ export const FLAT = {
         diffuseColor.rgb *= 1. + (vh(vec3(floor(c.x), row, 2.)) - .5) * .17 * (1. - smoothstep(.04, .16, f)); diffuseColor.rgb *= 1. - .5 * j; }
       vec3 d = vec3(min(vWp.x - uIn.x, uIn.z - vWp.x), vWp.y, min(vWp.z - uIn.y, uIn.w - vWp.z)); float a = min(d.x, d.z), b = max(d.x, d.z); // how far into the corner this is
       float deep = min(b, max(a, d.y)) + (b1.r - .5) * .1; diffuseColor.rgb *= mix(vec3(.74, .7, .78), vec3(1.), smoothstep(-.15, .4, deep) * .5 + smoothstep(0., 1.3, deep) * .5);
+      if (uFootK > .01) { float o = texture2D(uFoot, (vWp.xz - uFootAt.xy) * uFootAt.zw).r * (1. - smoothstep(0., .55, vWp.y)) * step(-.3, vWp.y);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .44, .55), o * uFootK) * mix(vec3(1.), vec3(.8, .76, .82), uFootK * max((1. - smoothstep(-.1, .3, deep)) * .55, max(0., -Nw.y) * .8)); }
       { vec3 px = dFdx(vWp), py = dFdy(vWp), nx = dFdx(Nw), ny = dFdy(Nw); float p = max(length(px), length(py)), k = (dot(nx, px) + dot(ny, py)) / max(dot(px, px) + dot(py, py), 1e-9), near = (1. - smoothstep(.003, .0085, p)); // edges: paint is worn pale where hands and feet pass, and dark lies in every fold
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.45 + vec3(.05, .044, .03), smoothstep(45., 160., k) * near * smoothstep(.38, .56, b2.g * .6 + b1.r * .4) * .8);
         diffuseColor.rgb *= 1. - .22 * (1. - smoothstep(-110., -25., k)) * near; }
@@ -90,7 +94,7 @@ export const FLAT = {
 export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
   mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...((lite.flat && mat.userData.lift) || [1, 1, 1])) }; const flat = lite.flat, grain = mat.userData.grain ?? 0, food = flat && mat.userData.food; if (flat && pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uCraft = craft; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
+    s.uniforms.uCraft = craft; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uFoot = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
     // outdoors: how wet it is, and whether water stands on it
     const [wet, pool] = mat.userData.wet?.() ?? [DRY, 0]
     s.uniforms.uWet = wet; s.uniforms.uPool = { value: pool }; s.uniforms.uFall = wx.uFall; s.uniforms.uSnow = mat.userData.wet ? wx.uSnow : DRY; s.uniforms.uTime ??= time

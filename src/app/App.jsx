@@ -41,7 +41,7 @@ function Shell() {
   return inside ? <Home to={inside} onLeave={leave} /> : <Start onStart={go} />
 }
 
-const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'pond', 'tub', 'lookout', 'glade']
+const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'deskchair', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'pond', 'tub', 'lookout', 'glade']
 const onDesk = (s) => (s && !['hand', 'table'].includes(s.at) ? s : null)
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -112,7 +112,7 @@ function Home({ to, onLeave }) {
     if (!key) return null
     try { const p = await loadImage(key, id); return p ? (urls.current[id] ??= URL.createObjectURL(p.blob)) : null } catch (e) { reportError(e, 'One of your photos couldn’t be opened'); return null }
   }, [key, reportError])
-  useEffect(() => { if (ready && decor?.length && !decor.some((d) => d.v >= 4)) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
+  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 5))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
   useEffect(() => { if (world && decor) world.setDecor(decor, photo) }, [world, decor, photo])
   const refresh = useCallback(async () => {
     if (!key) return
@@ -173,7 +173,7 @@ function Home({ to, onLeave }) {
     setPicked(t.decor ?? null); setScene(t.scene ?? t.id)
   }
   const close = useCallback(() => setScene((s) => { requestAnimationFrame(() => document.querySelector(`[data-object="${s}"]`)?.focus({ preventScroll: true })); return null }), [])
-  const p = { onClose: close }
+  const p = { onClose: close }, sat = useRef(false), leaveDesk = () => { if (!sat.current) return close(); sat.current = false; setScene('deskchair') } // from the chair, back to the chair
   return (
     <>
       <Room onOpen={open} busy={Boolean(scene) && !FREE.includes(scene)} free={FREE.includes(scene)} panel={panel} onPanel={setPanel} />
@@ -182,14 +182,14 @@ function Home({ to, onLeave }) {
       <Guard onReset={close}>
         <Suspense fallback={null}>
           {panel === 'style' && <Furnish style={look} setStyle={setStyle} onClose={() => setPanel(null)} />}
-          {SEAT.includes(scene) && <Seat id={scene} {...p} onKnit={['bed', 'sofa'].includes(scene) ? () => setScene(`knit-${scene}`) : null} served={served} setServed={setServed} />}
+          {SEAT.includes(scene) && <Seat id={scene} {...p} onKnit={['bed', 'sofa'].includes(scene) ? () => setScene(`knit-${scene}`) : null} served={served} setServed={setServed} onDesk={scene === 'deskchair' ? () => { sat.current = true; setScene('desk') } : null} />}
           {scene === 'handheld' && <Play {...p} />}
           {scene === 'knit' && <Knit {...p} />}
           {(scene === 'knit-bed' || scene === 'knit-sofa') && <Knit at={scene} onClose={() => setScene(scene.slice(5))} />}
           {scene === 'photo' && <Photo {...p} />}
           {scene === 'doll' && <DollView {...p} />}
-          {scene === 'desk' && !key && <DeskShut {...p} />}
-          {scene === 'desk' && key && <Desk {...p} diaries={diaries} refresh={refresh} care={now} toggleCare={toggleCare} served={onDesk(served)} setServed={setServed} />}
+          {scene === 'desk' && !key && <DeskShut onClose={leaveDesk} />}
+          {scene === 'desk' && key && <Desk onClose={leaveDesk} diaries={diaries} refresh={refresh} care={now} toggleCare={toggleCare} served={onDesk(served)} setServed={setServed} />}
           {scene === 'lantern' && <Lantern {...p} />}
           {scene === 'window' && <Window {...p} />}
           {scene === 'bowl' && <Bowl {...p} />}

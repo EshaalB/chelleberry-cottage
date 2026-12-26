@@ -18,6 +18,7 @@ export default function PetLook({ kind, onClose }) {
     <fieldset><legend>{name}</legend><div className="tabs" role="radiogroup" aria-label={name}>{Object.entries(of).map(([id, n]) => <button key={id} type="button" role="radio" aria-checked={L[k] === id} onClick={() => set({ [k]: id })}>{n}</button>)}</div></fieldset>)
   return (
     <Sheet title={P.names[kind]?.trim() || (kind === 'green' ? 'The budgie' : kind === 'blue' ? 'The second budgie' : `The ${kind}`)} onClose={onClose}>
+      <label className="petname"><span>Name</span><input type="text" maxLength={20} autoComplete="off" spellCheck="false" placeholder="Give it a name" value={P.names[kind] ?? ''} onChange={(e) => { P.names[kind] = e.target.value; world.keep(); world.emit(); again((n) => n + 1) }} /></label>
       <div className="tabs" role="tablist">{[['coat', bird ? 'Feathers' : 'Coat'], ['face', 'Face and size'], ['wear', 'To wear']].map(([id, n]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-checked={tab === id} onClick={() => setTab(id)}>{n}</button>)}</div>
       {tab === 'coat' && <>{colours(bird ? 'Feathers' : 'Coat', 'coat', coats)}{choice('Markings', 'marks', marks)}{(bird || L.marks !== 'plain') && colours(bird ? 'Wings, tail and markings' : 'Colour of the markings', 'second', coats)}{choice(bird ? 'Down' : 'Fur', 'fluff', COATLENGTH)}
         <label className="check"><input type="checkbox" checked={L.bib} onChange={(e) => set({ bib: e.target.checked })} /><span>{bird ? 'Pale face and chest' : 'White chin, chest and paws'}</span></label></>}

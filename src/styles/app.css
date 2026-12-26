@@ -379,7 +379,7 @@ body:has(.toasts p) .line { opacity: 0; transition: none; }
 .slide { display: grid; grid-template-columns: 1fr 48px; align-items: center; gap: 10px; width: 100%; }
 .slide output { text-align: right; font-variant-numeric: tabular-nums; }
 .slide input { accent-color: var(--lamp); }
-.opt:focus-within .slide input { accent-color: var(--ink); }
+.opt:focus-within .slide input::-webkit-slider-thumb { background: var(--ink); } .opt:focus-within .slide input::-moz-range-thumb { background: var(--ink); }
 .gset footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 4px 8px; padding-top: 12px; font-size: 18px; }
 .gset footer button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--text); font: inherit; font-stretch: inherit; text-transform: inherit; letter-spacing: inherit; display: inline-flex; align-items: center; gap: 8px; }
 .keymap { align-self: center; min-width: 0; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 520px) minmax(max-content, 1fr); align-items: center; gap: 0 clamp(12px, 1.8vw, 32px); }

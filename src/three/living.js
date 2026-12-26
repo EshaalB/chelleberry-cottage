@@ -2,15 +2,15 @@
 import * as THREE from 'three'
 import { V, box, cyl, lathe, round, tube, sheet, pillow, fbm, rng, xf } from './geo'
 import { windowSet, bookshelf, hearth, sofaRug } from './set'
-import { shellOf, floorPlane, rafters } from './shell'
+import { shellOf, floorPlane, rafters, casement } from './shell'
 import { carcass, drawer, hinged, kit, tray } from './fittings'
-import { ROOMS, MORE } from './plan'
+import { ROOMS, WINDOWS, MORE, SWAP } from './plan'
 import * as BD from './bedroom'
 import { living as lived, halo } from './cosy'
 
 const [, , L, D] = ROOMS.living.size
 /** Shelves and hearth were drawn against one long wall; a zone turns them onto the wall they live on. */
-export const ZONE = { n: { p: [0, 0, 0], r: 0 }, books: { p: [L, 0, -5.75], r: -Math.PI / 2 }, fire: { p: [L, 0, -7.43], r: -Math.PI / 2 }, bed: { p: [-0.4, 0, 0], r: 0 }, desk: { p: [7.13, 0, D], r: Math.PI } }
+export const ZONE = { n: { p: [0, 0, 0], r: 0 }, books: { p: [L, 0, -5.75], r: -Math.PI / 2 }, fire: { p: [L, 0, -7.43], r: -Math.PI / 2 }, bed: { p: [-0.4, 0, 0], r: 0 }, desk: { p: [7.13 + SWAP, 0, D], r: Math.PI } }
 const m4 = new THREE.Matrix4(), yAx = V(0, 1, 0)
 export function zoned(zone, [x, y, z]) { const o = ZONE[zone]; return V(x, y, z).applyMatrix4(m4.makeRotationAxis(yAx, o.r).setPosition(...o.p)) }
 export const zdir = (zone, [x, y, z]) => V(x, y, z).applyAxisAngle(yAx, ZONE[zone].r)
@@ -19,8 +19,10 @@ export function livingShell(K) {
   floorPlane(K, ROOMS.living.size, 'floor', '@floor')
   shellOf(K, 'living', { ceiling: false })
 }
+/** Over the desk: the wall there is an outside one. */
+function deskWindow(K) { const w = WINDOWS.desk; K.at({ p: [L, 0, D], r: [0, Math.PI, 0] }, () => casement(K, { ...w, x0: L - w.x1, x1: L - w.x0 }, { sill: 0.18 })) }
 export const beams = (M) => kit(M, (K) => rafters(K, ROOMS.living.size[0], L))
-export const jobs = [[livingShell], [windowSet], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug], [lounge], [lived], ...BD.jobs]
+export const jobs = [[livingShell], [windowSet], [deskWindow], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug], [lounge], [lived], ...BD.jobs]
 
 /* ------------------------------------------------------------------ sofa and what's in front of it */
 const S = { x: 4.58 + MORE, z: 3.5 }
@@ -53,7 +55,7 @@ export function sofa(K, style = 'loose') {
 }
 
 /** The sideboard: its middle along the south wall, and how big it is. */
-export const SIDE = { x: 6.15 + MORE, w: 1.5, h: 0.64, d: 0.42 }
+export const SIDE = { x: 6.15 + MORE - SWAP, w: 1.5, h: 0.64, d: 0.42 }
 /** What opens on it. */
 export function sideboardParts(M) {
   const { x, w, h, d } = SIDE, third = w / 3, H = h - 0.18, out = {}

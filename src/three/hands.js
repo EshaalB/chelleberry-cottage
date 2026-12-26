@@ -30,7 +30,7 @@ const VERB = { yogurt: 'Eat some yogurt', salad: 'Eat some salad', soup: 'Eat so
 const SHUT = {
   hall: [[null, [1.55, 0.67, 1.24], [2.04, 0.82, 1.71]]],
   kitchen: [[null, [0, 0, 0], [0.64, 0.862, 0.62]], ['cup-left', [0.64, 0.05, 0], [1.13, 0.862, 0.61]], ['cup-sink', [1.13, 0.05, 0], [1.77, 0.68, 0.61]], ['cup-slim', [1.77, 0.05, 0], [1.94, 0.862, 0.61]], ['cup-corner', [0, 0.05, 0.62], [0.61, 0.862, 1.05]], ['cup-bread', [0, 0.05, 1.65], [0.61, 0.862, 2.07]], [null, [0, 0, 3.0], [0.36, 1.5, 3.38]], ['fridge', [0, 0.62, 2.07], [0.67, 1.79, 2.73]], ['freezer', [0, 0.05, 2.07], [0.67, 0.615, 2.73]], ['cupboard', [2.09, 1.51, 0], [2.77, 2.27, 0.37]], ['cupboard-low', [1.94, 0.08, 0], [2.76, 0.67, 0.61]], [null, [1.94, 0.67, 0], [2.76, 0.862, 0.61]], ['pantry', [0.25, 0.05, 4.35], [1.15, 0.86, 4.8]], ['cleaning', [4.4, 0.02, 0.09], [4.82, 2, 0.99]], [null, [2.61, 0, 4.46], [2.91, 0.55, 4.8]], ['oven', [0, 0.09, 1.04], [0.61, 0.75, 1.66]], [null, [0.08, 0.88, 0.08], [0.62, 1.16, 0.62]], [null, [3.35, 0, 3.85], [3.85, 0.9, 4.65]], [null, [3.35, 0, 2.35], [3.85, 0.9, 3.15]]],
-  living: [['side-left', [7.5, 0.16, 4.96], [8.0, 0.62, 5.4]], ['side-right', [6.5, 0.16, 4.96], [7.0, 0.62, 5.4]], ['side-drawer', [7.0, 0.42, 4.96], [7.5, 0.61, 5.4]], ['bedside', [-0.2, 0.44, 1.5], [0.26, 0.6, 1.94]], ['wardrobe', [-0.4, 0.4, 3.74], [0.22, 2.0, 4.62]], ['robe-drawer', [-0.4, 0.08, 3.74], [0.24, 0.4, 4.62]]],
+  living: [['side-left', [1.57, 0.16, 4.96], [2.07, 0.62, 5.4]], ['side-right', [0.57, 0.16, 4.96], [1.07, 0.62, 5.4]], ['side-drawer', [1.07, 0.42, 4.96], [1.57, 0.61, 5.4]], ['bedside', [-0.2, 0.44, 1.5], [0.26, 0.6, 1.94]], ['wardrobe', [-0.4, 0.4, 3.74], [0.22, 2.0, 4.62]], ['robe-drawer', [-0.4, 0.08, 3.74], [0.24, 0.4, 4.62]]],
   bath: [['sink-left', [0, 0.2, 2.055], [0.44, 0.78, 2.56]], ['sink-right', [0, 0.2, 1.55], [0.44, 0.78, 2.055]], ['shower-door', [2.86, 0.06, 0], [3.8, 2.1, 0.94]], ['cabinet', [0, 1.26, 1.63], [0.17, 1.96, 2.2]], [null, [3.05, 0, 1.79], [3.8, 0.9, 2.44]]],
 }
 const within = ([, a, b], x, y, z) => x > a[0] && x < b[0] && y > a[1] && y < b[1] && z > a[2] && z < b[2]
@@ -622,7 +622,7 @@ export class Hands {
     const q = (this.spaces[id] = new Space(ROOMS[id].size, ROOMS[id].out ? 0.05 : 0.025)), leave = new Set([...this.items.values()].map((i) => i.g)), w = this.w
     for (const e of w.decor.values()) leave.add(e.g)
     for (const c of SHUT[id] ?? []) if (c[0] && w.parts[c[0]]) leave.add(w.parts[c[0]].g)
-    for (const p of ['chair', 'chair2', 'dispenser', 'cutlery', 'hall-drawer', 'robe-drawer', 'bedside', 'shower-door']) if (w.parts[p]) leave.add(w.parts[p].g)
+    for (const p of ['chair', 'chair2', 'deskchair', 'dispenser', 'cutlery', 'hall-drawer', 'robe-drawer', 'bedside', 'shower-door']) if (w.parts[p]) leave.add(w.parts[p].g)
     if (w.deskThings) leave.add(w.deskThings); if (w.meal) leave.add(w.meal)
     return q.read(o.root, (g) => leave.has(g) || g.userData.air, () => (this.held ? new Promise((ok) => setTimeout(ok)) : rest?.() ?? new Promise((ok) => setTimeout(ok)))).catch((e) => {
       console.error(e)

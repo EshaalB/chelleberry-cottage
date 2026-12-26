@@ -277,10 +277,10 @@ export function pinned(M) {
   const g = new THREE.Group()
   const put = (tex, w, h, x, y, r) => {
     const m = flat(M, w, h, tex, { curl: 0.01 })
-    m.position.set(5.62 + x, 1.52 + y, 0.031)
+    m.position.set(6.64 + x, 1.52 + y, 0.031)
     m.rotation.z = r
     g.add(m)
-    return [5.62 + x + Math.sin(r) * -h * 0.44, 1.52 + y + h * 0.44]
+    return [6.64 + x + Math.sin(r) * -h * 0.44, 1.52 + y + h * 0.44]
   }
   const pins = []
   pins.push(put(canvasTex(300, 380, (q, w, h) => {

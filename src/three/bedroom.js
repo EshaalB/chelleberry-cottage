@@ -1,7 +1,7 @@
 // The bed end of the living room: the bed, a desk, a wardrobe.
 import * as THREE from 'three'
 import { box, cyl, doorKnob } from './geo'
-import { bed, bedside, bedsideDrawer, bedRug, desk } from './set'
+import { bed, bedside, bedsideDrawer, desk } from './set'
 import { part, hinged, drawer, tray, carcass } from './fittings'
 
 const PI = Math.PI
@@ -17,7 +17,7 @@ function wardrobe(K) {
     // what hangs on the rail can be worn: clothes.js
   })
 }
-export const jobs = [[bed, 'bed'], [bedside, 'bed'], [bedRug, 'bed'], [desk, 'desk'], [wardrobe]]
+export const jobs = [[bed, 'bed'], [bedside, 'bed'], [desk, 'desk'], [wardrobe]]
 
 export function bedroomParts(M) {
   const parts = {}, g = new THREE.Group(), { w, h, d, x, z } = ROBE, dw = w / 2 - 0.004, dh = h - 0.4
