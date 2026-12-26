@@ -267,7 +267,6 @@ export class Slots {
   constructor() { this.by = {}; this.val = {}; this.pat = {} }
   /** What a slot looks like in a room: your colour, or in a handmade room its own pigment where you left the colour alone. */
   shade(name, room) { const v = this.val[name] ?? '#fff'; return (this.own?.(name, v, room)) ?? v }
-  repaint() { for (const [name, list] of Object.entries(this.by)) for (const m of list) m.color.set(this.shade(name, m.userData.room)) }
   adopt(name, base, room) {
     const m = base.clone(), cloth = ['bedding', 'curtain', 'sofa'].includes(name)
     if (cloth) this.pat[name] ??= { kind: { value: 0 }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }
