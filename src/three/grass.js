@@ -6,7 +6,6 @@
 //   · blades grow in clumps that share a height, a lean and a shade, as real grass does
 //   · wind is two layers of drifting noise, one bending the other, so gusts roll across it
 import * as THREE from 'three'
-import { lite } from './materials'
 import { fbm } from './geo'
 import { wx, foot, GUST, DAYLIT, WHITE, DAPPLE, DOWN } from './weather'
 
@@ -69,7 +68,7 @@ vec3 objectTangent = vec3(1., 0., 0.);
 /** land(x, z) → [how tall 0…1, the height of the ground, how sunny a shade 0…1]. rect: x0, z0, x1, z1. root: where the garden is in the house. */
 export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
   const g = new THREE.Group(); g.position.y = y
-  const MAP = tier > 1 ? 256 : 128, flat = lite.flat, W = x1 - x0, D = z1 - z0, a = new Uint8Array(MAP * MAP * 4), b = new Uint8Array(MAP * MAP * 4), byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)))
+  const MAP = tier > 1 ? 256 : 128, W = x1 - x0, D = z1 - z0, a = new Uint8Array(MAP * MAP * 4), b = new Uint8Array(MAP * MAP * 4), byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)))
   for (let j = 0; j < MAP; j++) for (let i = 0; i < MAP; i++) {
     const x = x0 + ((i + 0.5) / MAP) * W, z = z0 + ((j + 0.5) / MAP) * D, q = (j * MAP + i) * 4, [h, y, s] = land(x, z)
     a[q] = byte(h); a[q + 1] = byte((y + 0.25) * 2); a[q + 2] = byte(s); a[q + 3] = 255
@@ -92,7 +91,7 @@ export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
     s.vertexShader = HEAD + s.vertexShader.replace('#include <beginnormal_vertex>', GROW).replace('#include <begin_vertex>', 'vec3 transformed = grown;')
     s.fragmentShader = 'uniform float uWet, uSnow; uniform vec4 uDay; varying vec3 vTint; varying float vUp, vFar;\n' + s.fragmentShader
       // dark between the blades, light at the tips; far off that would be finer than a pixel, so it evens out
-      .replace('#include <color_fragment>', (flat ? 'diffuseColor.rgb = mix(vTint, vec3(.17, .31, .09) * dot(vTint, vec3(1.9)) , .3) * mix(mix(vec3(.2, .3, .34), vec3(1.3), smoothstep(-.05, .95, vUp)), vec3(.62, .68, .66) + .5 * vUp, vFar)' : 'diffuseColor.rgb = vTint * mix(mix(.13, 1.28, pow(max(vUp, 0.), .9)), .56 + .46 * vUp, vFar)') + ' * mix(1., .92, uWet); ' + DAYLIT + WHITE('smoothstep(-.35, .3, vUp)'))
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vTint, vec3(.17, .31, .09) * dot(vTint, vec3(1.9)) , .3) * mix(mix(vec3(.2, .3, .34), vec3(1.3), smoothstep(-.05, .95, vUp)), vec3(.62, .68, .66) + .5 * vUp, vFar) * mix(1., .92, uWet); ' + DAYLIT + WHITE('smoothstep(-.35, .3, vUp)'))
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
       // sun comes through it when you look toward the light
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -100,8 +99,8 @@ export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
 { float toward = pow(max(0., dot(-geometryViewDir, directLight.direction)), 4.); reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.25, 1.15, .5) * RECIPROCAL_PI * mix(max(vUp, 0.), .5, vFar) * (.22 + 1.5 * toward); }
 #endif`)
   }
-  mat.customProgramCacheKey = () => (flat ? 'lawn-flat' : 'lawn')
-  let per = 0, geo = []; const dense = DENSE[tier] * (flat ? 0.6 : 1) // painted: fewer, broader strokes
+  mat.customProgramCacheKey = () => 'lawn'
+  let per = 0, geo = []; const dense = DENSE[tier] * 0.6 // painted: fewer, broader strokes
   const tiles = [], nx = Math.ceil(W / TILE), nz = Math.ceil(D / TILE)
   /** much: 0 none, 1 as this level has it, up to 1.5. */
   const plant = (much) => {

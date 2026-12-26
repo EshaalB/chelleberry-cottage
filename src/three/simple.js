@@ -1,7 +1,6 @@
 // Drawing without a graphics chip. There the processor does everything, so the two things that cost most are cut down:
 // shapes lose the corners you can't see from a step away, and light is worked out at corners instead of at every pixel.
 import * as THREE from 'three'
-import { lite } from './materials'
 
 /** Light from everywhere, set for each room before it is drawn: from above, and from below. */
 export const around = { uAbove: { value: new THREE.Color(0.5, 0.5, 0.5) }, uBelow: { value: new THREE.Color(0.3, 0.28, 0.25) } }
@@ -77,7 +76,7 @@ function lighten(m) {
   if (m.userData.simple || !m.isMeshStandardMaterial || ['water', 'pond', 'running'].includes(m.customProgramCacheKey())) return
   const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.userData.simple = true
   m.onBeforeCompile = (s, r) => {
-    was.call(m, s, r); Object.assign(s.uniforms, around); const painted = lite.flat && s.uniforms.uWear
+    was.call(m, s, r); Object.assign(s.uniforms, around); const painted = s.uniforms.uWear
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#include <lights_pars_begin>\nvarying vec3 vLit; uniform vec3 uAbove, uBelow;' + (painted ? '\nvarying vec3 vCalm;\n#ifdef USE_MAP\nuniform sampler2D map;\n#endif' : '')).replace(/\}\s*$/, (painted ? '\n#ifdef USE_MAP\nvCalm = textureLod(map, vMapUv, 10.).rgb;\n#endif\n' : '') + LIGHT)
     s.fragmentShader = (painted ? '#define PAINTED\n' : '') + (key.startsWith('lawn') ? '#define LAWN\n' : '') + FRAGMENT
   }

@@ -10,16 +10,15 @@ export const PRESETS = {
   high: { name: 'High', note: 'A computer with its own graphics card', ...P(2, 1, 1, true, true, true, true, true) },
   best: { name: 'Best', note: 'A strong graphics card. Runs hot on a laptop', ...P(2, 1.3, 1.5, true, true, true, true, true) },
 }
-const DEFAULT = { preset: 'auto', adapt: true, cap: 60, look: 'house', style: 'made', bright: 1, grain: 1, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, hair: null, pets: true }
+const DEFAULT = { preset: 'auto', adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, hair: null, pets: true }
 export const SKINS = ['#ecd0bf', '#d8b098', '#b6876a', '#875d47', '#54382b'], TONES = ['Fair', 'Light', 'Medium', 'Brown', 'Deep']
-/** How the house is drawn. */
-export const STYLES = { made: 'Handmade', plain: 'As it was' }
 /** Colour, as a film stock would do it: [saturation, warmth, contrast, black and white, grain]. */
 export const LOOKS = { house: ['The house', 1, 0, 1, 0, 1], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
 
 class Options {
   constructor() {
     this.listeners = new Set(); this.s = { ...DEFAULT, ...settings.get('options', {}) }
+    if ('style' in this.s) { delete this.s.style; if (this.s.grain === 1) this.s.grain = DEFAULT.grain; this.set({}) } // from when there were two art styles, and the grain started at full
     const old = settings.get('tier', null)
     if (old !== null) { settings.remove('tier'); if (this.s.preset === 'auto') this.set({ preset: ['low', 'medium', 'high'][old] ?? 'auto' }) } // from before there were presets
   }

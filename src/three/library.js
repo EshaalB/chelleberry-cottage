@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { vary, lite } from './materials'
 import { wx } from './weather'
 
-const files = import.meta.glob(['../assets/models/*.glb', '!../assets/models/desk-lamp.glb', '!../assets/models/leafy-plant.glb'], { query: '?url', import: 'default', eager: true })
+const files = import.meta.glob('../assets/models/*.glb', { query: '?url', import: 'default', eager: true })
 const url = Object.fromEntries(Object.entries(files).map(([k, v]) => [k.split('/').pop().slice(0, -4), v]))
 export const NAMES = Object.keys(url)
 /** Sizes the originals got wrong, set right in one place: a microwave is not a metre wide. */

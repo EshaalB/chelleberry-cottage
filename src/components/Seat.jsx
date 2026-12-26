@@ -5,7 +5,7 @@ import { goals } from '../services/goals'
 import { drag, grab, steers } from './Room'
 import { DRINK, FOOD } from './Kitchen'
 
-const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'In the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
+const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
 const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
 /** Sitting down. Nothing on screen but a way to get up, whatever you brought with you, and the television if you can see it. */
 export default function Seat({ id: seat, onClose, onKnit, onDesk, served, setServed }) {

@@ -12,7 +12,7 @@ import { point, ROOMS } from './plan'
 import { grasp, lay } from './grip'
 import { head, shoulders } from './head'
 import { SKINS } from '../services/options'
-import { FLAT, lite } from './materials'
+import { FLAT } from './materials'
 
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt)
 const BUILD = { man: [1.05, 1.05, 1.03], woman: [0.95, 0.9, 0.93], none: [1, 1, 1] } // hand length, how broad, feet
@@ -88,41 +88,30 @@ function tubeOf(len, r0, r1, { seed = 1, n = 30, m = 22, fold = 0.05, flat = 1, 
   const N = g.attributes.normal; for (let i = 0; i <= m; i++) { const a = i * (n + 1), b = a + n; const x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l) }
   return g
 }
-/** Skin: fine creases and pores that fade out with distance, a little uneven in colour, wet or dry. */
+/** Skin, wet or dry. */
 function skinOf() {
   const m = new THREE.MeshStandardMaterial({ color: SKINS[2], vertexColors: true, roughness: 0.6, envMapIntensity: 0.8 })
-  if (lite.flat) { // painted: a few drawn creases where a hand has them, and the same calm light as everything else
-    m.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 along; varying vec2 vK; varying vec3 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = position; vK = along;')
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec2 vK; varying vec3 vS;
-        float pen(float d, float w){ float f = fwidth(d) * .8; return (1. - smoothstep(w - f * .4, w + f, abs(d))) * min(1., w * 1.6 / f); }`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
-        { float under = (1. - smoothstep(-.35, .05, vK.y)), top = smoothstep(.45, .8, vK.y), k = 0.; vec3 p = vS;
-          if (vK.x >= 0.) { float a = vK.x - .44, b = vK.x - .74; k = under * max(max(pen(a, .007), pen(b, .006)), pen(vK.x - .075, .007) * .8); k = max(k, top * .5 * max(max(pen(a, .005), pen(abs(a) - .036, .004)), pen(b, .004))); }
-          else if (vK.x > -2. && p.y < .002 && p.z < .02) {
-            float x = clamp((.036 - p.x) / .052, 0., 1.), on = step(.0, x) * step(x, .97);
-            k = pen(p.z + .062 + .021 * pow(x, 1.7), .0006) * on;                                  // heart
-            float y = clamp((p.x + .034) / .058, 0., 1.); k = max(k, pen(p.z + .06 - .019 * y * y, .0006) * step(-.034, p.x) * (1. - smoothstep(.018, .026, p.x))); // head
-            float r = length((p.xz - vec2(-.036, -.03)) * vec2(1., .92)); k = max(k, pen(r - .031, .0006) * step(-.034, p.x) * step(p.z, .0)); // round the thumb
-            k = max(k, .7 * max(pen(p.z - .006, .0005), pen(p.z - .011, .0005))); k *= .85; }
-          diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .47, .42), k * .75); }`)
-        .replace('#include <lights_physical_pars_fragment>', (q) => q + FLAT.light).replace('#include <lights_fragment_maps>', FLAT.env).replace('#include <lights_fragment_end>', (q) => q + FLAT.soft)
-    }
-    m.customProgramCacheKey = () => 'skin-flat'
-    const line = (m.userData.line = new THREE.MeshBasicMaterial({ color: '#3a201a', side: THREE.BackSide })); line.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * .00055;') }; line.customProgramCacheKey = () => 'skin-line'
-    return m
-  }
+  // painted: a few drawn creases where a hand has them, and the same calm light as everything else
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = position;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 along; varying vec2 vK; varying vec3 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = position; vK = along;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vS;
-      float sh(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-      float sn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(sh(i), sh(i+vec3(1,0,0)), f.x), mix(sh(i+vec3(0,1,0)), sh(i+vec3(1,1,0)), f.x), f.y), mix(mix(sh(i+vec3(0,0,1)), sh(i+vec3(1,0,1)), f.x), mix(sh(i+vec3(0,1,1)), sh(i+vec3(1,1,1)), f.x), f.y), f.z); }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n{ float n = sn(vS * 95.); diffuseColor.rgb *= mix(vec3(.93, .87, .85), vec3(1.05, 1.05, 1.04), n); }')
-      .replace('#include <normal_fragment_maps>', `{ float w = length(fwidth(vS)), k = (1. - smoothstep(.0002, .0009, w)); if (k > .01) { vec3 p = vS * vec3(620., 620., 300.); float a = sn(p) + .5 * sn(p * 2.1); vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); float hx = dFdx(a), hy = dFdy(a); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); normal = normalize(abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * .00030 * k); } }`)
+      varying vec2 vK; varying vec3 vS;
+      float pen(float d, float w){ float f = fwidth(d) * .8; return (1. - smoothstep(w - f * .4, w + f, abs(d))) * min(1., w * 1.6 / f); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float under = (1. - smoothstep(-.35, .05, vK.y)), top = smoothstep(.45, .8, vK.y), k = 0.; vec3 p = vS;
+        if (vK.x >= 0.) { float a = vK.x - .44, b = vK.x - .74; k = under * max(max(pen(a, .007), pen(b, .006)), pen(vK.x - .075, .007) * .8); k = max(k, top * .5 * max(max(pen(a, .005), pen(abs(a) - .036, .004)), pen(b, .004))); }
+        else if (vK.x > -2. && p.y < .002 && p.z < .02) {
+          float x = clamp((.036 - p.x) / .052, 0., 1.), on = step(.0, x) * step(x, .97);
+          k = pen(p.z + .062 + .021 * pow(x, 1.7), .0006) * on;                                  // heart
+          float y = clamp((p.x + .034) / .058, 0., 1.); k = max(k, pen(p.z + .06 - .019 * y * y, .0006) * step(-.034, p.x) * (1. - smoothstep(.018, .026, p.x))); // head
+          float r = length((p.xz - vec2(-.036, -.03)) * vec2(1., .92)); k = max(k, pen(r - .031, .0006) * step(-.034, p.x) * step(p.z, .0)); // round the thumb
+          k = max(k, .7 * max(pen(p.z - .006, .0005), pen(p.z - .011, .0005))); k *= .85; }
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .47, .42), k * .75); }`)
+      .replace('#include <lights_physical_pars_fragment>', (q) => q + FLAT.light).replace('#include <lights_fragment_maps>', FLAT.env).replace('#include <lights_fragment_end>', (q) => q + FLAT.soft)
   }
-  m.customProgramCacheKey = () => 'skin'; return m
+  m.customProgramCacheKey = () => 'skin-flat'
+  const line = (m.userData.line = new THREE.MeshBasicMaterial({ color: '#3a201a', side: THREE.BackSide })); line.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * .00055;') }; line.customProgramCacheKey = () => 'skin-line'
+  return m
 }
 /** Five small rises at the end of a foot. */
 function toes(g, s) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i), y = p.getY(i), k = clamp((-z - 0.165) * 30); if (k > 0 && y > 0.012) p.setY(i, y - k * 0.0035 * (0.5 - 0.5 * Math.cos(((x + s * 0.006) / 0.0155) * PI * 2 + PI))) } }

@@ -149,7 +149,7 @@ const raised = (w, h, up, slope) => {
 }
 /** One door leaf. x runs from the hinge to the latch, thickness is centred on z = 0. */
 export function doorLeaf(M, { w, h }, style) {
-  const g = new THREE.Group(), K = new Kit(M), c = style === 'front' ? '@boards' : TRIM, t = 0.038
+  const g = new THREE.Group(), K = new Kit(M), c = { front: '@boards', panelled: '@boards*0.8' }[style] ?? TRIM, t = 0.038
   // a hair of space all round, so the leaf never sits inside its own frame
   const e0 = 0.014, W = w - e0 - (style === 'glazed' ? 0.003 : 0.014), H = h - 0.026
   const y0 = 0.01, st = 0.105 // stiles and rails

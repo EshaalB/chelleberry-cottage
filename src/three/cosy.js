@@ -1,9 +1,9 @@
 // What makes a house look lived in: rugs, throws, cushions, prints, herbs hung up to dry, and the glow round a lamp.
 import * as THREE from 'three'
-import { V, rng, box, cyl, lathe, tube, sheet, pillow, folded, fbm, leaf } from './geo'
+import { V, rng, box, cyl, tube, sheet, pillow, folded, fbm, leaf } from './geo'
 import { kit } from './fittings'
 import { rug, book, plantPot, basket } from './set'
-import { SWAP } from './plan'
+import { SWAP, OUT } from './plan'
 import { dish } from './dishes'
 import { ROBE } from './bedroom'
 
@@ -15,7 +15,7 @@ function braided(K, x, z, r, cols) {
 }
 const print = (K, p, r, w, h, paint) => K.at({ p, r }, () => { K.add(box(w + 0.05, h + 0.05, 0.02, { r: 0.004 }), 'wood', '#6b4a30').add(box(w, h, 0.004, { r: 0 }), 'paper', '#e6dbc3', { p: [0, 0, 0.011] }); paint(K, w, h) })
 /** Pressed leaves behind glass: real leaves, only flat. */
-const pressed = (seed, col) => (K, w, h) => { const r = rng(seed), n = 7; K.add(tube([[0, -h * 0.34, 0.015], [0.004, 0, 0.015], [-0.002, h * 0.32, 0.015]], 0.0012, { seg: 10, rs: 4 }), 'leaf', '#5a5a38'); for (let i = 0; i < n; i++) for (const s of [-1, 1]) K.add(leaf(w * 0.3 * (1 - i / 11), w * 0.1, { droop: 0, cup: 0, nu: 3, nv: 5 }), 'leaf', col, { p: [0, -h * 0.26 + i * h * 0.085, 0.016], r: [PI / 2 - 0.02, s * r(0.8, 1.1), 0] }) }
+const pressed = (seed, col) => (K, w, h) => { const r = rng(seed), n = 7; K.add(tube([[0, -h * 0.34, 0.015], [0.004, 0, 0.015], [-0.002, h * 0.32, 0.015]], 0.0012, { seg: 10, rs: 4 }), 'leaf', '#5a5a38'); for (let i = 0; i < n; i++) for (const s of [-1, 1]) K.add(leaf(w * 0.3 * (1 - i / 11), w * 0.1, { droop: 0, cup: 0, nu: 3, nv: 5 }).rotateX(-PI / 2), 'leaf', col, { p: [0, -h * 0.26 + i * h * 0.085, 0.016 + i * 0.0002], r: [0, 0, s * r(0.8, 1.1)] }); for (let i = 0; seed % 2 && i < 8; i++) K.add(leaf(w * 0.17, w * 0.09, { droop: 0, cup: 0, nu: 3, nv: 5 }).rotateX(-PI / 2), 'leaf', '#dd8f86', { p: [-0.002, h * 0.32, 0.0185], r: [0, 0, (i * PI) / 4] }); if (seed % 2) K.add(new THREE.CircleGeometry(w * 0.045, 16), 'paper', '#eec25a', { p: [-0.002, h * 0.32, 0.02] }) }
 const hills = (cols) => (K, w, h) => cols.forEach((c, i) => K.add(sheet(24, 1, (u, v) => V((u - 0.5) * w * 0.86, -h * 0.43 + v * h * (0.62 - i * 0.15 + fbm(u * 2.2 + i * 7, i, 0, 3) * 0.16), 0.0135 + i * 0.0006), { lu: w, lv: h }), 'paper', c))
 
 
@@ -29,17 +29,17 @@ export function living(K) {
     }, { lu: 0.82, lv: 1.15 }), 'knit', '#c9a071')
   })
   // the long wall over the desk and round the bench
-  print(K, [2.42, 1.62, 5.392], [0, PI, 0], 0.27, 0.36, pressed(3, '#667a48')); print(K, [1.22, 1.66, 5.392], [0, PI, 0], 0.42, 0.3, hills(['#c9b08a', '#a98a62', '#74805f', '#4d5b49'])); print(K, [1.74, 1.5, 5.392], [0, PI, 0], 0.22, 0.29, pressed(8, '#8a7446'))
-  print(K, [2.46, 1.72, 0.012], [0, 0, 0], 0.24, 0.32, pressed(5, '#7c8450')); print(K, [6.1, 1.6, 0.012], [0, 0, 0], 0.5, 0.36, hills(['#d9c19a', '#c08f63', '#8f6b51', '#5d5148'])); print(K, [6.73, 1.74, 0.012], [0, 0, 0], 0.22, 0.29, pressed(11, '#5e7350'))
+  print(K, [1.22, 1.66, 5.392], [0, PI, 0], 0.42, 0.3, hills(['#c9b08a', '#a98a62', '#74805f', '#4d5b49']))
+  print(K, [6.1, 1.6, 0.012], [0, 0, 0], 0.5, 0.36, hills(['#d9c19a', '#c08f63', '#8f6b51', '#5d5148'])); print(K, [6.73, 1.74, 0.012], [0, 0, 0], 0.22, 0.29, pressed(11, '#5e7350'))
 }
 /** The small things about the living room: every one of them can be picked up. */
 export function sundries(M) {
   const put = (id, name, p, draw, { r = [0, 0, 0], ...rest } = {}) => { const g = kit(M, draw); g.position.set(...p); g.rotation.set(...r, 'YXZ'); g.userData.loose = { id, name, ...rest }; return g }
-  const cushion = (id, name, p, c, mat, seed, ry) => put(id, name, p, (K) => K.add(pillow(0.38, 0.38, 0.14, { seed, wrinkle: 0.012 }), mat, c), { r: [1.2, ry, 0], soft: true, up: 'rustle', down: 'soft' })
+  const cushion = (id, name, p, c, mat, seed, ry, rx = 1.2) => put(id, name, p, (K) => K.add(pillow(0.38, 0.38, 0.14, { seed, wrinkle: 0.012 }), mat, c), { r: [rx, ry, 0], soft: true, up: 'rustle', down: 'soft' })
   const cloth = (id, name, p, c, [w, d, t], seed, rest) => put(id, name, p, (K) => K.add(folded(w, d, t, seed, 3), 'knit', c), { soft: true, up: 'cloth', down: 'cloth', ...rest })
   const read = (id, name, p, o, ry) => put(id, name, p, (K) => book(K, [0, 0, 0], { flat: true, ...o }), { r: [0, ry, 0] })
   return [
-    cushion('cushion-1', 'cushion', [5.72, 0.67, 3.5 + 0.54], RUST, 'linen', 131, PI / 2), cushion('cushion-2', 'cushion', [5.72, 0.67, 3.5 - 0.54], OCHRE, 'linen', 132, PI / 2), cushion('cushion-3', 'cushion', [4.3, 0.7, 0.17], RUST, 'knit', 137, 0),
+    cushion('cushion-1', 'cushion', [5.72, 0.67, 3.5 + 0.54], RUST, 'linen', 131, PI / 2), cushion('cushion-2', 'cushion', [5.72, 0.67, 3.5 - 0.54], OCHRE, 'linen', 132, PI / 2), cushion('cushion-3', 'cushion', [4.22, 0.57, OUT + 0.3], RUST, 'knit', 137, 0.35, 0),
     cloth('blanket-1', 'blanket', [-0.1, 0.44, ROBE.z + 0.2], '#a9774e', [0.36, 0.3, 0.1], 142), cloth('blanket-2', 'spare blanket', [-0.1, 0.44, ROBE.z - 0.2], '#75846f', [0.34, 0.3, 0.1], 143),
     put('pillow-4', 'spare pillow', [-0.12, 1.785, ROBE.z], (K) => K.add(pillow(0.62, 0.4, 0.14, { seed: 91, wrinkle: 0.01 }), 'linen', '#d8ccb4'), { r: [0, PI / 2, 0], soft: true, up: 'rustle', down: 'soft' }),
     ...[['sheet', 'folded sheet', '#d8ccb4'], ['towel-4', 'spare towel', '#75846f'], ['sheet-2', 'other sheet', '#c9bda6'], ['towel-5', 'spare towel', '#8b5648']].map(([id, name, c], i) => cloth(id, name, [-0.06, 0.183, ROBE.z + 0.297 - i * 0.198], c, [0.3, 0.17, 0.075], 100 + i, { drawer: 'robe-drawer' })),
@@ -66,7 +66,7 @@ function stored(put, cloth, read) {
 function hillsOn(K) { K.add(new THREE.CircleGeometry(0.022, 24), 'paper', '#fbe2a6', { p: [0.05, 0.0624, -0.045], r: [-PI / 2, 0, 0] }); ['#7fb08c', '#5f9670', '#3f7a5c'].forEach((c, i) => K.add(sheet(24, 1, (u, v) => V((u - 0.5) * 0.25, 0.0625 + i * 0.0002, v ? 0.085 : -0.005 + i * 0.03 + Math.sin(u * 7 + i * 2) * 0.012), { lu: 0.25, lv: 0.1 }), 'paper', c)) }
 const dress = (g, it, more) => { g.add(it); Object.assign(g.userData, it.userData, { loose: { ...g.userData.loose, ...more } }); return g }
 export function hall(K) {
-  print(K, [2.028, 1.62, 1.18], [0, -PI / 2, 0], 0.2, 0.27, pressed(21, '#6f7d4e')); print(K, [2.028, 1.55, 1.72], [0, -PI / 2, 0], 0.26, 0.2, hills(['#d2bd93', '#a77e58', '#5f6b54']))
+  print(K, [2.028, 1.62, 1.18], [0, -PI / 2, 0], 0.2, 0.27, pressed(21, '#6f7d4e'))
   basket(K, [1.76, 0, 0.42], 0.17, 0.26); plantPot(K, [1.76, 0.05, 0.42], 0.13, 0.22, '#a06a4c'); bush(K, [1.76, 0.25, 0.42], 5, 0.42)
 }
 /** A leafy plant with long soft leaves. */
@@ -79,7 +79,7 @@ export function kitchen(K) {
   const r = rng(33); ;[['#7d8b58', 0.92], ['#7c6b8c', 1.2], ['#92985e', 1.5], ['#a8584a', 1.78], ['#7d8b58', 2.0]].forEach(([c, x], q) => { K.add(cyl(0.013, 0.011, 0.03, 10), 'linen', '#c9b48c', { p: [x, 2.31, 0.13] }); for (let i = 0; i < 15; i++) { const a = r(6.28), s = r(0.02, 0.055), y = 2.38 - r(0.24, 0.33); K.add(tube([[x, 2.39, 0.13], [x + Math.cos(a) * 0.008, 2.3, 0.13 + Math.sin(a) * 0.006], [x + Math.cos(a) * s, y, 0.13 + Math.sin(a) * s * 0.7]], 0.0013, { seg: 6, rs: 4 }), 'leaf', '#7a7748'); for (let j = 0; j < 4; j++) K.add(leaf(q === 1 ? 0.022 : 0.045, q === 1 ? 0.012 : 0.02, { nu: 3, nv: 4 }), 'leaf', c, { p: [x + Math.cos(a) * s * (0.6 + j * 0.13), 2.3 + (y - 2.3) * (0.55 + j * 0.15), 0.13 + Math.sin(a) * s * 0.5], r: [r(1, 2.4), r(6.28), 0] }) } })
   // half curtain, so the window has a soft edge
   for (const s of [-1, 1]) K.add(sheet(90, 14, (u, v) => { const w = 0.3, x = 1.45 + s * (0.55 - u * w); return V(x, 2.14 - v * (0.5 + 0.03 * Math.sin(u * 9)), 0.05 + Math.sin(u * 20) * 0.009 * (0.5 + v * 0.6)) }, { lu: 0.5, lv: 0.5 }), 'linen', '#e4d6b8')
-  print(K, [4.808, 1.62, 1.78], [0, -PI / 2, 0], 0.3, 0.4, pressed(41, '#6d7f4c')); print(K, [4.808, 1.55, 2.24], [0, -PI / 2, 0], 0.24, 0.32, pressed(44, '#9a6a4c'))
+  print(K, [4.808, 1.62, 1.78], [0, -PI / 2, 0], 0.3, 0.4, pressed(41, '#6d7f4c'))
 }
 export function bath(K) {
   print(K, [1.5, 1.72, 2.988], [0, PI, 0], 0.3, 0.38, pressed(61, '#62784f'))

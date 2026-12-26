@@ -11,6 +11,7 @@ import { GARDEN } from './garden'
 import { pot, DINE } from './kitchen'
 import { sundries } from './cosy'
 import { umbrella } from './hall'
+import { tasty } from './materials'
 import { dishes, fruits, soil, holds } from './dishes'
 import { stems } from './hall'
 
@@ -117,7 +118,7 @@ export const PLACE = {
     ])
   },
   kitchen: async (o, w) => {
-    const c = hands(await prop('wall-clock', { split: true, s: 0.92 }), [0, 0]); c.position.set(KW - 0.004, 1.84, 1.35); c.rotation.y = -PI / 2; w.clocks.push(c)
+    const c = hands(tasty(await prop('wall-clock', { split: true, s: 0.92 }), false, '0.'), [0, 0]); c.position.set(KW - 0.004, 1.84, 1.35); c.rotation.y = -PI / 2; w.clocks.push(c)
     // the fridge's own frame: x across, z out from the wall
     const F = (x, y, z) => [z, y, 2.4 - x], T = [DINE.x, 0.746, DINE.z], on = (x, y, z) => [0.7 - x, y, KD - z] // T: the table. on: the dresser
     const set = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry; g.userData.loose = loose; return g }, cake = set(carrotCake(o.M), [T[0] + 0.27, T[1], T[2] + 0.02], 0.8, { id: 'cake', name: 'carrot cake' })

@@ -2,26 +2,20 @@
 // tools/textures (npm run textures) and arrive as small images, because painting them here froze slow computers.
 import * as THREE from 'three'
 import SIZES from '../assets/textures/sizes.json'
-import { lite } from './materials'
 
-const URLS = import.meta.glob('../assets/textures/*.webp', { eager: true, query: '?url', import: 'default' })
-const url = (name, kind, big) => URLS[`../assets/textures/${name}.${kind}.${big ? 'l' : 's'}.webp`] ?? URLS[`../assets/textures/${name}.${kind}.s.webp`]
+const URLS = import.meta.glob('../assets/textures/*.map.*.webp', { eager: true, query: '?url', import: 'default' })
+const url = (name, big) => URLS[`../assets/textures/${name}.map.${big ? 'l' : 's'}.webp`] ?? URLS[`../assets/textures/${name}.map.s.webp`]
 
-/** Fetches every surface at the size this device can use. Returns { name: { map, normalMap, ormMap, size } }.
- *  The painted house has no dents, so it goes without the last two: 53 MB of graphics memory on Medium, 162 on High. */
+/** Fetches every surface at the size this device can use. Returns { name: { map, size } }. */
 export async function surfaces(renderer, tier) {
   const aniso = Math.min(tier ? 8 : 4, renderer.capabilities.getMaxAnisotropy()), out = {}
-  const one = async (name, kind) => {
-    const img = new Image(); img.src = url(name, kind, tier === 2)
+  const one = async (name) => {
+    const img = new Image(); img.src = url(name, tier === 2)
     await img.decode() // off the main thread, so nothing stutters when it is first used
-    const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true
-    if (kind === 'map') t.colorSpace = THREE.SRGBColorSpace
+    const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace
     return t
   }
-  await Promise.all(Object.entries(SIZES).map(async ([name, size]) => {
-    const [map, normalMap, ormMap] = await Promise.all((tier && !lite.flat ? ['map', 'normal', 'rough'] : ['map']).map((k) => one(name, k)))
-    out[name] = { map, normalMap, ormMap, size }
-  }))
-  let n = 0; for (const t of Object.values(out)) for (const m of [t.map, t.normalMap, t.ormMap]) if (m) { renderer.initTexture(m); if (++n % 4 === 0) await new Promise((ok) => setTimeout(ok)) }
+  await Promise.all(Object.entries(SIZES).map(async ([name, size]) => { out[name] = { map: await one(name), size } }))
+  let n = 0; for (const t of Object.values(out)) { renderer.initTexture(t.map); if (++n % 4 === 0) await new Promise((ok) => setTimeout(ok)) }
   return out
 }
