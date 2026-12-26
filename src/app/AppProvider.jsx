@@ -5,6 +5,7 @@ import { db, requestPersistence, StorageFullError } from '../services/db'
 import { goals } from '../services/goals'
 import { audio } from '../services/audio'
 import { lightAt } from '../content/weather'
+import { clock } from '../services/clock'
 
 const AppContext = createContext(null)
 export const useApp = () => useContext(AppContext)
@@ -17,7 +18,7 @@ export function AppProvider({ children }) {
   // open: diaries can be read and written. old: they were made when there was a PIN, which is needed once more. none: this browser can't keep them.
   const [vault, setVault] = useState({ state: 'none', key: null })
   const [when, setWhenState] = useState(() => settings.get('time', 'now')), [sky, setSkyState] = useState(() => settings.get('sky', 'clear')), [hour, setHour] = useState(() => lightAt())
-  useEffect(() => { const t = setInterval(() => setHour(lightAt()), 30000); return () => clearInterval(t) }, []) // it gets dark while you play
+  useEffect(() => { const look = () => setHour(lightAt()), t = setInterval(look, 30000), off = clock.subscribe(look); return () => { clearInterval(t); off() } }, []) // it gets dark while you play
   const time = when === 'now' ? hour : when
   const [calm, setCalmState] = useState(() => settings.get('calm', false))
   const [toasts, setToasts] = useState([])
@@ -84,7 +85,7 @@ export function AppProvider({ children }) {
   }, [])
 
   /* ---------- preferences ---------- */
-  const setWhen = useCallback((v) => { setWhenState(v); settings.set('time', v) }, []), setSky = useCallback((v) => { setSkyState(v); settings.set('sky', v) }, [])
+  const setWhen = useCallback((v) => { setWhenState(v); settings.set('time', v); clock.reset() }, []), sleepTo = useCallback((d) => { setWhenState('now'); clock.to(d) }, []), setSky = useCallback((v) => { setSkyState(v); settings.set('sky', v) }, [])
   const setCalm = useCallback((v) => { setCalmState(v); settings.set('calm', v) }, [])
   useEffect(() => { document.documentElement.classList.toggle('calm-motion', calm) }, [calm])
   useEffect(() => {
@@ -94,8 +95,8 @@ export function AppProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ status, vault: vault.state, key, openOld, forgetOld, eraseEverything, when, setWhen, time, sky, setSky, calm, setCalm, toast, reportError, toasts }),
-    [status, vault, key, openOld, forgetOld, eraseEverything, when, setWhen, time, sky, setSky, calm, setCalm, toast, reportError, toasts],
+    () => ({ status, vault: vault.state, key, openOld, forgetOld, eraseEverything, when, setWhen, sleepTo, time, sky, setSky, calm, setCalm, toast, reportError, toasts }),
+    [status, vault, key, openOld, forgetOld, eraseEverything, when, setWhen, sleepTo, time, sky, setSky, calm, setCalm, toast, reportError, toasts],
   )
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

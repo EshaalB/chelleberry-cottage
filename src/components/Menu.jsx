@@ -12,6 +12,7 @@ import { audio } from '../services/audio'
 import PetLook from './PetLook'
 import Settings, { Card, Line, Pick, Slide, Switch, You } from './Settings'
 import { lightAt, SKIES, TIMES } from '../content/weather'
+import { clock, hhmm } from '../services/clock'
 import { APP_NAME } from '../content/personal'
 
 const HOUSE = ['porch', 'hall', 'living', 'kitchen', 'bath', 'garden']
@@ -27,7 +28,7 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
   const game = (
     <>
       <Card title="Time and weather">
-        <Pick label="Time of day" note={when === 'now' ? `By your clock. It’s ${lightAt()} now` : 'Real time follows your clock'} value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
+        <Pick label="Time of day" note={when === 'now' ? clock.slept ? `It’s ${hhmm()} in the house since you slept. Press Real time to go back to your clock` : `By your clock. It’s ${lightAt()} now` : 'Real time follows your clock'} value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
         <Pick label="Weather" value={sky} list={SKIES} onChange={(v) => { audio.ensure(); setSky(v) }} />
         <Slide label="Wind" max={2} step={0.1} value={s.wind} onChange={(wind) => options.set({ wind })} />
       </Card>

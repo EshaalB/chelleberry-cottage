@@ -19,30 +19,6 @@ const flat = (M, w, h, tex, { curl = 0.004, ...o } = {}) => {
   return me
 }
 
-/* ------------------------------------------------------------------ lantern */
-export function lantern(M) {
-  const g = kit(M, (K) => {
-    const c = '#4a443c'
-    K.add(lathe([[0, 0], [0.058, 0], [0.06, 0.004], [0.06, 0.016], [0.05, 0.024], [0.045, 0.026], [0.045, 0.04], [0.036, 0.046], [0, 0.046]], { seg: 40 }), 'iron', c)
-    K.add(lathe([[0.05, 0.196], [0.052, 0.2], [0.046, 0.212], [0.028, 0.232], [0.026, 0.246], [0.034, 0.25], [0.03, 0.258], [0.012, 0.268], [0, 0.27]], { seg: 40 }), 'iron', c)
-    K.add(lathe([[0, 0.2], [0.05, 0.197]], { seg: 40 }), 'iron', c)
-    for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; K.add(cyl(0.0022, 0.0022, 0.16, 8), 'iron', c, { p: [Math.cos(a) * 0.05, 0.118, Math.sin(a) * 0.05] }) }
-    for (const y of [0.085, 0.15]) K.add(new THREE.TorusGeometry(0.05, 0.0016, 6, 40), 'iron', c, { p: [0, y, 0], r: [Math.PI / 2, 0, 0] })
-    K.add(tube([[-0.05, 0.2, 0], [-0.058, 0.25, 0], [-0.03, 0.318, 0], [0, 0.33, 0], [0.03, 0.318, 0], [0.058, 0.25, 0], [0.05, 0.2, 0]], 0.002, { seg: 40, rs: 6 }), 'iron', c)
-    K.add(cyl(0.02, 0.021, 0.055, 28), 'wax', '#e8dcc2', { p: [0, 0.074, 0] })
-    K.add(cyl(0.001, 0.0008, 0.01, 6), 'soil', '#1a1410', { p: [0, 0.105, 0] })
-    K.add(lathe([[0.041, 0.046], [0.0435, 0.08], [0.0435, 0.15], [0.039, 0.196]], { seg: 40 }), 'glass', '#fff')
-  })
-  const f = flame(0.05, 2)
-  { const w = waxStick(0.0208, 0.054); w.position.y = 0.047; g.add(w) }
-  f.position.y = 0.101
-  g.add(f)
-  // 0 = small, 1 = full: the breath
-  g.userData.breathe = (v) => { f.scale.set(0.028 + v * 0.026, 0.034 + v * 0.05, 1); f.userData.u.uLit.value = 0.65 + v * 0.75 }
-  g.userData.breathe(0.45)
-  return g
-}
-
 /* ------------------------------------------------------------------ broom, bowl */
 export function broom(M) {
   return kit(M, (K) => {

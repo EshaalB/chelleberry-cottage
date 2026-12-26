@@ -127,6 +127,15 @@ class AudioEngine {
     src.connect(f).connect(g).connect(out); src.start(t, Math.random() * 3); src.stop(t + dur + 0.05)
     src.onended = () => [src, f, g].forEach((n) => n.disconnect())
   }
+  /** A small animal's voice: a buzzing throat, and a mouth that opens and shuts. pitch and mouth: [when, Hz], [when, Hz, Hz] with when from 0 to 1. */
+  #voice(out, dur, { pitch, mouth, gain = 0.2, breath = 0.1, when = 0, attack = 0.05 }) {
+    const ctx = this.ctx, t = ctx.currentTime + when, o = ctx.createOscillator(), n = ctx.createBufferSource(), nb = ctx.createGain(), g = ctx.createGain(), f = [0, 1].map(() => this.#filter('bandpass', 800, 3.2)), lp = this.#filter('lowpass', 5200, 0.4), all = [o, n, nb, g, ...f, lp]
+    o.type = 'sawtooth'; n.buffer = this.#noise('pink'); n.loop = true; nb.gain.value = breath
+    pitch.forEach(([k, hz], i) => (i ? o.frequency.exponentialRampToValueAtTime(hz, t + k * dur) : o.frequency.setValueAtTime(hz, t)))
+    f.forEach((q, j) => { mouth.forEach((m, i) => (i ? q.frequency.exponentialRampToValueAtTime(m[j + 1], t + m[0] * dur) : q.frequency.setValueAtTime(m[j + 1], t))); o.connect(q); nb.connect(q); q.connect(lp) }); n.connect(nb)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.setValueAtTime(gain, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0005, t + dur)
+    lp.connect(g).connect(out); o.start(t); n.start(t, Math.random() * 3); o.stop(t + dur + 0.02); n.stop(t + dur + 0.02); o.onended = () => all.forEach((q) => q.disconnect())
+  }
   /** Old wood or a dry hinge: it catches and slips, never evenly. */
   #creak(out, dur, freq, gain) {
     let t = 0.02
@@ -299,6 +308,8 @@ class AudioEngine {
       case 'wipe': for (let i = 0; i < 4; i++) S(0.3, { from: 1700, to: 2700, q: 1.6, gain: 0.04, when: i * 0.35, attack: 0.1 }); break
       case 'wipe-short': S(0.24, { from: 1700 + Math.random() * 500, to: 2500, q: 1.8, gain: 0.025, attack: 0.08 }); break
       case 'lid': H(300, 0.2, 0.07, 0.62); T(900, 0.05, 0.02, 0.62); break
+      case 'nibble': S(0.1, { from: 1100, to: 500, q: 1, gain: 0.12, kind: 'pink', attack: 0.015 }); T(900, 0.05, 0.03, 0.04); break
+      case 'beep': this.#voice(out, 0.4, { pitch: [[0, 1250], [1, 1250]], mouth: [[0, 1250, 2500], [1, 1250, 2500]], gain: 0.1, breath: 0, attack: 0.006 }); break
       case 'gulp': S(0.7, { from: 520, to: 120, q: 3, gain: 0.26, attack: 0.05 }); for (let i = 0; i < 7; i++) T(r(150, 380), 0.13, 0.07, 0.12 + i * r(0.06, 0.12), 4); S(4.6, { from: 900, to: 1500, q: 0.8, gain: 0.05, when: 0.7, attack: 0.6 }); break
       case 'flush': T(1200, 0.1, 0.02); S(3.4, { from: 1200, to: 240, q: 0.6, gain: 0.2, when: 0.08, attack: 0.25 }); for (let i = 0; i < 12; i++) T(r(220, 520), 0.16, 0.06, 1.6 + i * r(0.09, 0.14), 4); break
       case 'fridge': T(900, 0.05, 0.03); H(200, 0.3, 0.09); S(0.4, { from: 300, to: 500, gain: 0.03, when: 0.05 }); break
@@ -366,6 +377,17 @@ class AudioEngine {
       case 'over': S(0.8, { from: 700, to: 220, gain: 0.07 }); H(200, 0.3, 0.16, 0.1); break
       case 'smash': case 'plate': case 'glass': case 'slice': case 'pencil': case 'book': case 'book-shut': case 'book-down': T(2400, 0.12, 0.04, 0, 4); H(280, 0.2, 0.06); break
       case 'call': for (let i = 0; i < 3; i++) { T(1900, 0.05, 0.05, i * 0.17); S(0.03, { from: 2600, to: 1500, q: 3, gain: 0.05, when: i * 0.17 }) } break
+      case 'meow': { const k = r(0.92, 1.1), L = r(0.48, 0.8); this.#voice(out, L, { pitch: [[0, 520 * k], [0.3, 790 * k], [0.62, 720 * k], [1, 470 * k]], mouth: [[0, 420, 1100], [0.28, 1000, 2500], [0.6, 1050, 1900], [1, 520, 950]], gain: 0.3, breath: 0.12, attack: 0.06 }); break }
+      case 'mew': this.#voice(out, 0.24, { pitch: [[0, 640], [0.45, 980], [1, 800]], mouth: [[0, 500, 1500], [0.5, 1000, 2700], [1, 700, 1900]], gain: 0.22, breath: 0.1, attack: 0.03 }); break
+      case 'trill': for (let i = 0; i < 5; i++) this.#voice(out, 0.06, { pitch: [[0, 430 + i * 45], [1, 470 + i * 50]], mouth: [[0, 700, 1700], [1, 800, 1900]], gain: 0.15, when: i * 0.052 + r(0, 0.008), attack: 0.01 }); break
+      case 'bark': { let at = 0; for (let i = 0, n = 1 + Math.round(r(0, 1.3)); i < n; i++) { this.#voice(out, 0.16, { pitch: [[0, 380], [0.18, 620], [1, 250]], mouth: [[0, 600, 1300], [0.25, 1150, 2200], [1, 520, 1100]], gain: 0.42, breath: 0.6, when: at, attack: 0.008 }); at += r(0.24, 0.42) } break }
+      case 'whine': this.#voice(out, 0.6, { pitch: [[0, 720], [0.4, 1050], [1, 760]], mouth: [[0, 800, 1900], [0.5, 1000, 2300], [1, 800, 1800]], gain: 0.1, breath: 0.08, attack: 0.1 }); break
+      case 'sniff': for (let i = 0; i < 4; i++) S(0.07, { from: 1500, to: 3200, q: 1.1, gain: 0.07, when: i * 0.13 + r(0, 0.03), kind: 'white', attack: 0.02 }); break
+      case 'thump-foot': H(150, 0.5, 0.12); H(150, 0.35, 0.12, r(0.22, 0.34)); break
+      case 'chew': for (let i = 0; i < 4; i++) { const w = i * 0.27 + r(0, 0.05); S(0.09, { from: 900, to: 380, q: 1.2, gain: 0.09, when: w, kind: 'pink', attack: 0.02 }); T(700, 0.025, 0.03, w + 0.08) } break
+      case 'crunch': for (let i = 0; i < 4; i++) { const w = i * 0.25 + r(0, 0.04); for (let j = 0; j < 5; j++) T(r(1700, 4200), 0.07 / (i + 1), 0.018, w + r(0, 0.07), 9); H(320, 0.07, 0.05, w) } break
+      case 'gulp': S(0.12, { from: 260, to: 520, q: 6, gain: 0.2, kind: 'brown', attack: 0.03 }); S(0.09, { from: 480, to: 220, q: 6, gain: 0.14, when: 0.11, kind: 'brown', attack: 0.02 }); break
+      case 'alarm': for (let i = 0; i < 3; i++) this.#voice(out, 0.13, { pitch: [[0, 1050], [1, 1050]], mouth: [[0, 1050, 2100], [1, 1050, 2100]], gain: 0.16, breath: 0, when: i * 0.24, attack: 0.006 }); break
       case 'thunder': S(4, { from: 90, to: 60, q: 0.5, gain: 0.5, kind: 'brown', type: 'lowpass', attack: 0.3 }); break
       default: if (import.meta.env?.DEV) console.warn('no such sound:', name)
     }

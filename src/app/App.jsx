@@ -16,10 +16,11 @@ import { DECOR_DEFAULT, DESK_DEFAULT, THINGS, upgradeDecor } from '../three/worl
 import { lineFor } from '../content/lines'
 import { BEDS, ONE, START, clear, damp, free, growth, pick, rain, settled, sow, wait, water } from '../services/growth'
 import Kitchen, { DRINK } from '../components/Kitchen'
+import Alarm, { Bell } from '../components/Alarm'
 
 const Knit = lazy(() => import('../components/Knit'))
 const Desk = lazy(() => import('../components/Desk'))
-const Lantern = lazy(() => import('../components/Lantern'))
+const Mat = lazy(() => import('../components/Mat'))
 const Window = lazy(() => import('../components/Window'))
 const Bowl = lazy(() => import('../components/Bowl'))
 const Books = lazy(() => import('../components/Books'))
@@ -112,7 +113,7 @@ function Home({ to, onLeave }) {
     if (!key) return null
     try { const p = await loadImage(key, id); return p ? (urls.current[id] ??= URL.createObjectURL(p.blob)) : null } catch (e) { reportError(e, 'One of your photos couldn’t be opened'); return null }
   }, [key, reportError])
-  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 7))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
+  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 8))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
   useEffect(() => { if (world && decor) world.setDecor(decor, photo) }, [world, decor, photo])
   const refresh = useCallback(async () => {
     if (!key) return
@@ -179,6 +180,7 @@ function Home({ to, onLeave }) {
     <>
       <Room onOpen={open} busy={Boolean(scene) && !FREE.includes(scene)} free={FREE.includes(scene)} panel={panel} onPanel={setPanel} />
       {isPage(panel) && <Menu page={panel} onClose={() => setPanel(null)} onOpen={open} onStyle={() => setPanel('style')} onLeave={onLeave} />}
+      <Bell busy={scene === 'alarm'} />
       <p className={`line ${line ? '' : 'is-away'}`} role="status">{line}</p>
       <Guard onReset={close}>
         <Suspense fallback={null}>
@@ -191,7 +193,8 @@ function Home({ to, onLeave }) {
           {scene === 'doll' && <DollView {...p} />}
           {scene === 'desk' && !key && <DeskShut onClose={leaveDesk} />}
           {scene === 'desk' && key && <Desk onClose={leaveDesk} diaries={diaries} refresh={refresh} care={now} toggleCare={toggleCare} served={onDesk(served)} setServed={setServed} />}
-          {scene === 'lantern' && <Lantern {...p} />}
+          {scene === 'mat' && <Mat {...p} />}
+          {scene === 'alarm' && <Alarm {...p} />}
           {scene === 'window' && <Window {...p} />}
           {scene === 'bowl' && <Bowl {...p} />}
           {scene === 'books' && <Books {...p} />}

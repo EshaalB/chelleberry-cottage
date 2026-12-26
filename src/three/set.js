@@ -241,7 +241,8 @@ export function windowSet(K) {
   // a cushion and two books left on the seat
   book(K, [cx - 0.52, 0.51, 0.3], { w: 0.15, h: 0.22, t: 0.032, c: '#3e4652', flat: true, ry: 0.35 })
   book(K, [cx - 0.5, 0.542, 0.3], { w: 0.135, h: 0.2, t: 0.024, c: '#a08d7a', flat: true, ry: 0.1 })
-  // yarn basket
+  // yarn basket, on the floor at the end of the bench
+  K.at({ p: [-0.68, 0, -0.31] }, () => {
   basket(K, [cx - 0.38, 0, 0.62], 0.17, 0.2)
   const yr = rng(3)
   for (const [x, y, zz, c, rr] of [[-0.43, 0.2, 0.6, '#75846f', 0.075], [-0.31, 0.205, 0.65, '#b98f80', 0.068], [-0.38, 0.26, 0.55, '#d3c5ab', 0.06]]) {
@@ -249,6 +250,7 @@ export function windowSet(K) {
     for (let i = 0; i < 22; i++) K.add(new THREE.TorusGeometry(rr * yr(0.94, 1.0), 0.0032, 5, 34), 'knit', c, { p: [cx + x, y, zz], r: [yr(3), yr(3), yr(3)] })
   }
   for (const s of [-1, 1]) K.add(cyl(0.003, 0.003, 0.3, 8), 'wood', OAK, { p: [cx - 0.36 + s * 0.02, 0.33, 0.6], r: [0.3 * s, 0, 0.4 + s * 0.2] })
+  })
   })
 
   mug(K, [x0 + 0.26, y0, 0.02], '#b99c8c', -0.7, '#3a2417')

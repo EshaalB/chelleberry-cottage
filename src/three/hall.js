@@ -1,5 +1,6 @@
 // The hall: where the outside is put down.
 import * as THREE from 'three'
+import { clock as house } from '../services/clock'
 import { V, rng, box, cyl, lathe, tube, sheet, knob } from './geo'
 import { runner, basket } from './set'
 import { shellOf, floorPlane } from './shell'
@@ -109,7 +110,7 @@ export function clock(M, R = 0.15) {
     return h
   }
   const hh = hand(R * 0.55, 0.009, 0.0245, '#2b2420'), mm = hand(R * 0.8, 0.006, 0.027, '#2b2420'), ss = hand(R * 0.86, 0.0018, 0.0295, '#8b5648')
-  g.userData.tell = (d = new Date()) => {
+  g.userData.tell = (d = house.now()) => {
     const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = d.getHours() + m / 60
     hh.rotation.z = (-h * PI) / 6
     mm.rotation.z = (-m * PI) / 30

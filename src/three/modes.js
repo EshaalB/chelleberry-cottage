@@ -38,18 +38,19 @@ export function graded(tier = 1) {
   return p
 }
 
+// amb: how much of a room's soft light comes in from outside. The rest of it is lamplight coming back off the walls, so it goes when the lamps do.
 // How the light falls in each kind of weather. Every room reads from the same settings, so they always agree.
 export const MODES = {
-  rain: { wind: 0.95, lantern: 2.1, lamp: 14, stand: 11, pendant: 9.5, hall: 9.5, bath: 12, porch: 6, under: 1.4, fire: 13, fairy: 2.6, sky: [0.72, 0.95, 0.92, 120], sun: 0, fill: 5.5, env: 1.05, exp: 1.2, fog: [0.3, 0.38, 0.36], fogD: 0.012, bulb: 1, rain: 1, snow: 0, mist: 0.4, leaf: [1, 1.16, 0.86, 0], soap: 0.7,
+  rain: { amb: 0.7, wind: 0.95, lamp: 14, stand: 11, pendant: 9.5, hall: 9.5, bath: 12, porch: 6, under: 1.4, fire: 13, fairy: 2.6, sky: [0.72, 0.95, 0.92, 120], sun: 0, fill: 5.5, env: 1.05, exp: 1.2, fog: [0.3, 0.38, 0.36], fogD: 0.012, bulb: 1, rain: 1, snow: 0, mist: 0.4, leaf: [1, 1.16, 0.86, 0], soap: 0.7,
     view: { top: [0.3, 0.45, 0.52], low: [0.72, 0.88, 0.82], trees: [0.09, 0.24, 0.17], mist: 1 },
     out: { top: [0.32, 0.48, 0.56], low: [0.74, 0.92, 0.8], stars: 0, cloud: 1, sunC: [0.1, 0.12, 0.08], dir: [0.92, 1, 0.8, 4.6], env: 1.25, lamp: 5, fogD: 0.022, fog: [0.5, 0.66, 0.55], fly: 0, dap: 0.45 } },
-  night: { wind: 0.42, lantern: 2.6, lamp: 8, stand: 6, pendant: 6, hall: 6, bath: 7.5, porch: 6, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 2.6, env: 0.85, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.62, 0.95, 0.95, 0.08], soap: 0.45,
+  night: { amb: 0.05, wind: 0.42, lamp: 8, stand: 6, pendant: 6, hall: 6, bath: 7.5, porch: 6, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 2.6, env: 0.85, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.62, 0.95, 0.95, 0.08], soap: 0.45,
     view: { top: [0.016, 0.03, 0.09], low: [0.09, 0.12, 0.24], trees: [0.012, 0.028, 0.045], mist: 0.8 },
     out: { top: [0.02, 0.04, 0.12], low: [0.11, 0.17, 0.3], stars: 1, cloud: 0.15, sunC: [0.2, 0.25, 0.34], dir: [0.5, 0.68, 1, 1.9], env: 1.3, lamp: 7, fogD: 0.014, fog: [0.06, 0.1, 0.17], fly: 1, dap: 0.35 } },
-  day: { wind: 0.3, lantern: 0.6, lamp: 5, stand: 3, pendant: 3, hall: 9, bath: 9, porch: 2, under: 0.6, fire: 3, fairy: 0, sky: [0.98, 1, 0.92, 120], sun: 44, fill: 10, env: 1.7, exp: 1.08, fog: [0.6, 0.66, 0.54], fogD: 0.006, bulb: 0.8, rain: 0, snow: 0, mist: 0.12, leaf: [1.04, 1.16, 0.74, 0], soap: 0.95,
+  day: { amb: 1, wind: 0.3, lamp: 5, stand: 3, pendant: 3, hall: 9, bath: 9, porch: 2, under: 0.6, fire: 3, fairy: 0, sky: [0.98, 1, 0.92, 120], sun: 44, fill: 10, env: 1.7, exp: 1.08, fog: [0.6, 0.66, 0.54], fogD: 0.006, bulb: 0.8, rain: 0, snow: 0, mist: 0.12, leaf: [1.04, 1.16, 0.74, 0], soap: 0.95,
     view: { top: [0.24, 0.52, 0.9], low: [1.05, 1.1, 0.86], trees: [0.08, 0.3, 0.07], mist: 0.85 },
     out: { top: [0.16, 0.42, 0.82], low: [0.86, 1, 0.78], stars: 0, cloud: 0.62, sunC: [1, 0.92, 0.62], dir: [1, 0.9, 0.62, 7.4], env: 1.95, lamp: 5, fogD: 0.012, fog: [0.7, 0.86, 0.62], fly: 0, dap: 1 } },
-  sunset: { wind: 0.35, lantern: 1.8, lamp: 9, stand: 8, pendant: 6.5, hall: 8, bath: 10, porch: 5, under: 1, fire: 10, fairy: 2.2, sky: [1, 0.6, 0.4, 110], sun: 34, fill: 5, env: 1.1, exp: 1.14, fog: [0.5, 0.34, 0.32], fogD: 0.009, bulb: 0.95, rain: 0, snow: 0, mist: 0.16, leaf: [1.2, 1.02, 0.74, 0], soap: 0.8,
+  sunset: { amb: 0.55, wind: 0.35, lamp: 9, stand: 8, pendant: 6.5, hall: 8, bath: 10, porch: 5, under: 1, fire: 10, fairy: 2.2, sky: [1, 0.6, 0.4, 110], sun: 34, fill: 5, env: 1.1, exp: 1.14, fog: [0.5, 0.34, 0.32], fogD: 0.009, bulb: 0.95, rain: 0, snow: 0, mist: 0.16, leaf: [1.2, 1.02, 0.74, 0], soap: 0.8,
     view: { top: [0.3, 0.3, 0.58], low: [1.3, 0.62, 0.36], trees: [0.2, 0.2, 0.17], mist: 1 },
     out: { top: [0.26, 0.32, 0.66], low: [1.2, 0.62, 0.4], stars: 0.1, cloud: 0.72, sunC: [1.9, 0.82, 0.28], dir: [1, 0.56, 0.26, 7.6], env: 1.75, lamp: 6, fogD: 0.013, fog: [0.74, 0.44, 0.36], fly: 0.4, dap: 0.8 } },
 }

@@ -68,7 +68,7 @@ export const FLAT = {
     #undef RE_Direct
     #define RE_Direct RE_Flat
     void RE_Flat(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-      float n = dot(geometryNormal, directLight.direction), k = mix(max(n, 0.), smoothstep(-.35, .6, n) * .8, .62);
+      float n = dot(geometryNormal, directLight.direction), k = mix(max(n, 0.), smoothstep(-.35, .6, n) * .8, .4);
       reflectedLight.directDiffuse += k * directLight.color * BRDF_Lambert(material.diffuseColor);
       if (material.roughness < .5) { float h = max(dot(geometryNormal, normalize(directLight.direction + geometryViewDir)), 0.), s = 1. - material.roughness; reflectedLight.directSpecular += directLight.color * mix(vec3(.05), material.specularColor, .6) * s * smoothstep(1. - .05 * material.roughness - .002, 1. - .02 * material.roughness, h) * smoothstep(0., .1, n) * 1.6; }
     }`,

@@ -1,9 +1,12 @@
 // Where the made things stand: everything from the model library, room by room, in each room's own metres.
 import * as THREE from 'three'
+import { alarm, clock, hhmm } from '../services/clock'
+import { box } from './geo'
+import { kit } from './fittings'
+import { SIDE_TABLE as ST } from './living'
 import { prop, many } from './library'
 import { ROOMS } from './plan'
 import { SHELF } from './set'
-import { flame } from './fx'
 import { bunch, shells } from './eat'
 import { egg, eggBox, eggAt } from './cook'
 import { stores, carrotCake, croissant } from './stores'
@@ -30,7 +33,7 @@ export function hands(g, [px, py]) {
     })
     q.position.set(px, py, 0); h.position.set(-px, -py, 0); g.add(q); q.add(h); H[id] = (a) => { q.rotation.z = a0 - a }
   }
-  g.userData.tell = (d = new Date()) => {
+  g.userData.tell = (d = clock.now()) => {
     const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60
     H.hour((h * PI) / 6)
     H.minute((m * PI) / 30)
@@ -40,13 +43,21 @@ export function hands(g, [px, py]) {
   return g
 }
 
-/** The storm lantern by the bed, with a flame that can be breathed with. */
-export async function stormLantern() {
-  const g = await prop('lantern'), f = flame(0.05, 2)
-  f.position.y = 0.076; f.renderOrder = 1; g.add(f) // always behind its glass in the same order
-  g.userData.breathe = (v) => { f.scale.set(0.022 + v * 0.018, 0.028 + v * 0.034, 1); f.userData.u.uLit.value = 0.65 + v * 0.75 }
-  g.userData.breathe(0.45)
-  return g
+/** The digital clock by the bed: the time, and a small bell when the alarm is set. */
+export function digital(M) {
+  const g = kit(M, (K) => { K.add(box(0.17, 0.076, 0.062, { r: 0.016, seg: 4 }), 'enamel', '#f1e9da', { p: [0, 0.042, 0] }).add(box(0.05, 0.007, 0.018, { r: 0.003 }), 'enamel', '#e58f6b', { p: [0, 0.082, 0] }); for (const s of [-1, 1]) K.add(box(0.03, 0.008, 0.05, { r: 0.003 }), 'enamel', '#8f9a88', { p: [s * 0.055, 0.004, 0] }) })
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 104 }), q = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.146, 0.0594), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); face.position.set(0, 0.043, 0.0315); face.userData.whole = true; g.add(face)
+  // seven strokes to a digit: top, top right, bottom right, bottom, bottom left, top left, middle
+  const ON = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'], bar = (x, y, w, h) => { q.beginPath(); q.roundRect(x, y, w, h, 3); q.fill() }
+  const digit = (n, x) => [[x + 5, 20, 26, 7], [x + 29, 24, 7, 27], [x + 29, 54, 7, 27], [x + 5, 78, 26, 7], [x, 54, 7, 27], [x, 24, 7, 27], [x + 5, 49, 26, 7]].forEach((s, i) => { q.fillStyle = ON[n][i] === '1' ? '#ffb56b' : '#33272a'; bar(...s) })
+  g.userData.tell = () => {
+    const a = alarm.get(), now = hhmm(), key = now + a.on + (g.userData.rings ? Math.floor(performance.now() / 500) % 2 : ''); if (key === g.userData.key) return; g.userData.key = key
+    q.fillStyle = '#2a2023'; q.fillRect(0, 0, 256, 104); if (!g.userData.rings || key.endsWith('1')) { ;[...now.replace(':', '')].forEach((n, i) => digit(+n, 22 + i * 47 + (i > 1 ? 20 : 0))); q.fillStyle = '#ffb56b'; bar(121, 36, 8, 8); bar(121, 62, 8, 8) }
+    if (a.on) { q.fillStyle = '#ffb56b'; q.beginPath(); q.arc(238, 16, 6, Math.PI, 0); q.lineTo(247, 24); q.lineTo(229, 24); q.fill(); q.beginPath(); q.arc(238, 27, 2.5, 0, 7); q.fill() }
+    t.needsUpdate = true
+  }
+  g.userData.tell(); return g
 }
 
 /** The kettle's lid is one of the shells it is made of. It swings up on the far side, clear of the handle. lid(0…1). */
@@ -105,10 +116,8 @@ export const PLACE = {
     prop('vase', { p: [HW - 0.14, 0.833, 1.435], s: 0.62, r: [0, 0.7, 0], loose: { id: 'vase', name: 'vase' } }).then((g) => { const s = stems(o.M); s.scale.setScalar(1 / 0.62); g.add(s); return g }),
   ]),
   living: async (o, w) => {
-    const [x, y, z] = [6.76, 0.4, 3.34]
-    const c = hands(await prop('alarm-clock', { piece: ['body', 'hour', 'minute', 'second'], split: true, s: 0.78 }), [0, 0.066])
-    c.position.set(0.565, 0.614, 1.63); c.rotation.y = 0.75; w.clocks.push(c); c.userData.loose = { id: 'alarm-clock', name: 'alarm clock' }; c.userData.zone = 'bed'
-    return Promise.all([c, ...sundries(o.M),
+    const [x, y, z] = [ST.x, ST.y, ST.z]
+    return Promise.all([...sundries(o.M),
       // fruit, piled the way fruit settles
       prop('wooden-bowl', { p: [x, y, z], s: 2.05, loose: { id: 'bowl', name: 'fruit bowl' } }),
       prop('apple', { p: [x - 0.055, y + 0.035, z + 0.03], r: [0.25, 0.4, 0.2], loose: { id: 'apple-1', name: 'apple', on: ['bowl'] } }), prop('apple', { p: [x + 0.03, y + 0.035, z + 0.055], r: [-0.2, 2, -0.15], loose: { id: 'apple-2', name: 'apple', on: ['bowl'] } }),

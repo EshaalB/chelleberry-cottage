@@ -136,7 +136,7 @@ The prompt, the keyboard button, walking up to it and the sound position all fol
 | Film grade, vignette | Warm highlights that roll off softly, slightly darker corners | All levels |
 | Film grain | A pattern under 1% strong, so smooth walls don't show bands | All levels. It holds still on purpose: moving grain would bring back the shimmer |
 | Translucent leaves | Leaves glow when the sun is behind them | Essential outdoors |
-| Edge softness | The edges of the picture go soft in a close look at one thing | Bowl, lantern and focus views only |
+| Edge softness | The edges of the picture go soft in a close look at one thing | Bowl, clock and focus views only |
 | Fog | Fades the distance | Essential outdoors |
 | Sunbeams and dust | One slanted box from the window. Each pixel works out how far it looks through the box (`air.js`) | Medium and up, on clear mornings |
 | Low mist | Three wide sheets lying in the woods that fade as you look along them | Medium and up |
@@ -616,3 +616,20 @@ The first bed is empty and has a sign. `free()` in `growth.js` finds the next op
 house had put in the first bed go, and whatever the player sowed stays.
 
 **The tail.** Its bones are turned by two angles (up and round), not by "shortest turn", which twisted the skin flat when it curled past half a circle.
+
+## Light, sleep and dinner (27 December)
+
+- **Dark means dark.** Each room's fill light is multiplied by `#soft(id)` in `three/world.js`: how much daylight the window gives
+  (`amb` per time of day in `three/modes.js`) plus the lamps that are lit. At night with every lamp off, only the moonlight through the
+  window is left. A new lamp has to be added to `#soft`, or the room stays dark with it on. Pets are lit by `lightAt` in `three/pets.js`,
+  from the same lamps.
+- **The house has its own clock** (`services/clock.js`): this device's clock plus however long you have slept. Everything that tells the
+  time reads `clock.now()`. Reloading, or choosing a time of day in the menu, sets it right again. Dates on diary pages and backups
+  still use the real clock.
+- **The alarm** (`components/Alarm.jsx`) is checked once a second. It only rings while the game is open: a web page can't wake a phone.
+- **Meals** (`three/meals.js`): food you bite is an `EAT` entry in `three/eat.js`; food in a bowl is made of `cold` entries in
+  `three/cook.js`, listed in the bowl's `holds`. A bowl with `holds` is full again the next day; until then `food[id]` keeps what is left,
+  or the date it was finished.
+- **The mat** on the paving replaced the lantern. `components/Mat.jsx` sets `body.act = { kind: 'stretch', pose }`, and the arms and the
+  camera follow it. It is breathing and stretching only.
+- **What pets say** is one table, `SAYS` in `three/pets.js`; the sounds are made in `services/audio.js`, not recorded.

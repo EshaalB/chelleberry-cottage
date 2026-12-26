@@ -7,19 +7,23 @@ import { tube, sheet, tint, merge, V } from './geo'
 // what is in each is said out loud the first time you have some
 export const EAT = {
   cake: { n: 8, wedge: true, crumb: '#c98a4e', cream: '#fdf1dc', verb: 'Eat a slice', with: 'Carrot cake: carrots, flour, eggs, sugar, walnuts, butter' },
-  'croissant-1': { n: 4, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
-  'croissant-2': { n: 4, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
-  tomatoes: { n: 2, crumb: '#c43a22', verb: 'Eat the tomato' }, strawberries: { n: 1, crumb: '#e8837a', verb: 'Eat the strawberry' }, peppers: { n: 4, crumb: '#ecc25a', verb: 'Eat the pepper' },
-  carrots: { n: 5, crumb: '#e58a3c', verb: 'Eat the carrot' }, lettuce: { n: 4, thin: true, crumb: '#b8cf86', verb: 'Eat some lettuce' }, apples: { n: 5, crumb: '#f3e8c4', verb: 'Eat the apple' },
+  'croissant-1': { n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
+  'croissant-2': { n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
+  tomatoes: { n: 2, crumb: '#c43a22', verb: 'Eat the tomato' }, strawberries: { n: 1, crumb: '#e8837a', verb: 'Eat the strawberry' }, peppers: { n: 4, crisp: true, crumb: '#ecc25a', verb: 'Eat the pepper' },
+  carrots: { n: 5, crisp: true, crumb: '#e58a3c', verb: 'Eat the carrot' }, lettuce: { n: 4, crisp: true, thin: true, crumb: '#b8cf86', verb: 'Eat some lettuce' }, apples: { n: 5, crisp: true, crumb: '#f3e8c4', verb: 'Eat the apple' },
   pomegranate: { n: 5, crumb: '#a3203a', verb: 'Eat some pomegranate' }, bananas: { n: 5, bunch: true, verb: 'Take a banana' }, banana: { n: 5, crumb: '#f1e4b4', verb: 'Eat the banana' },
   // these are for the pan; once cooked they are gone until tomorrow
   ...Object.fromEntries([...[1, 2, 3, 4].map((i) => `onion-${i}`), ...[1, 2, 3].map((i) => `potato-${i}`), ...[1, 2, 3, 4, 5, 6].map((i) => `egg-${i}`)].map((k) => [k, { n: 1 }])),
-  'orange-1': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'orange-2': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'pear-1': { n: 4, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'pear-2': { n: 4, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'peach-1': { n: 4, crumb: '#f2b45e', verb: 'Eat the peach' },
+  'orange-1': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'orange-2': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'pear-1': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'pear-2': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'peach-1': { n: 4, crumb: '#f2b45e', verb: 'Eat the peach' },
   // bread; and things you take from what they are kept in: pick is the colour of a mouthful
   slice: { n: 4, crumb: '#efdcb2', verb: 'Eat the bread' }, loaf: { n: 6, crumb: '#efdcb2', verb: 'Tear off some bread', with: 'White bread: flour, water, yeast, salt' }, tin: { n: 1 }, rice: { n: 6 }, lentils: { n: 6 }, pasta: { n: 6 }, oats: { n: 6 }, peas: { n: 5 },
-  milk: { n: 6, sip: true, verb: 'Drink some milk' }, berries: { n: 6, pick: '#39406a', verb: 'Eat some berries' }, yogurt: { n: 3, pick: '#f4efe4', verb: 'Eat some yogurt' }, dates: { n: 6, pick: '#5a2d16', verb: 'Eat a date' }, walnuts: { n: 6, pick: '#b58a58', verb: 'Eat some walnuts' }, olives: { n: 6, pick: '#6a7430', verb: 'Eat an olive' }, cornflakes: { n: 5, pick: '#e0a03c', verb: 'Eat a handful' },
+  milk: { n: 6, sip: true, verb: 'Drink some milk' }, berries: { n: 6, pick: '#39406a', verb: 'Eat some berries' }, yogurt: { n: 3, pick: '#f4efe4', verb: 'Eat some yogurt' }, dates: { n: 6, pick: '#5a2d16', verb: 'Eat a date' }, walnuts: { n: 6, crisp: true, pick: '#b58a58', verb: 'Eat some walnuts' }, olives: { n: 6, pick: '#6a7430', verb: 'Eat an olive' }, cornflakes: { n: 5, crisp: true, pick: '#e0a03c', verb: 'Eat a handful' },
+  'burger-chicken': { n: 5, crumb: '#e8c48c', verb: 'Bite the burger', with: 'Chicken burger, halal: fried chicken, cheese, tomato, lettuce, a sesame bun' }, 'burger-beef': { n: 5, crumb: '#8a5234', verb: 'Bite the burger', with: 'Beef burger, halal: beef, cheese, tomato, lettuce, a sesame bun' },
+  pizza: { n: 8, wedge: true, crumb: '#edcf96', cream: '#f0b94a', verb: 'Eat a slice', with: 'Chicken pizza, halal: chicken, cheese, tomato, peppers, olives' }, roti: { n: 4, thin: true, crumb: '#ecc88c', verb: 'Tear off some roti', with: 'Roti: wholewheat flour, water' },
+  tender: { n: 3, crumb: '#f6ead4', crisp: true, verb: 'Eat the tender', with: 'Chicken tenders, halal: chicken breast, flour, crumbs, spices' }, strip: { n: 3, crumb: '#f6ead4', crisp: true, verb: 'Eat the strip', with: 'Chicken strips, halal: chicken breast, flour, crumbs, chilli' },
+  drumstick: { n: 4, crumb: '#f0dcbc', crisp: true, verb: 'Eat the fried chicken', with: 'Fried chicken, halal: chicken, flour, spices' }, samosa: { n: 3, crumb: '#e0b55e', crisp: true, verb: 'Eat the samosa', with: 'Samosa: potato, peas, cumin, pastry' },
   kiwi: { n: 3, crumb: '#8fae3a', verb: 'Eat the kiwi' }, avocado: { n: 4, crumb: '#cdd583', verb: 'Eat the avocado' }, lemon: { n: 3, crumb: '#f0de84', verb: 'Bite the lemon' },
-  'apple-1': { n: 5, crumb: '#f3e8c4', verb: 'Eat the apple' }, 'apple-2': { n: 5, crumb: '#f3e8c4', verb: 'Eat the apple' },
+  'apple-1': { n: 5, crisp: true, crumb: '#f3e8c4', verb: 'Eat the apple' }, 'apple-2': { n: 5, crisp: true, crumb: '#f3e8c4', verb: 'Eat the apple' },
 }
 /** The entry for a thing by its id: tomatoes-2 is a tomato like any other. */
 export const edible = (id) => EAT[id] ?? EAT[id.replace(/-\d+$/, '')]
