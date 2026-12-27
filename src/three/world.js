@@ -1285,13 +1285,11 @@ export class World {
     this.emit()
     if (open) this.#say3('handle', at)
     const creak = setTimeout(() => this.#say3(open ? 'hinge' : 'hinge-back', at), open ? 170 : 40)
-    let tick = 0
-    await this.animate(open ? 1.35 : 1.05, (k) => {
-      const press = open ? 0.13 : 0, q = clamp((k - press) / (1 - press), 0, 1), e = open ? 1 - Math.pow(1 - q, 2.6) * (1 + 1.6 * q) : q * q * (2.2 - 1.2 * q)
+    await this.animate(open ? 1.25 : 0.95, (k) => {
+      const press = open ? 0.12 : 0, q = clamp((k - press) / (1 - press), 0, 1), e = open ? 1 - Math.pow(1 - q, 3) : q * q * (3 - 2 * q)
       d.pose(from + (to - from) * clamp(e, 0, 1), open ? Math.sin(Math.min(1, k / 0.34) * Math.PI) : Math.sin(clamp((k - 0.8) / 0.2, 0, 1) * Math.PI) * 0.4)
       const p = d.shove(this.me.x, this.me.z, open)
-      if (p && !this.shot && !this.seat) { if (this.house.free(...p)) [this.me.x, this.me.z] = p }
-      if (this.tier === 2 && (tick = (tick + 1) % 5) === 0) { this.dirty.add(d.def.a); this.dirty.add(d.def.b) }
+      if (p && !this.shot && !this.seat) { if (this.house.free(...p)) { this.me.x += (p[0] - this.me.x) * 0.45; this.me.z += (p[1] - this.me.z) * 0.45 } }
     }, 'door-' + id)
     clearTimeout(creak)
     if (!open) this.#say3('latch', at)

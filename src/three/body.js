@@ -338,7 +338,9 @@ export class Body {
   }
   /** A hand laid on an animal: wrist, fingers, palm; it comes to rest on the fur, and every finger with it. */
   #rest(n, p, P, d, palm, cap) {
-    const z = d.clone().normalize().negate(), y = palm.clone().negate(); y.addScaledVector(z, -y.dot(z)).normalize(); const H = this.m.makeBasis(V().crossVectors(y, z), y, z).setPosition(P), fit = lay(this.w.pets.balls(p), H, n === 1, made.joints, { cap, size: this.arms[n].userData.h.scale })
+    const z = d.clone().normalize().negate(), y = palm.clone().negate(); y.addScaledVector(z, -y.dot(z)).normalize(); const H = this.m.makeBasis(V().crossVectors(y, z), y, z).setPosition(P), now = performance.now(), c = (this.layC ??= [])[n]
+    let fit = c && now - c.at < 45 && c.p === p ? c.fit : null
+    if (!fit) { fit = lay(this.w.pets.balls(p), H, n === 1, made.joints, { cap, size: this.arms[n].userData.h.scale }); this.layC[n] = { at: now, p, fit } }
     return [P.addScaledVector(y, fit.push), d, palm, 0, 0, 0, fit.angles]
   }
   /** Where the stick sits in your fist. */
