@@ -223,6 +223,8 @@ kbd { font: 700 14px/1 var(--sans); min-width: 24px; height: 24px; padding: 0 6p
 .acts.is-corner { left: auto; top: auto; right: 24px; bottom: 24px; justify-items: end; }
 .acts.is-corner .act { flex-direction: row-reverse; }
 .acts p { margin: 0 0 4px; font-size: 15px; font-weight: 500; text-shadow: 0 1px 4px rgb(0 0 0 / 0.8); }
+.skip-timer { position: fixed; left: 50%; top: calc(20px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 11; display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 10px; background: rgb(40 33 36 / 0.55); color: var(--text); font-variant-numeric: tabular-nums; font-size: 17px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.35); pointer-events: none; }
+.skip-hint { font-size: 13px; color: var(--faint); margin-left: 6px; white-space: nowrap; }
 .act { display: flex; align-items: center; min-height: 32px; padding: 4px; border: 0; border-radius: 12px; background: rgb(40 33 36 / 0.82); color: var(--text); font-size: 15px; line-height: 20px; white-space: nowrap; animation: act 130ms var(--ease) both; }
 .act + .act { animation-delay: 30ms; }
 .act span { padding: 0 8px; }

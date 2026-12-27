@@ -59,6 +59,7 @@ function bell(K, c, k = 1) {
 
 export class Yard {
   constructor(w) { this.w = w }
+  skipping() { return this.jumps != null }
   build(o) {
     const M = o.M, put = (g) => { g.traverse((m) => (m.userData.moves = true)); o.root.add(g); return g }
     o.root.add(charpai(M))
@@ -85,11 +86,23 @@ export class Yard {
       return w.groom('hang', sec, (t) => { const u = (t - on) / each, i = Math.floor(u), q = u - i; w.rise = t < on || u >= n ? 0 : 0.045 + 0.5 * (q < 0.55 ? ease(q / 0.55) : 1 - ease((q - 0.55) / 0.45)); if (i !== k0 && i >= 0 && i < n) { k0 = i; w.hooks.sound?.('cloth', { gain: 0.35 }) } }, { bar: [1, -1].map((s) => point('garden', [x - s * 0.23, y, z])) })
     })
   }
-  /** Round it goes, and you hop over it each time it comes by. */
+  /** Round it goes, and you hop over it each time it comes by. Space lets you hop on your own count; the timer keeps going either way. */
   skip() {
     const w = this.w; return this.#exercise('skip', async () => {
-      await this.#to(-3.1, 13.25, [-3.1, 1.3, 9]); this.loops.visible = false; this.arc.visible = true; for (const g of this.grips) g.visible = true; let n = -1
-      return w.groom('skip', 11, (t) => { const a = this.turn = Math.max(0, t - 0.6) / 0.66 * PI * 2 + PI; w.rise = (w.calm ? 0.02 : 0.09) * Math.max(0, Math.cos(a)); const i = Math.floor((a - PI / 2) / (PI * 2)); if (i !== n) { n = i; w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }) } })
+      await this.#to(-3.1, 13.25, [-3.1, 1.3, 9]); this.loops.visible = false; this.arc.visible = true; for (const g of this.grips) g.visible = true; let n = -1, jumps = 0; const t0 = performance.now(); let hop = 0
+      const onKey = (e) => { if (e.key === ' ' && !e.repeat && this.busy) { hop = performance.now(); jumps++; w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }) } }
+      window.addEventListener('keydown', onKey)
+      try {
+        return w.groom('skip', 11, (t) => {
+          const a = this.turn = Math.max(0, t - 0.6) / 0.66 * PI * 2 + PI
+          let rise = (w.calm ? 0.02 : 0.09) * Math.max(0, Math.cos(a))
+          const now = performance.now(); const since = (now - hop) / 1000
+          if (since < 0.7) rise = Math.max(rise, (1 - since / 0.7) * 0.22)
+          const i = Math.floor((a - PI / 2) / (PI * 2))
+          if (i !== n) { n = i; if (!(hop && since < 0.7)) { w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }); jumps++ } }
+          w.rise = rise; this.jumps = jumps; this.time = (now - t0) / 1000
+        })
+      } finally { window.removeEventListener('keydown', onKey); this.jumps = null; this.time = null }
     })
   }
   /** Two dumbbells off the rack, one arm and then the other. */
