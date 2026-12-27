@@ -361,8 +361,8 @@ export class World {
     this.#parts(o, { fire: part(new THREE.Group(), (k) => {
       this.fireK = k
       this.flames(k)
-    }, { sec: 2.4, on: 'light-fire', off: 'embers', live: false }), ...Object.fromEntries(['stand-light', 'string-light'].map((k) => [k, part(new THREE.Group(), () => {}, { sec: 0.1, on: 'switch', off: 'switch', live: false })]), curtains: part(this.curtains, (v) => {
-      for (const g of this.curtains.children) { if (!g.children) continue; const s = g.children.find(m => m.userData.curtainSheet); if (s) g.position.x = s.userData.side * 0.45 * v }
+    }, { sec: 2.4, on: 'light-fire', off: 'embers', live: false }), ...Object.fromEntries(['stand-light', 'string-light'].map((k) => [k, part(new THREE.Group(), () => {}, { sec: 0.1, on: 'switch', off: 'switch', live: false })])), curtains: part(this.curtains, (v) => {
+      for (const g of this.curtains.children) { if (!g.children) continue; const s = g.children.find(m => m.userData.curtainSheet); if (!s) continue; const wide = 1 + 1.6 * v, edge = cx + s.userData.side * (w / 2 + 0.42); g.scale.x = wide; g.position.x = edge * (1 - wide) } // each half spreads from its own end of the pole until they meet
     }, { sec: 1, on: 'open', off: 'close', live: false }), tv: part(new THREE.Group(), (k) => { this.telly?.set(k) }, { sec: 0.5, on: 'switch', off: 'switch', live: false }) })
     this.telly = new Television(M, this.r, this.tier); this.telly.view = this.want.view ?? 0; this.telly.set(this.parts.tv.k)
     put('tv', this.telly.g, [ROOMS.living.size[2] - 0.309, TV.y, TV.z], -Math.PI / 2); put('remote', remote(M), [TB.x - 0.14, TB.y, TB.z - 0.31], 0.9)

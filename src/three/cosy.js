@@ -69,7 +69,7 @@ export function kitchen(K) {
   const r = rng(33); ;[['#7d8b58', 0.92], ['#7c6b8c', 1.2], ['#92985e', 1.5], ['#a8584a', 1.78], ['#7d8b58', 2.0]].forEach(([c, x], q) => { K.add(cyl(0.013, 0.011, 0.03, 10), 'linen', '#c9b48c', { p: [x, 2.31, 0.13] }); for (let i = 0; i < 15; i++) { const a = r(6.28), s = r(0.02, 0.055), y = 2.38 - r(0.24, 0.33); K.add(tube([[x, 2.39, 0.13], [x + Math.cos(a) * 0.008, 2.3, 0.13 + Math.sin(a) * 0.006], [x + Math.cos(a) * s, y, 0.13 + Math.sin(a) * s * 0.7]], 0.0013, { seg: 6, rs: 4 }), 'leaf', '#7a7748'); for (let j = 0; j < 4; j++) K.add(leaf(q === 1 ? 0.022 : 0.045, q === 1 ? 0.012 : 0.02, { nu: 3, nv: 4 }), 'leaf', c, { p: [x + Math.cos(a) * s * (0.6 + j * 0.13), 2.3 + (y - 2.3) * (0.55 + j * 0.15), 0.13 + Math.sin(a) * s * 0.5], r: [r(1, 2.4), r(6.28), 0] }) } })
   // half curtain, so the window has a soft edge
   for (const s of [-1, 1]) K.add(sheet(90, 14, (u, v) => { const w = 0.3, x = 1.45 + s * (0.55 - u * w); return V(x, 2.14 - v * (0.5 + 0.03 * Math.sin(u * 9)), 0.05 + Math.sin(u * 20) * 0.009 * (0.5 + v * 0.6)) }, { lu: 0.5, lv: 0.5 }), 'linen', '#e4d6b8')
-  print(K, [4.5, 1.62, 1.5], [0, -PI / 2, 0], 0.3, 0.4, pressed(41, '#6d7f4c'))
+  print(K, [4.808, 1.62, 1.5], [0, -PI / 2, 0], 0.3, 0.4, pressed(41, '#6d7f4c'))
 }
 /** The glow you see round a lamp in a dim room. It follows the switch, because the house dims everything called `bulb`. */
 let soft = null

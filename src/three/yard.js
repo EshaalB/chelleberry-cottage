@@ -93,7 +93,7 @@ export class Yard {
       const onKey = (e) => { if (e.key === ' ' && !e.repeat && this.busy) { hop = performance.now(); jumps++; w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }) } }
       window.addEventListener('keydown', onKey)
       try {
-        return w.groom('skip', 11, (t) => {
+        return await w.groom('skip', 11, (t) => {
           const a = this.turn = Math.max(0, t - 0.6) / 0.66 * PI * 2 + PI
           let rise = (w.calm ? 0.02 : 0.09) * Math.max(0, Math.cos(a))
           const now = performance.now(); const since = (now - hop) / 1000
