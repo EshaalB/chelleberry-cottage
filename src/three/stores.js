@@ -13,7 +13,7 @@ import { ROOMS, WINDOWS } from './plan'
 import { solidBox } from './aim'
 
 const PI = Math.PI, HALF = PI / 2, D = ROOMS.kitchen.size[3], E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z))
-const FONT = '"M Hut Hand", "Alegreya Sans", sans-serif'
+const FONT = '"Klee One", "Zen Maru Gothic", sans-serif'
 // two of everything share one picture
 const LABEL = { tomatoes: ['Chopped tomatoes', '#a4392a', '#d2432c'], chickpeas: ['Chickpeas', '#c9a24a', '#e6cf96'], beans: ['Butter beans', '#5f7a52', '#e9e0c4'], corn: ['Sweetcorn', '#4c6470', '#efc23c'], rice: ['Rice', '#e8dfca', 0], lentils: ['Lentils', '#e8dfca', 0], pasta: ['Pasta', '#e8dfca', 0], dates: ['Dates', '#e8dfca', 0], walnuts: ['Walnuts', '#e8dfca', 0], olives: ['Olives', '#e8dfca', 0], oats: ['Oats', '#c9803a', '#ecd9ae'], cornflakes: ['Cornflakes', '#5f7f8a', '#e9b44a'], peas: ['Garden peas', '#7f9a5a', '#a9cf5a'], berries: ['Summer berries', '#8d5f7a', '#b8405a'], spice: ['Garam masala', '#e8dfca', 0], cardamom: ['Elaichi', '#e8dfca', 0], sugar: ['Sugar', '#e8dfca', 0], mince: ['Halal beef mince', '#f1ead8', 0], chicken: ['Halal chicken', '#f1ead8', 0], vanilla: ['Vanilla ice cream', '#f3dfae', '#fbf3da'], mango: ['Mango ice cream', '#f0a63a', '#ffd06a'] }
 const labels = {}, label = (k, w = 256, h = 128) => (labels[k] ??= canvasTex(w, h, (q) => {

@@ -4,7 +4,7 @@ import Settings, { Card, Pick } from './Settings'
 import { Goals } from './Menu'
 import { useWorld } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
-import { APP_NAME } from '../content/personal'
+import Logo from './Logo'
 import { SKIES, TIMES } from '../content/weather'
 import { audio } from '../services/audio'
 import { options, SKINS, TONES } from '../services/options'
@@ -23,7 +23,7 @@ const WALK = [['porch', 'Front door'], ['living', 'Living room'], ['kitchen', 'K
 
 /** The cottage from its garden, and what you may want before you go in. */
 export default function Start({ onStart }) {
-  const { world, failed, progress } = useWorld()
+  const { world, failed, progress, started, begin } = useWorld()
   const { status, time, sky, setSky, when, setWhen } = useApp(), sound = useAudio()
   const [page, setPage] = useState(null), [to, setTo] = useState(() => settings.get('start-at', 'porch'))
   const [full, setFull] = useState(Boolean(document.fullscreenElement))
@@ -39,10 +39,18 @@ export default function Start({ onStart }) {
   const link = (id, name) => <button type="button" onClick={() => { audio.ensure(); audio.play('soft'); setPage(id) }}><span>{name}</span></button>
   if (!ready) return (
     <main className={`start is-loading is-${time}`}>
-      <header><h1>{APP_NAME}</h1></header>
+      <header><Logo /></header>
       <div className="loading">
+        {!started ? <div className="quality-start">
+          <p>Choose graphics for this device</p>
+          <button className="btn primary" onClick={() => begin('auto')}>Automatic</button>
+          <button className="btn" onClick={() => begin('low')}>Low</button>
+          <button className="btn" onClick={() => begin('lightest')}>Lightest</button>
+        </div> : <>
         <progress max="1" value={progress.k} aria-label="Getting the house ready" />
         <p><b>{Math.floor(progress.k * 100)}%</b><span>{progress.what}</span></p>
+        {s.preset !== 'lightest' && <button className="btn retry-light" onClick={() => { options.preset('lightest'); window.location.reload() }}>Restart on Lightest</button>}
+        </>}
       </div>
     </main>
   )
@@ -57,7 +65,8 @@ export default function Start({ onStart }) {
         <button type="submit" className="enter" disabled={!s.build}><span>Come in</span></button>
         <small>Kept on this device. Change it in the menu, under You.</small>
       </form> : <>
-        <header><h1>{APP_NAME}</h1><p>The world can wait. You’re home.</p></header>
+        <header><Logo /><p>The world can wait. You’re home.</p></header>
+        {failed && <div role="alert">The house couldn’t load. <button className="btn" onClick={() => { options.preset('lightest'); window.location.reload() }}>Retry on Lightest</button></div>}
         <nav className="titles" aria-label="Start">
           <button ref={btn} type="button" onClick={() => { audio.ensure(); s.build ? onStart(to) : setWho(true) }}><span>Start</span></button>
           {link('goals', 'Goals')}{link('day', 'Time and weather')}{link('controls', 'How to play')}{link('settings', 'Settings')}

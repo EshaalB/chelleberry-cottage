@@ -91,7 +91,7 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
       </nav>
       {open && <div className="gset-body">
         <div className="gset-list">
-          <div className="opts" key={`${tab}-${n}`} ref={page} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here?.name}>{q ? <Find.Provider value={q}><div className="cards">{more.flatMap((t) => t.kids ?? []).map((t) => <div key={t.id} className="found">{t.node}</div>)}{walk}{Object.entries(PAGES).map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : Page && <>{tab === 'play' && walk}<Page mode={mode} setMode={setMode} /></>}</div>}</div>
+          <div className="opts" key={`${tab}-${n}`} ref={page} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here?.name}>{q ? <Find.Provider value={q}><div className="cards">{more.flatMap((t) => t.kids ?? [t]).map((t) => <div key={t.id} className="found">{t.id === 'goals' ? <Line name={t.name} note={t.hint} onClick={() => go(t.id)} /> : t.node}</div>)}{walk}{Object.entries(PAGES).map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : Page && <>{tab === 'play' && walk}<Page mode={mode} setMode={setMode} /></>}</div>}</div>
         </div>
         {tab === 'controls' && !q && (touch ? <Touch /> : <Pad mode={mode} />)}
       </div>}
@@ -119,7 +119,7 @@ function Graphics() {
       </Card>
       <Card title="Quality and speed">
         <Pick label="Graphics quality" note={PRESETS[s.preset]?.note ?? `Finds what runs smoothly here${world ? `. Now ${DETAIL[world.tier][1].toLowerCase()}` : ''}`} value={s.preset} list={levels} onChange={(id) => options.preset(id)} />
-        {world && o.detail !== world.tier && s.preset !== 'auto' && <p className="again">Models, light and textures change the next time the house is built.<button type="button" className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={16} strokeWidth={2} />Rebuild now</button></p>}
+        {world && (Boolean(o.simple) !== world.simple || (o.detail !== world.tier && s.preset !== 'auto')) && <p className="again">Models, light and textures change the next time the house is built.<button type="button" className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={16} strokeWidth={2} />Rebuild now</button></p>}
         <Pick label="Frame rate limit" note="Lower keeps the device cooler" value={s.cap || 60} list={[[60, 'Up to 60'], [30, '30, cooler'], [999, 'No limit, hot']]} onChange={(cap) => set({ cap })} />
         <Switch label="Lower quality when it’s slow" note="By itself, until it runs smoothly" value={s.adapt} onChange={(adapt) => set({ adapt })} />
         <details open={q ? true : undefined}><summary>Advanced graphics</summary>
@@ -227,13 +227,13 @@ function Data() {
     try {
       const data = await readBackupFile(f), r = await restoreBackup(key, data)
       toast(`Restored ${many(r.entries, 'page', 'pages')} in ${many(data.diaries.length, 'diary', 'diaries')}`)
-      if (data.kind === 'full') setTimeout(() => window.location.reload(), 1200)
+      if (data.kind === 'full') window.location.reload()
     } catch (e) { e instanceof BackupError ? toast(e.message, 'error') : reportError(e, 'That backup couldn’t be restored') } finally { setBusy(false); if (file.current) file.current.value = '' }
   }
   return (
     <>
       <Card title="Backup" also="save restore export import file diary photos storage space">
-      <p>One file with every diary, photo and the way the house is arranged. It isn’t encrypted, so keep it somewhere private.</p>
+      <p>The file includes diaries, photos, goals, tasks, the house, garden and preferences. Keep it private because anyone can read it. Restoring merges diaries and replaces included progress and settings.</p>
       {vault === 'old' && <OldPin />}
       <div className="row">
         <button type="button" className="btn" disabled={busy || vault !== 'open'} onClick={save}>Save a backup</button>

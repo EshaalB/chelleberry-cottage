@@ -1,6 +1,6 @@
 // Where the camera goes for a close look, where you can sit, and where things stand until you move them.
 // All in a room's own coordinates; `zone` is for pieces drawn against another wall.
-import { ROOMS, WINDOWS, far, SWAP, OUT } from './plan'
+import { ROOMS, WINDOWS, far, SWAP, OUT, seated } from './plan'
 import { TABLE as T, SIDE_TABLE as ST } from './living'
 import { DECOR } from './props'
 
@@ -10,7 +10,7 @@ export const SHOTS = {
   pet: { room: 'living', eye: [0, 0, 0], look: [0, 0, 0], fov: 34 }, // wherever the one you are dressing is: Pets.pose sets it
   // what you are changing, while you change it
   'see-bed': { room: 'living', eye: [2.75, 1.75, 3.0], look: [0.6, 0.55, 0.75], fov: 50 },
-  'see-sofa': { room: 'living', eye: [7.8, 1.7, 1.75], look: [6.0, 0.4, 3.5], fov: 52 },
+  'see-sofa': { room: 'living', eye: [7.05, 1.7, 1.75], look: [5.25, 0.4, 3.5], fov: 52 },
   'see-wood': { room: 'living', eye: [4.3, 1.65, 3.3], look: [6.9, 0.8, 0.5], fov: 56 },
   'see-window': { room: 'living', eye: [3.75, 1.55, 3.1], look: [3.75, 1.35, 0], fov: 52 },
   'see-walls': { room: 'living', eye: [2.6, 1.65, 4.6], look: [5.2, 1.2, 0], fov: 62 },
@@ -29,13 +29,13 @@ export const SHOTS = {
   kitchen: { room: 'kitchen', c: [2.26, 1.03, 0.36], r: 0.33, dir: [-0.1, 0.3, 1], fov: 28, key: [[1.4, 2.2, 1.7], 2.2] },
   sink: { room: 'kitchen', c: [1.98, 1.03, 0.36], r: 0.5, dir: [-0.06, 0.3, 1], fov: 30, key: [[1.4, 2.2, 1.7], 2.2] },
   knit: { room: 'living', c: [3.75, 0.925, OUT + 0.98], r: 0.15, dir: [0, 0.42, -1], fov: 40, key: [[3.2, 1.9, OUT + 0.6], 2.4] },
-  'knit-bed': { room: 'living', c: [0.68, 0.805, 0.74], r: 0.15, dir: [-1, 0.42, 0], fov: 40, key: [[0.6, 1.9, 1.6], 2.4] }, 'knit-sofa': { room: 'living', c: [6.46, 0.805, 3.42], r: 0.15, dir: [-1, 0.42, 0], fov: 40, key: [[6.0, 1.9, 2.6], 2.4] },
+  'knit-bed': { room: 'living', c: [0.68, 0.805, 0.74], r: 0.15, dir: [-1, 0.42, 0], fov: 40, key: [[0.6, 1.9, 1.6], 2.4] }, 'knit-sofa': { room: 'living', c: [5.71, 0.805, 3.42], r: 0.15, dir: [-1, 0.42, 0], fov: 40, key: [[5.25, 1.9, 2.6], 2.4] },
   note: { room: 'hall', c: [1.6, 0.72, 1.48], r: 0.2, dir: [-0.62, 1, 0.1], panel: true, up: 1 },
   game: { room: 'living', c: [T.x, 0.84, T.z], r: 0.066, dir: [-0.85, 0.42, 0.1], key: [[T.x - 0.9, 1.9, T.z + 0.8], 2.4] },
 }
 /* places to stop and stay: your eye, then what you face. top: how high the seat is under you */
 export const SEATS = {
-  sofa: { room: 'living', top: 0.475, eye: [5.92, 1.1, 3.42], look: [8.8, 1.02, 3.55], watch: 52 },
+  sofa: { room: 'living', top: 0.475, eye: [5.17, 1.1, 3.42], look: [8.8, 1.02, 3.55], watch: 52 },
   deskchair: { room: 'living', top: 0.53, eye: [7.28, 1.14, 4.36], look: [7.5, 1.08, 5.5], pull: 'deskchair' },
   windowseat: { room: 'living', top: 0.49, eye: [3.3, 1.14, OUT + 0.33], look: [4.1, 1.3, -0.62], lap: [4.4, 1, OUT + 0.31], along: true },
   bed: { room: 'living', eye: [0.1, 0.96, 0.74], look: [8.7, 1.55, 3.45], watch: 34 },
@@ -46,8 +46,8 @@ export const SEATS = {
   lookout: { room: 'porch', top: 2.985, eye: [3.98, 3.66, -2.1], look: [1.2, 3.2, -6] },
   glade: { room: 'porch', top: -2.25, eye: [-3.62, -1.62, -5.62], look: [1.6, -1.2, -2.6] },
   bench: { room: 'garden', top: 0.46, eye: [-3.52, 1.12, 4.72], look: [-2.9, 0.5, 8.6] },
-  mat: { room: 'garden', eye: [-1.75, 0.86, 1.25], look: [-2.3, 0.5, 8.4], top: 0.035, cross: true },
-  pond: { room: 'garden', eye: [-4.3, 0.36, 10.02], look: [0.4, 0.75, 4.4] },
+  mat: { room: 'garden', eye: [-4.25, 0.86, 13.37], look: [-3.6, 0.5, 8.4], top: 0.053, cross: true },
+  pond: { room: 'garden', eye: [-4.3, 0.36, 10.02], look: [0.4, 0.75, 4.4], foot: -0.92 },
   charpai: { room: 'garden', top: 0.41, eye: [3.52, 1.02, 10.25], look: [-2.6, 0.75, 8.9], lap: [1, 0.9, 10.25], along: true },
 }
 
@@ -55,11 +55,12 @@ export const DESK_DEFAULT = {
   lamp: { x: 0.88, y: 0.22, r: 0 }, mug: { x: 0.74, y: 0.52, r: 20 }, succulent: { x: 0.06, y: 0.2, r: 0 }, pens: { x: 0.17, y: 0.18, r: 0 },
   candle: { x: 0.26, y: 0.42, r: 0 }, care: { x: 0.52, y: 0.75, r: -4 }, pencil: { x: 0.34, y: 0.78, r: 12 }, tape: { x: 0.9, y: 0.76, r: 0 },
 }
-const dp = (id, room, preset, x, y, z, face, scale = 1) => ({ id, room, kind: 'preset', preset, x, y, z, face, rot: 0, scale, v: 9 })
+export const DECOR_VERSION = 11
+const dp = (id, room, preset, x, y, z, face, scale = 1) => ({ id, room, kind: 'preset', preset, x, y, z, face, rot: 0, scale, v: DECOR_VERSION })
 export const DECOR_DEFAULT = [
   dp('d-lights', 'living', 'fairy-lights', 0.8, 1.98, 0, 'n'), dp('d-frame1', 'living', 'frame-landscape', 0.58, 1.5, 0, 'n'), dp('d-frame2', 'living', 'frame-portrait', 1.02, 1.46, 0, 'n'),
   dp('d-poster', 'living', 'poster-moon', X0, 1.62, 1.72, 'w'), dp('d-monstera', 'living', 'monstera', 4.9, 0, 0.72), dp('d-candles', 'living', 'candle-trio', 1.41, 0.647, 5.2), dp('d-plant', 'living', 'small-plant', 1.87, 0.647, 5.2),
-  dp('d-quilt', 'living', 'quilt', 6.45, 1.78, 0, 'n'), dp('d-hall', 'hall', 'frame-landscape', 0, 1.6, 0.42, 'w'), dp('d-hall2', 'hall', 'frame-portrait', 0, 1.52, 2.34, 'w'),
+  dp('d-quilt', 'living', 'quilt', 6.45, 1.78, 0, 'n'), dp('d-hall', 'hall', 'frame-landscape', 0, 1.6, 0.42, 'w'), dp('d-hall2', 'hall', 'frame-portrait', 1.02, 1.52, 5.4, 's'),
 ]
 // flat places a thing can stand: [height, x0, x1, z0, z1]; the floor comes first
 export const TOPS = {
@@ -87,7 +88,9 @@ export const moved = (room, [x, y, z]) => (room === 'living' ? [far(x), y, z] : 
 const widened = (d) => { if (d.v >= 3) return d; const [x, y, z] = moved(d.room, d.v === 2 ? [d.x, d.y, d.z] : grown(d.room, [d.x, d.y, d.z])); return { ...d, x, y, z, v: 3 } }
 // the mantelpiece is lower now, with the television close over it: what stood on it stands on the sideboard
 const lowered = (d) => (d.room === 'living' && !d.face && Math.abs(d.y - 1.23) < 0.03 && d.z > 2.7 && d.z < 4.4 ? { ...d, x: clamp(7.34 + (d.z - 3.19) * 0.58, 6.95, 7.9), y: 0.647, z: 5.2 } : d)
-export const upgradeDecor = (list) => { const l = Array.isArray(list) && list.some((d) => d.v >= 4) ? list : hung(settled(list).map(widened).map(lowered)); return l.map((d) => (d.v >= 5 ? d : turned(d))).map(drawnOut).filter(evened).map(across).map(windowed).map((d) => (d.v >= 9 ? d : { ...d, z: d.face ? d.z : flush(d.room, [d.x, d.y, d.z])[2], v: 9 })) }
+export const upgradeDecor = (list) => { const l = Array.isArray(list) && list.some((d) => d.v >= 4) ? list : hung(settled(list).map(widened).map(lowered)); return l.map((d) => (d.v >= 5 ? d : turned(d))).map(drawnOut).filter(evened).map(across).map(windowed).map((d) => (d.v >= 9 ? d : { ...d, z: d.face ? d.z : flush(d.room, [d.x, d.y, d.z])[2], v: 9 })).map(turnedRound).map((d) => { if (d.v >= DECOR_VERSION) return d; const [x, y, z] = d.face ? [d.x, d.y, d.z] : seated(d.room, [d.x, d.y, d.z]); return { ...d, x, y, z, v: DECOR_VERSION } }) }
+/** Doors moved when the lounge and the kitchen changed sides. What hung where one is now hangs at the end of the hall, or further along in the kitchen. */
+const turnedRound = (d) => (d.v >= 10 ? d : { ...d, ...(d.room === 'hall' && d.face === 'w' && Math.abs(d.z - 2.35) < 0.8 ? { x: 1.02, z: 5.4, face: 's' } : d.room === 'kitchen' && d.face === 'e' && Math.abs(d.z - 2.35) < 0.8 ? { z: 3.7 } : null), v: 10 })
 /** The bench went back to the window, and the plant beside it. */
 const windowed = (d) => (d.v >= 8 ? d : d.id === 'd-monstera' && Math.hypot(d.x - 4.88, d.z - 1.62) < 0.05 ? { ...d, x: 4.9, z: 0.72, v: 8 } : { ...d, v: 8 })
 /** The fire's side of the room held everything: desk, window, board, quilt, lamp, photographs. The quilt hangs across from them now, and the photographs are down. Only what was still where the house had put it. */

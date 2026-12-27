@@ -648,3 +648,17 @@ house had put in the first bed go, and whatever the player sowed stays.
 - **Hot and cold**: each food has `temp`; it drifts to the room's, the fridge's or the freezer's temperature.
 - **The yard** (`three/yard.js`): charpai, pull-up bar, skipping rope, dumbbells. The pond has a floor, and `#swim` in `three/world.js` floats you.
 - **Before deleting an export**, search the whole of `src` for it, `KT.NAME` style uses included, then run `npx vite build`.
+
+## The plan of the house (27 December 2026)
+
+Coming in by the front door: the kitchen is on the left and has its own door to the garden; the lounge with the bed is on the right, and the bathroom opens off the lounge.
+The lounge is drawn in its own frame and turned half round (`r: PI`), so saved furniture did not have to move.
+Its desk faces away from the garden. The window over the desk is a portal: `#slid` in `world.js` moves the camera to `WINDOWS.back` in the garden wall and turns it half round. From the garden that window shows a painted picture of the lounge (`loungePane`), not the real room.
+
+## Recovery and startup
+
+First launch waits for a graphics choice in WorldProvider before creating the renderer. Returning players use their saved choice. An in-progress load can restart on Lightest. Menu search also covers standalone start pages. The compact goals button shows one goal up to 620 CSS pixels wide.
+
+Version 2 of m-hut-backup adds an explicit preference list and the goals and focus-tasks records. These records are readable in the export and encrypted again with the destination device key. Version 1 stays readable. Restore merges diary pages by timestamp, leaves unrelated diaries alone and replaces included house and progress records. Image decoding and encryption finish before one IndexedDB write transaction. Preferences live in localStorage and are rolled back on reported write failures. A process crash between stores can still interrupt that step.
+
+Run `node tools/qa-backup-audit.mjs` for isolated merge, round-trip, validation and abort checks. Layout migrations and new decorations share DECOR_VERSION so moved furniture affects existing objects once.

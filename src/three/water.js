@@ -31,8 +31,8 @@ export function water(color, opacity, scale = 1, out = false, { deep = color, fa
         normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz); }`)
       .replace('#include <opaque_fragment>', `{ float e = pow(1. - clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.), 4.); diffuseColor.a = mix(diffuseColor.a, 1., e * .8);
         ${out ? `{ // it gives back the sky, whatever the sky is doing: the deep of it from above, the bright edge of it along the surface
-          vec3 to = normalize(cameraPosition - vQ), nw = normalize((vec4(normal, 0.) * viewMatrix).xyz), rd = reflect(-to, nw); rd.y = abs(rd.y) + .02; float f = mix(.2, 1., pow(1. - clamp(dot(nw, to), 0., 1.), 2.6));
-          vec3 up = skyAt(normalize(rd)); outgoingLight = mix(outgoingLight * mix(vec3(1.), uLow / max(max(uLow.r, uLow.g), max(uLow.b, .05)), .6), min(up, vec3(1.5)), f); diffuseColor.a = mix(diffuseColor.a, 1., f * .92); }` : ''}
+          vec3 to = normalize(cameraPosition - vQ), nw = normalize((vec4(normal, 0.) * viewMatrix).xyz), rd = reflect(-to, nw); rd.y = abs(rd.y) + .02; float f = mix(.42, 1., pow(1. - clamp(dot(nw, to), 0., 1.), 2.6));
+          vec3 up = skyAt(normalize(rd)); outgoingLight = mix(outgoingLight * mix(vec3(1.), uLow / max(max(uLow.r, uLow.g), max(uLow.b, .05)), .9), min(up, vec3(1.5)), f); diffuseColor.a = mix(diffuseColor.a, 1., f * .92); }` : ''}
         // where it climbs the side a little
         float lip = smoothstep(.972, .994, rim); outgoingLight += lip * .10; diffuseColor.a = max(diffuseColor.a, lip * .35);
         // flecks of light, round as a lens draws them, each opening and closing in its own time

@@ -12,7 +12,6 @@
     "textures": "node tools/build-textures.mjs"
   },
   "dependencies": {
-    "@fontsource/alegreya-sans": "^5.3.1",
     "lucide-react": "^1.73.0",
     "n8ao": "^1.10.1",
     "postprocessing": "^6.39.6",

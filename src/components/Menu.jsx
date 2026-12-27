@@ -5,7 +5,7 @@ import { useWorld } from '../app/WorldProvider'
 import { useGoals } from '../hooks/useGoals'
 import { goals, READY } from '../services/goals'
 import { useOptions } from '../hooks/useOptions'
-import { options } from '../services/options'
+import { THEMES, options } from '../services/options'
 import { ROOMS } from '../three/plan'
 import { CLOTHES } from '../three/clothes'
 import { audio } from '../services/audio'
@@ -39,6 +39,12 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
         {line('Take a photo', null, () => onOpen({ id: 'photo' }))}
       </Card>
   )
+  const theme = (
+      <Card title="Theme colour" also={`color accent ${Object.values(THEMES).map(([n]) => n).join(' ')}`}>
+        <p>The colour of the menus, the buttons and the name on the first screen.</p>
+        <div className="picks" role="group" aria-label="Theme colour">{Object.entries(THEMES).map(([id, [n, c]]) => <button key={id} type="button" className="btn is-theme" aria-pressed={s.theme === id} onClick={() => options.set({ theme: id })}><i style={{ background: c }} />{n}</button>)}</div>
+      </Card>
+  )
   const house = (
       <Card title="The house">
         {line('Furnish', 'Colours, fabrics and furniture', onStyle)}
@@ -52,6 +58,7 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
       { id: 'clothes', name: 'Clothes', hint: 'What you have on, and what is clean', node: <Clothes done={onClose} /> },
       { id: 'pets', name: 'Pets', hint: 'Names, looks and who is home', node: <Pets cage={page === 'pets'} done={onClose} setWho={setWho} /> },
       { id: 'house', name: 'House', hint: 'Furniture, colours and decorations', rows: true, node: house },
+      { id: 'theme', name: 'Theme colour', hint: 'The colour of menus and buttons', rows: true, node: theme },
       { id: 'weather', name: 'Time and weather', hint: 'Day or night, rain, snow and wind', rows: true, node: weather },
     ] },
   ]} />

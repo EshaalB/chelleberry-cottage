@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { settings, kvGet, kvSet } from '../services/storage'
+import { settings, kvGet, kvSet, flushers } from '../services/storage'
 
 /** Small values in localStorage. */
 export function useLocalState(name, initial) {
@@ -25,6 +25,12 @@ export function useStoredState(key, initial, { onError, delay = 300 } = {}) {
   const [ready, setReady] = useState(false)
   const timer = useRef(0)
   const latest = useRef(initial)
+  const flush = useCallback(async () => {
+    if (!timer.current) return
+    clearTimeout(timer.current)
+    timer.current = 0
+    await kvSet(key, latest.current)
+  }, [key])
 
   useEffect(() => {
     let alive = true
@@ -53,23 +59,17 @@ export function useStoredState(key, initial, { onError, delay = 300 } = {}) {
         const v = typeof next === 'function' ? next(prev) : next
         latest.current = v
         clearTimeout(timer.current)
-        timer.current = setTimeout(() => kvSet(key, latest.current).catch((err) => onError?.(err)), delay)
+        timer.current = setTimeout(() => flush().catch((err) => onError?.(err)), delay)
         return v
       })
     },
-    [key, delay, onError],
+    [flush, delay, onError],
   )
 
-  // flush on unmount
-  useEffect(
-    () => () => {
-      if (timer.current) {
-        clearTimeout(timer.current)
-        kvSet(key, latest.current).catch(() => {})
-      }
-    },
-    [key],
-  )
+  useEffect(() => {
+    flushers.add(flush)
+    return () => { flushers.delete(flush); flush().catch(err => onError?.(err)) }
+  }, [flush, onError])
 
   return [value, set, ready]
 }

@@ -6,7 +6,7 @@ import { TOOL, eater } from './cook'
 import { tasty } from './materials'
 import { flame, waxGlow, waxStick, fire, steam, canvasTex } from './fx'
 
-export const HAND = '"M Hut Hand", "Alegreya Sans", sans-serif'
+export const HAND = '"Klee One", "Zen Maru Gothic", sans-serif'
 export const SERIF = HAND
 const kit = (M, fn, o) => { const K = new Kit(M); fn(K); return K.build(o) }
 const flat = (M, w, h, tex, { curl = 0.004, ...o } = {}) => {

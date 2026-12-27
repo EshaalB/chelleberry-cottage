@@ -323,20 +323,6 @@ export function deskChair(K) {
     for (const a of [-1, 1]) K.add(cyl(0.008, 0.008, 0.34, 10), 'wood', WALNUT, { p: [a * 0.18, 0.2, -0.02], r: [Math.PI / 2, 0, 0] })
     K.add(cyl(0.008, 0.008, 0.36, 10), 'wood', WALNUT, { p: [0, 0.26, 0.17], r: [0, 0, Math.PI / 2] })
     K.add(pillow(0.38, 0.37, 0.07, { seed: 31 }), 'linen', '#75846f', { p: [0, 0.49, 0.0] })
-    // cardigan over the back
-    const card = (off) => (u, v) => {
-      const xx = (u - 0.5) * 0.44 * (1 + v * 0.1), t = v
-      const yy = 0.985 - Math.max(0, t - 0.08) * 0.52 * (1 + fbm(u * 3, off, 1, 2) * 0.12)
-      return V(xx, yy, (off > 0 ? -0.235 : -0.3) + (t < 0.08 ? 0 : (off > 0 ? 0.035 : -0.012) * Math.min(1, (t - 0.08) * 6)) + Math.sin(u * 24 + off) * 0.012 * t + fbm(u * 4, t * 3, off, 3) * 0.022)
-    }
-    K.add(sheet(50, 44, card(1), { lu: 0.46, lv: 0.5 }), 'knit', '#7e7487')
-    K.add(sheet(50, 44, card(-1), { lu: 0.46, lv: 0.5 }), 'knit', '#7e7487')
-    K.add(sheet(50, 6, (u, v) => {
-      const a = card(1)(u, 0.08), b = card(-1)(u, 0.08)
-      const q = a.lerp(b, v)
-      q.y += Math.sin(v * Math.PI) * 0.022
-      return q
-    }, { lu: 0.46, lv: 0.07 }), 'knit', '#7e7487')
   })
 }
 
@@ -493,6 +479,6 @@ export function rug(K, cx, cz, w, d, bands, ry, seed) {
 const N = '#5a5661', C = '#c4b698', RR = '#8b5648'
 export const runner = (K) => rug(K, 1.02, 3.0, 0.78, 2.5, [[0.06, RR], [0.03, C], [0.08, N], [0.03, C], [0.6, RR], [0.03, C], [0.08, N], [0.03, C], [0.06, RR]], 0, 9)
 export function sofaRug(K) {
-  rug(K, 6.85, 3.5, 2.5, 1.9, [[0.06, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.09, '@rug'], [0.012, C], [0.536, '@rug'], [0.012, C], [0.09, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.06, '@rug']], 0, 11)
+  rug(K, 5.9, 3.5, 2.2, 1.9, [[0.06, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.09, '@rug'], [0.012, C], [0.536, '@rug'], [0.012, C], [0.09, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.06, '@rug']], 0, 11)
 }
 export { OAK, OAKD, WALNUT, DARK, CREAM, LINEN, WOOL, ROSE, CLOTH }

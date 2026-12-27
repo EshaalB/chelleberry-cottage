@@ -78,7 +78,13 @@ export async function transaction(storeNames, mode, fn) {
     tx.oncomplete = () => resolve(result)
     tx.onerror = () => reject(wrapError(tx.error))
     tx.onabort = () => reject(wrapError(tx.error) || new Error('Transaction aborted'))
-    Promise.resolve(fn(stores))
+    let pending
+    try { pending = fn(stores) } catch (err) {
+      tx.abort()
+      reject(wrapError(err))
+      return
+    }
+    Promise.resolve(pending)
       .then((r) => (result = r))
       .catch((err) => {
         try {

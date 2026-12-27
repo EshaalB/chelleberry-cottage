@@ -3,13 +3,13 @@ import { lite } from './materials'
 import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm, noise, xf, merge, tint, Kit, scatter } from './geo'
 
 import { wall } from './shell'
-import { time } from './fx'
+import { time, canvasTex } from './fx'
 import { water, caustic } from './water'
 import { crowns } from './crown'
 import { wx, windy, SKY } from './weather'
 import { lawn as grassland } from './grass'
 import { rock, pebbles, strew } from './rock'
-import { ROOMS } from './plan'
+import { ROOMS, WINDOWS } from './plan'
 import { gym, GYM } from './yard'
 
 export const GARDEN = { x0: -6, x1: 6, z1: 16, pond: [-3.3, 8.9, 1.9, 1.75], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6], mango: [4.25, 11.9] }
@@ -40,8 +40,8 @@ export function* gardenSet(K) {
   const t = new THREE.PlaneGeometry(6.4, 2.3), u = t.attributes.uv
   for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 6.4, u.getY(i) * 2.3)
   K.add(t, 'slab', '#fff', { p: [0, 0.012, 1.15], r: [-Math.PI / 2, 0, 0] })
-  // a mat on the paving, rolled out towards the pond
-  K.at({ p: [-1.75, 0.014, 1.42] }, () => { K.add(box(0.66, 0.012, 1.7, { r: 0.005 }), 'linen', '#d98a5a', { p: [0, 0.006, 0] }); for (const s of [-1, 1]) K.add(box(0.6, 0.0015, 0.014, { r: 0.0005 }), 'linen', '#fbe9cf', { p: [0, 0.0125, s * 0.79] }) })
+  // a mat in the corner where the bar and the weights are, rolled out towards the pond
+  K.at({ p: [-4.25, 0.032, 13.2] }, () => { K.add(box(0.66, 0.012, 1.7, { r: 0.005 }), 'linen', '#d98a5a', { p: [0, 0.006, 0] }); for (const s of [-1, 1]) K.add(box(0.6, 0.0015, 0.014, { r: 0.0005 }), 'linen', '#fbe9cf', { p: [0, 0.0125, s * 0.79] }) })
   // stepping stones, each let into a strip of trodden earth
   K.add(sheet(26, 390, (a, b) => { const z = 2.32 + b * 12.1, s = a * 2 - 1, x = pathX(z) + s * 0.44, e = Math.abs(s) + noise(x * 6, z * 6, 3) * 0.4 + noise(x * 17, z * 17, 5) * 0.15; return V(x, ground(x, z) + 0.004 - Math.max(0, e - 0.45) * 0.05 + fbm(x * 13, z * 13, 1, 3) * 0.016, z) }, { lu: 0.88, lv: 12.1 }), 'stone', '#5f5038')
   for (const [i, z, x, s] of STEPS) { K.add(rock(i + 11, { size: [0.27 * s, 0.07, 0.23 * s], flat: true, n: 17, moss: 0.62, lichen: 0.55, sunk: -0.55 }), 'stone', '#fff', { p: [x, ground(x, z) - 0.014, z], r: [r(-0.025, 0.025), r(6.28), r(-0.025, 0.025)] }); yield }
@@ -51,11 +51,14 @@ export function* gardenSet(K) {
     K.add(rock(i + 100, { size: [s, s * r(0.6, 0.85), s * r(0.7, 1)], n: s > 0.1 ? 12 : 7, moss: r(0.25, 0.85), sunk: 0 }), 'stone', '#fff', { p: [x, ground(x, z) + s * 0.16, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
   // the back of the house: brick, with the door you came out of
-  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.92, x1: 7.08, y0: 0, y1: 2.08 }, { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }], { boards: false, mat: 'brick', col: '#cfc6ba' }))
+  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.92, x1: 7.08, y0: 0, y1: 2.08 }, { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }, { ...WINDOWS.back, x0: WINDOWS.back.x0 + 6.5, x1: WINDOWS.back.x1 + 6.5 }], { boards: false, mat: 'brick', col: '#cfc6ba' }))
   for (const x of [-0.63, 0.63]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'painted', '#d6ccb8', { p: [x, 1.08, 0.02] })
   K.add(box(1.4, 0.11, 0.14, { r: 0.008 }), 'painted', '#d6ccb8', { p: [0, 2.14, 0.03] })
   K.add(box(1.24, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [2.05, 1.1, 0.06] })
   K.add(box(1.24, 0.1, 0.06, { r: 0.006 }), 'painted', '#d6ccb8', { p: [2.05, 2.17, 0.03] })
+  { const { x0: a, x1: b, y0: c, y1: d } = WINDOWS.back, m = (a + b) / 2, w = b - a, h = d - c, t = (x, y, bw, bh) => K.add(box(bw, bh, 0.055, { r: 0.005 }), 'painted', '#d6ccb8', { p: [x, y, -0.05] })
+    for (const x of [a + 0.025, m, b - 0.025]) t(x, (c + d) / 2, 0.05, h); for (const y of [c + 0.025, d - 0.025]) t(m, y, w, 0.052)
+    K.add(box(w + 0.18, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [m, c - 0.04, 0.06] }); K.add(box(w + 0.18, 0.1, 0.06, { r: 0.006 }), 'painted', '#d6ccb8', { p: [m, d + 0.05, 0.03] }) }
   K.add(box(1.7, 0.06, 0.5, { r: 0.01 }), 'slab', '#fff', { p: [0, 0.03, 0.22] })
   K.add(box(13, 0.12, 0.3, { r: 0.02 }), 'painted', '#5b574f', { p: [0, 3.42, 0.12] })
   // boundary fence, silvered by weather
@@ -275,6 +278,15 @@ export function can(body) {
   return g
 }
 
+/** What you see of the lounge from outside: its curtains, and the room behind them, which glows when its lamp is on. */
+export function loungePane() {
+  const { x0, x1, y0, y1 } = WINDOWS.back, map = canvasTex(256, 272, (q) => {
+    q.fillStyle = '#5d5146'; q.fillRect(0, 0, 256, 272); q.fillStyle = '#74685a'; q.fillRect(0, 0, 256, 60)
+    q.fillStyle = '#4a3a2e'; q.fillRect(150, 96, 44, 130); q.fillStyle = '#e8c58a'; q.beginPath(); q.moveTo(96, 90); q.lineTo(128, 90); q.lineTo(140, 128); q.lineTo(84, 128); q.fill(); q.fillRect(110, 128, 4, 120)
+    for (const s of [0, 1]) for (let i = 0; i < 7; i++) { q.fillStyle = i % 2 ? '#7f9fa6' : '#9ab8bd'; q.fillRect(s ? 256 - (i + 1) * 9 : i * 9, 0, 9.5, 272) }
+  }), m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffb873', emissiveIntensity: 0, roughness: 0.25 }))
+  m.name = 'shade'; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.085); return m
+}
 export function pondWater() {
   const p = GARDEN.pond, w = new THREE.Mesh(new THREE.CircleGeometry(1, 60).rotateX(-Math.PI / 2), water('#7fb8ab', 0.16, 1.2, true, { deep: '#2b6f66' })), dance = caustic(1, 0.75, 2.4)
   dance.position.y = POND.floor - POND.top + 0.03; dance.scale.setScalar(0.72); w.add(dance); w.userData.dance = dance

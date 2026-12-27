@@ -4,7 +4,7 @@ import { V, box, cyl, lathe, round, tube, sheet, pillow, fbm, rng, xf } from './
 import { windowSet, bookshelf, hearth, sofaRug } from './set'
 import { shellOf, floorPlane, vault, casement } from './shell'
 import { carcass, drawer, hinged, kit, tray } from './fittings'
-import { ROOMS, WINDOWS, MORE, SWAP } from './plan'
+import { ROOMS, WINDOWS, MORE, SWAP, ROOMY } from './plan'
 import * as BD from './bedroom'
 import { living as lived, halo } from './cosy'
 
@@ -25,7 +25,7 @@ export const roof = (M) => kit(M, (K) => vault(K, ROOMS.living.size[0], L))
 export const jobs = [[livingShell], [windowSet], [deskWindow], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug], [lounge], [lived], ...BD.jobs]
 
 /* ------------------------------------------------------------------ sofa and what's in front of it */
-const S = { x: 4.58 + MORE, z: 3.5 }
+const S = { x: 4.58 + MORE - ROOMY, z: 3.5 }
 export function sofa(K, style = 'loose') {
   // faces the fire (+x)
   K.at({ p: [S.x, 0, S.z], r: [0, Math.PI / 2, 0] }, () => {
@@ -75,8 +75,8 @@ export function sideboardParts(M) {
 
 export const LAMP = { x: 8.76, z: 0.98 }
 /** A small round table at your left hand when you sit on the sofa; the fruit stands on it. */
-export const SIDE_TABLE = { x: 5.68, z: 2.26, y: 0.52 }
-export const TABLE = { x: 5.78 + MORE, z: 3.5, y: 0.4 }
+export const SIDE_TABLE = { x: 5.68 - ROOMY, z: 2.26, y: 0.52 }
+export const TABLE = { x: 5.78 + MORE - ROOMY, z: 3.5, y: 0.4 }
 function lounge(K) {
   const { x, z, y } = TABLE
   // low round table

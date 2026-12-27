@@ -40,7 +40,7 @@ export function limb(pts, tone, n = Math.round(6 + 10 * detail.k)) {
 export const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300)) // Safari has no such thing
 export const PETS = Object.keys(KINDS)
 /** Soft places up off the floor, in the living room's metres: [x, z, from where they leap]. How high each is comes from the room itself. */
-const PERCH = [[3.95, OUT + 0.3, 3.95, OUT + 0.95], [5.82, 4.02, 6.4, 4.02], [5.82, 3.06, 6.4, 3.0], [1.45, 0.55, 1.6, 1.75]]
+const PERCH = [[3.95, OUT + 0.3, 3.95, OUT + 0.95], [5.07, 4.02, 5.65, 4.02], [5.07, 3.06, 5.65, 3.0], [1.45, 0.55, 1.6, 1.75]]
 /** A ribbon on a stick. It hangs from the tip and trails where you look, a chain of points that remember how fast they were going. */
 class Ribbon {
   constructor(M) {
@@ -233,8 +233,12 @@ export class Pets {
   }
   /** Out comes the ribbon. It goes where you look, and somebody goes after it. */
   play(p) { const w = this.w; if (this.game || this.arms || w.hands.full || w.body.act) return; p.path = p.item = p.leap = null; p.h = 0; p.state = 'play'; p.t = 1e9; const r = new Ribbon(w.rooms.living.M); this.game = { p, r, t: 0, pull: 0, rest: 0 }; w.body.act = { kind: 'tease', t: 0 }; w.hooks.sound?.('cloth'); w.hooks.did?.('played', p.kind); w.emit(); w.wake() }
-  flick() { const G = this.game; if (!G) return; G.pull = 1; this.w.hooks.sound?.('toss', { gain: 0.5 }); this.w.wake() }
+  flick() { const G = this.game; if (!G) return; G.pull = 1; G.cracked = false; this.w.wake() }
   stop() { const w = this.w, G = this.game; if (!G) return; this.game = null; G.r.g.removeFromParent(); G.r.g.traverse((m) => m.geometry?.dispose()); if (w.body.act?.kind === 'tease') w.body.act = null; Object.assign(G.p, { state: 'sit', t: 5, air: 0 }); w.emit(); w.wake() }
+  /** The nearest ball or ball of wool on the floor of this room. */
+  #ball(p) { const at = (i) => toWorld(i.room, i.g.position.x, i.g.position.z), d = (i) => { const [x, z] = at(i); return Math.hypot(x - p.x, z - p.z) }; return this.#toys(p).filter((i) => /^(ball|wool)-/.test(i.id)).sort((a, b) => d(a) - d(b))[0] }
+  /** Off it goes after the ball, and bats it about for a good while. */
+  chase(p) { const it = this.#ball(p); if (!it) return; p.keen = 7; p.path = null; this.say(p, 'hi'); if (this.#toItem(p, it, 'bat')) { p.path.fast = 1.7; this.w.hooks.did?.('played', p.kind) } this.w.emit() }
   callAll() { const w = this.w, l = this.all.filter((p) => this.shown(p) && p !== this.arms && p !== this.game?.p); if (!l.length || !HOME.includes(w.place)) return; w.hooks.sound?.('call'); l.forEach((p, i) => setTimeout(() => this.call(p), 300 + i * 350)) }
   /** Something made a noise, from 0 to 1. World metres. The kitten bolts, the rabbit freezes, the puppy goes to see. */
   hear(x, z, loud) {
@@ -253,8 +257,11 @@ export class Pets {
       const T = p.T, n = this.name(p.kind), kind = h && (h.crop ?? h.id).replace(/-\d+$/, ''); T.room = p.room; T.stand = toLocal(p.room, p.x + Math.sin(w.me.yaw) * -0.5, p.z + Math.cos(w.me.yaw) * -0.5); T.act = undefined; T.pet = p.m.g; T.wide = true; T.wideBox = T.target
       if (h && p.m.s.likes.includes(kind) && !((h.done ?? 0) >= 9)) { T.label = `Give ${n} some`; T.act = 'pet'; T.do = () => this.feed(p) } else if (h) continue; else { T.label = p.state === 'nap' ? `Stroke ${n}, asleep` : `Stroke ${n}`; T.do = () => this.stroke(p) }
       out.push(T)
-      if (!h && w.prompt === T.id) for (const [label, go] of [[`Pick ${this.names[p.kind]?.trim() || 'it'} up`, () => this.up(p)], [this.with[p.kind] ? 'Stop following' : 'Follow me', () => this.lead(p)], ['Play with the ribbon', () => this.play(p)], ...(p.state === 'nap' ? [] : [['Put to bed', () => this.toBed(p)]]), ['Name and looks', () => w.hooks.panel?.(`pet-${p.kind}`)]]) out.push({ id: 'sip', now: true, extra: true, label, do: go })
+      if (!h && w.prompt === T.id) for (const [label, go] of [[`Pick ${this.names[p.kind]?.trim() || 'it'} up`, () => this.up(p)], [this.with[p.kind] ? 'Stop following' : 'Follow me', () => this.lead(p)], ['Play with the ribbon', () => this.play(p)], ...(p.h < 0.02 && this.#ball(p) ? [['Play with the ball', () => this.chase(p)]] : []), ...(p.state === 'nap' ? [] : [['Put to bed', () => this.toBed(p)]]), ['Name and looks', () => w.hooks.panel?.(`pet-${p.kind}`)]]) out.push({ id: 'sip', now: true, extra: true, label, do: go })
     }
+    // a bed calls the one who sleeps in it, and a full bowl calls them all: you stay where you are
+    if (any && w.place === 'living' && !h && this.beds) for (const p of this.all) { const b = this.beds[p.i]; if (!b.visible || !this.shown(p) || p === this.arms || p === this.game?.p || (p.state === 'nap' && p.room === 'living' && p.h < 0.02)) continue; const r = BED[p.i][0], { x, z } = b.position, T = (p.bedT ??= { id: `pet-bed-${p.kind}`, room: 'living', calls: true, do: () => { w.hooks.sound?.('call'); this.toBed(p) } }); T.stand = [x, z + 0.75]; T.target = worldBox('living', [x - r, 0, z - r], [x + r, 0.12, z + r]); T.pet = b; T.label = `Call ${this.name(p.kind)} to bed`; out.push(T) }
+    if (any && w.place === 'kitchen' && !h && this.food > 0.7) { const T = (this.eatT ??= { id: 'pet-eat', room: 'kitchen', calls: true, stand: [BOWL[0], BOWL[1] - 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), label: 'Call them to eat', do: () => { w.hooks.sound?.('call'); for (const p of this.all) if (this.shown(p) && !this.outside(p.kind) && p !== this.arms) setTimeout(() => { p.full = 0; this.#eat(p) }, 200 + p.i * 500) } }); T.pet = this.bowl; out.push(T) }
     if (any && w.place === 'kitchen' && !h && this.food <= 0.7) { const T = (this.bowlT ??= { id: 'pet-bowl', room: 'kitchen', stand: [BOWL[0], BOWL[1] - 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), do: () => this.serve() }); T.label = 'Fill the pets’ bowl'; T.pet = this.bowl; out.push(T) }
     return out
   }
@@ -284,7 +291,7 @@ export class Pets {
   tag(p, on, dt, text = this.names[p.kind]?.trim() || p.kind[0].toUpperCase() + p.kind.slice(1)) {
     const w = this.w; let s = p.tag
     if (!s) { if (!on) return; const c = Object.assign(document.createElement('canvas'), { width: 384, height: 96 }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; s = p.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); s.userData.air = s.userData.moves = true; s.raycast = () => {}; s.center.set(0.5, 0) }
-    if (s.text !== text) { s.text = text; const c = s.material.map.image, q = c.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--hand'); q.clearRect(0, 0, 384, 96); q.font = `600 46px ${F}`; const l = Math.min(330, q.measureText(text).width) + 48; q.fillStyle = 'rgba(46,34,28,.86)'; q.beginPath(); q.roundRect(192 - l / 2, 10, l, 70, 24); q.fill(); q.fillStyle = '#fbf1de'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, 192, 47, 330); s.material.map.needsUpdate = true }
+    if (s.text !== text) { s.text = text; const c = s.material.map.image, q = c.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--hand'); q.clearRect(0, 0, 384, 96); q.font = `600 46px ${F}`; const l = Math.min(330, q.measureText(text).width) + 48; q.fillStyle = 'rgba(40,33,36,.88)'; q.beginPath(); q.roundRect(192 - l / 2, 10, l, 70, 24); q.fill(); q.fillStyle = '#fff6e4'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, 192, 47, 330); s.material.map.needsUpdate = true }
     const a = s.material.opacity, to = on ? 1 : 0; if (a !== to) { s.material.opacity = Math.abs(a - to) < 0.02 ? to : damp(a, to, 7, dt); w.wake() } s.visible = s.material.opacity > 0.01; if (!s.visible) return
     const sc = p.m.g.parent; if (s.parent !== sc) sc.add(s); const h = p.m.head.getWorldPosition(this.hp ??= V()), k = clamp(h.distanceTo(w.cam.position) / 1.7, 0.4, 2.6) * 0.56; s.scale.set(k, k / 4, 1); s.position.set(h.x, h.y + 0.085 + (p.m.s.hop ? 0.09 : 0), h.z)
   }
@@ -329,6 +336,7 @@ export class Pets {
     if (trick < 0.33 && p.kind === 'rabbit') { p.state = 'binky'; p.t = 1.5; return }
     if (this.outside(p.kind) && !this.with.rabbit && (p.room !== 'garden' || k > 0.72 || (w.cur.rain > 0.2 && k > 0.3))) { p.to = { at: toWorld('garden', ...HUTCH.in), h: HUTCH.h, off: toWorld('garden', ...HUTCH.out), key: 'hutch' }; if (this.#go(p, p.to.off, 'perch')) return } // home to its straw, sooner when it rains
     const thrown = w.hands.thrown; if (p.m.s.fetch && thrown && !thrown.fly && thrown.room === p.room && !thrown.gone && thrown.r < 0.1 && performance.now() - thrown.when < 20000) { w.hands.thrown = null; if (this.#toItem(p, thrown, 'grab')) return }
+    if (thrown && /^(ball|wool)-/.test(thrown.id) && !thrown.fly && thrown.room === p.room && !thrown.gone && performance.now() - thrown.when < 20000) { p.keen = 3; if (this.#toItem(p, thrown, 'bat')) return }
     if (this.food > 0.05 && p.full < 0.45 && !this.outside(p.kind) && this.#eat(p)) return
     if (d > 3.2 && w.place !== p.room && this.rooms(p).includes(w.place) && k < 0.7 && this.#go(p, [m.x, m.z], 'sit', 1.1)) return
     if (k < 0.22) { const [t] = this.#toys(p).sort(() => Math.random() - 0.5); if (t && this.#toItem(p, t, p.kind === 'rabbit' ? 'sniff' : 'bat')) return }
@@ -372,7 +380,8 @@ export class Pets {
   /** After the end of the ribbon: creep, run, and leap when it goes up. */
   #chase(p, dt) {
     const w = this.w, G = this.game, m = w.me, s = p.m.s, y = w.foot ?? 0, l = w.sightline, dir = l.direction, h = Math.hypot(dir.x, dir.z) || 1, reach = clamp(dir.y < -0.05 ? ((y - l.origin.y) / dir.y) * h : 1.5, 0.75, 1.55)
-    G.t += dt; G.pull = Math.max(0, G.pull - dt / 0.75); const lift = Math.sin(G.pull * PI) * 0.55, hand = w.body.stickAt?.() ?? w.cam.localToWorld(V(0.2, -0.2, -0.4)), tip = (G.tip ??= hand.clone()), want = V(m.x + (dir.x / h) * reach * 0.86 + Math.sin(G.t * 2.3) * 0.07, y + 0.52 + lift + Math.sin(G.t * 3.1) * 0.04, m.z + (dir.z / h) * reach * 0.86 + Math.cos(G.t * 1.9) * 0.07); tip.lerp(want, 1 - Math.exp(-9 * dt)); const e = V().copy(tip).sub(hand); tip.copy(hand).add(e.setLength(Math.min(e.length(), 0.46)))
+    G.t += dt; G.pull = Math.max(0, G.pull - dt / 0.75); // a flick: drawn back to one side, then across in a snap, so that the crack runs down the ribbon to its end
+    const q = 1 - G.pull, whip = G.pull > 0 ? (q < 0.35 ? -ease(q / 0.35) : q < 0.52 ? -1 + 2.1 * ease((q - 0.35) / 0.17) : 1.1 * (1 - ease((q - 0.52) / 0.48))) : 0, aim = Math.atan2(dir.x, dir.z) + whip * 0.95; if (w.body.act) w.body.act.whip = whip; if (G.pull > 0 && q > 0.35 && !G.cracked) { G.cracked = true; G.r.p.forEach((c, i) => { const k = (i / 14) * 0.075; G.r.o[i].copy(c).add(V(-Math.cos(m.yaw) * k, -k * 0.75, Math.sin(m.yaw) * k)) }); w.hooks.sound?.('toss', { gain: 0.5 }) } const hand = w.body.stickAt?.() ?? w.cam.localToWorld(V(0.2, -0.2, -0.4)), tip = (G.tip ??= hand.clone()), want = V(m.x + Math.sin(aim) * reach * 0.86 + Math.sin(G.t * 1.7) * 0.05, y + 0.52 + Math.abs(whip) * 0.05, m.z + Math.cos(aim) * reach * 0.86); tip.lerp(want, 1 - Math.exp(-(G.pull > 0 ? 34 : 9) * dt)); const e = V().copy(tip).sub(hand); tip.copy(hand).add(e.setLength(Math.min(e.length(), 0.46)))
     G.r.step(hand, tip, y, dt); const sc = w.rooms[w.eyeRoom]?.scene; if (sc && G.r.g.parent !== sc) sc.add(G.r.g)
     const E = G.r.end, dx = E.x - p.x, dz = E.z - p.z, d = Math.hypot(dx, dz), up = E.y - this.#floor(p); p.yaw += turn(p.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); let v = 0
     if (Math.hypot(m.x - p.x, m.z - p.z) > 4 || !HOME.includes(w.place)) { this.stop(); return 0 }
@@ -399,7 +408,7 @@ export class Pets {
             if (this.#ok(x, z, p)) { p.x = x; p.z = z; q.stuck = 0 } else q.stuck += dt } else { v = 0; q.stuck += dt } if (q.stuck > 0.9) { if (q.then === 'bring') this.#drop(p); p.item = p.item?.room === null ? p.item : null; p.path = null; p.state = 'sit'; p.t = 3 + Math.random() * 5 } }
       }
       const r = w.house.room(p.x, p.z); if (r && r !== p.room) { p.room = r; w.emit() }
-    } else if (p.state === 'bat') { if (!p.hit && p.t < 0.38) { p.hit = true; const it = p.item; if (it?.room === p.room && !it.fly) { w.hands.bat(it, V(Math.sin(p.yaw + (Math.random() - 0.5)) * (0.9 + Math.random()), 0.9, Math.cos(p.yaw + (Math.random() - 0.5)) * (0.9 + Math.random())), p.room) } } if (p.t < 0) { const it = p.item; if (Math.random() < 0.6 && it && it.room === p.room && !it.fly && this.#toItem(p, it, 'bat')) { /* again */ } else { p.item = null; p.state = 'sit'; p.t = 3 } } }
+    } else if (p.state === 'bat') { if (!p.hit && p.t < 0.38) { p.hit = true; const it = p.item; if (it?.room === p.room && !it.fly) { w.hands.bat(it, V(Math.sin(p.yaw + (Math.random() - 0.5)) * (0.9 + Math.random()), 0.9, Math.cos(p.yaw + (Math.random() - 0.5)) * (0.9 + Math.random())), p.room) } } if (p.t < 0) { const it = p.item; if ((p.keen > 0 ? p.keen-- : Math.random() < 0.6) && it && it.room === p.room && !it.fly && this.#toItem(p, it, 'bat')) { /* again */ } else { p.item = null; p.state = 'sit'; p.t = 3 } } }
     else if (p.state === 'eat') { p.yaw += turn(p.yaw, (() => { const [x, z] = toWorld('kitchen', ...BOWL); if (p.at) { p.x = damp(p.x, p.at[0], 3, dt); p.z = damp(p.z, p.at[1], 3, dt) } return Math.atan2(x - p.x, z - p.z) })()) * (1 - Math.exp(-8 * dt)); if (this.food > 0.01) { this.food = Math.max(0, this.food - dt * 0.035); p.full = Math.min(1, p.full + dt * 0.2); if (Math.random() < dt * 2.2 && w.place === 'kitchen') w.hooks.sound?.('munch-one'); this.#fill() } if (p.t < 0) { if (this.food > 0.02 && p.full < 0.95) p.t = 2; else { p.state = 'groom'; p.t = 5; w.keep() } } }
     else if (p.state === 'petted') { // side on to you, its head to your left, so that your hand can go the length of it
       const A = w.body.act, from = w.seat ? w.cam.position : m, f = Math.atan2(from.x - p.x, from.z - p.z); if (!p.asleep) p.yaw += turn(p.yaw, f - 1.15) * (1 - Math.exp(-4.5 * dt)); if (A?.p !== p || A.t > A.end || w.place !== p.room || w.hands.full || (w.seat && !p.by)) { p.state = p.asleep ? 'nap' : 'sit'; p.t = 14; if (A?.p === p || w.kneel) this.still() }

@@ -1,0 +1,23 @@
+{
+  "method": "Actual backup module evaluated with disposable storage adapters; no cryptographic behavior tested",
+  "results": [
+    {
+      "issue": "QA-001",
+      "reproduced": true,
+      "actual": "Import deletes an unrelated, intentionally empty diary",
+      "removed": [
+        "my-intentional-empty-diary"
+      ]
+    },
+    {
+      "issue": "QA-003",
+      "reproduced": true,
+      "actual": "Malformed backup passes validation and writes diaries before failing",
+      "writes": [
+        "valid-first",
+        "invalid-second"
+      ],
+      "error": "list is not iterable"
+    }
+  ]
+}

@@ -110,3 +110,17 @@ export async function loadImage(key, id) {
   return { blob: new Blob([buf], { type: row.type }), w: row.w, h: row.h }
 }
 export const deleteImage = (id) => db.delete('images', id)
+
+// Keep rapid edits in order and let backup wait for the latest write.
+const pending = new Map()
+export function savePersonal(key, name, value) {
+  const write = (pending.get(name) ?? Promise.resolve()).catch(() => {}).then(() => secureSet(key, name, value))
+  pending.set(name, write)
+  write.then(() => { if (pending.get(name) === write) pending.delete(name) }, () => {})
+  return write
+}
+export const flushers = new Set()
+export async function flushSaves() {
+  await Promise.all([...flushers].map(flush => flush()))
+  await Promise.all(pending.values())
+}

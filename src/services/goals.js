@@ -1,6 +1,6 @@
 // Things to aim for. Some are ready-made and tick themselves when you do them; the rest are your own words.
 // There are no points, no streaks and no deadlines: a goal waits as long as it likes, and can be put away undone.
-import { secureGet, secureSet } from './storage'
+import { secureGet, savePersonal } from './storage'
 
 const WARM = ['tea', 'matcha', 'cocoa', 'milk']
 export const CROPS = ['tomatoes', 'lettuce', 'carrots', 'apples', 'mangoes', 'strawberries', 'peppers', 'marigolds']
@@ -45,7 +45,7 @@ const BY = Object.fromEntries(READY.map((g) => [g.id, g]))
 const START = { active: ['drink', 'plant', 'dip'], got: {}, done: {}, own: [], show: true }
 
 class Goals {
-  constructor() { this.s = START; this.key = null; this.listeners = new Set(); this.timer = 0; this.news = null }
+  constructor() { this.s = START; this.key = null; this.listeners = new Set(); this.news = null }
   /** What has been written is as private as a diary, so it is kept the same way: encrypted, in this browser. */
   async load(key) {
     this.key = key; this.s = START
@@ -56,7 +56,7 @@ class Goals {
   #tell() { this.listeners.forEach((fn) => fn(this.s)) }
   #set(p) {
     this.s = { ...this.s, ...p }; this.#tell()
-    clearTimeout(this.timer); if (this.key) this.timer = setTimeout(() => secureSet(this.key, 'goals', this.s).catch(console.error), 300)
+    if (this.key) savePersonal(this.key, 'goals', this.s).catch(console.error)
   }
   /** Something happened in the house. Goals count from the day they are chosen, not before. */
   did(on, what) {
