@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { alarm, clock, hhmm } from '../services/clock'
 import { box } from './geo'
 import { kit } from './fittings'
-import { SIDE_TABLE as ST } from './living'
+import { TABLE as ST } from './living'
 import { prop, many } from './library'
 import { ROOMS, inCold } from './plan'
 import { SHELF } from './set'
@@ -116,7 +116,7 @@ export const PLACE = {
     prop('vase', { p: [HW - 0.14, 0.833, 1.435], s: 0.62, r: [0, 0.7, 0], loose: { id: 'vase', name: 'vase' } }).then((g) => { const s = stems(o.M); s.scale.setScalar(1 / 0.62); g.add(s); return g }),
   ]),
   living: async (o, w) => {
-    const [x, y, z] = [ST.x, ST.y, ST.z]
+    const [x, y, z] = [ST.x - 0.18, ST.y, ST.z + 0.14]
     return Promise.all([...sundries(o.M),
       // fruit, piled the way fruit settles
       prop('wooden-bowl', { p: [x, y, z], s: 2.05, loose: { id: 'bowl', name: 'fruit bowl' } }),
@@ -127,7 +127,7 @@ export const PLACE = {
     ])
   },
   kitchen: async (o, w) => {
-    const c = hands(tasty(await prop('wall-clock', { split: true, s: 0.92 }), false, '0.'), [0, 0]); c.position.set(KW - 0.004, 1.84, 1.35); c.rotation.y = -PI / 2; w.clocks.push(c)
+    const c = hands(tasty(await prop('wall-clock', { split: true, s: 0.92 }), false, '0.'), [0, 0]); c.position.set(KW - 0.004, 1.86, 1.2); c.rotation.y = -PI / 2; w.clocks.push(c)
     // the fridge's own frame: x across, z out from the wall
     const F = inCold('fridge'), T = [DINE.x, 0.746, DINE.z], on = (x, y, z) => [0.7 - x, y, KD - z] // T: the table. on: the dresser
     const set = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry; g.userData.loose = loose; return g }, cake = set(carrotCake(o.M), [T[0] + 0.27, T[1], T[2] + 0.02], 0.8, { id: 'cake', name: 'carrot cake' })
@@ -155,7 +155,7 @@ export const PLACE = {
   garden: async () => {
     const [bx, bz] = GARDEN.beds[0]
     return Promise.all([
-      many('clay-pot', 'body', [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-2.5, 0.42, 1.7]].map(([x, z, s], i) => [[x, 0.012, z], [0, i * 1.7, 0], s * 0.92]), { out: true }),
+      many('clay-pot', 'body', [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]].map(([x, z, s], i) => [[x, 0.012, z], [0, i * 1.7, 0], s * 0.92]), { out: true }),
       // small pots nested and waiting, tools left on the edge of the first bed
       many('clay-pot', 'body', [[[2.34, 0.013, 0.34], [0, 1, 0], 0.62], [[2.34, 0.05, 0.342], [0, 2.4, 0], 0.62], [[2.34, 0.087, 0.34], [0, 4, 0.02], 0.62], [[2.56, 0.075, 0.4], [PI / 2, 0, 0.7], 0.55]], { out: true }),
       prop('trowel', { p: [bx - 0.42, 0.33, bz - 0.44], r: [0, PI / 2 + 0.12, 0], out: true, loose: { id: 'trowel', name: 'trowel' } }), prop('garden-gloves', { p: [bx - 0.02, 0.281, bz - 0.44], r: [0, 1.75, 0], out: true, s: 0.92, loose: { id: 'gloves', name: 'gardening gloves' } }),

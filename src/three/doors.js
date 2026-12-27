@@ -11,7 +11,7 @@ export class Door {
   hang(room, scene, M) {
     const d = this.def, set = []
     for (const s of leaves(d)) {
-      const { at, w } = leafAt(d, s), g = doorLeaf(M, { w, h: d.h }, d.id === 'front' ? 'front' : d.id === 'garden' ? 'glazed' : 'panelled')
+      const { at, w } = leafAt(d, s), g = doorLeaf(M, { w, h: d.h }, d.id === 'front' || d.id === 'back' ? 'front' : d.id === 'garden' ? 'glazed' : 'panelled')
       const mat = glassM()
       for (const [x, y, pw, ph] of g.userData.panes) { const p = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat); p.position.set(x, y, 0); g.add(p) }
       g.position.set(at[0], 0, at[1]); scene.add(g); set.push({ g, s })

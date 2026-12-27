@@ -264,6 +264,7 @@ class AudioEngine {
   /* ---------- one at a time ---------- */
   play(name, o = {}) {
     if (this.levels.muted || !(name === 'tick' || name === 'step' ? this.ctx : this.ensure()) || document.hidden) return
+    this.heard = performance.now()
     const ctx = this.ctx, bus = this.bus[name === 'step' ? 'steps' : name === 'tick' ? 'clock' : 'sfx'], g = ctx.createGain()
     let out = g, end = g
     g.gain.value = o.gain ?? 1

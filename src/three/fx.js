@@ -65,13 +65,13 @@ export function fire(w, h) {
     const m = new THREE.Mesh(upQuad, new THREE.ShaderMaterial({ ...add, uniforms: { uTime: time, uSeed: { value: i * 7.3 } }, vertexShader: BILL, fragmentShader: N2 + /* glsl */ `
       varying vec2 vUv; uniform float uTime, uSeed;
       void main(){
-        vec2 p = vec2((vUv.x - .5) * 2., vUv.y); float t = uTime * .95 + uSeed;
+        vec2 p = vec2((vUv.x - .5) * 2., vUv.y); float t = uTime * .5 + uSeed; // slow and steady: fast tongues read as a fault
         vec2 q = vec2(p.x * 1.7 + uSeed, p.y * 1.5 - t * 1.25);
-        q.x += (fb(q * 1.3 + 4.) - .5) * 1.3;
+        q.x += (fb(q * 1.3 + 4.) - .5) * .7;
         float n = fb(q * 1.9);
         float tongues = .55 + .45 * no(vec2(p.x * 2.6 + uSeed, t * .7));
         float shape = (1. - pow(abs(p.x), 1.7)) * tongues - p.y * 1.02;
-        float f = smoothstep(.02, .55, shape + (n - .52) * 1.15);
+        float f = smoothstep(.02, .55, shape + (n - .52) * .75);
         f *= smoothstep(0., .07, p.y) * (1. - smoothstep(.72, 1., abs(p.x)));
         vec3 c = mix(vec3(.75, .07, .005), vec3(1., .36, .05), smoothstep(.1, .55, f));
         c = mix(c, vec3(1., .78, .4), smoothstep(.6, 1., f));
@@ -172,9 +172,9 @@ export class View {
 // marker on the inside of the glass: lit by the room at night and by the sky behind it in the day
 const PEN = 'if (uPenOn > .5) { vec4 pen = texture2D(uPen, vUv); o = o * (1. - pen.a * .94) + pen.rgb * (.34 + min(1., dot(textureLod(uView, vec2(.5, .62), 7.).rgb, vec3(.33)) * uGlow) * .3); }'
 export function wetGlass(view, w, h, writing, at = [0, 1.6]) {
-  const u = { uFlake: wx.uFlake, uAt: { value: new THREE.Vector2(...at) }, uTime: time, uView: { value: view.rt.texture }, uSize: { value: new THREE.Vector2(w, h) }, uRain: { value: 1 }, uFog: { value: 0.45 }, uInk: { value: writing ?? null }, uPen: { value: null }, uPenOn: { value: 0 }, uInkOn: { value: 0 }, uGlow: { value: 1 }, uRoom: { value: new THREE.Color(0.1, 0.06, 0.03) } }
+  const u = { uFlake: wx.uFlake, uAt: { value: new THREE.Vector2(...at) }, uTime: time, uThru: { value: 0 }, uView: { value: view.rt.texture }, uSize: { value: new THREE.Vector2(w, h) }, uRain: { value: 1 }, uFog: { value: 0.45 }, uInk: { value: writing ?? null }, uPen: { value: null }, uPenOn: { value: 0 }, uInkOn: { value: 0 }, uGlow: { value: 1 }, uRoom: { value: new THREE.Color(0.1, 0.06, 0.03) } }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec2 vUv; varying vec3 vW, vC; void main(){ vUv = uv; vW = position; vC = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: N2 + /* glsl */ `
-    varying vec2 vUv; varying vec3 vW, vC; uniform vec2 uAt; uniform float uTime, uFlake, uRain, uFog, uInkOn, uGlow, uPenOn; uniform vec2 uSize; uniform sampler2D uView, uInk, uPen; uniform vec3 uRoom;
+    varying vec2 vUv; varying vec3 vW, vC; uniform vec2 uAt; uniform float uTime, uFlake, uRain, uFog, uInkOn, uGlow, uPenOn, uThru; uniform vec2 uSize; uniform sampler2D uView, uInk, uPen; uniform vec3 uRoom;
     // beads that grow, hold, and dry
     vec3 beads(vec2 p, float n, float t, float keep){
       vec2 g = p * n, id = floor(g), f = fract(g) - .5; float r0 = hh(id + 7.);
@@ -221,11 +221,13 @@ export function wetGlass(view, w, h, writing, at = [0, 1.6]) {
       float fr = .03 + .5 * pow(1. - abs(dir.z), 4.);
       o += uRoom * fr * (1. - fog) * 2.; o += uRoom * pow(max(0., dot(normalize(vec3(n, .6)), normalize(vec3(.4, .65, .6)))), 26.) * clear * 7.;
       ${PEN}
-      gl_FragColor = vec4(o, 1.); ${OUT}
+      // a real place behind it: only the mist, the drops and the pen stay on the pane
+      float a1 = max(max(milk, clear * .55), .07); if (uPenOn > .5) a1 = max(a1, texture2D(uPen, vUv).a * .94);
+      gl_FragColor = vec4(o, mix(1., a1, uThru)); ${OUT}
     }` }))
   m.userData.u = u
   // the same pane with nothing running down it, for drawing without a graphics chip
-  m.material.userData.plain = `varying vec2 vUv; varying vec3 vW, vC; uniform vec2 uAt; uniform float uFog, uInkOn, uGlow, uPenOn; uniform sampler2D uView, uInk, uPen; uniform vec3 uRoom;
+  m.material.userData.plain = `varying vec2 vUv; varying vec3 vW, vC; uniform vec2 uAt; uniform float uFog, uInkOn, uGlow, uPenOn, uThru; uniform sampler2D uView, uInk, uPen; uniform vec3 uRoom;
     void main(){
       float fog = clamp(uFog * (.45 + smoothstep(.1, .95, max(abs(vUv.x - .5) * 1.5, .82 - vUv.y)) * .75), 0., 1.), ink = 0.;
       if (uInkOn > .001) { ink = texture2D(uInk, vUv).r; fog = mix(fog, max(fog, .93 * (1. - smoothstep(.5, .76, length((vUv - .5) * vec2(1.04, 1.2))))), uInkOn) * (1. - ink * uInkOn * .97); }
@@ -233,7 +235,8 @@ export function wetGlass(view, w, h, writing, at = [0, 1.6]) {
       vec3 o = textureLod(uView, clamp(vec2(far.x / 15. + .5, (far.y + 2.1) / 10.5), .002, .998), mix(1.4, 5.2, fog)).rgb * uGlow;
       o = mix(o, vec3(dot(o, vec3(.33))) * mix(1.15, 1.75, uInkOn * fog) + uRoom * .5, fog * mix(.5, .8, uInkOn)) * (1. - ink * uInkOn * .45);
       o += uRoom * .06 * (1. - fog); ${PEN}
-      gl_FragColor = vec4(o, 1.); ${OUT}
+      float a1 = max(fog * mix(.5, .8, uInkOn), .07); if (uPenOn > .5) a1 = max(a1, texture2D(uPen, vUv).a * .94);
+      gl_FragColor = vec4(o, mix(1., a1, uThru)); ${OUT}
     }`
   return m
 }

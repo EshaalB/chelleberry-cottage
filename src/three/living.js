@@ -75,7 +75,6 @@ export function sideboardParts(M) {
 
 export const LAMP = { x: 8.76, z: 0.98 }
 /** A small round table at your left hand when you sit on the sofa; the fruit stands on it. */
-export const SIDE_TABLE = { x: 5.68 - ROOMY, z: 2.26, y: 0.52 }
 export const TABLE = { x: 5.78 + MORE - ROOMY, z: 3.5, y: 0.4 }
 function lounge(K) {
   const { x, z, y } = TABLE
@@ -85,9 +84,6 @@ function lounge(K) {
     const a = i * 2.094 + 0.4
     K.add(cyl(0.021, 0.014, y - 0.02, 16), 'wood', '@wood', { p: [x + Math.cos(a) * 0.3, (y - 0.02) / 2, z + Math.sin(a) * 0.3], r: [Math.sin(a) * -0.14, 0, Math.cos(a) * 0.14] })
   }
-
-  { const { x, z, y } = SIDE_TABLE; K.add(round([[0, 0], [0.235, 0], [0.245, 0.006], [0.245, 0.018], [0.235, 0.024], [0, 0.024]], 48), 'wood', '@wood', { p: [x, y - 0.024, z] }).add(round([[0, 0], [0.15, 0], [0.155, 0.006], [0.15, 0.014], [0, 0.014]], 40), 'wood', '@wood*0.9', { p: [x, 0.17, z] })
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.9; K.add(cyl(0.016, 0.011, y - 0.02, 14), 'wood', '@wood*0.9', { p: [x + Math.cos(a) * 0.165, (y - 0.02) / 2, z + Math.sin(a) * 0.165], r: [Math.sin(a) * -0.08, 0, Math.cos(a) * 0.08] }) } }
 
   // sideboard on the south wall: a cupboard at each end, a drawer over an open shelf between them
   K.at({ p: [SIDE.x, 0, D], r: [0, Math.PI, 0] }, () => {

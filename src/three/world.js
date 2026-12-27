@@ -59,6 +59,8 @@ import { PIGMENT, STYLE_DEFAULT } from '../content/style'
 import { View, wetGlass, canvasTex, sparks, time } from './fx'
 import { Weather, wx, foot, ripple } from './weather'
 
+/** How far to carry the eye so that the big window looks out of its copy in the garden's wall, and what of the garden to fold away. */
+const backView = () => { const e = rectOf('garden', ROOMS.garden.size), [a] = toWorld('living', (WINDOWS.living.x0 + WINDOWS.living.x1) / 2, 0); return { dx: toWorld('garden', (WINDOWS.back.x0 + WINDOWS.back.x1) / 2, 0)[0] - a, clip: [e[0], e[1] + 0.8, e[2], e[3]] } }
 export { THINGS, PLACES, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor }
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -109,7 +111,6 @@ function footOf(id) {
   const map = new THREE.DataTexture(Uint8Array.from(a, (v) => v * 255), N, N, THREE.RedFormat); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true
   return { map, at: new THREE.Vector4(x0, z0, 1 / w, 1 / d) }
 }
-const HALF = new THREE.Quaternion(0, 1, 0, 0) // half a turn about y
 const MADE = ['porch', 'hall', 'living', 'bath', 'kitchen', 'garden'] // rooms drawn as if made by hand
 const SOFT = ['knit', 'knit-bed', 'knit-sofa', 'bowl', 'alarm', 'focus'] // close looks at one thing, with nothing to read around it
 const INPUT = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'wheel', 'touchmove'] // any of these: somebody is playing
@@ -522,6 +523,7 @@ export class World {
       q.position.set(3.75 + dx, win.y1 - 0.19, -0.15)
       all.push(q)
     }
+    for (const q of all) { q.material.transparent = true; q.material.depthWrite = false; q.userData.u.uThru.value = 1 }
     this.glass.push(...all); g.add(...all)
   }
   #plainMug() { const K = new Kit(this.rooms.living.M); S.mug(K, [0, 0, 0], '#75846f', 0, '#2f1a10'); return K.build() }
@@ -685,7 +687,7 @@ export class World {
     if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d * (this.bright ? 0.6 : 1); L.fill.intensity = (c.fill * 0.5 * soft + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
-      L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 5.2 + this.draught * 4, 0.22 + this.draught * 0.3) * n(5, 1.3, 0.12) * (this.shot === 'bowl' ? 1 : d)
+      L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 2.6 + this.draught * 4, 0.08 + this.draught * 0.3) * n(5, 0.9, 0.05) * (this.shot === 'bowl' ? 1 : d)
       L.fill.intensity = c.fill * (this.bright ? 1.15 : 2.2) * soft * (0.3 + 0.7 * d); L.lamp.intensity = c.stand * 1.7 * k * d
       L.a.intensity = (c.fairy * 0.5 * on('string-light')) * d; if (L.desk) L.desk.intensity = c.lamp * on('lamp-light') * d
       const glow = this.telly.glow
@@ -799,8 +801,8 @@ export class World {
     this.portals ??= [...Object.values(this.doors).map((d) => ({ a: d.def.a, b: d.def.b, box: d.box, see: () => d.k > 0.001 || d.def.glass })), { a: 'kitchen', b: 'garden', box: (() => {
       const w = WINDOWS.kitchen
       return worldBox('kitchen', [w.x0, w.y0, -T], [w.x1, w.y1, 0])
-    })(), see: () => true }, { a: 'living', b: 'garden', slide: true, box: worldBox('living', [WINDOWS.desk.x0, WINDOWS.desk.y0, 5.4], [WINDOWS.desk.x1, WINDOWS.desk.y1, 5.4 + T]), see: () => true }]
-    // slide: the desk's window looks out at the garden from the window in the garden's own wall
+    })(), see: () => true }, { a: 'living', b: 'porch', slide: { dx: 0, clip: [-1e3, -1e3, 1e3, -0.42] }, box: worldBox('living', [WINDOWS.desk.x0, WINDOWS.desk.y0, 5.4], [WINDOWS.desk.x1, WINDOWS.desk.y1, 5.4 + T]), see: () => true }, { a: 'living', b: 'garden', slide: backView(), box: worldBox('living', [WINDOWS.living.x0, WINDOWS.living.y0, -T], [WINDOWS.living.x1, WINDOWS.living.y1, 0]), see: () => true }]
+    // slide: a window whose outside belongs to another room's picture. The desk's is on the front of the house, so it looks into the woods past the deck; the big one is at the back, west of the fence, so it borrows the garden
     const seen = []
     const visit = (id, rect, from, depth) => {
       const old = seen.find((s) => s.id === id && !s.slide)
@@ -820,9 +822,9 @@ export class World {
   /** Moves the eye to where a window's view is taken from. Answers how to put it back. */
   #slid({ slide }) {
     if (!slide) return null
-    const c = this.cam, was = c.position.clone(), q = c.quaternion.clone(), [x, z] = toLocal('living', was.x, was.z)
-    c.position.copy(point('garden', [x - WINDOWS.desk.x0 + WINDOWS.back.x0, was.y, z - ROOMS.living.size[3] - T])); c.quaternion.premultiply(HALF); c.updateMatrixWorld()
-    return () => { c.position.copy(was); c.quaternion.copy(q); c.updateMatrixWorld() }
+    const c = this.cam, was = c.position.clone()
+    c.position.x += slide.dx; c.updateMatrixWorld()
+    return () => { c.position.copy(was); c.updateMatrixWorld() }
   }
   drawRooms(rt) {
     this.film.uniforms.tDepth.value = rt.depthTexture ?? null
@@ -846,7 +848,7 @@ export class World {
       craft.value = MADE.includes(s.id) ? 1 : 0; wx.uDap.value = ROOMS[s.id].out ? this.cur.out.dap : 0
       if (craft.value) { const { size: [, , l, d] } = ROOMS[s.id], a = point(s.id, [0, 0, 0]), b = point(s.id, [l, 0, d]); craftIn.value.set(Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)) }
       { const f = (this.rooms[s.id].foot ??= footOf(s.id)); base.map.value = f.map; base.at.value.copy(f.at); base.k.value = this.ao?.enabled ? 0 : 1 }
-      const back = this.#slid(s); if (back) { const e = rectOf('garden', ROOMS.garden.size); keep.value.set(e[0], e[1] + 0.8, e[2], e[3]) } else keep.value.set(-1e3, -1e3, 1e3, 1e3)
+      const back = this.#slid(s); if (back) keep.value.set(...s.slide.clip); else keep.value.set(-1e3, -1e3, 1e3, 1e3)
       r.render(this.rooms[s.id].scene, this.cam); back?.()
     }
     rt.scissorTest = false; r.setRenderTarget(null); r.autoClear = auto
@@ -1997,7 +1999,7 @@ export class World {
   label(t) {
     if (t.door) {
       const d = this.doors[t.door], to = d.other(this.place)
-      return `${d.open ? 'Close' : 'Open'} the ${t.door === 'front' || t.door === 'garden' ? DOORS[t.door].name : `door to ${ROOMS[to].name.toLowerCase()}`}`
+      return `${d.open ? 'Close' : 'Open'} the ${t.door === 'front' || t.door === 'back' || t.door === 'garden' ? DOORS[t.door].name : `door to ${ROOMS[to].name.toLowerCase()}`}`
     }
     if (t.run === 'duck') { const on = this.tub?.duck.on; return on ? (this.bathful < 0.1 ? 'Put the duck back on the sill' : 'Squeeze the duck') : this.bathful > 0.25 ? 'Float the duck in the bath' : 'Squeeze the duck' }
     if (t.say) return t.say[t.say.length > 1 && this.isOn(t.part) ? 1 : 0]

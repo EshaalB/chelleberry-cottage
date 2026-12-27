@@ -214,7 +214,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       {fps !== null && <output className="fps" aria-hidden="true">{fps}</output>}
       {coarse && !still && !free && world && panel !== 'style' && <Thumb world={world} near={near} use={use} />}
       {(opt.hints || coarse) && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
-      {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Use the stick to walk, all the way out to run. Drag anywhere else to look.' : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up. ${keys.name('run')} runs, ${keys.name('jump')} jumps, ${keys.name('crouch')} crouches.`}</p>)}
+      {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Use the stick to walk, all the way out to run. Drag anywhere else to look.' : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
       {!free && !still && panel !== 'style' && opt.hud !== 'off' && <Hud onPanel={onPanel} coarse={coarse} />}
       {world?.yard?.skipping() && <SkipTimer yard={world.yard} />}
     </main>

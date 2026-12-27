@@ -42,7 +42,8 @@ export const READY = [
   { id: 'cairn', text: 'Balance ten stones in Cairn', on: 'stones', ok: (k) => k >= 10, long: true, where: 'living', at: 'handheld' },
 ]
 const BY = Object.fromEntries(READY.map((g) => [g.id, g]))
-const START = { active: ['drink', 'plant', 'dip'], got: {}, done: {}, own: [], show: true }
+// The first three are a gentle first few minutes, all indoors: something warm, a pet, the fire.
+const START = { active: ['drink', 'cuddle', 'fire'], got: {}, done: {}, own: [], show: true }
 
 class Goals {
   constructor() { this.s = START; this.key = null; this.listeners = new Set(); this.news = null }

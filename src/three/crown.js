@@ -84,7 +84,7 @@ export function crowns(clumps, { size, thick = 1.5, tier = 2, cast = false, seed
   for (const [c, R, a, b] of clumps) {
     const area = 4 * Math.PI * ((R[0] * R[1]) ** 1.6 / 3 + (R[0] * R[2]) ** 1.6 / 3 + (R[1] * R[2]) ** 1.6 / 3) ** (1 / 1.6), n = Math.max(3, Math.round((area / (size * size * 0.62)) * thick * k))
     for (let i = 0; i < n; i++) {
-      const y = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - y * y), t = i * 2.39996 + r(0.6), d = i % 4 ? r(0.78, 1.02) : r(0.3, 0.62)
+      const y = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - y * y), t = i * 2.39996 + r(0.6), d = i % 4 ? r(0.78, 1.02) : r(0.02, 0.62) // a few right in the middle, so the limb that carries the clump never ends in thin air
       list.push([c, R, [Math.cos(t) * q, y, Math.sin(t) * q], d, a, b])
     }
   }

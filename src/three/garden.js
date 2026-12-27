@@ -51,9 +51,11 @@ export function* gardenSet(K) {
     K.add(rock(i + 100, { size: [s, s * r(0.6, 0.85), s * r(0.7, 1)], n: s > 0.1 ? 12 : 7, moss: r(0.25, 0.85), sunk: 0 }), 'stone', '#fff', { p: [x, ground(x, z) + s * 0.16, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
   // the back of the house: brick, with the door you came out of
-  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.92, x1: 7.08, y0: 0, y1: 2.08 }, { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }, { ...WINDOWS.back, x0: WINDOWS.back.x0 + 6.5, x1: WINDOWS.back.x1 + 6.5 }], { boards: false, mat: 'brick', col: '#cfc6ba' }))
+  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.92, x1: 7.08, y0: 0, y1: 2.08 }, { x0: 3.54, x1: 4.46, y0: 0, y1: 2.08 }, /* the back door */ { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }, { ...WINDOWS.back, x0: WINDOWS.back.x0 + 6.5, x1: WINDOWS.back.x1 + 6.5 }], { boards: false, mat: 'brick', col: '#cfc6ba' }))
   for (const x of [-0.63, 0.63]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'painted', '#d6ccb8', { p: [x, 1.08, 0.02] })
   K.add(box(1.4, 0.11, 0.14, { r: 0.008 }), 'painted', '#d6ccb8', { p: [0, 2.14, 0.03] })
+  for (const x of [-3.01, -1.99]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'painted', '#d6ccb8', { p: [x, 1.08, 0.02] })
+  K.add(box(1.14, 0.11, 0.14, { r: 0.008 }), 'painted', '#d6ccb8', { p: [-2.5, 2.14, 0.03] })
   K.add(box(1.24, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [2.05, 1.1, 0.06] })
   K.add(box(1.24, 0.1, 0.06, { r: 0.006 }), 'painted', '#d6ccb8', { p: [2.05, 2.17, 0.03] })
   { const { x0: a, x1: b, y0: c, y1: d } = WINDOWS.back, m = (a + b) / 2, w = b - a, h = d - c, t = (x, y, bw, bh) => K.add(box(bw, bh, 0.055, { r: 0.005 }), 'painted', '#d6ccb8', { p: [x, y, -0.05] })
@@ -128,6 +130,7 @@ export function* gardenSet(K) {
   // apple tree
   const limb = (a, b, r0, r1, d, to = TIPS) => {
     K.add(tube([a, a.clone().lerp(b, 0.5).add(V(r(-0.09, 0.09), r(-0.03, 0.07), r(-0.09, 0.09))), b], r0, { seg: 12, rs: 10, taper: (q) => 1 - q * (1 - r1 / r0) }), 'bark', '#fff')
+    if (d === 9) K.add(new THREE.SphereGeometry(r1 * 1.08, 18, 12), 'bark', '#fff', { p: [b.x, b.y - r1 * 0.15, b.z] }) // a knot where a trunk forks: the tube is open there, and the branches leave a hole you can see into
     to.push([b, d])
   }
   const base = V(tree[0], hill(...tree), tree[1]), fork = base.clone().add(V(0.06, 1.25, 0.03))
@@ -159,7 +162,7 @@ export function* gardenSet(K) {
   yield
   gym(K); yield
   // watering can, boots, pots by the door
-  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-2.5, 0.42, 1.7]]) K.add(new THREE.CircleGeometry(0.105 * s, 28), 'soil', '#33261d', { p: [x, 0.012 + 0.172 * s, z], r: [-Math.PI / 2, 0, 0] }) // the pots themselves are in placed.js
+  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]]) K.add(new THREE.CircleGeometry(0.105 * s, 28), 'soil', '#33261d', { p: [x, 0.012 + 0.172 * s, z], r: [-Math.PI / 2, 0, 0] }) // the pots themselves are in placed.js
   // potting bench against the house: somewhere to put things down, with seed trays and a shelf below
   K.at({ p: [4.35, 0.012, 0.46] }, () => {
     const c = '#9a8262'
@@ -227,7 +230,7 @@ export function foliage(M, tier) {
     const t = i / 25, a = t * Math.PI
     small.push([[-1.05 + Math.sin(i * 1.7) * 0.1 + (t < 0.6 ? 0 : (t - 0.6) * 5.2), t < 0.6 ? t * 3.9 : 2.36 + Math.sin(a) * 0.08, 0.1], [0.19, 0.18, 0.1], '#4f8a3c', '#a8c957'])
   }
-  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-2.5, 0.42, 1.7]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#4f8f45', '#b3d163'])
+  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#4f8f45', '#b3d163'])
   const leafM = windy(M.leaf, 'leaf')
   g.add(crowns(wild, { size: 0.46, thick: 1.5, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.38, thick: 1.35, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.42, thick: 1.3, tier, cast: tier > 0, seed: 34 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
   const strap = leaf(0.24, 0.02, { nu: 2, nv: 6, droop: 0.9 }), tops = []
