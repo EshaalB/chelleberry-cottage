@@ -2,8 +2,10 @@
 import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm } from './geo'
 import { kit } from './fittings'
+import { COLD } from './plan'
+import { roti as rotiTop } from './desi'
 
-const PI = Math.PI
+const PI = Math.PI, HALF = PI / 2
 /** Something dipped in crumbs and fried: a lump with a rough golden crust. size: half its length, height and width. */
 function fried(K, size, seed, o = {}) {
   const g = new THREE.IcosahedronGeometry(1, 9), p = g.attributes.position, r = rng(seed), bend = r(-0.25, 0.25)
@@ -18,10 +20,17 @@ const drumstick = (M, i) => kit(M, (K) => {
   fried(K, [0.034, 0.021, 0.024], i + 30, { p: [-0.018, 0.021, 0] }); fried(K, [0.026, 0.011, 0.012], i + 34, { p: [0.022, 0.017, 0] })
   K.add(cyl(0.0048, 0.0048, 0.03, 14), 'wax', '#f3e8d2', { p: [0.056, 0.0165, 0], r: [0, 0, PI / 2] }); for (const s of [-1, 1]) K.add(new THREE.SphereGeometry(0.0062, 14, 10), 'wax', '#f3e8d2', { p: [0.071, 0.0165, s * 0.0038] })
 })
+/** A cone of pastry, filled and pinched shut along the top edge, lying on its back: fat in the middle, three corners, blistered. */
 const samosa = (M) => kit(M, (K) => {
-  const g = new THREE.ConeGeometry(0.036, 0.05, 3, 10), p = g.attributes.position // three soft sides standing on a crimped edge
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + Math.sin((0.5 - y / 0.05) * PI) * 0.16; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
-  g.computeVertexNormals(); K.add(g, 'wax', '#dba04c', { p: [0, 0.026, 0] }); const c = Array.from({ length: 4 }, (_, i) => { const a = (i * PI * 2) / 3; return [Math.sin(a) * 0.034, 0.004, Math.cos(a) * 0.034] }); K.add(tube(c, 0.0034, { seg: 40, rs: 8 }), 'wax', '#cf9040')
+  const A = [[0, 0.054], [-0.044, -0.03], [0.044, -0.03]], n = 30, put = (top) => sheet(n, n, (u, v) => { // a triangle, folded out of a square of points
+    const a = 1 - v, b = v * (1 - u), c = v * u, x = A[0][0] * a + A[1][0] * b + A[2][0] * c, z = A[0][1] * a + A[1][1] * b + A[2][1] * c, m = Math.min(1, 27 * a * b * c), swell = Math.pow(m, 0.42)
+    return V((top ? -1 : 1) * x, top ? 0.007 + swell * 0.031 + fbm(x * 90, z * 90, 2, 3) * 0.004 * m : 0.007 - swell * 0.006, z)
+  }, { lu: 0.05, lv: 0.05 })
+  const shade = (g) => { const p = g.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color('#f0c47c'), b = new THREE.Color('#c07a34'), t = new THREE.Color(); for (let i = 0; i < p.count; i++) t.copy(a).lerp(b, Math.min(1, Math.max(0, 0.42 + fbm(p.getX(i) * 60, p.getZ(i) * 60, 8, 3) * 1.1 - (p.getY(i) - 0.02) * 9))).toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.userData.shaded = true; return g }
+  K.add(shade(put(true)), 'wax', '#fff'); K.add(shade(put(false)), 'wax', '#fff')
+  // the seam, crimped, and the fold down the back
+  K.add(tube(Array.from({ length: 23 }, (_, i) => { const t = i / 22; return [-0.044 + t * 0.088, 0.0075 + (i % 2) * 0.0024, -0.031 - (i % 2) * 0.0022] }), 0.0034, { seg: 90, rs: 7 }), 'wax', '#cd8a42')
+  K.add(tube([[0.004, 0.012, 0.045], [0.009, 0.031, 0.014], [0.014, 0.034, -0.008], [0.02, 0.014, -0.03]], 0.0021, { seg: 26, rs: 6 }), 'wax', '#d79a50')
 })
 const burger = (M, beef) => kit(M, (K) => {
   const R = 0.041, r = rng(beef ? 7 : 3), frill = (y, R0, col) => K.add(sheet(56, 3, (u, v) => { const a = u * PI * 2; return V(Math.cos(a) * R0 * (0.7 + v * 0.36), y + Math.sin(a * 9) * 0.0028 * v - v * v * 0.003, Math.sin(a) * R0 * (0.7 + v * 0.36)) }, { lu: 0.25, lv: 0.02 }), 'leaf', col)
@@ -44,29 +53,29 @@ const pizza = (M) => kit(M, (K) => {
   for (let i = 0; i < 9; i++) { const [x, z] = at(0.1, 0.72); K.add(new THREE.TorusGeometry(0.0042, 0.0019, 8, 16), 'wax', '#33302c', { p: [x, 0.0142, z], r: [PI / 2, 0, 0] }) }
   for (let i = 0; i < 26; i++) { const [x, z] = at(0, 0.72); K.add(leaf(0.0055, 0.003, { nu: 2, nv: 2 }), 'leaf', '#5a8f3c', { p: [x, 0.0136, z], r: [-0.1, r(6.3), 0] }) }
 })
-const roti = (M, i) => kit(M, (K) => {
-  const R = 0.078, r = rng(i + 60), lay = (y, up) => K.add(sheet(64, 14, (u, v) => { const a = (up ? -1 : 1) * u * PI * 2, q = v * R * (1 + fbm(Math.cos(a) * 1.5 + i, Math.sin(a) * 1.5, 3, 2) * 0.05), x = Math.cos(a) * q, z = Math.sin(a) * q; return V(x, y + fbm(x * 26 + i * 3, z * 26, 5, 2) * 0.0022 * (1 - v * v), z) }, { lu: 0.4, lv: 0.08 }), 'wax', '#ecc88c')
-  lay(0.0034, true); lay(0.0006, false)
-  for (let n = 0; n < 15; n++) { const a = n * 2.4 + i, q = R * 0.84 * Math.sqrt((n + 0.5) / 15), s = r(0.004, 0.0095); K.add(new THREE.SphereGeometry(1, 14, 6).scale(s, 0.0011, s * r(0.6, 1)), 'wax', ['#b0713a', '#c98a4a', '#9a5c2c'][n % 3], { p: [Math.cos(a) * q, 0.0041, Math.sin(a) * q], r: [0, r(3), 0] }) }
-})
+/** A roti: thin, soft, never quite round or flat, with bran in it and brown where it puffed against the tawa. */
+const roti = (M, i) => {
+  const R = 0.078, g = new THREE.Group(), n = 64, m = 16, pos = [], uv = [], ix = [], turn = i * 1.7
+  for (const up of [1, 0]) for (let j = 0; j <= m; j++) for (let k = 0; k <= n; k++) { const a = (up ? -1 : 1) * (k / n) * PI * 2, d = j / m, q = d * R * (1 + fbm(Math.cos(a) * 1.4 + i, Math.sin(a) * 1.4, 3, 2) * 0.06), x = Math.cos(a) * q, z = Math.sin(a) * q; pos.push(x, (up ? 0.0036 : 0.0022) + fbm(x * 24 + i * 3, z * 24, 5, 2) * 0.0024, z); uv.push(0.5 + Math.cos(a + turn) * d * 0.5, 0.5 + Math.sin(a + turn) * d * 0.5) }
+  for (const s of [0, (n + 1) * (m + 1)]) for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = s + j * (n + 1) + k, b = a + n + 1; ix.push(a, a + 1, b, a + 1, b + 1, b) }
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(ix); q.computeVertexNormals()
+  const o = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ map: rotiTop(), roughness: 0.85 })); o.castShadow = o.receiveShadow = true; g.add(o); return g
+}
 
 /** put, china and F as in stores.js: this fills the fridge and the dresser's top. */
 export function meals(M, put, china, F) {
   const hot = (id, name, p, g, o) => put(id, name, p, g, o)
-  hot('burger-chicken', 'chicken burger', F(-0.2, 1.1655, 0.21), burger(M, false)); hot('burger-beef', 'beef burger', F(-0.1, 1.1655, 0.21), burger(M, true))
-  // two plates of fried things
-  const plate = (id, at, name) => china(id, 'plate', F(...at), name, { r: 0.1 })
-  plate('plate-21', [-0.13, 1.4255, 0.43], '#f0e6d2')
-  for (let i = 0; i < 3; i++) hot(`tender-${i + 1}`, 'chicken tender', F(-0.18 + i * 0.046, 1.4377, 0.385), tender(M, i), { on: ['plate-21'], ry: 0.1 - i * 0.12 })
-  for (let i = 0; i < 4; i++) hot(`strip-${i + 1}`, 'chicken strip', F(-0.18 + i * 0.03, 1.4377, 0.482), strip(M, i), { on: ['plate-21'], ry: 0.05 + i * 0.1 })
-  plate('plate-22', [0.17, 1.1655, 0.45], '#f0e6d2')
-  for (let i = 0; i < 2; i++) { hot(`drumstick-${i + 1}`, 'piece of fried chicken', F(0.13 + i * 0.062, 1.1777, 0.41), drumstick(M, i), { on: ['plate-22'], ry: 0.2 - i * 0.3 }); hot(`samosa-${i + 1}`, 'samosa', F(0.135 + i * 0.072, 1.1777, 0.505), samosa(M), { on: ['plate-22'], ry: i * 1.1 }) }
-  // bowls that are full in the morning
-  const full = (id, name, at, col, holds) => china(id, 'bowl', F(...at), col, { r: 0.074, h: 0.05, holds, full0: name })
-  full('bowl-21', 'bowl of qeema aloo', [0.19, 0.6565, 0.25], '#f0e6d2', ['masala', 'qeema', 'aloo', 'dhania'])
-  full('bowl-22', 'bowl of boneless chicken karahi', [0.19, 0.6565, 0.43], '#c8bca6', ['masala', 'boneless', 'dhania'])
-  full('bowl-23', 'bowl of daal', [0.02, 0.6565, 0.43], '#f0e6d2', ['daal', 'tarka', 'dhania'])
-  full('bowl-24', 'bowl of chicken biryani', [-0.15, 0.6565, 0.46], '#8f9a88', ['biryani', 'boneless', 'dhania'])
+  // burgers beside the yogurts; two plates of fried things on the shelf under them, one kind to a side
+  hot('burger-chicken', 'chicken burger', F(-0.06, 4, 0.4), burger(M, false)); hot('burger-beef', 'beef burger', F(0.09, 4, 0.4), burger(M, true))
+  const plate = (id, at, col) => china(id, 'plate', F(...at), col, { r: 0.112 }), Y = COLD.fridge.y[3] + 0.0125
+  plate('plate-21', [-0.115, 3, 0.29], '#f0e6d2'); plate('plate-22', [0.115, 3, 0.29], '#f0e6d2')
+  for (let i = 0; i < 3; i++) hot(`tender-${i + 1}`, 'chicken tender', F(-0.16 + i * 0.045, Y, 0.245), tender(M, i), { on: ['plate-21'], ry: 0.08 - i * 0.08 })
+  for (let i = 0; i < 4; i++) hot(`strip-${i + 1}`, 'chicken strip', F(-0.158 + i * 0.029, Y, 0.345), strip(M, i), { on: ['plate-21'], ry: 0.05 })
+  for (let i = 0; i < 2; i++) { hot(`drumstick-${i + 1}`, 'piece of fried chicken', F(0.085 + i * 0.06, Y, 0.235), drumstick(M, i), { on: ['plate-22'], ry: 0.1 - i * 0.2 }); hot(`samosa-${i + 1}`, 'samosa', F(0.078 + i * 0.078, Y, 0.345), samosa(M), { on: ['plate-22'], ry: HALF + i * 0.3 }) }
+  // bowls that are full in the morning, two and two
+  const full = (id, name, x, z, col, k) => china(id, 'bowl', F(x, 2, z), col, { r: 0.082, h: 0.052, holds: [k], full0: name })
+  full('bowl-21', 'bowl of qeema aloo', -0.11, 0.17, '#f0e6d2', 'qeema'); full('bowl-22', 'bowl of boneless chicken karahi', 0.09, 0.17, '#c8bca6', 'karahi')
+  full('bowl-23', 'bowl of daal', -0.11, 0.38, '#f0e6d2', 'daal'); full('bowl-24', 'bowl of chicken biryani', 0.09, 0.38, '#8f9a88', 'biryani')
   // on the dresser, ready for the table
   hot('pizza', 'chicken pizza', [1.0, 0.9055, 4.57], pizza(M))
   china('plate-23', 'plate', [0.755, 0.9055, 4.55], '#f0e6d2', { r: 0.092 }); for (let i = 0; i < 4; i++) hot(`roti-${i + 1}`, 'roti', [0.755 + (i % 2) * 0.004, 0.9175 + i * 0.0052, 4.55], roti(M, i), { on: [i ? `roti-${i}` : 'plate-23'], ry: i * 1.3 })

@@ -5,7 +5,7 @@ import { WINDOWS, SWAP, OUT } from './plan'
 import { drawer, tray } from './fittings'
 
 const OAK = '@wood', OAKD = '@wood*0.74', WALNUT = '@wood*0.55', DARK = '#45372c'
-const SAGE = '#75846f', CREAM = '#ddd3c0', LINEN = '#e6dcc9', WOOL = '#8d8894', ROSE = '#b98f80'
+const CREAM = '#ddd3c0', LINEN = '#e6dcc9', WOOL = '#8d8894', ROSE = '#b98f80'
 
 /* ---------------------------------------------------------------- bed */
 const BED = { x0: 0.78, x1: 2.86, z0: 0.06, z1: 1.36, top: 0.56 }
@@ -217,17 +217,18 @@ export function windowSet(K) {
       const x = edge + (inner - edge) * u * open
       const ph = u * 46 + fbm(u * 5, v * 0.7, s * 4, 2) * 2.4
       const amp = 0.022 + v * 0.016
-      return V(x + Math.cos(ph) * 0.006, y1 + 0.155 - v * 2.24, 0.095 + Math.sin(ph) * amp + fbm(u * 3, v * 2, s, 3) * 0.02)
-    }, { lu: 1.3, lv: 2.24 }), 'linen', '@curtain')
+      return V(x + Math.cos(ph) * 0.006, y1 + 0.155 - v * 1.84, 0.095 + Math.sin(ph) * amp + fbm(u * 3, v * 2, s, 3) * 0.02)
+    }, { lu: 1.3, lv: 1.84 }), 'linen', '@curtain')
     for (let i = 0; i < 8; i++) K.add(new THREE.TorusGeometry(0.018, 0.0025, 8, 18), 'iron', '#56504a', { p: [edge + ((inner - edge) * i) / 7.4, y1 + 0.163, 0.09], r: [0, Math.PI / 2 + 0.2, 0] })
   }
 
-  // the bench, out in the room and facing the window
+  // the window seat: built in under the sill, panelled in front, an arm at each end to lean on
   K.at({ p: [0, 0, OUT] }, () => {
   const bw = 1.56, bz = 0.3
   K.add(box(bw, 0.03, 0.5, { r: 0.008 }), 'wood', OAK, { p: [cx, 0.42, bz] })
-  for (const s of [-1, 1]) for (const zz of [0.1, 0.5]) K.add(box(0.045, 0.41, 0.045, { r: 0.006 }), 'wood', OAK, { p: [cx + s * (bw / 2 - 0.05), 0.205, zz] })
-  K.add(box(bw - 0.1, 0.05, 0.02, { r: 0.004 }), 'wood', OAK, { p: [cx, 0.375, 0.5] })
+  K.add(box(bw, 0.03, 0.06, { r: 0.004 }), 'wood', OAK, { p: [cx, 0.42, 0.028] }); K.add(box(bw - 0.02, 0.34, 0.03, { r: 0.004 }), 'painted', P, { p: [cx, 0.235, 0.515] }); K.add(box(bw - 0.06, 0.065, 0.03, { r: 0.003 }), 'painted', '#b8ae9c', { p: [cx, 0.0325, 0.49] })
+  for (let i = 0; i < 3; i++) K.at({ p: [cx + (i - 1) * 0.5, 0.235, 0.532] }, () => { for (const s of [-1, 1]) { K.add(box(0.46, 0.05, 0.012, { r: 0.003 }), 'painted', P, { p: [0, s * 0.13, 0] }); K.add(box(0.05, 0.31, 0.012, { r: 0.003 }), 'painted', P, { p: [s * 0.205, 0, 0] }) } })
+  for (const s of [-1, 1]) { K.add(box(0.045, 0.74, 0.54, { r: 0.012 }), 'painted', P, { p: [cx + s * (bw / 2 + 0.02), 0.37, 0.28] }); K.add(box(0.07, 0.026, 0.56, { r: 0.01 }), 'wood', OAK, { p: [cx + s * (bw / 2 + 0.02), 0.752, 0.285] }) }
   // seat pad with piping and buttons pulled in
   const pad = sheet(110, 44, (u, v) => {
     const x = (u - 0.5) * 1.5, zz = (v - 0.5) * 0.47

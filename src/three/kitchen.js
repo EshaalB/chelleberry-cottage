@@ -5,7 +5,7 @@ import { plantPot } from './set'
 import { shellOf, floorPlane, casement } from './shell'
 import { inked, tasty } from './materials'
 import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, tapHead, wallSwitch, hanging } from './fittings'
-import { ROOMS, WINDOWS } from './plan'
+import { ROOMS, WINDOWS, COLD } from './plan'
 import { gas, steam } from './fx'
 import { rack, glassShelf, plate, soil, holds } from './dishes'
 import { cleaningCupboard } from './cleaning'
@@ -98,13 +98,14 @@ function stoveWall(K) {
       const x = -0.76 + i * 0.18
       K.add(tube([[x, 1.538, 0.13], [x, 1.52, 0.13], [x, 1.51, 0.142], [x, 1.52, 0.152]], 0.0022, { seg: 14, rs: 6 }), 'brass', '#8f7448')
     })
-    // fridge body
-    K.at({ p: [-2.4, 0, 0] }, () => {
-      K.add(box(0.6, 0.06, 0.56, { r: 0 }), 'iron', '#25211f', { p: [0, 0.03, 0.29] })
-      K.at({ p: [0, 0.06, 0] }, () => carcass(K, 0.64, 0.56, 0.58, '#d5d2c6', [0.28], { mat: 'enamel', t: 0.035 }))
-      K.at({ p: [0, 0.62, 0] }, () => carcass(K, 0.64, 1.16, 0.58, '#d5d2c6', [], { mat: 'enamel', t: 0.035 }))
-      for (const y of [0.9, 1.16, 1.42]) K.add(box(0.565, 0.008, 0.48, { r: 0 }), 'glass', '#fff', { p: [0, y, 0.28] })
+    // the fridge and the freezer, side by side
+    for (const { z, w, y } of Object.values(COLD)) K.at({ p: [-z, 0, 0] }, () => {
+      K.add(box(w - 0.02, 0.06, 0.56, { r: 0 }), 'iron', '#25211f', { p: [0, 0.03, 0.29] })
+      K.at({ p: [0, 0.06, 0] }, () => carcass(K, w, 1.73, 0.58, '#d5d2c6', [], { mat: 'enamel', t: 0.03 }))
+      for (const q of y.slice(1)) K.add(box(w - 0.062, 0.008, 0.48, { r: 0 }), 'glass', '#fff', { p: [0, q - 0.004, 0.28] })
     })
+    // a rail along each shelf
+    for (const { z, w, y } of Object.values(COLD)) for (const q of y.slice(1)) K.add(box(w - 0.062, 0.012, 0.006, { r: 0.002 }), 'enamel', '#eceae0', { p: [-z, q + 0.001, 0.521] })
   })
 }
 function table(K) {
@@ -248,15 +249,13 @@ export function kitchenParts(M, mwave) {
   }
   pair('cup-sink', [SINK.x, 0.095, 0], 0.64, 0.575, 0.562, C, { low: true })
   // fridge and freezer doors
-  const fr = (y, h) => hinged(M, [-2.4 - 0.32, y, 0.585], 1, 0.64, 1.75, (K) => {
-    K.add(box(0.634, h - 0.008, 0.05, { r: 0.014, seg: 3 }), 'enamel', '#d5d2c6', { p: [0.32, h / 2, 0.026] })
-    K.add(box(0.56, h - 0.08, 0.006, { r: 0.002 }), 'enamel', '#e4e0d4', { p: [0.32, h / 2, -0.001] })
-    K.add(tube([[0.585, h * 0.32, 0.055], [0.585, h * 0.34, 0.085], [0.585, h * 0.6, 0.085], [0.585, h * 0.62, 0.055]], 0.009, { seg: 24, rs: 10 }), 'brass', '#a98652')
-  }, { on: 'fridge', off: 'fridge-shut', sec: 0.8 })
-  const F = fr(0.62, 1.16)
-  const inside = glow(0.56, 1.08, [1, 0.93, 0.8], 0.5); inside.position.set(-2.4, 1.2, 0.04); const lampG = new THREE.Group(); lampG.add(F.g, inside)
-  P.fridge = part(onWest(lampG), (k) => { F.set(k); inside.material.opacity = Math.min(1, k * 5); inside.visible = k > 0.01 }, { sec: 0.8, on: 'fridge', off: 'fridge-shut' })
-  const Z = fr(0.06, 0.55); P.freezer = { ...Z, g: onWest(Z.g) }
+  for (const [id, dir, tint] of [['fridge', -1, [1, 0.93, 0.8]], ['freezer', 1, [0.8, 0.92, 1]]]) {
+    const { z, w } = COLD[id], W = w - 0.006, h = 1.72, k0 = dir > 0 ? W - 0.05 : 0.05, D = hinged(M, [-z - (dir * w) / 2, 0.065, 0.585], dir, W, 1.65, (K) => {
+      K.add(box(W, h, 0.05, { r: 0.014, seg: 3 }), 'enamel', '#d5d2c6', { p: [W / 2, h / 2, 0.026] }); K.add(box(W - 0.07, h - 0.08, 0.006, { r: 0.002 }), 'enamel', '#e4e0d4', { p: [W / 2, h / 2, -0.001] })
+      K.add(tube([[k0, 0.66, 0.05], [k0, 0.69, 0.085], [k0, 1.21, 0.085], [k0, 1.24, 0.05]], 0.009, { seg: 24, rs: 10 }), 'brass', '#a98652')
+    }), inside = glow(w - 0.1, 1.62, tint, 0.5), g = new THREE.Group(); inside.position.set(-z, 0.93, 0.064); g.add(D.g, inside)
+    P[id] = part(onWest(g), (k) => { D.set(k); inside.material.opacity = Math.min(1, k * 5); inside.visible = k > 0.01 }, { sec: 0.8, on: 'fridge', off: 'fridge-shut' })
+  }
   // microwave: door, plate that turns, light
   const mw = new THREE.Group(); mw.position.set(0.33, Y, 0.33); mw.rotation.y = PI / 4
   mw.add(mwave.shell, kit(M, (K) => {

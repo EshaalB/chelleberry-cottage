@@ -2,10 +2,10 @@
 // and faster for being watered or rained on. One entry for each plant; each fruit is picked, and comes back, by itself.
 export const HOURS = { marigolds: 1, lettuce: 2, strawberries: 3, carrots: 4, tomatoes: 5, peppers: 6 }
 /** How long a picked one takes to come back. Lettuces and carrots come up whole, and leave the soil free. */
-const AGAIN = { marigolds: 1, strawberries: 1.5, tomatoes: 2, peppers: 3, apples: 6 }
+const AGAIN = { marigolds: 1, strawberries: 1.5, tomatoes: 2, peppers: 3, apples: 6, mangoes: 8 }
 export const COUNT = { tomatoes: 5, strawberries: 5, peppers: 3, marigolds: 3, lettuce: 1, carrots: 1 }
-export const ONE = { tomatoes: 'tomato', lettuce: 'lettuce', carrots: 'carrot', apples: 'apple', strawberries: 'strawberry', peppers: 'pepper', marigolds: 'marigold' }
-export const APPLES = 12, PLOTS = 8, BEDS = 3
+export const ONE = { tomatoes: 'tomato', lettuce: 'lettuce', carrots: 'carrot', apples: 'apple', strawberries: 'strawberry', peppers: 'pepper', marigolds: 'marigold', mangoes: 'mango' }
+export const APPLES = 12, MANGOES = 9, PLOTS = 8, BEDS = 3
 const WET = 20 * 6e4, H = 36e5
 const old = (c) => ({ c, at: 0, extra: 0, picked: {} })
 export const START = { v: 3, wet: {}, rained: null, tree: {}, plots: Object.fromEntries([
@@ -27,7 +27,8 @@ export function growth(g, now = Date.now()) {
     const k = clamp(((now - p.at) / H + p.extra) / HOURS[p.c])
     plots[id] = { c: p.c, k, fruit: Array.from({ length: COUNT[p.c] }, (_, i) => (whole(p.c) ? k : p.picked[i] ? clamp((now - p.picked[i]) / H / AGAIN[p.c]) : clamp((k - 0.55 - i * 0.03) / 0.33))) }
   }
-  return { plots, tree: Array.from({ length: APPLES }, (_, i) => (g.tree[i] ? clamp((now - g.tree[i]) / H / AGAIN.apples) : 1)) }
+  const hang = (n, was, again) => Array.from({ length: n }, (_, i) => (was?.[i] ? clamp((now - was[i]) / H / again) : 1))
+  return { plots, tree: hang(APPLES, g.tree, AGAIN.apples), mango: hang(MANGOES, g.mango, AGAIN.mangoes) }
 }
 /** Hours until something here can be picked. */
 export function wait(g, id, now = Date.now()) {
@@ -38,7 +39,7 @@ export function wait(g, id, now = Date.now()) {
 export const sow = (g, id, c, now = Date.now()) => ({ ...g, plots: { ...g.plots, [id]: { c, at: now, extra: 0, picked: {} } } })
 export const clear = (g, id) => { const { [id]: _, ...plots } = g.plots; return { ...g, plots } }
 export function pick(g, id, i, now = Date.now()) {
-  if (id === 'tree') return { ...g, tree: { ...g.tree, [i]: now } }
+  if (id === 'tree' || id === 'mango') return { ...g, [id]: { ...g[id], [i]: now } }
   const p = g.plots[id]; if (!p) return g
   return whole(p.c) ? clear(g, id) : { ...g, plots: { ...g.plots, [id]: { ...p, picked: { ...p.picked, [i]: now } } } }
 }

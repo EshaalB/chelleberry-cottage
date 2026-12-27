@@ -7,6 +7,13 @@ import { THINGS } from './things'
 
 /** need: [what, how many, the words for it, where it is kept]. */
 export const RECIPES = {
+  chai: { name: 'Chai', into: 'pot', wet: true, on: 'mug', serve: 'Pour it into a clean mug', need: [['tea', 1, 'Shake in some tea leaves', 'In the tin on the shelf by the hob'], ['cardamom', 1, 'Add cardamom', 'On the shelf by the hob'], ['sugar', 1, 'Add sugar', 'On the shelf by the hob'], ['milk', 1, 'Pour in milk', 'At the top of the fridge']] },
+  qeema: { name: 'Qeema aloo', into: 'pan', on: 'bowl', gives: 'qeema', need: [['mince', 1, 'Empty in the minced beef', 'In the fridge, over the vegetables'], ['onion', 1, 'Slice in an onion', 'In the crate on the pantry'], ['potato', 1, 'Slice in a potato', 'In the crate on the pantry'], ['tomatoes', 1, 'Slice in a tomato', 'At the bottom of the fridge'], ['spice', 1, 'Shake in garam masala', 'On the shelf by the hob']] },
+  karahi: { name: 'Chicken karahi', into: 'pan', on: 'bowl', gives: 'karahi', need: [['chicken', 1, 'Empty in the chicken', 'In the fridge, over the vegetables'], ['tomatoes', 2, 'Slice in two tomatoes', 'At the bottom of the fridge'], ['spice', 1, 'Shake in garam masala', 'On the shelf by the hob']] },
+  daal: { name: 'Daal', into: 'pot', wet: true, on: 'bowl', gives: 'daal', need: [['lentils', 1, 'Shake in some lentils', 'On the shelf by the hob'], ['onion', 1, 'Slice in an onion', 'In the crate on the pantry'], ['tomatoes', 1, 'Slice in a tomato', 'At the bottom of the fridge'], ['spice', 1, 'Shake in garam masala', 'On the shelf by the hob']] },
+  biryani: { name: 'Chicken biryani', into: 'pot', wet: true, on: 'bowl', gives: 'biryani', need: [['chicken', 1, 'Empty in the chicken', 'In the fridge, over the vegetables'], ['rice', 1, 'Shake in some rice', 'On the shelf by the hob'], ['onion', 1, 'Slice in an onion', 'In the crate on the pantry'], ['spice', 1, 'Shake in garam masala', 'On the shelf by the hob']] },
+  tomato: { name: 'Tomato soup', into: 'pot', wet: true, on: 'bowl', need: [['tomatoes', 2, 'Slice in two tomatoes', 'At the bottom of the fridge'], ['onion', 1, 'Slice in an onion', 'In the crate on the pantry']] },
+  corn: { name: 'Chicken corn soup', into: 'pot', wet: true, on: 'bowl', need: [['chicken', 1, 'Empty in the chicken', 'In the fridge, over the vegetables'], ['corn', 1, 'Shake in some sweetcorn', 'In the freezer'], ['carrots', 1, 'Slice in a carrot', 'At the bottom of the fridge']] },
   eggs: { name: 'Fried eggs', into: 'pan', on: 'plate', need: [['egg', 2, 'Crack in two eggs', 'In the box by the kettle']] },
   fry: { name: 'Fried vegetables', into: 'pan', on: 'plate', need: [['onion', 1, 'Slice in an onion', 'In the crate on the pantry'], ['tomatoes', 1, 'Slice in a tomato', 'In the fridge'], ['peppers', 1, 'Slice in a pepper', 'In the fridge']] },
   soup: { name: 'Carrot and lentil soup', into: 'pot', wet: true, on: 'bowl', need: [['lentils', 1, 'Shake in some lentils', 'In a jar on the shelf by the hob'], ['carrots', 1, 'Slice in a carrot', 'In the fridge'], ['onion', 1, 'Slice in an onion', 'In the crate on the pantry']] },
@@ -31,19 +38,19 @@ export class Recipe {
     const near = (f) => { const m = w.me, l = [...H.items.values()].filter((i) => i.room === 'kitchen' && !i.gone && f(i)); return over(l.sort((a, b) => Boolean(a.shut) - Boolean(b.shut) || Math.hypot(a.mid.x - m.x, a.mid.z - m.z) - Math.hypot(b.mid.x - m.x, b.mid.z - m.z))[0]) }, free = HOB.findIndex((_, i) => !H.onRing(i)), hob = point('kitchen', [HOB[Math.max(0, free)][2], 0.95, -HOB[Math.max(0, free)][1]])
     const burning = HOB.findIndex((_, i) => w.on_[`hob-${i}`]); if (this.end) return [...R.need.map(([, , text]) => ({ text, ok: true })), { text: `Cook it and serve it`, ok: true }, { text: 'Turn the ring off', ok: burning < 0, at: burning < 0 ? null : H.onRing(burning) ? over(H.onRing(burning)) : point('kitchen', [HOB[burning][2], 0.95, -HOB[burning][1]]) }]
     const out = []
-    if (R.wet) out.push({ text: `Fill the ${R.into} at the tap`, note: held === v ? 'Point at the sink' : `Pick the ${R.into} up first`, ok: v?.full > 0.02, at: held === v ? box('kitchen-tap') : over(v) })
+    if (R.wet) out.push({ text: `Fill the ${R.into} at the tap`, note: held === v ? 'Point at the sink' : `Pick the ${R.into} up first`, ok: v?.full > 0.02 || list.some((q) => q[0] === R.gives), at: held === v ? box('kitchen-tap') : over(v) })
     out.push({ text: `Stand the ${R.into} on the hob`, ok: ring >= 0, at: held === v ? hob : over(v) })
-    for (const [k, n, text, note] of R.need) { const got = Math.min(n, list.filter((q) => q[0] === k).length), mine = held && cooks(held) === k; out.push({ text, note: mine ? `Point at the ${R.into}` : held && got < n ? `Put the ${held.name} down first` : note, ok: got >= n, far: n > 1 ? `${got} of ${n}` : null, at: mine ? over(v) : near((i) => i !== held && cooks(i) === k) }) }
+    for (const [k, n, text, note] of R.need) { const got = R.gives && list.some((q) => q[0] === R.gives) ? n : Math.min(n, list.filter((q) => q[0] === k).length), mine = held && cooks(held) === k; out.push({ text, note: mine ? `Point at the ${R.into}` : held && got < n ? `Put the ${held.name} down first` : note, ok: got >= n, far: n > 1 ? `${got} of ${n}` : null, at: mine ? over(v) : near((i) => i !== held && cooks(i) === k) }) }
     out.push({ text: 'Light the ring under it', note: `Point at the ${R.into} and press ${held ? 'E' : 'F'}`, ok: Boolean(lit) || low >= 0.75, at: over(v) })
     out.push({ text: 'Let it cook', note: low > 1.3 ? 'It’s catching. Serve it now' : 'You’ll hear it', ok: low >= 1, k: Math.min(1, low), at: over(v) })
-    const ready = held && [R.on, 'plate', 'bowl'].includes(held.dish) && !(held.dirt > 0.02)
-    out.push({ text: `Serve it onto a clean ${R.on}`, note: ready ? `Point at the ${R.into}` : held ? `Put the ${held.name} down first` : `Pick up a ${R.on}`, ok: false, at: ready ? over(v) : near((i) => i.dish === R.on && !(i.dirt > 0.02) && !i.in?.length) })
+    const ready = held && (R.on === 'mug' ? ['mug', 'glass', 'cup'] : [R.on, 'plate', 'bowl']).includes(held.dish) && !(held.dirt > 0.02)
+    out.push({ text: R.serve ?? (R.on === 'bowl' ? 'Serve it into a clean bowl' : `Serve it onto a clean ${R.on}`), note: ready ? `Point at the ${R.into}` : held ? `Put the ${held.name} down first` : `Pick up a ${R.on}`, ok: false, at: ready ? over(v) : near((i) => i.dish === R.on && !(i.dirt > 0.02) && !i.in?.length) })
     return out
   }
   next() { return this.steps().find((s) => !s.ok) }
   /** It is on the plate. How did it come out? */
   served(list, it) {
-    const w = this.w, bad = list.some(([, d]) => d > 1.55), raw = list.some(([, d]) => d < 0.75), R = this.now, mine = R && R.need.every(([k, n]) => list.filter((q) => q[0] === k).length >= n)
+    const w = this.w, bad = list.some(([, d]) => d > 1.55), raw = list.some(([, d]) => d < 0.75), R = this.now, mine = R && (R.gives && list.some((q) => q[0] === R.gives) || R.need.every(([k, n]) => list.filter((q) => q[0] === k).length >= n))
     w.hooks.say?.(bad ? 'Burnt at the edges. A lower ring or a shorter wait next time' : mine ? `${R.name}, cooked just right` : 'Cooked just right', bad ? 'bad' : 'good'); w.hooks.sound?.(bad ? 'knock' : 'done')
     if (!bad && !raw) this.cheer(it.mid); if (mine) this.end = bad ? 'bad' : 'good'; w.emit()
   }
@@ -52,13 +59,13 @@ export class Recipe {
     const w = this.w, G = (this.ring ??= canvas(128)), sc = w.rooms[w.eyeRoom]?.scene; if (!sc) return; if (!G.k) { G.k = 1; const q = G.q, g = q.createRadialGradient(64, 64, 20, 64, 64, 62); g.addColorStop(0, 'rgba(255,214,140,0)'); g.addColorStop(0.7, 'rgba(255,214,140,.9)'); g.addColorStop(1, 'rgba(255,214,140,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); for (let i = 0; i < 10; i++) { const a = i * 0.628; q.fillStyle = '#fff1cf'; q.beginPath(); q.arc(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52, i % 2 ? 2.4 : 3.8, 0, 7); q.fill() } G.material.map.needsUpdate = true }
     sc.add(G); G.position.copy(p); G.position.y += 0.06; G.visible = true; w.animate(w.calm ? 0.4 : 1.1, (k) => { G.scale.setScalar(w.calm ? 0.3 : 0.1 + 0.42 * (1 - (1 - k) ** 3)); G.material.opacity = 1 - k * k; G.material.rotation = k * 0.5; if (k >= 1) G.visible = false; w.wake() }, 'cheer')
   }
-  /** A small clock over what is cooking: it fills to green, and then goes amber and red. */
-  dial(it, low, high) {
+  /** A small clock over what is cooking: it fills to green, and then goes amber and red. text: a word in the middle instead of a tick. */
+  dial(it, low, high, text) {
     const D = (it.dial ??= canvas(96)), k = Math.round((high > 1 ? 1 + Math.min(1, high - 1) : low) * 50) / 50, sc = this.w.rooms.kitchen.scene; if (D.parent !== sc) sc.add(D)
-    D.visible = this.w.place === 'kitchen' && !this.w.shot && it.room === 'kitchen'; D.position.set(it.mid.x, it.box.max.y + 0.13, it.mid.z); D.scale.setScalar(0.075); if (D.k === k) return
-    D.k = k; const q = D.q, late = k > 1; q.clearRect(0, 0, 96, 96); q.lineWidth = 13; q.lineCap = 'round'; q.beginPath(); q.arc(48, 48, 44, 0, 7); q.fillStyle = 'rgba(38,28,24,.82)'; q.fill(); q.strokeStyle = 'rgba(255,244,226,.2)'; q.beginPath(); q.arc(48, 48, 29, 0, 7); q.stroke()
+    D.visible = this.w.place === 'kitchen' && !this.w.shot && it.room === 'kitchen'; D.position.set(it.mid.x, it.box.max.y + 0.13, it.mid.z); D.scale.setScalar(text ? 0.13 : 0.075); if (D.k === (text ?? k)) return
+    D.k = text ?? k; const q = D.q, late = k > 1; q.clearRect(0, 0, 96, 96); q.lineWidth = 13; q.lineCap = 'round'; q.beginPath(); q.arc(48, 48, 44, 0, 7); q.fillStyle = 'rgba(38,28,24,.82)'; q.fill(); q.strokeStyle = 'rgba(255,244,226,.2)'; q.beginPath(); q.arc(48, 48, 29, 0, 7); q.stroke()
     q.strokeStyle = k > 1.5 ? '#d8472f' : k > 1.2 ? '#e79a35' : k >= 0.98 ? '#8fbf6a' : '#f2cf8d'; q.beginPath(); q.arc(48, 48, 29, -Math.PI / 2, -Math.PI / 2 + Math.max(0.02, Math.min(1, k)) * Math.PI * 1.999); q.stroke()
-    if (k >= 0.98) { q.lineWidth = 8; q.strokeStyle = '#fff4e2'; q.beginPath(); if (k > 1.3) { q.moveTo(48, 36); q.lineTo(48, 51); q.moveTo(48, 61); q.lineTo(48, 61.5) } else { q.moveTo(38, 49); q.lineTo(45, 56); q.lineTo(58, 41) } q.stroke() }
+    if (text) { q.fillStyle = '#fff4e2'; q.font = '700 21px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, 50, 50) } else if (k >= 0.98) { q.lineWidth = 8; q.strokeStyle = '#fff4e2'; q.beginPath(); if (k > 1.3) { q.moveTo(48, 36); q.lineTo(48, 51); q.moveTo(48, 61); q.lineTo(48, 61.5) } else { q.moveTo(38, 49); q.lineTo(45, 56); q.lineTo(58, 41) } q.stroke() }
     D.material.map.needsUpdate = true
   }
   /** The next thing has a small arrow over it. A step done makes a small sound. */

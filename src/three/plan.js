@@ -8,8 +8,8 @@ export const T = 0.16 // wall thickness
 export const MORE = 1.1, far = (x) => (x > 4.15 ? x + MORE : x)
 /** How far apart the desk and the sideboard stand. They changed places, so that the desk has a window onto the garden. */
 export const SWAP = 5.93
-/** The bench stands at the window with just enough room for your knees, the wool on one side of it and the plant on the other. */
-export const OUT = 0.5
+/** How far the window seat stands from the wall: it is built against it. The wool is on one side of it and the plant on the other. */
+export const OUT = 0
 const PI = Math.PI
 
 /** size: [x0, z0, x1, z1] in the room's own frame. solids: rects [x0,z0,x1,z1] or ovals [cx,cz,rx,rz,'o']. */
@@ -20,16 +20,17 @@ export const ROOMS = {
     solids: [[1.76, 0.42, 0.15, 0.15, 'o'], [0, 0.16, 0.32, 1.65], [1.72, 0.95, 2.04, 2.0], [0.04, 4.6, 0.28, 4.84]] },
   // one long room: the bed at one end, the fire and the television at the other
   living: { name: 'The living room', p: [2, 0], r: 0, size: [-0.4, 0, 7.9 + MORE, 5.4], h: 3.6, floor: 'wood',
-    solids: [[2.95, OUT + 0.04, 4.55, OUT + 0.56], [2.5, OUT + 0.12, 2.88, OUT + 0.5], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.18, 4.2, 8.58, 4.62], [8.76, 0.98, 0.17, 0.17, 'o'], [5.68, 2.26, 0.27, 0.27, 'o'], [0.57, 4.96, 2.07, 5.4], [5.26, 2.6, 6.1, 4.4], [6.88, 3.5, 0.4, 0.4, 'o'], [4.9, 0.72, 0.18, 0.18, 'o'],
+    solids: [[2.92, 0, 4.58, OUT + 0.56], [2.5, OUT + 0.12, 2.88, OUT + 0.5], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.18, 4.2, 8.58, 4.62], [8.76, 0.98, 0.17, 0.17, 'o'], [5.68, 2.26, 0.27, 0.27, 'o'], [0.57, 4.96, 2.07, 5.4], [5.26, 2.6, 6.1, 4.4], [6.88, 3.5, 0.4, 0.4, 'o'], [4.9, 0.72, 0.18, 0.18, 'o'],
       [-0.4, 0, 1.86, 1.42], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.22, 7.52, 4.65], [-0.4, 3.72, 0.2, 4.66]] },
   bath: { name: 'The bathroom', p: [2.72, 8.56], r: PI, size: [0, 0, 3.8, 3.0], h: 2.7, floor: 'tile',
     gate: [2.86, 0.9, 3.8, 0.97], // the shower door, while it is shut
     solids: [[0.6, 0.1, 2.55, 1.0], [0, 1.55, 0.44, 2.56], [0.68, 2.68, 1.32, 3.0], [3.16, 1.86, 3.8, 2.34], [2.8, 0, 2.86, 0.94], [3.46, 2.62, 3.8, 3.0]] },
   kitchen: { name: 'The kitchen', p: [7.7, 10.36], r: PI, size: [0, 0, 4.82, 4.8], h: 2.72, floor: 'tile',
-    solids: [[0, 0, 2.75, 0.64], [0, 0, 0.64, 2.72], [0.25, 4.36, 1.15, 4.8], [3.6, 3.5, 0.46, 0.46, 'o'], [3.38, 2.7, 3.82, 3.11], [3.38, 3.9, 3.82, 4.31], [0, 3.02, 0.36, 3.38], [4.4, 0.08, 4.82, 1.0], [2.76, 4.61, 0.15, 0.15, 'o']] },
-  garden: { name: 'The garden', p: [4.2, 10.52], r: 0, size: [-5.72, 0, 5.72, 11.0], h: 9, floor: 'grass', out: true,
-    soft: [[-2.5, 7.8, 1.3, 1.26, 'o']], // the pond: you can walk in, but nobody is led through it
-    solids: [[1.1, 8.6, 0.16, 0.16, 'o'], [2.42, 3.1, 4.18, 4.1], [2.42, 5.0, 4.18, 6.0], [2.42, 6.9, 4.18, 7.9], [-4.25, 4.1, -3.0, 5.0], [-2.75, 0, -1.1, 0.72], [1.15, 0.2, 2.65, 0.7], [3.68, 0.18, 5.02, 0.72], [-3.8, 0, -3.1, 0.74], [-4.95, 3.3, 0.06, 0.06, 'o'], [-5.3, 0.15, -4.14, 0.95]] },
+    solids: [[0, 0, 2.75, 0.64], [0, 0, 0.64, 3.01], [0.25, 4.36, 1.15, 4.8], [3.6, 3.5, 0.46, 0.46, 'o'], [3.38, 2.7, 3.82, 3.11], [3.38, 3.9, 3.82, 4.31], [0, 3.02, 0.36, 3.38], [4.4, 0.08, 4.82, 1.0], [2.76, 4.61, 0.15, 0.15, 'o']] },
+  garden: { name: 'The garden', p: [4.2, 10.52], r: 0, size: [-5.72, 0, 5.72, 15.5], h: 9, floor: 'grass', out: true,
+    soft: [[-3.3, 8.9, 2.05, 1.9, 'o']], // the pond: you can walk in, but nobody is led through it
+    solids: [[1.1, 8.6, 0.16, 0.16, 'o'], [2.42, 3.1, 4.18, 4.1], [2.42, 5.0, 4.18, 6.0], [2.42, 6.9, 4.18, 7.9], [-4.25, 4.1, -3.0, 5.0], [-2.75, 0, -1.1, 0.72], [1.15, 0.2, 2.65, 0.7], [3.68, 0.18, 5.02, 0.72], [-3.8, 0, -3.1, 0.74], [-4.95, 3.3, 0.06, 0.06, 'o'], [-5.3, 0.15, -4.14, 0.95],
+      [4.25, 11.9, 0.2, 0.2, 'o'], [2.02, 9.76, 3.98, 10.74], [-4.4, 14.04, -4.26, 14.16], [-3.04, 14.04, -2.9, 14.16], [-2.43, 14.26, -1.73, 14.58]] },
 }
 
 /** The big tree the deck is built round. */
@@ -52,6 +53,10 @@ export const LADDERS = {
  * hinge: which end of `along` the hinges are on (0 means a pair of leaves, one each side).
  */
 export const BACK = 1.5
+/** The cold cupboards, side by side: what is behind each door, the middle of it along the wall, and how high each shelf stands. */
+export const COLD = { fridge: { box: [[0, 0.05, 2.07], [0.67, 1.8, 2.625]], z: 2.355, w: 0.54, y: [0.105, 0.42, 0.7, 0.97, 1.24, 1.5] }, freezer: { box: [[0, 0.05, 2.625], [0.67, 1.8, 3.012]], z: 2.815, w: 0.38, y: [0.105, 0.56, 0.9, 1.22, 1.5] } }
+/** In front of one: x across it, y up, z out from the wall. */
+export const inCold = (k) => (x, y, z) => [z, COLD[k].y[y] ?? y, COLD[k].z - x]
 export const DOORS = {
   front: { a: 'porch', b: 'hall', mid: [0.42, -T / 2], n: [0, 1], along: [1, 0], w: 0.92, h: 2.08, hinge: 1, max: 1.5, name: 'front door', glass: true },
   living: { a: 'hall', b: 'living', mid: [1.52, 3.05], n: [1, 0], along: [0, 1], w: 0.9, h: 2.04, hinge: 1, max: 1.75, name: 'living room door' },

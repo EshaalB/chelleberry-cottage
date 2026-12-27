@@ -54,7 +54,7 @@ export function holds(out, [y0, y1, a, b], clear) {
     out.add(top, milk); if (side) { side.position.y = y0; out.add(side) }
     out.userData.level = (k, white) => {
       const y = y0 + (y1 - y0) * k, q = a + (b - a) * k
-      top.visible = k > 0.01 && !white; milk.visible = k > 0.01 && Boolean(white); milk.position.y = y; milk.scale.setScalar(q - 0.0006); if (side) { side.material.color.set(white ? '#f3eee2' : '#d3e6e8'); side.material.opacity = white ? 0.96 : 0.22 }
+      top.visible = k > 0.01 && !white; milk.visible = k > 0.01 && Boolean(white); milk.position.y = y; milk.scale.setScalar(q - 0.0006); if (white) milk.material.color.set(white === true ? '#f3eee2' : white); if (side) { side.material.color.set(white ? milk.material.color : '#d3e6e8'); side.material.opacity = white ? 0.96 : 0.22 }
       top.position.y = y
       top.scale.setScalar(q - 0.0006)
       if (side) { side.visible = k > 0.01; side.scale.set(q - 0.0008, y - y0, q - 0.0008) }

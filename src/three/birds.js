@@ -1,7 +1,7 @@
 // A roomy cage against the garden wall, empty until you choose who lives in it: a pair of budgies, or a parrot.
 // Open the door and they come and go as they like, never far, and to your hand when you hold it out; shut it and they fly home first.
 // One that follows you comes indoors as well. They are painted, dressed and named like the pets.
-// Food goes in through a little door of its own beside the seed cup, so nobody has to be let out to be fed.
+// Food and water stand on one tray, and go in through a little door of its own beside it, so nobody has to be let out to be fed.
 import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { V, rng, box, lathe, tube } from './geo'
@@ -16,7 +16,7 @@ import { SCALE, fullLook } from '../content/petlook'
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), C = (h) => new THREE.Color(h)
 export const CAGE = { x: -4.72, z: 0.56, w: 1.1, d: 0.72, y0: 0.72, y1: 1.72 }
 const { x: X, z: Z, w: W, d: D, y0: Y0, y1: Y1 } = CAGE, F = Z + D / 2, DOOR = { x0: X - 0.2, x1: X + 0.2, y0: 0.98, y1: 1.44 }
-const IN = [[X - 0.36, 1.16, Z], [X - 0.12, 1.16, Z + 0.02], [X + 0.12, 1.41, Z - 0.1], [X + 0.38, 1.41, Z - 0.1], [X + 0.4, 1.0, Z + 0.2]], CUP = IN[4], HATCH = { x0: X + 0.3, x1: X + 0.48, y0: 0.92, y1: 1.1 }, LIKES = /apple|carrot|lettuce|strawberr|berries|pear|pepper/, WAY = [X, 1.24, F + 0.18]
+const IN = [[X - 0.36, 1.16, Z], [X - 0.12, 1.16, Z + 0.02], [X + 0.12, 1.41, Z - 0.1], [X + 0.38, 1.41, Z - 0.1], [X + 0.4, 1.0, Z + 0.2]], CUP = IN[4], HATCH = { x0: X + 0.22, x1: X + 0.48, y0: 0.92, y1: 1.1 }, LIKES = /apple|carrot|lettuce|strawberr|berries|pear|pepper/, WAY = [X, 1.24, F + 0.18]
 const OUT = [[X - 0.08, 0.955, F + 0.12], [X + 0.1, 0.955, F + 0.12], [X - 0.3, 2.03, Z], [X + 0.32, 2.03, Z], [-5.93, 1.72, 2.4], [-5.93, 1.72, 3.9], [2.5, 0.47, 3.2], [-3.6, 0.88, 4.42]]
 /** who: how big, whether it is a short round one, its beak */
 export const BIRDS = { green: { size: 0.94, short: true, beak: '#f3b45a', name: 'budgie' }, blue: { size: 0.9, short: true, beak: '#f3c06a', name: 'second budgie' }, parrot: { size: 1.22, beak: '#f7c65c', name: 'parrot' } }
@@ -58,13 +58,13 @@ const wires = (K, w, h) => { const n = Math.round(w / 0.03); for (let i = 1; i <
 const seedSpread = (K) => { const r = rng(8); for (let i = 0; i < 70; i++) { const a = r(6.283), q = Math.sqrt(r()) * 0.032; K.add(new THREE.SphereGeometry(0.003, 6, 5).scale(1.5, 0.7, 1), 'soil', ['#c9a86a', '#8a6b3f', '#ddd0a8'][i % 3], { p: [Math.cos(a) * q, r(0.003), Math.sin(a) * q], r: [0, a * 3, 0] }) } }
 
 export class Birds {
-  constructor(w) { this.w = w; this.names = {}; this.looks = Object.fromEntries(WHO.map((k) => [k, fullLook(k)])); this.out = { green: true, blue: true, parrot: true }; this.with = {}; this.seed = 0; this.open = false; this.k = 0; this.all = []; this.T = { id: 'cage', room: 'garden', stand: [X, 1.55], target: worldBox('garden', [DOOR.x0 - 0.04, DOOR.y0 - 0.04, F - 0.04], [DOOR.x1 + 0.04, DOOR.y1 + 0.04, F + 0.03]), do: () => this.use() }; this.H = { id: 'cage-food', room: 'garden', stand: [X + 0.3, 1.5], target: worldBox('garden', [HATCH.x0 - 0.05, HATCH.y0 - 0.06, F - 0.05], [HATCH.x1 + 0.06, HATCH.y1 + 0.06, F + 0.04]) }; this.f = 0 }
+  constructor(w) { this.w = w; this.names = {}; this.looks = Object.fromEntries(WHO.map((k) => [k, fullLook(k)])); this.out = { green: true, blue: true, parrot: true }; this.with = {}; this.seed = 0; this.water = 0.6; this.open = false; this.k = 0; this.all = []; this.T = { id: 'cage', room: 'garden', stand: [X, 1.55], target: worldBox('garden', [DOOR.x0 - 0.04, DOOR.y0 - 0.04, F - 0.04], [DOOR.x1 + 0.04, DOOR.y1 + 0.04, F + 0.03]), do: () => this.use() }; this.H = { id: 'cage-food', room: 'garden', stand: [X + 0.3, 1.5], target: worldBox('garden', [HATCH.x0 - 0.05, HATCH.y0 - 0.06, F - 0.05], [HATCH.x1 + 0.06, HATCH.y1 + 0.06, F + 0.04]) }; this.f = 0 }
   name(b) { return this.names[b.kind]?.trim() || `the ${BIRDS[b.kind].name}` }
   get here() { return this.w.opt.pets !== false && this.all.length > 0 }
-  save() { return { names: this.names, looks: this.looks, out: this.out, with: this.with, seed: +this.seed.toFixed(2) } }
+  save() { return { names: this.names, looks: this.looks, out: this.out, with: this.with, seed: +this.seed.toFixed(2), water: +this.water.toFixed(2) } }
   restore(s) {
     if (!s) return; for (const k of WHO) { if (typeof s.names?.[k] === 'string') this.names[k] = s.names[k].slice(0, 20); this.looks[k] = fullLook(k, s.looks?.[k]); this.with[k] = Boolean(s.with?.[k]); this.out[k] = s.out ? Boolean(s.out[k] ?? true) : !(s.keep === 'budgies' ? k !== 'parrot' : s.keep === k) } // keep: from before each could be asked in by itself
-    this.seed = clamp(Number(s.seed) || 0); this.#fill(); this.#choose()
+    this.seed = clamp(Number(s.seed) || 0); this.water = clamp(Number(s.water ?? 0.6) || 0); this.#fill(); this.#choose()
   }
   bring(kind, on = true) { this.out[kind] = !on; this.#choose() }
   look(kind, change) { Object.assign(this.looks[kind], change); const b = this.all.find((q) => q.kind === kind); if (b) b.stale = true }
@@ -116,13 +116,14 @@ export class Birds {
       for (const x of [-1, 1]) K.add(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, 0.215)]), { depth: 0.018, bevelEnabled: false }), 'painted', wood, { p: [X + x * (W / 2 - 0.01) - 0.009, Y1 + 0.022, Z], r: [0, PI / 2, 0] })
       for (const [a, b, y, z] of [[-0.5, 0.04, 1.147, 0.01], [-0.02, 0.5, 1.397, -0.1]]) K.add(tube([[X + a, y, Z + z - 0.01], [X + (a + b) / 2, y + 0.004, Z + z + 0.012], [X + b, y - 0.002, Z + z]], 0.0115, { seg: 18, rs: 10 }), 'bark', '#8a7358')
       K.add(tube([[X - 0.17, 0.94, F + 0.12], [X, 0.944, F + 0.122], [X + 0.18, 0.939, F + 0.12]], 0.0105, { seg: 14, rs: 10 }), 'bark', '#8a7358'); for (const x of [-0.12, 0.13]) K.add(box(0.016, 0.02, 0.13, { r: 0.002 }), 'painted', wood, { p: [X + x, 0.925, F + 0.055] }) // a perch outside, under the door, where they like to sit
-      for (const z of [0.2, -0.2]) K.add(lathe([[0, 0], [0.034, 0], [0.042, 0.03], [0.038, 0.031], [0.031, 0.006], [0, 0.006]], { seg: 28 }), 'ceramic', '#cfc6b2', { p: [X + 0.4, 0.955, Z + z + 0.06] })
-      for (const z of [0.26, -0.14]) K.add(tube([[X + 0.52, 0.965, Z + z], [X + 0.44, 0.962, Z + z]], 0.0035, { seg: 2, rs: 6 }), 'iron', '#4b4f50')
+      K.add(box(0.235, 0.012, 0.125, { r: 0.005 }), 'wood', '#a5825a', { p: [X + 0.35, 0.951, Z + 0.26] }); for (const z of [-1, 1]) K.add(box(0.235, 0.022, 0.008, { r: 0.002 }), 'wood', '#94744f', { p: [X + 0.35, 0.96, Z + 0.26 + z * 0.06] })
+      for (const [x, c] of [[0.4, '#cfc6b2'], [0.295, '#8fbcc8']]) K.add(lathe([[0, 0], [0.034, 0], [0.042, 0.03], [0.038, 0.031], [0.031, 0.006], [0, 0.006]], { seg: 28 }), 'ceramic', c, { p: [X + x, 0.957, Z + 0.26] })
+      for (const z of [0.21, 0.31]) K.add(tube([[X + 0.53, 0.955, Z + z], [X + 0.44, 0.949, Z + z]], 0.0035, { seg: 2, rs: 6 }), 'iron', '#4b4f50')
       const J = (x0, x1, y0, y1) => { K.add(box(0.022, y1 - y0, 0.022, { r: 0.002, grain: 'y' }), 'painted', wood, { p: [x0, (y0 + y1) / 2, F - 0.02] }); K.add(box(0.022, y1 - y0, 0.022, { r: 0.002, grain: 'y' }), 'painted', wood, { p: [x1, (y0 + y1) / 2, F - 0.02] }); for (const y of [y0, y1]) K.add(box(x1 - x0, 0.022, 0.022, { r: 0.002 }), 'painted', wood, { p: [(x0 + x1) / 2, y, F - 0.02] }) }
       J(DOOR.x0 - 0.02, DOOR.x1 + 0.02, DOOR.y0 - 0.02, DOOR.y1 + 0.02); J(HATCH.x0 - 0.008, HATCH.x1 + 0.008, HATCH.y0 - 0.008, HATCH.y1 + 0.008)
     })
     o.root.add(g)
-    const h = Y1 - Y0, side = (W - 0.44) / 2, panels = [[X - 0.22 - side / 2, Y0, F - 0.02, 0, side, h], [X + 0.22 + side / 2, Y0, F - 0.02, 0, side, HATCH.y0 - Y0], [X + 0.22 + side / 2, HATCH.y1, F - 0.02, 0, side, Y1 - HATCH.y1], [X + 0.26, HATCH.y0, F - 0.02, 0, 0.08, HATCH.y1 - HATCH.y0], [X + 0.515, HATCH.y0, F - 0.02, 0, 0.07, HATCH.y1 - HATCH.y0], [X, Y0, F - 0.02, 0, 0.44, DOOR.y0 - 0.02 - Y0], [X, DOOR.y1 + 0.02, F - 0.02, 0, 0.44, Y1 - DOOR.y1 - 0.02], [X, Y0, Z - D / 2 + 0.02, 0, W, h], [X - W / 2 + 0.02, Y0, Z, PI / 2, D, h], [X + W / 2 - 0.02, Y0, Z, PI / 2, D, h]]
+    const h = Y1 - Y0, side = (W - 0.44) / 2, panels = [[X - 0.22 - side / 2, Y0, F - 0.02, 0, side, h], [X + 0.22 + side / 2, Y0, F - 0.02, 0, side, HATCH.y0 - Y0], [X + 0.22 + side / 2, HATCH.y1, F - 0.02, 0, side, Y1 - HATCH.y1], [X + 0.515, HATCH.y0, F - 0.02, 0, 0.07, HATCH.y1 - HATCH.y0], [X, Y0, F - 0.02, 0, 0.44, DOOR.y0 - 0.02 - Y0], [X, DOOR.y1 + 0.02, F - 0.02, 0, 0.44, Y1 - DOOR.y1 - 0.02], [X, Y0, Z - D / 2 + 0.02, 0, W, h], [X - W / 2 + 0.02, Y0, Z, PI / 2, D, h], [X + W / 2 - 0.02, Y0, Z, PI / 2, D, h]]
     // near to, every wire is there; from further off a picture of them, which fades instead of flickering
     this.near = kit(M, (K) => { for (const [x, y, z, r, w, q] of panels) K.at({ p: [x, y, z], r: [0, r, 0] }, () => wires(K, w, q)) })
     const tex = canvasTex(64, 8, (q) => { q.fillStyle = '#fff'; q.fillRect(27, 0, 8, 8) }); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8
@@ -131,11 +132,11 @@ export class Birds {
     this.far = new THREE.Group(); for (const [x, y, z, r, w, q] of panels) { const p = pane(w, q); p.position.set(x, y, z); p.rotation.y = r; this.far.add(p) }
     const leaf = ({ x0, x1, y0, y1 }, t) => { const g = new THREE.Group(), dw = x1 - x0, dh = y1 - y0; g.position.set(x0, y0, F - 0.006); g.add(kit(M, (K) => { for (const x of [t / 2, dw - t / 2]) K.add(box(t, dh, 0.016, { r: 0.002, grain: 'y' }), 'painted', wood, { p: [x, dh / 2, 0] }); for (const y of [t / 2, dh - t / 2]) K.add(box(dw, t, 0.016, { r: 0.002 }), 'painted', wood, { p: [dw / 2, y, 0] }); K.add(new THREE.SphereGeometry(t / 2, 16, 12), 'brass', '#a98652', { p: [dw - t * 0.65, dh / 2, 0.018] }); K.at({ p: [dw / 2, 0, 0] }, () => wires(K, dw - t * 1.6, dh)) })); return g }
     this.door = leaf(DOOR, 0.018); this.flap = leaf(HATCH, 0.014)
-    this.seeds = kit(M, seedSpread); this.seeds.position.set(CUP[0], 0.962, CUP[2] + 0.06)
-    for (const q of [this.near, this.far, this.door, this.flap, this.seeds]) { q.traverse((m) => { if (m.isMesh) { m.userData.moves = true; m.castShadow = q === this.door || q === this.flap } }); o.root.add(q) }
+    this.seeds = kit(M, seedSpread); this.seeds.position.set(CUP[0], 0.962, CUP[2] + 0.06); this.wet = new THREE.Mesh(new THREE.CircleGeometry(0.0365, 28).rotateX(-PI / 2), M.water ?? new THREE.MeshStandardMaterial({ color: '#a9dbe2', roughness: 0.06, transparent: true, opacity: 0.82 })); this.wet.position.set(X + 0.295, 0.98, Z + 0.26)
+    for (const q of [this.near, this.far, this.door, this.flap, this.seeds, this.wet]) { q.traverse((m) => { if (m.isMesh) { m.userData.moves = true; m.castShadow = q === this.door || q === this.flap } }); o.root.add(q) }
     this.#fill()
   }
-  #fill() { if (this.seeds) { this.seeds.visible = this.seed > 0.03; this.seeds.position.y = 0.955 + this.seed * 0.016; this.seeds.scale.setScalar(0.8 + 0.2 * this.seed) } }
+  #fill() { if (this.seeds) { this.seeds.visible = this.seed > 0.03; this.seeds.position.y = 0.957 + this.seed * 0.016; this.seeds.scale.setScalar(0.8 + 0.2 * this.seed); this.wet.visible = this.water > 0.04; this.wet.position.y = 0.964 + this.water * 0.02; this.wet.scale.setScalar(0.86 + 0.14 * this.water) } }
   /** The door of it. Nobody is shut out: they come home first. */
   async use() {
     const w = this.w; if (!this.here) return w.hooks.panel?.('pets'); if (this.busy) return
@@ -149,12 +150,13 @@ export class Birds {
       }
     } finally { this.busy = false; w.emit() }
   }
-  /** In through the little door: seed for the cup, or a bite of what you are holding. */
+  /** In through the little door: seed and fresh water, or a bite of what you are holding. */
   async feed() {
     const w = this.w; if (this.feeding) return; this.feeding = true; const treat = Boolean(w.hands.held), cup = point('garden', [CUP[0], 1.0, CUP[2] + 0.06]).toArray(), h = (a, b) => (k) => { this.f = a + (b - a) * ease(k); w.wake() }
     try {
       w.body.touch(point('garden', [HATCH.x1, 1.01, F]).toArray()); w.hooks.sound?.('latch'); await w.animate(0.4, h(0, 1), 'hatch')
       if (!treat || w.hands.give()) { w.body.touch(cup); w.hooks.sound?.(treat ? 'soft' : 'kibble'); const a = this.seed, to = treat ? Math.max(a, 0.6) : 1; await w.animate(0.9, (k) => { this.seed = a + (to - a) * k; this.#fill(); w.wake() }, 'seed') }
+      if (!treat && this.water < 0.9) { w.body.touch(point('garden', [X + 0.295, 1.0, Z + 0.26]).toArray()); w.hooks.sound?.('pour', { dur: 0.9, gain: 0.5 }); const a = this.water; await w.animate(1, (k) => { this.water = a + (1 - a) * k; this.#fill(); w.wake() }, 'seed') }
       await w.animate(0.4, h(1, 0), 'hatch'); w.hooks.sound?.('latch')
     } finally { this.feeding = false; w.keep(); w.emit() }
     this.all.forEach((b, i) => { if (!b.fly && !b.hand) b.t = 0.6 + i * 2.5; b.want = true })
@@ -172,7 +174,7 @@ export class Birds {
   things() {
     const w = this.w; if (w.hands.busy || w.level || !this.near || w.opt.pets === false) return []
     const full = w.hands.full, T = this.T, yard = w.place === 'garden', out = full || !yard ? [] : [T]; T.label = !this.all.length ? 'Choose a bird' : this.open ? 'Shut the cage' : 'Open the cage'
-    if (this.here && yard && !this.feeding) { const h = w.hands.held?.it, treat = h && !(h.done >= 9) && LIKES.test(h.crop ?? h.id), H = this.H; if (!full || treat) { H.label = treat ? `Give ${this.all.length > 1 ? 'them' : this.name(this.all[0])} some` : this.seed > 0.9 ? 'The seed cup, full' : 'Put seed in the cup'; H.act = treat ? 'pet' : undefined; H.do = () => (treat || this.seed <= 0.9 ? this.feed() : w.hooks.say?.('There’s plenty in it')); out.push(H) } }
+    if (this.here && yard && !this.feeding) { const h = w.hands.held?.it, treat = h && !(h.done >= 9) && LIKES.test(h.crop ?? h.id), H = this.H; if (!full || treat) { H.label = treat ? `Give ${this.all.length > 1 ? 'them' : this.name(this.all[0])} some` : this.seed > 0.9 && this.water > 0.9 ? 'Food and water, both full' : 'Fill the food and water'; H.act = treat ? 'pet' : undefined; H.do = () => (treat || this.seed <= 0.9 || this.water <= 0.9 ? this.feed() : w.hooks.say?.('There’s plenty in it')); out.push(H) } }
     for (const b of this.all) if (this.here && b.m && b.room === w.place && b.state !== 'pose' && !(b.fly && (b.in || b.fly.hand))) { b.T.room = b.room; b.T.pet = b.m.g; b.T.label = b.in && !this.open ? `Say hello to ${this.name(b)}` : b.hand ? `Let ${this.name(b)} go` : `Hold out your hand to ${this.name(b)}`; b.T.now = false; b.T.stand = b.in && !this.open ? undefined : toLocal(b.room, w.me.x, w.me.z); b.T.do = () => this.greet(b); if (!full || b.hand) out.push(b.T) }
     return out
   }
@@ -237,7 +239,7 @@ export class Birds {
       const [cx, cz] = [m.x - g.position.x, m.z - g.position.z], you = Math.hypot(cx, cz) < 2.6; if (b.hand || b.state === 'talk' || (!b.in && you && (b.at?.room || b.at?.[2] > F))) b.yaw += turn(b.yaw, Math.atan2(cx, cz) + (b.hand ? 0.6 : 0)) * (1 - Math.exp(-4 * dt))
       b.want2 = you ? clamp(turn(b.yaw, Math.atan2(cx, cz)), -1.3, 1.3) : Math.sin(now * 0.8) * 0.5
     }
-    if (b.state === 'eat' && !b.fly) { this.seed = Math.max(0, this.seed - dt * 0.02); this.#fill() }
+    if (b.state === 'eat' && !b.fly) { this.seed = Math.max(0, this.seed - dt * 0.02); this.water = Math.max(0, this.water - dt * 0.012); this.#fill() }
     b.sp = damp(b.sp, up, 14, dt); const sp = b.sp, sleep = b.state === 'sleep' && !b.fly, eat = b.state === 'eat' && !b.fly, preen = b.state === 'preen' && !b.fly, rub = b.state === 'scratch' && !b.fly
     g.rotation.y = b.yaw; body.position.y = 0.064 + Math.sin(now * 2.2) * 0.0007 + (b.fly ? Math.sin(now * 40) * 0.004 : 0); body.rotation.x = -(0.95 - (eat ? 0.75 : 0) - (preen ? 0.2 : 0)) * (1 - sp) - 0.12 * sp; body.scale.setScalar(sleep ? 1.07 : 1)
     legs.rotation.x = sp * 1.2; legs.position.y = sp * 0.02

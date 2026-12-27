@@ -633,3 +633,17 @@ house had put in the first bed go, and whatever the player sowed stays.
 - **The mat** on the paving replaced the lantern. `components/Mat.jsx` sets `body.act = { kind: 'stretch', pose }`, and the arms and the
   camera follow it. It is breathing and stretching only.
 - **What pets say** is one table, `SAYS` in `three/pets.js`; the sounds are made in `services/audio.js`, not recorded.
+
+## Garden, water and the bathroom (27 December, evening)
+
+- **Water goes into things.** Anything with `userData.level` (made by `holds()` in `three/dishes.js`) can be filled. `hands.cups(room)` lists
+  what is standing about with its rim; the hose, the shower and the hand shower each call `hands.catch(item, amount)`. Buckets are marked
+  `pail: true`, which also gives "Fill" at the taps and "Pour it out". How full a thing is isn't saved across a reload.
+- **The hose helps you aim**: looking within about 40 cm of a bucket bends the stream into it.
+- **Modesty.** No naked body is modelled. In the bath, the shower and on the toilet, `#cover` in `three/body.js` hides the thighs and trunk
+  and draws flat mosaic squares there. There is nothing behind them.
+- **Dishes** (`three/desi.js`) are painted in code after reference photographs. A pan turns into a dish (`becomes` in `three/cook.js`) at the
+  same moment the tick appears, when the slowest ingredient is 75% done. Change both together, or taking it off at the tick gives loose vegetables.
+- **Hot and cold**: each food has `temp`; it drifts to the room's, the fridge's or the freezer's temperature.
+- **The yard** (`three/yard.js`): charpai, pull-up bar, skipping rope, dumbbells. The pond has a floor, and `#swim` in `three/world.js` floats you.
+- **Before deleting an export**, search the whole of `src` for it, `KT.NAME` style uses included, then run `npx vite build`.

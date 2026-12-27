@@ -7,7 +7,7 @@ import { DRINK, FOOD } from './Kitchen'
 import { useApp } from '../app/AppProvider'
 import { alarm, clock, hhmm, naps, nextAt } from '../services/clock'
 
-const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
+const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', charpai: 'On the charpai', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
 const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
 /** Sitting down. Nothing on screen but a way to get up, whatever you brought with you, and the television if you can see it. */
 export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served, setServed }) {
@@ -21,7 +21,7 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
   const screen = id === 'sofa' || id === 'bed', on = screen && Boolean(world?.isOn('tv')), fire = Boolean(world?.isOn('fire'))
   useEffect(() => {
     if (!world) return
-    world.sit(seat); if (id === 'toilet') world.toggle('shattaf', true); audio.play(SOUND[id] ?? 'sit', { dur: 1 })
+    world.sit(seat); audio.play(SOUND[id] ?? 'sit', { dur: 1 })
     if (id === 'tub') goals.did('bath'); if (id === 'pond') goals.did('pond')
     return () => { world.stand(); if (id === 'toilet') { world.toggle('shattaf', false); setTimeout(() => world.toggle('lid', false), gone.current ? 3000 : 0) } if (id === 'table') world.toggle(seat === id ? 'chair' : 'chair2', true) }
   }, [world, id, seat])
@@ -40,7 +40,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
   }
   // up, lid down, and away it goes
   const gone = useRef(false), flush = async () => { gone.current = true; onClose(); await new Promise((ok) => setTimeout(ok, 350)); world.run('flush'); goals.did('flush'); setTimeout(() => world.hooks.say?.('Now wash your hands'), 2600) }
-  const loo = useRef(null); loo.current = id === 'toilet' ? { p: () => world.run('paper'), g: () => world.toggle('shattaf-spray'), f: flush } : null
+  const hose = async () => { const on = !world.isOn('shattaf-spray'); if (on) await world.toggle('shattaf', true); await world.toggle('shattaf-spray', on); if (!on) world.toggle('shattaf', false) }
+  const loo = useRef(null); loo.current = id === 'toilet' ? { p: () => world.run('paper'), g: hose, f: flush } : id === 'tub' ? { f: () => world.run('duck') } : null
   const clear = () => { audio.play('set-down'); setServed(null) }
   const tv = useCallback((next) => { if (!world || !screen) return; if (next) { if (world.isOn('tv')) world.run('tv', next < 0 ? 'back' : undefined) } else world.toggle('tv') }, [world, screen])
   // eyes shut: the picture stops being drawn, and you go on hearing the house
@@ -124,7 +125,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
         {coarse && near && <button type="button" className="btn primary" onClick={() => use.current(near)}>{name(near)}</button>}
         {coarse && !bite && more.map((t) => <button key={t.label} type="button" className="btn" onClick={() => use.current(t)}>{t.label}</button>)}
         {bite && coarse && <button type="button" className="btn primary" onClick={() => world.hands.sip()}><K>F</K>{bite}</button>}
-        {id === 'toilet' && !shut && <><button type="button" className="btn primary" onClick={flush}><K>F</K>Flush</button><button type="button" className="btn" onClick={() => world.run('paper')}><K>P</K>Use the paper</button><button type="button" className="btn" onClick={() => world.toggle('shattaf-spray')}><K>G</K>{world?.isOn('shattaf-spray') ? 'Water off' : 'Hand shower'}</button></>}
+        {id === 'toilet' && !shut && <><button type="button" className="btn primary" onClick={flush}><K>F</K>Flush</button><button type="button" className="btn" onClick={() => world.run('paper')}><K>P</K>Use the paper</button><button type="button" className="btn" onClick={hose}><K>G</K>{world?.isOn('shattaf-spray') ? 'Water off' : 'Hand shower'}</button></>}
+        {id === 'tub' && !shut && <button type="button" className="btn" onClick={() => world.run('duck')}><K>F</K>{world?.tub?.duck.on ? 'Squeeze the duck' : 'Get the duck'}</button>}
         {onDesk && !shut && <button type="button" className="btn primary" onClick={onDesk}><K>R</K>Use the desk</button>}
         {screen && !shut && <button type="button" className={`btn ${on ? '' : 'primary'}`} onClick={() => tv(false)}><K>T</K>{on ? 'Turn it off' : 'Turn on the television'}</button>}
         {on && !shut && <><button type="button" className="btn" onClick={() => tv(-1)}><K>Q</K>Last view</button><button type="button" className="btn" onClick={() => tv(1)}><K>R</K>Next view</button></>}

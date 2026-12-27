@@ -42,7 +42,7 @@ function Shell() {
   return inside ? <Home to={inside} onLeave={leave} /> : <Start onStart={go} />
 }
 
-const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'deskchair', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'pond', 'tub', 'lookout', 'glade']
+const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'deskchair', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'charpai', 'pond', 'tub', 'lookout', 'glade']
 const onDesk = (s) => (s && !['hand', 'table'].includes(s.at) ? s : null)
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -113,7 +113,7 @@ function Home({ to, onLeave }) {
     if (!key) return null
     try { const p = await loadImage(key, id); return p ? (urls.current[id] ??= URL.createObjectURL(p.blob)) : null } catch (e) { reportError(e, 'One of your photos couldn’t be opened'); return null }
   }, [key, reportError])
-  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 8))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
+  useEffect(() => { if (ready && decor?.length && decor.some((d) => !(d.v >= 9))) setDecor(upgradeDecor(decor)) }, [ready, decor, setDecor]) // the rooms have grown since
   useEffect(() => { if (world && decor) world.setDecor(decor, photo) }, [world, decor, photo])
   const refresh = useCallback(async () => {
     if (!key) return
@@ -151,7 +151,7 @@ function Home({ to, onLeave }) {
   const tend = (t) => {
     if (t.state === 'empty') { setPlot(t.plot); setScene('seeds'); return }
     if (t.state === 'growing') { setPlot(t.plot); setScene('seeds'); return }
-    const c = t.plot === 'tree' ? 'apples' : garden.plots[t.plot]?.c; if (!c || !world.pickFrom(t)) return
+    const c = t.plot === 'tree' ? 'apples' : t.plot === 'mango' ? 'mangoes' : garden.plots[t.plot]?.c; if (!c || !world.pickFrom(t)) return
     const sown = garden.plots[t.plot]?.at > 0; grow((g) => pick(g, t.plot, t.i)); goals.did('pick', c); if (sown) goals.did('harvest', c)
   }
   const plant = async (c) => {
