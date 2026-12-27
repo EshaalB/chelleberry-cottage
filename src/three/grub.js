@@ -79,7 +79,7 @@ export class Grub {
     const pool = (this.wets ??= []), m = pool.length < 16 ? new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: looks().wet, color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, roughness: 0.06, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })) : pool.shift()
     const [x, z] = toLocal(w.place, ...this.#meet(0, 0.95)); m.userData.air = true; m.userData.t = 0; m.position.set(x, 0.0035 + (pool.length % 4) * 0.0003, z); m.rotation.y = w.me.yaw; m.scale.set(0.95, 1, 0.6); root.add(m); pool.push(m); w.soles = Math.max(w.soles, 0.5)
   }
-  #dry(dt) { for (const m of this.wets ?? []) if (m.parent) { m.userData.t += dt / 40; const t = m.userData.t, k = Math.min(1, t * 80) * Math.max(0, 1 - t) ** 0.7; m.material.opacity = 0.72 * k; m.scale.set(0.95 - t * 0.2, 1, 0.6 - t * 0.15); if (t < 0.02) this.w.wake(); if (t >= 1) m.removeFromParent() } }
+  #dry(dt) { const wets = this.wets ?? []; for (let i = wets.length - 1; i >= 0; i--) { const m = wets[i]; if (m.parent) { m.userData.t += dt / 6; const t = m.userData.t, k = Math.min(1, t * 80) * Math.max(0, 1 - t) ** 0.7; m.material.opacity = 0.72 * k; m.scale.set(0.95 - t * 0.2, 1, 0.6 - t * 0.15); if (t < 0.02) this.w.wake(); if (t >= 1) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); wets.splice(i, 1) } } } }
   /** Where the line from your eye meets a level y, in the world's metres, no further than you can reach. */
   #meet(y, far) {
     const { origin: o, direction: d } = this.w.sightline, l = Math.hypot(d.x, d.z) || 1, r = Math.min(far, Math.max(0.55, d.y < -0.05 ? ((y - o.y) / d.y) * l : far))
