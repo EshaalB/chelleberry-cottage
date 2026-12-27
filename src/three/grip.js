@@ -22,17 +22,22 @@ function surface(g, H, left) {
   return out
 }
 /** The same for something alive, every frame: it is a few balls [x, y, z, r], so nothing has to be measured. The palm comes to rest on them and the fingers follow the curve. */
+const scaled = new WeakMap()
 export function lay(balls, H, left, joints, { cap = 0.6, size, room = 0.002 } = {}) {
   m.copy(H).invert(); const S = balls.map(([x, y, z, r]) => { a.set(x, y, z).applyMatrix4(m); return [left ? -a.x : a.x, a.y, a.z, r + room] }).filter(([x, y, z, r]) => Math.hypot(x, y, z + 0.09) < REACH + r)
-  if (size) joints = joints.map((J) => ({ ...J, p: J.p.map((p) => p.clone().multiply(size)), tip: J.tip.clone().multiply(size), R: J.R * size.x }))
+  if (size) {
+    const key = `${size.x.toFixed(3)}_${size.y.toFixed(3)}_${size.z.toFixed(3)}`
+    let c = scaled.get(joints); if (!c || c.key !== key) { c = { key, list: joints.map((J) => ({ ...J, p: J.p.map((p) => p.clone().multiply(size)), tip: J.tip.clone().multiply(size), R: J.R * size.x })) }; scaled.set(joints, c) }
+    joints = c.list
+  }
   let push = -Infinity; const under = (x, z, y0) => { for (const [bx, by, bz, r] of S) { const q = r * r - (x - bx) ** 2 - (z - bz) ** 2; if (q > 0) push = Math.max(push, by + Math.sqrt(q) - y0) } }
   for (const x of [-0.026, 0, 0.026]) for (const z of [-0.02, -0.05, -0.08]) under(x, z, PALM)
   if (push === -Infinity) push = 0; push = Math.min(0.07, Math.max(-0.07, push)); for (const s of S) s[1] -= push
   const touches = (A, B, R) => { const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, L = dx * dx + dy * dy + dz * dz; for (const [x, y, z, r] of S) { const X = x - A.x, Y = y - A.y, Z = z - A.z, t = Math.min(1, Math.max(0, (X * dx + Y * dy + Z * dz) / L)); if ((X - dx * t) ** 2 + (Y - dy * t) ** 2 + (Z - dz * t) ** 2 < (R + r) ** 2) return true } return false }
   const angles = joints.flatMap((J, f) => {
     const most = f === 4 ? THUMB : FULL, from = f === 4 ? 0 : -0.42, A = [from, 0, 0]; let held = -1 // a finger may lift off a round head a good way before it has to bend into it
-    for (let s = 0; s <= 24; s++) {
-      const k = s / 24; if (held < 0 && k > cap) break; const was = [...A]; for (let j = held + 1; j < 3; j++) A[j] = (j ? 0 : from) + k * (most[j] - (j ? 0 : from))
+    for (let s = 0; s <= 10; s++) {
+      const k = s / 10; if (held < 0 && k > cap) break; const was = [...A]; for (let j = held + 1; j < 3; j++) A[j] = (j ? 0 : from) + k * (most[j] - (j ? 0 : from))
       q.identity(); P[0].copy(J.p[0]); for (let j = 0; j < 3; j++) { q.multiply(e.setFromAxisAngle(J.x, -A[j])); P[j + 1].copy(j < 2 ? J.p[j + 1] : J.tip).sub(J.p[j]).applyQuaternion(q).add(P[j]) }
       for (let j = 2; j > held; j--) if (touches(P[j], P[j + 1], J.R * 0.96)) { for (let i = held + 1; i <= j; i++) A[i] = was[i]; held = j; break }
       if (held === 2) break

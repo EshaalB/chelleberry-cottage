@@ -184,7 +184,7 @@ export class Pets {
     if (!p) { const q = w.body.act?.kind === 'stroke' && w.body.act.p; if (q?.m) { const S = (this.goT ??= { id: 'pet-more', now: true }); Object.assign(S, { room: w.place, target: q.T.target, label: 'Go on stroking', do: () => this.stroke(q) }); this.main = S; return [S, { id: 'sip', now: true, extra: true, label: 'That’s enough', do: () => this.still() }, { id: 'sip', now: true, extra: true, label: 'Scratch behind the ears', do: () => { const A = w.body.act; if (A?.kind !== 'stroke') return; A.scratch = A.t + 3; A.end = Math.max(A.end, A.t + 5); w.hooks.sound?.(VOICE[q.kind]); w.wake() } }] } }
     if (!p?.m) return null
     const n = this.name(p.kind), T = (this.doT ??= { id: 'pet-do', now: true }), sip = (label, go) => ({ id: 'sip', now: true, extra: true, label, do: go }); this.main = T; T.room = w.place; T.target = p.T.target; const doors = w.doorsHere()
-    if (this.arms) { const to = this.#spot(); T.label = to?.y > 0.2 && w.place !== 'garden' ? `Put ${n} down there` : `Put ${n} down`; T.do = () => this.down(); return [...doors, ...w.seatsHere(), T, sip(`Stroke ${n}`, () => this.stroke(p))] }
+    if (this.arms) { const to = this.#spot(), put = to?.y > 0.2 && w.place !== 'garden' ? `Put ${n} down there` : `Put ${n} down`; T.label = `Stroke ${n}`; T.do = () => this.stroke(p); return [...doors, ...w.seatsHere(), T, sip(put, () => this.down())] }
     T.label = 'Flick the ribbon'; T.do = () => this.flick(); return [...doors, T, sip('Put the ribbon away', () => this.stop())]
   }
   /** Up into your arms. */
