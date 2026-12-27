@@ -7,7 +7,7 @@ const URLS = import.meta.glob('../assets/textures/*.map.*.webp', { eager: true, 
 const url = (name, big) => URLS[`../assets/textures/${name}.map.${big ? 'l' : 's'}.webp`] ?? URLS[`../assets/textures/${name}.map.s.webp`]
 
 /** Fetches every surface at the size this device can use. Returns { name: { map, size } }. */
-export async function surfaces(renderer, tier) {
+export async function surfaces(renderer, tier, tell = () => {}) {
   const aniso = Math.min(tier ? 8 : 4, renderer.capabilities.getMaxAnisotropy()), out = {}
   const one = async (name) => {
     const img = new Image(); img.src = url(name, tier === 2)
@@ -15,7 +15,8 @@ export async function surfaces(renderer, tier) {
     const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace
     return t
   }
-  await Promise.all(Object.entries(SIZES).map(async ([name, size]) => { out[name] = { map: await one(name), size } }))
+  const all = Object.entries(SIZES); let got = 0
+  await Promise.all(all.map(async ([name, size]) => { out[name] = { map: await one(name), size }; tell(++got, all.length) }))
   let n = 0; for (const t of Object.values(out)) { renderer.initTexture(t.map); if (++n % 4 === 0) await new Promise((ok) => setTimeout(ok)) }
   return out
 }

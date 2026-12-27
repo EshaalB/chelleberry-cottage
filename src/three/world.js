@@ -195,29 +195,29 @@ export class World {
     const rest = () => new Promise((ok) => setTimeout(ok))
     await Promise.all([`40px ${P.HAND}`, `500 30px ${P.SERIF}`].map((f) => document.fonts.load(f).catch(() => {})))
     await new Promise((ok) => setTimeout(ok, 40)) // let the words by the door appear first
-    this.tex = await surfaces(this.r, this.tier)
+    // how far along it is: a tenth for the surfaces, the rest shared between the rooms, two thirds of each for building it and one for its light
+    const share = 0.88 / ORDER.length; this.tell = (id, k, what) => onProgress(0.1 + share * (ORDER.indexOf(id) + k), what)
+    onProgress(0, 'Unpacking paint and fabric')
+    this.tex = await surfaces(this.r, this.tier, (n, of) => onProgress((0.1 * n) / of, `Unpacking paint and fabric, ${n} of ${of}`))
     if (this.gone) return
-    onProgress(0.35); await rest()
+    await rest()
     this.view = new View(this.r)
     this.pm = new THREE.PMREMGenerator(this.r)
     this.to = this.cur = structuredClone(light(...arrive())); this.mode = 'dark'; this.view.paint(this.cur.view, this.cur.snow)
     this.#post()
     // the step and the hall first: enough to be let in
-    for (const [i, id] of ['porch', 'hall'].entries()) { await this.#room(id, rest); onProgress(0.55 + i * 0.2) }
-    this.resize()
-    await this.#settle('porch'); await this.#settle('hall')
+    for (const id of ['porch', 'hall']) { await this.#room(id, rest); if (id === 'porch') this.resize(); await this.#settle(id) }
     // the first full picture is the slowest one, so it is drawn here, behind the welcome, and not on your first step
     await rest(); this.step(1 / 60); await rest(); if (this.gone) return
-    this.ready = true
-    onProgress(1)
+    this.ready = true; this.hurry = true // nobody is walking about yet
     this.clock = performance.now()
     this.raf = requestAnimationFrame(this.#loop)
     // the rest of the house is put together quietly behind the shut doors
     // … and only while you stand still, so it never costs you a step. A door that needs its room hurries it along.
     const idle = async () => { await breathe(); for (let i = 0; i < 40 && !this.hurry && !this.gone && performance.now() - this.went < 350; i++) await new Promise((ok) => setTimeout(ok, 100)) }
     this.later = (async () => {
-      for (const id of [...ORDER.slice(2)].sort((a, b) => (b === 'garden') - (a === 'garden'))) { await this.#room(id, idle); if (this.gone) return; await this.#settle(id, idle); if (this.gone) return; this.#fit(id); this.emit() }
-      this.whole = true
+      for (const id of ORDER.slice(2)) { await this.#room(id, idle); if (this.gone) return; await this.#settle(id, idle); if (this.gone) return; this.#fit(id); this.emit() }
+      this.whole = true; this.hurry = false; onProgress(1, 'Opening the door')
       setTimeout(async () => { for (const o of Object.values(this.rooms)) { if (this.gone) return; await this.#ready(o.scene) } }, 1500) // what moved in since: the pets, their bowls, what the wind carries
       this.emit()
       for (const id of ['hall', ...ORDER.slice(1)]) { await idle(); if (this.gone) return; await this.#gather(id) }
@@ -243,7 +243,8 @@ export class World {
     scene.fog = new THREE.FogExp2(0x000000, 0.02)
     const M = makeMaterials(this.tex, this.tier, this.slots, ROOMS[id].out, id), o = (this.rooms[id] = { id, scene, root, M, L: {}, zone: { n: root } })
     o.ok = new Promise((done) => (o.done = done))
-    for (const [job, zone] of await this[`_${id}`](o)) { const K = new Kit(M), it = job(K); if (it?.next) { let t = performance.now(); while (!it.next().done) if (performance.now() - t > 6) { await breathe(); if (this.gone) return; t = performance.now() } } (o.zone[zone] ?? root).add(K.build()); await rest(); if (this.gone) return }
+    const jobs = await this[`_${id}`](o), said = ROOMS[id].name.replace(/^The /, 'the ')
+    for (const [n, [job, zone]] of jobs.entries()) { this.tell?.(id, (0.66 * n) / jobs.length, `Building ${said}${jobs.length > 1 ? `, ${n + 1} of ${jobs.length} parts` : ''}`); const K = new Kit(M), it = job(K); if (it?.next) { let t = performance.now(); while (!it.next().done) if (performance.now() - t > 6) { await breathe(); if (this.gone) return; t = performance.now() } } (o.zone[zone] ?? root).add(K.build()); await rest(); if (this.gone) return }
     await this[`_${id}2`]?.(o, rest)
     for (const g of (await PLACE[id]?.(o, this)) ?? []) (o.zone[g.userData.zone] ?? root).add(g)
     if (this.gone) return
@@ -252,7 +253,7 @@ export class World {
     this.laundry.build(id, o); this.grub.build(id); this.knit.build(id, o); this.pets.build(id, o); this.birds.build(id, o); root.updateMatrixWorld(true); this.hands.learn(o); this.bin.settle()
   }
   async #settle(id, rest) {
-    const o = this.rooms[id]
+    const o = this.rooms[id]; this.tell?.(id, 0.66, `Lighting ${ROOMS[id].name.replace(/^The /, 'the ')}`)
     alike(o.scene); if (!ROOMS[id].out) o.scene.add(kinds())
     if (this.simple) simply(o.scene)
     this.#bulbs(o); this.#apply()
@@ -2013,7 +2014,8 @@ export class World {
     const b = a.target.isBox3 ? a.target : (a.box ??= new THREE.Box3()).setFromObject(a.target), v = this.pv, W = this.w, H = this.h, n = a.el.offsetWidth, h = a.el.offsetHeight
     b.getCenter(v).project(this.cam); const back = v.z > 1, cy = back ? H / 2 : (0.5 - v.y * 0.5) * H; let x1 = 0
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.cam); if (v.z < 1) x1 = Math.max(x1, (v.x * 0.5 + 0.5) * W) }
-    const lo = this.pointer ? 16 : W / 2 + 28, x = Math.min(Math.max(x1 + 12, lo), W / 2 + 190, W - n - 16), y = Math.min(Math.max(cy - 14, H / 2 - 130), H / 2 + 130, H - h - 16)
+    const wide = W > H, side = this.coarse && wide ? 180 : 16, foot = !this.coarse ? 16 : (wide ? 20 : 260) + (a.low?.offsetHeight ?? 0) // a phone: clear of the menu, the thumb and what you hold
+    const lo = this.pointer || this.coarse ? 16 : W / 2 + 28, x = Math.min(Math.max(x1 + 12, lo), W / 2 + 190, W - n - side), y = Math.max(this.coarse ? 68 : 0, Math.min(Math.max(cy - 14, H / 2 - 130), H / 2 + 130, H - h - foot))
     a.x = a.x === undefined ? x : a.x + (x - a.x) * 0.35; a.y = a.y === undefined ? y : a.y + (y - a.y) * 0.35
     a.el.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`
   }
