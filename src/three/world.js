@@ -10,7 +10,7 @@ import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { surfaces } from './textures'
 import { craft, craftIn, base, keep, makeMaterials, Slots, lite, alike, kinds, lineRes, inked } from './materials'
-import { Kit, box, cyl, lathe, noise, detail } from './geo'
+import { Kit, box, cyl, lathe, noise, detail, V, sheet, fbm, tint } from './geo'
 import * as S from './set'
 import * as LV from './living'
 import { bedroomParts } from './bedroom'
@@ -321,6 +321,31 @@ export class World {
     await this.#bedEnd(o); await rest()
     this.setPiece('sofa', this.want.style?.sofaStyle ?? 'loose')
     this.#window(o.root)
+    // curtains: unlined linen hanging from an iron pole, built as separate meshes so they can be opened and closed
+    const { x0, x1, y0, y1 } = WINDOWS.living, w = x1 - x0, cx = (x0 + x1) / 2
+    this.curtains = new THREE.Group(); this.curtains.userData.curtains = true
+    const ironMat = new THREE.MeshStandardMaterial({ color: '#56504a', roughness: 0.46, metalness: 0.1 })
+    const curtainMat = new THREE.MeshStandardMaterial({ color: '#f0ebe1', roughness: 0.92, side: THREE.DoubleSide, vertexColors: true })
+    const poleGeo = cyl(0.011, 0.011, w + 0.95, 14); tint(poleGeo, '#56504a'); poleGeo.applyMatrix4(new THREE.Matrix4().compose(V(cx, y1 + 0.17, 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), V(1, 1, 1)))
+    this.curtains.add(new THREE.Mesh(poleGeo, ironMat))
+    for (const s of [-1, 1]) {
+      const end = new THREE.Mesh(new THREE.SphereGeometry(0.022, 18, 14), ironMat); end.position.set(cx + s * (w / 2 + 0.485), y1 + 0.17, 0.09); this.curtains.add(end)
+      const edge = cx + s * (w / 2 + 0.42), inner = cx + s * (w / 2 - 0.02)
+      const g = new THREE.Group()
+      const sheetGeo = sheet(150, 44, (u, v) => {
+        const open = 1 - 0.16 * Math.sin(v * Math.PI) * u
+        const x = edge + (inner - edge) * u * open
+        const ph = u * 46 + fbm(u * 5, v * 0.7, s * 4, 2) * 2.4
+        const amp = 0.022 + v * 0.016
+        return V(x + Math.cos(ph) * 0.006, y1 + 0.155 - v * 1.84, 0.095 + Math.sin(ph) * amp + fbm(u * 3, v * 2, s, 3) * 0.02)
+      }, { lu: 1.3, lv: 1.84 }); tint(sheetGeo, '#fff')
+      const sheetMesh = new THREE.Mesh(sheetGeo, curtainMat); sheetMesh.userData.curtainSheet = true; sheetMesh.userData.side = s; g.add(sheetMesh)
+      for (let i = 0; i < 8; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0025, 8, 18), ironMat); ring.position.set(edge + ((inner - edge) * i) / 7.4, y1 + 0.163, 0.09); ring.rotation.set(0, Math.PI / 2 + 0.2, 0); g.add(ring)
+      }
+      this.curtains.add(g)
+    }
+    o.root.add(this.curtains)
     if (this.tier) o.root.add((this.beam = beam(WINDOWS.living, [3.35, -3.8, 6.4]))) // the way the sun lamp shines
     const put = (...a) => this.#put(o, ...a)
     { const w = WINDOWS.desk, D = ROOMS.living.size[3], g = KT.pane(w); g.position.set((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, D + 0.115); g.rotation.y = Math.PI; o.root.add(g) }
@@ -336,8 +361,9 @@ export class World {
     this.#parts(o, { fire: part(new THREE.Group(), (k) => {
       this.fireK = k
       this.flames(k)
-    }, { sec: 2.4, on: 'light-fire', off: 'embers', live: false }), ...Object.fromEntries(['stand-light', 'string-light'].map((k) => [k, part(new THREE.Group(), () => {}, { sec: 0.1, on: 'switch', off: 'switch', live: false })])),
-      tv: part(new THREE.Group(), (k) => { this.telly?.set(k) }, { sec: 0.5, on: 'switch', off: 'switch', live: false }) })
+    }, { sec: 2.4, on: 'light-fire', off: 'embers', live: false }), ...Object.fromEntries(['stand-light', 'string-light'].map((k) => [k, part(new THREE.Group(), () => {}, { sec: 0.1, on: 'switch', off: 'switch', live: false })]), curtains: part(this.curtains, (v) => {
+      for (const g of this.curtains.children) { if (!g.children) continue; const s = g.children.find(m => m.userData.curtainSheet); if (s) g.position.x = s.userData.side * 0.45 * v }
+    }, { sec: 1, on: 'open', off: 'close', live: false }), tv: part(new THREE.Group(), (k) => { this.telly?.set(k) }, { sec: 0.5, on: 'switch', off: 'switch', live: false }) })
     this.telly = new Television(M, this.r, this.tier); this.telly.view = this.want.view ?? 0; this.telly.set(this.parts.tv.k)
     put('tv', this.telly.g, [ROOMS.living.size[2] - 0.309, TV.y, TV.z], -Math.PI / 2); put('remote', remote(M), [TB.x - 0.14, TB.y, TB.z - 0.31], 0.9)
     // the old handheld, switched off
@@ -1942,7 +1968,9 @@ export class World {
   /** What you hung on the walls: point at it to move it, turn it, change its size or frame, or take it down. */
   #hung() {
     if (this.hands.full) return []; const out = []
-    for (const [id, e] of this.decor) { const d = e.d; if (d?.room !== this.place || !e.g.children.length || (d.kind !== 'photo' && P.DECOR[d.preset]?.on !== 'wall')) continue; const t = (e.T ??= { id: `hung-${id}`, pet: e.g, target: e.g, scene: 'decorate', decor: id }); t.room = d.room; t.label = d.kind === 'photo' ? 'Change your photo' : `Change the ${P.DECOR[d.preset].name.toLowerCase()}`; t.stand = toLocal(d.room, this.me.x, this.me.z); if (e.boxed !== e.pos) { e.boxed = e.pos; t.wide = true; t.wideBox = new THREE.Box3().setFromObject(e.g) } out.push(t) } // the whole of it counts: a string of lights is mostly gaps
+    for (const [id, e] of this.decor) { const d = e.d; if (d?.room !== this.place || !e.g.children.length || (d.kind !== 'photo' && P.DECOR[d.preset]?.on !== 'wall')) continue; const t = (e.T ??= { id: `hung-${id}`, pet: e.g, target: e.g, scene: 'decorate', decor: id }); t.room = d.room; t.label = d.kind === 'photo' ? 'Change your photo' : `Change the ${P.DECOR[d.preset].name.toLowerCase()}`; t.stand = toLocal(d.room, this.me.x, this.me.z); if (e.boxed !== e.pos) { e.boxed = e.pos; t.wide = true; t.wideBox = new THREE.Box3().setFromObject(e.g) }
+    if (d.kind === 'preset') { let swId = null; e.g.traverse((m) => { if ((m.name === 'bulb' || m.name === 'shade') && m.userData.sw) swId = m.userData.sw }); if (swId) out.push({ id: 'sip', now: true, extra: true, label: this.isOn(swId) ? `Turn off the ${P.DECOR[d.preset].name}` : `Turn on the ${P.DECOR[d.preset].name}`, do: () => { this.toggle(swId); this.#apply() } }) }
+    out.push(t) } // the whole of it counts: a string of lights is mostly gaps
     return out
   }
   /** Candles: what F does to them, whether they burn, and showing it. They stay as you left them. */
@@ -2114,6 +2142,12 @@ export class World {
         e.g.position.set(x, d.y, z); e.g.rotation.set(0, FACE[face], 0); e.g.rotateZ(rad)
       } else { e.g.position.set(d.x, d.y, d.z); e.g.rotation.set(0, rad, 0) }
       e.g.scale.setScalar(d.scale || 1)
+      // wall lights keep their on/off switch even after being resized
+      if (d.kind === 'preset' && P.DECOR[d.preset]?.on === 'wall') {
+        let swId = null
+        e.g.traverse((m) => { if ((m.name === 'bulb' || m.name === 'shade') && !m.userData.sw) { m.userData.sw = `decor-${d.id}`; swId = `decor-${d.id}` } })
+        if (swId) this.#parts(o, { [swId]: part(e.g, (k) => {}, { sec: 0.1, on: 'turn on', off: 'turn off', live: false }) })
+      }
     }
     for (const [id, e] of this.decor) if (!seen.has(id)) { e.g.removeFromParent(); this.decor.delete(id); touched.add(e.room) }
     for (const d of list) if (this.decor.has(d.id)) this.decor.get(d.id).d = d

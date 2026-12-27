@@ -32,6 +32,7 @@ export const THINGS = [
   it('living', 'fire', [7.65, 3.3], { part: 'fire', say: ['Light the fire', 'Let the fire die down'], box: [[8.65, 0.1, 3.2], [8.8, 0.7, 3.88]] }),
   it('living', 'log', [7.65, 3.75], { run: 'log', label: 'Put a log on', box: [[8.5, 0.0, 3.95], [8.85, 0.35, 4.3]], when: (w) => w.isOn('fire') }),
   it('living', 'window', [3.75, 1.5], { scene: 'window', label: 'Write on the window', box: [[3.0, 0.96, 0.05], [4.5, 2.26, 0.05]], go: 1 }),
+  it('living', 'curtains', [3.75, 2.0], { part: 'curtains', say: ['Open the curtains', 'Close the curtains'], box: [[3.0, 1.6, 0.05], [4.5, 2.4, 0.05]], go: 1 }),
   it('living', 'windowseat', [4.0, 1.5], { scene: 'windowseat', label: 'Sit and look out', box: [[2.98, 0.38, OUT + 0.08], [4.52, 0.56, OUT + 0.54]] }),
   it('living', 'knit', [2.75, 1.65], { scene: 'knit', label: 'Knit', box: [[2.52, 0.02, OUT + 0.14], [2.86, 0.42, OUT + 0.48]], go: 1 }),
   it('living', 'books', [8.3, 1.75], { scene: 'books', label: 'Books', box: [[8.68, 0.1, 1.25], [8.72, 2.06, 2.25]], go: 1 }),

@@ -208,21 +208,6 @@ export function windowSet(K) {
   K.add(box(w + 0.24, 0.034, 0.34, { r: 0.01 }), 'wood', OAK, { p: [cx, y0 - 0.017, 0.0] })
   K.add(box(0.012, 0.09, 0.02, { r: 0.004 }), 'brass', '#8f7448', { p: [cx, ty - 0.02, z + 0.04] })
 
-  // curtains: unlined linen hanging from an iron pole
-  K.add(cyl(0.011, 0.011, w + 0.95, 14), 'iron', '#56504a', { p: [cx, y1 + 0.17, 0.09], r: [0, 0, Math.PI / 2] })
-  for (const s of [-1, 1]) K.add(new THREE.SphereGeometry(0.022, 18, 14), 'iron', '#56504a', { p: [cx + s * (w / 2 + 0.485), y1 + 0.17, 0.09] })
-  for (const s of [-1, 1]) {
-    const edge = cx + s * (w / 2 + 0.42), inner = cx + s * (w / 2 - 0.02)
-    K.add(sheet(150, 44, (u, v) => {
-      const open = 1 - 0.16 * Math.sin(v * Math.PI) * u
-      const x = edge + (inner - edge) * u * open
-      const ph = u * 46 + fbm(u * 5, v * 0.7, s * 4, 2) * 2.4
-      const amp = 0.022 + v * 0.016
-      return V(x + Math.cos(ph) * 0.006, y1 + 0.155 - v * 1.84, 0.095 + Math.sin(ph) * amp + fbm(u * 3, v * 2, s, 3) * 0.02)
-    }, { lu: 1.3, lv: 1.84 }), 'linen', '@curtain')
-    for (let i = 0; i < 8; i++) K.add(new THREE.TorusGeometry(0.018, 0.0025, 8, 18), 'iron', '#56504a', { p: [edge + ((inner - edge) * i) / 7.4, y1 + 0.163, 0.09], r: [0, Math.PI / 2 + 0.2, 0] })
-  }
-
   // the window seat: built in under the sill, panelled in front, an arm at each end to lean on
   K.at({ p: [0, 0, OUT] }, () => {
   const bw = 1.56, bz = 0.3
