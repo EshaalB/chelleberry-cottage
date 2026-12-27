@@ -472,7 +472,7 @@ export class Hands {
       const [pan, to] = it.stove ? [it, o] : [o, it], q = it.g.quaternion.clone(), tip = new THREE.Quaternion().setFromAxisAngle(V3(you.z, 0, -you.x), it.stove ? -0.7 : 0).multiply(q)
       await this.#along(it.g, [[over.x + you.x * (it.stove ? 0.1 : 0.17), over.y + 0.15, over.z + you.z * (it.stove ? 0.1 : 0.17)]], [0.55])
       await w.animate(0.45, (k) => { it.g.quaternion.slerpQuaternions(q, tip, ease(k)); w.wake() }, 'tip')
-      const list = pan.in, wet = pan.full > 0.02, b = pan.brew; this.#dish(pan, []); if (wet) this.#level(pan, 0); this.#soil(pan, 1); if (b && to.dish === 'bowl') { to.brew = b; to.white = b.col } this.#dish(to, list); to.wet = b ? 'soup' : wet; w.hooks.sound?.('set-down'); w.hooks.did?.('cooked')
+      const list = pan.in, wet = pan.full > 0.02, b = pan.brew; this.#dish(pan, []); if (wet) this.#level(pan, 0); this.#soil(pan, 1); if (b && to.dish === 'bowl') { to.brew = b; to.white = b.col } this.#dish(to, list); to.wet = b ? 'soup' : wet; w.hooks.sound?.('set-down')
       await w.animate(0.35, (k) => { it.g.quaternion.slerpQuaternions(tip, q, ease(k)); w.wake() }, 'tip')
       w.recipe.served(list, to); if (!list.every(([k]) => COOK[k].cold)) this.#steam(to, this.warmth(pan) > 50 ? 84 : 40)
     } finally { this.busy = false; w.dirty.add(o.room); w.keep(); w.emit();
@@ -514,7 +514,7 @@ export class Hands {
       await w.animate(1.7, (k) => { const n = 0.88 * k; cup.white = b.col; cup.full = Math.max(0.011, n); cup.brew = b; cup.g.userData.level(cup.full, b.col); stream.scale.y = Math.max(0.01, stream.position.y - spot.y - cup.tall * (0.12 + 0.75 * n)); pot.full = Math.max(0.03, f - 0.24 * k); pot.g.userData.level(pot.full, b.col); this.#look(pot); w.wake() }, 'milk')
       stream.visible = false; if (pot.full < 0.06) { this.#dish(pot, []); this.#level(pot, 0); this.#soil(pot, 1) }
       await w.animate(0.45, (k) => { g.quaternion.slerpQuaternions(q1, q0, ease(k)); g.position.set(p0.x, p0.y + up * (1 - ease(k)), p0.z); w.wake() }, 'tip')
-      if (pot === o) { g.position.copy(at); g.quaternion.copy(q0) } this.#steam(cup, this.warmth(pot) > 50 ? 84 : 40); w.hooks.did?.('cooked'); w.recipe.served([[b.name === 'chai' ? 'milk' : 'tea', 1], ['tea', 1], ['sugar', 1], ['cardamom', 1]], cup)
+      if (pot === o) { g.position.copy(at); g.quaternion.copy(q0) } this.#steam(cup, this.warmth(pot) > 50 ? 84 : 40); w.recipe.served([[b.name === 'chai' ? 'milk' : 'tea', 1], ['tea', 1], ['sugar', 1], ['cardamom', 1]], cup)
     } finally { stream.removeFromParent(); stream.geometry.dispose(); stream.material.dispose(); this.busy = false; w.dirty.add(o.room); w.keep(); w.emit(); this.#again(it) }
   }
   /** Milk, from the bottle, into whatever will hold it. */
@@ -1064,13 +1064,18 @@ export class Hands {
     if (how === 'read') { w.hooks.sound?.(it.id.startsWith('book') ? 'book' : 'paper'); it.at = ((it.at ?? -1) + 1) % it.lines.length; w.hooks.say?.(it.lines[it.at]); return w.groom('read', 3.4, null, h) }
     if (how === 'shake') { let n = 0; return (await w.groom('shake', 1.3, (t) => { if (t > n * 0.24) { n++; w.hooks.sound?.(it.sound ?? 'pat', { gain: 0.5 }) } }, h)) && it.say && w.hooks.say?.(it.say) }
     if (how === 'hug') { w.hooks.sound?.('cloth'); return w.groom('hug', 2.6, null, h) }
-    if (['comb', 'plaster', 'smell'].includes(how)) return w.groom(how, how === 'comb' ? 4 : how === 'smell' ? 2.4 : 1.6, null, h)
-    if (how === 'dry') return w.run('dry', it)
+    if (['comb', 'plaster', 'smell'].includes(how)) {
+      await w.groom(how, how === 'comb' ? 4 : how === 'smell' ? 2.4 : 1.6, null, h)
+      if (this.held === h) await this.#away(it)
+      return
+    }
+    if (how === 'dry') { await w.run('dry', it); if (this.held === h) await this.#away(it); return }
     if (how === 'teeth') { await this.#away(it); return w.run('brush') }
     if (!['sponge', 'soapbar'].includes(it.id)) {
-      this.busy = true; b.act = { kind: 'palm', t: 0 }
-      await w.animate(0.5, (k) => { h.over = ease(k); w.wake() }, 'over'); w.hooks.sound?.('pump'); await w.animate(0.55, (k) => { b.gel = k; w.wake() }, 'gel')
-      await w.animate(0.4, (k) => { h.over = 1 - ease(k); w.wake() }, 'over'); this.busy = false
+      this.busy = true; const palm = b.act = { kind: 'palm', t: 0 }; w.emit()
+      try { await w.animate(0.5, (k) => { h.over = ease(k); w.wake() }, 'over'); w.hooks.sound?.('pump'); await w.animate(0.55, (k) => { b.gel = k; w.wake() }, 'gel')
+      await w.animate(0.4, (k) => { h.over = 1 - ease(k); w.wake() }, 'over') }
+      finally { this.busy = false; if (b.act === palm) b.act = null; b.gel = 0; w.emit() }
       await this.#away(it)
     }
     if (how === 'face') return w.run('face', true); if (how === 'cream') return w.groom('body', 3.2); if (how === 'oil') return w.groom('hair', 3.2)

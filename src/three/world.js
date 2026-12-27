@@ -175,7 +175,7 @@ export class World {
     for (const [k, v] of Object.entries(STYLE_DEFAULT.color)) this.slots.set(k, v, STYLE_DEFAULT.pattern[k])
     this.hot = new Map(); this.listeners = new Set(); this.tweens = new Set(); this.hooks = {}
     this.rooms = {}; this.parts = {}; this.doors = makeDoors(); this.glass = []; this.dirty = new Set(); this.todo = new Set(); this.busyIds = new Set(); this.loops = new Map(); this.timers = {}
-    this.on_ = { fire: true, 'bath-plug': true }; this.want = {}
+    this.on_ = { fire: true, 'bath-plug': true, 'shower-heat': true, 'bath-heat': true, 'basin-heat': true }; this.want = {}
     this.laundry = new Laundry(this); this.grub = new Grub(this); this.bin = new Bin(this); this.knit = new Knitting(this); this.body = new Body(this); this.pets = new Pets(this); this.birds = new Birds(this); this.yard = new Yard(this)
     this.house = new House((id) => this.doors[id].k, () => (this.parts['shower-door']?.k ?? 0) < 0.6, (id) => this.doors[id].way)
     this.me = { x: 0.42, z: -1.2, yaw: 0, pitch: -0.02 }
@@ -389,7 +389,7 @@ export class World {
     this.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0022, 1, 10).translate(0, -0.5, 0), M.glass.clone())
     this.stream.material.opacity = 0.55; this.stream.visible = false; o.root.add(this.stream)
   }
-  _bath() { return [[B.bathroom], [CZ.bath]] }
+  _bath() { return [[B.bathroom]] }
   _bath2(o) {
     const w = WINDOWS.bath, p = (this.tub = B.bathProps(o.M)); o.root.add(p.g); this.#parts(o, p.parts); this.shattaf = this.parts.shattaf.head; this.parts.shattaf.home = point('bath', [3.2, 0, 2.2])
     const g = wetGlass(this.view, w.x1 - w.x0 - 0.08, w.y1 - w.y0 - 0.08); g.position.set((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, -0.115); g.userData.frost = 0.86; this.glass.push(g); o.root.add(g)
@@ -1013,7 +1013,7 @@ export class World {
   #face([x, y, z]) { const d = [x - this.me.x, y - this.eyeAt, z - this.me.z]; this.me.yaw = Math.atan2(d[0], d[2]); this.me.pitch = clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])), -1.3, 0.6) }
   /** Walk up to a thing. Resolves true on arrival, false if you changed your mind. */
   approach(t) {
-    if (t.now || t.calls) return Promise.resolve(true) // done from where you are, with what is in your hand
+    if (t.now || t.calls || (this.inShower && ['shower', 'shower-door'].includes(t.id))) return Promise.resolve(true) // done from where you are, with what is in your hand
     const c = this.centre(t), [x, z] = this.stand0(t), m = this.me, here = this.place === this.room0(t)
     this.halt()
     // close enough to touch: act now, and turn to it only if it is out of view
@@ -1247,6 +1247,7 @@ export class World {
     this.me.yaw = Math.atan2(d.x, d.z)
     this.me.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z))
     if (id === 'toilet') this.toggle('lid', true)
+    if (id === 'tub') this.#undress()
     if (s.pull) this.toggle(s.pull, true)
     if (id === 'bed') this.#tuckIn(1)
     if (s.chair) { this.toggle(s.chair, false); this.setServed(this.want.served) }
@@ -1387,7 +1388,6 @@ export class World {
     if (p.limit) { clearTimeout(this.timers[id]); if (on) this.timers[id] = setTimeout(() => this.on_[id] && this.toggle(id, false), p.limit * 1000) }
     if (id === 'shattaf' && !on) this.toggle('shattaf-spray', false)
     if ((id === 'shattaf' || id === 'shattaf-spray') && on) this.toggle('lid', true)
-    if (id === 'shower' && on && this.isOn('shower-door')) this.toggle('shower-door', false)
     if (LAMPS.includes(id)) { this.#apply(); setTimeout(() => { this.todo.add(p.room); this.wake() }, 60) }
     this.emit()
     const from = p.k, to = on ? 1 : 0
@@ -1483,7 +1483,7 @@ export class World {
     const q = this.tub.brush, was = [q.position.clone(), q.quaternion.clone()], par = q.parent, p = V3(), r = new THREE.Quaternion(), B = new THREE.Matrix4(), inv = new THREE.Quaternion(); this.touch(q.getWorldPosition(V3()).toArray()); await this.wait(0.3); this.hooks.sound?.('brush')
     const done = await this.groom('teeth', 5, (t, A) => {
       const e = ease(clamp(Math.min(t / 0.7, (5 - t) / 0.7), 0, 1)), c = this.cam, z = V3(0.94, -0.3, 0.12).applyQuaternion(c.quaternion).normalize(), y = V3(0, 0.25, 1).applyQuaternion(c.quaternion); y.addScaledVector(z, -y.dot(z)).normalize()
-      par.worldToLocal(c.localToWorld(p.set(0.062 + Math.sin(t * 17) * 0.011 * (e > 0.98), -0.092 + Math.sin(t * 2.3) * 0.006, -0.185))); par.getWorldQuaternion(inv).invert(); r.setFromRotationMatrix(B.makeBasis(V3().crossVectors(y, z), y, z)).premultiply(inv)
+      par.worldToLocal(c.localToWorld(p.set(0.01 + Math.sin(t * 14) * 0.022 * Math.max(0, (e - 0.5) * 2), -0.088 + Math.cos(t * 14) * 0.008 * Math.max(0, (e - 0.5) * 2), -0.185))); par.getWorldQuaternion(inv).invert(); r.setFromRotationMatrix(B.makeBasis(V3().crossVectors(y, z), y, z)).premultiply(inv)
       q.position.lerpVectors(was[0], p, e); q.quaternion.slerpQuaternions(was[1], r, e); A.prop = q
     })
     q.position.copy(was[0]); q.quaternion.copy(was[1]); if (!done) return; this.hooks.did?.('brush'); this.glance(this.basin); await this.toggle('basin-tap', true); await this.groom('face', 1.8, null, { to: this.basin }); this.body.damp = 1; await this.toggle('basin-tap', false)
@@ -1527,6 +1527,7 @@ export class World {
     b.act = null; this.busyIds.delete('scrub'); this.emit()
   }
   get inShower() { if (this.place !== 'bath') return false; const [x, z] = toLocal('bath', this.me.x, this.me.z); return x > 2.86 && z < 0.95 }
+  #undress() { if (this.laundry.worn === null) return; this.hooks.sound?.('cloth'); this.laundry.drop('bath', [1.5, 0.03, 1.35]) }
   /** Takes the nearest clean glass to the dispenser and hands it to you full. */
   async run_water() {
     if (!this.hands.full) { const it = this.hands.clean(['glass', 'mug']); if (!it) return this.hooks.say?.('Every glass needs washing first'); await this.hands.take(it.id) }
@@ -1563,15 +1564,16 @@ export class World {
     if (this.fireK != null && this.rooms.living?.ready) this.flames(this.fireK)
     if (!this.tub) return
     this.#basins(dt)
-    const hot = this.on_.shower && this.on_['shower-heat'] ? 1 : 0, fan = this.on_.fan ? 1 : 0, was = this.mist
+    if (this.inShower && this.laundry.worn !== null && !this.hands.busy && !this.hands.held) this.#undress()
+    const hot = (this.on_.shower && this.on_['shower-heat']) || (this.on_['bath-tap'] && this.on_['bath-heat']) ? 1 : this.on_['basin-tap'] && this.on_['basin-heat'] ? 0.35 : 0, fan = this.on_.fan ? 1 : 0, was = this.mist
     this.vapour = damp(this.vapour ?? 0, Math.max(hot, this.bathful > 0.5 ? 0.25 : 0) * (fan ? 0.4 : 1), hot ? 0.35 : 0.5, dt)
     this.mist = clamp(this.mist + (this.vapour > 0.3 ? this.vapour * dt / 14 : -dt / (fan ? 14 : 60)), 0, 1)
     if (Math.abs(this.mist - (this.shownMist ?? 0)) > 0.004) { this.shownMist = this.mist; this.tub.mist(this.mist); if ((was > 0.25) !== (this.mist > 0.25)) this.emit() }
-    this.tub.steam(this.vapour)
+    this.tub.steam(this.vapour, Math.min(1, (this.mist ?? 0) * 1.15 + (this.vapour ?? 0) * 0.5))
     if (fan) { this.tub.parts.fan.rotor.rotation.z += dt * 11; if (this.place === 'bath') this.wake() }
     if (this.on_.shower || this.on_['basin-tap'] || this.on_['shattaf-spray']) this.wake()
     if (this.inShower && this.parts.shower.k > 0.5) this.soles = 1
-    if (this.on_.shower) { for (const c of this.hands.cups('bath')) if (Math.hypot(c.x - B.BATH.shower.x, c.z - B.BATH.shower.z) < 0.36) this.hands.catch(c.it, dt / 9); const c = this.inShower && this.hands.held?.it; if (c?.g.userData.level && !c.in?.length && !c.brew) this.hands.catch(c, dt / 8) }
+    if (this.on_.shower) { for (const c of this.hands.cups('bath')) if (Math.hypot(c.x - B.BATH.shower.x, c.z - B.BATH.shower.z) < 0.36) this.hands.catch(c.it, dt / 9); const c = this.inShower ? this.hands.held?.it : null; if (c?.g.userData.level && !c.in?.length && !c.brew) this.hands.catch(c, dt / 8) }
     this.#duck(dt)
     if (this.tub.bubbles.userData.step(dt) | this.tub.suds.userData.step(dt)) this.wake()
   }
@@ -1581,12 +1583,12 @@ export class World {
     d.position.set(T.x + 0.3 + Math.sin(t * 0.21) * 0.13, y + (on ? Math.sin(t * 1.7) * 0.004 : 0), T.z - 0.1 + Math.sin(t * 0.33) * 0.07); d.rotation.set(on ? Math.sin(t * 1.3) * 0.05 : 0, t * 0.17 + 2.6, on ? Math.sin(t * 1.9) * 0.05 : 0); if (this.place === 'bath') this.wake()
   }
   async run_duck() {
-    const d = this.tub.duck, T = B.BATH.tub; if (this.busyIds.has('duck')) return; this.busyIds.add('duck')
+    const d = this.tub.duck, T = B.BATH.tub
     const from = d.position.clone(), go = (to, h) => this.animate(0.8, (k) => { const e = ease(k); d.position.lerpVectors(from, to, e); d.position.y += Math.sin(k * Math.PI) * h; this.wake() }, 'duck')
     if (!d.on && this.bathful > 0.25) { this.hooks.sound?.('pick'); await go(V3(T.x + 0.3, 0.19 + this.bathful * 0.29, T.z - 0.1), 0.1); d.on = true; this.duckT = 0; this.hooks.sound?.('splash', { gain: 0.3 }); ripple(...this.#flat('bath', T.x + 0.3, T.z - 0.1), 0.6) }
     else if (d.on && this.bathful < 0.1 && !this.seat) { await go(V3(...d.home), 0.12); d.on = false; d.rotation.set(0, -1.2, 0); this.hooks.sound?.('set-down') }
     else { this.hooks.sound?.('squeak'); await this.animate(0.45, (k) => { const q = Math.sin(k * Math.PI); d.scale.set(1 + q * 0.14, 1 - q * 0.3, 1 + q * 0.14); this.wake() }, 'duck'); d.scale.setScalar(1); if (d.on) ripple(...this.#flat('bath', d.position.x, d.position.z), 0.4); this.hooks.did?.('duck') }
-    this.busyIds.delete('duck'); this.dirty.add('bath'); this.emit()
+    this.dirty.add('bath'); this.emit()
   }
   /** The bath and the basin: water comes in from the tap and goes out if the plug is not in. */
   #basins(dt) {
@@ -1917,17 +1919,20 @@ export class World {
   /* -------------------------------------------------------------- pinning buttons to things */
   /** What can be done in this room right now. */
   /** Sitting somewhere dry, with your hands free for what is round you. */
-  get handy() { return Boolean(this.seat && this.seat.room !== 'bath' && this.seat !== SEATS.pond && !this.level) }
+  get handy() { return Boolean(this.seat && this.seat !== SEATS.pond && !this.level) }
   inReach(p) { return (p.isBox3 ? p.distanceToPoint(this.cam.position) : p.distanceTo(this.cam.position)) < 1.12 }
   here() {
     const id = this.place
     if (this.climb || this.body.act?.groom || (this.hands.busy && !this.hands.held)) return [] // both hands are at something: nothing else jumps into the way of the key
     if (this.level) return THINGS.filter((t) => t.room === id && t.level === this.level)
+    if (this.seat === SEATS.toilet) return [...THINGS.filter(t => ['shattaf', 'paper', 'flush'].includes(t.id) && (!t.when || t.when(this))), ...(this.isOn('shattaf') ? [{ id: 'sip', now: true, extra: true, label: this.isOn('shattaf-spray') ? 'Turn the water off' : 'Turn the water on', do: () => this.toggle('shattaf-spray') }] : [])]
+    if (this.seat === SEATS.tub) return THINGS.filter(t => ['duck', 'bath-plug', 'bath-tap'].includes(t.id))
     if (this.seat) return this.handy ? this.hands.things().filter((t) => { if (t.now) return true; const g = this.target(t); return g?.isBox3 && this.inReach(g) }) : []
     const pet = this.pets.mine() ?? this.birds.mine(); if (pet) return pet
     if (id === 'bath' && this.isOn('shattaf') && !this.hands.held) return [...THINGS.filter((t) => ['shattaf', 'lid', 'flush'].includes(t.id) && (!t.when || t.when(this))), { id: 'sip', now: true, extra: true, label: this.isOn('shattaf-spray') ? 'Turn the water off' : 'Turn the water on', do: () => this.toggle('shattaf-spray') }, ...this.doorsHere()]
     return [...THINGS.filter((t) => t.room === id && !t.level && (!t.when || t.when(this))), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(),
       ...(id === 'bath' && this.body.foam > 0.08 && !this.hands.full && !this.hands.busy && !this.busyWith('scrub') ? [{ id: 'sip', now: true, extra: true, label: this.scrubbed === 'hair' ? 'Rub your hair again' : 'Wash some more', do: () => this.scrub() }] : []),
+      ...(this.prompt === 'tub' ? [this.#also('bath-plug')] : []),
       ...(this.prompt === 'face' && !this.hands.full ? [this.#also('wash'), this.#also('basin-tap'), this.#also('basin-plug')] : []),
       ...(this.prompt === 'microwave' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: 'Warm some food', do: () => this.hooks.say?.('Pick up any food, plate or bowl, bring it here and press E. The fridge has dinner in it') }] : []),
       ...(this.prompt === 'bed' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: this.isOn('covers') ? 'Spread the blanket' : 'Throw back the blanket', do: () => this.toggle('covers') }] : []),
