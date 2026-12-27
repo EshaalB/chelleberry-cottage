@@ -19,14 +19,6 @@ const hills = (cols) => (K, w, h) => cols.forEach((c, i) => K.add(sheet(24, 1, (
 
 
 export function living(K) {
-  // on the sofa: it looks at the fire, so its back is toward the room
-  K.at({ p: [5.68, 0, 3.5], r: [0, PI / 2, 0] }, () => {
-    // a big knitted throw over the back, hanging down behind
-    K.add(sheet(46, 70, (u, v) => {
-      const t = v * 1.15 - 0.32, back = Math.max(0, t), top = 0.862, x = -0.25 + (u - 0.5) * (0.82 + back * 0.06) + Math.sin(v * 5) * 0.012, fold = Math.sin(u * 17 + v * 2) * 0.013 * Math.min(1, back * 4)
-      return t < 0 ? V(x, top + t * 0.75 + fbm(u * 4, v * 5, 3, 2) * 0.012, -0.29 - t * 0.38) : V(x, top + 0.012 - Math.max(0, t - 0.11), -0.29 - Math.min(0.125, t * 1.15) - Math.abs(fold))
-    }, { lu: 0.82, lv: 1.15 }), 'knit', '#c9a071')
-  })
   // the long wall over the desk and round the bench
   print(K, [1.22, 1.66, 5.392], [0, PI, 0], 0.42, 0.3, hills(['#c9b08a', '#a98a62', '#74805f', '#4d5b49']))
 }
@@ -36,12 +28,14 @@ export function sundries(M) {
   const cushion = (id, name, p, c, mat, seed, ry, rx = 1.2) => put(id, name, p, (K) => K.add(pillow(0.38, 0.38, 0.14, { seed, wrinkle: 0.012 }), mat, c), { r: [rx, ry, 0], soft: true, up: 'rustle', down: 'soft' })
   const cloth = (id, name, p, c, [w, d, t], seed, rest) => put(id, name, p, (K) => K.add(folded(w, d, t, seed, 3), 'knit', c), { soft: true, up: 'cloth', down: 'cloth', ...rest })
   const read = (id, name, p, o, ry) => put(id, name, p, (K) => book(K, [0, 0, 0], { flat: true, ...o }), { r: [0, ry, 0] })
+  const ball = (id, x, z, a, b) => put(id, 'ball', [x, 0.038, z], (K) => { K.add(new THREE.SphereGeometry(0.037, 32, 22), 'enamel', a); K.add(new THREE.TorusGeometry(0.0366, 0.0035, 8, 48), 'enamel', b); K.add(new THREE.TorusGeometry(0.0366, 0.0035, 8, 48), 'enamel', b, { r: [0, PI / 2, 0] }) }, { soft: true, up: 'pick', down: 'pat' })
   return [
-    cushion('cushion-1', 'cushion', [5.72, 0.67, 3.5 + 0.54], RUST, 'linen', 131, PI / 2), cushion('cushion-2', 'cushion', [5.72, 0.67, 3.5 - 0.54], OCHRE, 'linen', 132, PI / 2), cushion('cushion-3', 'cushion', [4.22, 0.57, OUT + 0.3], RUST, 'knit', 137, 0.35, 0),
+    ball('ball-1', 6.9, 1.0, '#d9643a', '#f6e7c8'), ball('ball-2', 7.12, 1.12, '#4f8f9c', '#f6e7c8'),
+    cushion('cushion-1', 'cushion', [4.97, 0.67, 3.5 + 0.54], RUST, 'linen', 131, PI / 2), cushion('cushion-2', 'cushion', [4.97, 0.67, 3.5 - 0.54], OCHRE, 'linen', 132, PI / 2), cushion('cushion-3', 'cushion', [4.22, 0.57, OUT + 0.3], RUST, 'knit', 137, 0.35, 0),
     cloth('blanket-1', 'blanket', [-0.1, 0.44, ROBE.z + 0.2], '#a9774e', [0.36, 0.3, 0.1], 142), cloth('blanket-2', 'spare blanket', [-0.1, 0.44, ROBE.z - 0.2], '#75846f', [0.34, 0.3, 0.1], 143),
     put('pillow-4', 'spare pillow', [-0.12, 1.785, ROBE.z], (K) => K.add(pillow(0.62, 0.4, 0.14, { seed: 91, wrinkle: 0.01 }), 'linen', '#d8ccb4'), { r: [0, PI / 2, 0], soft: true, up: 'rustle', down: 'soft' }),
     ...[['sheet', 'folded sheet', '#d8ccb4'], ['towel-4', 'spare towel', '#75846f'], ['sheet-2', 'other sheet', '#c9bda6'], ['towel-5', 'spare towel', '#8b5648']].map(([id, name, c], i) => cloth(id, name, [-0.06, 0.183, ROBE.z + 0.297 - i * 0.198], c, [0.3, 0.17, 0.075], 100 + i, { drawer: 'robe-drawer' })),
-    read('book-1', 'blue book', [0.02, 0.2085, 1.68], { w: 0.15, h: 0.21, t: 0.03, c: '#3f4a52' }, 0.2), read('book-2', 'red book', [0.02, 0.239, 1.68], { w: 0.13, h: 0.19, t: 0.022, c: '#8b5a48' }, -0.15), read('book-3', 'green book', [6.68, 0.401, 3.7], { w: 0.2, h: 0.27, t: 0.026, c: '#5d6b5a' }, 0.5),
+    read('book-1', 'blue book', [0.02, 0.2085, 1.68], { w: 0.15, h: 0.21, t: 0.03, c: '#3f4a52' }, 0.2), read('book-2', 'red book', [0.02, 0.239, 1.68], { w: 0.13, h: 0.19, t: 0.022, c: '#8b5a48' }, -0.15), read('book-3', 'green book', [5.93, 0.401, 3.7], { w: 0.2, h: 0.27, t: 0.026, c: '#5d6b5a' }, 0.5),
     put('specs', 'reading glasses', [0.06, 0.4865, 1.8], (K) => { for (const s of [-1, 1]) { K.add(new THREE.TorusGeometry(0.021, 0.0018, 8, 28), 'soil', '#3a2a20', { p: [s * 0.026, 0.021, 0] }); K.add(cyl(0.0014, 0.0014, 0.09, 8), 'soil', '#3a2a20', { p: [s * 0.01, 0.024, -0.006 - (s + 1) * 0.002], r: [0, 0, PI / 2] }) } K.add(cyl(0.0014, 0.0014, 0.012, 8), 'soil', '#3a2a20', { p: [0, 0.026, 0], r: [0, 0, PI / 2] }) }, { r: [0, PI / 2 + 0.2, 0], drawer: 'bedside', thin: 0.05 }),
     // the sideboard: a jigsaw, candles, wool; in the drawer, the little things
     ...stored(put, cloth, read),

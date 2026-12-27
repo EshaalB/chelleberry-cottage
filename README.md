@@ -40,6 +40,10 @@ Anyone with the address can open it, it works only while both windows are runnin
 they were written at, so choose the final address before it is used. To move, save a backup in Settings and
 restore it at the new address.
 
+On first launch, choose Automatic, Low or Lightest before the house loads. During loading you can restart on Lightest. Change quality later under Settings → Graphics.
+
+Full backups merge diaries by ID and modification time and keep unrelated diaries. They replace included house, garden, goal, focus task and preference records. Older version-one backups still import. The device key and temporary writing on the window or in the worry bowl stay out of the file.
+
 ## Getting around
 
 W A S D to walk, mouse to look, E to use or pick up what the dot is on, F, R and T for the other things you can do with it (they are written beside it), B to call the pets, Q to throw what you hold (hold it for a harder throw), R to turn it (hold R and move the mouse), T to tip it over, Shift to run,
@@ -52,7 +56,7 @@ and drag to look.
 | Room | Some of what is there |
 |---|---|
 | Porch | A ladder up to a lookout and one down to a clearing in the woods |
-| Everywhere | A kitten, a rabbit or a puppy, one at a time or together: pick up, stroke, feed, name, play with a ribbon, dress up, throw things for the puppy. Budgies or a parrot in the garden cage. All can be switched off |
+| Everywhere | A kitten, a rabbit or a puppy, one at a time or together: pick up, stroke, feed, name, play with a ribbon, balls or wool, call to bed or to the bowl, dress up, throw things for the puppy. Budgies or a parrot in the garden cage. All can be switched off |
 | Hall | Keys, a drawer with a note, a clock |
 | Living room | Fire, television with eleven quiet views, knitting in the window, clothes to wear and wash, books, a window to write on, worry bowl, one handheld with six games, a desk with diaries, and a bed to jump on, with a blanket and pillows you can move |
 | Kitchen | Drinks and meals to make, four rings, oven, hood, microwave, toaster, water dispenser, dishes to wash |

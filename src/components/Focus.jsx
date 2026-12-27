@@ -5,7 +5,7 @@ import { useWorld } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
 import { useAudio } from '../hooks/useAudio'
 import { audio } from '../services/audio'
-import { secureGet, secureSet } from '../services/storage'
+import { secureGet, savePersonal } from '../services/storage'
 
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
@@ -22,7 +22,7 @@ export default function Focus({ onClose }) {
   const loaded = useRef(false)
 
   useEffect(() => { secureGet(key, 'focus-tasks', []).then((t) => { setTasks(Array.isArray(t) ? t : []); loaded.current = true }).catch(reportError) }, [key, reportError])
-  useEffect(() => { if (!loaded.current) return; const t = setTimeout(() => secureSet(key, 'focus-tasks', tasks).catch(reportError), 300); return () => clearTimeout(t) }, [tasks, key, reportError])
+  useEffect(() => { if (!loaded.current) return; savePersonal(key, 'focus-tasks', tasks).catch(reportError) }, [tasks, key, reportError])
   useEffect(() => {
     if (state !== 'running') return
     const tick = () => { const l = end.current - Date.now(); if (l <= 0) { setLeft(0); setState('done'); audio.play('settle') } else setLeft(l) }

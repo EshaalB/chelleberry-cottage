@@ -298,7 +298,7 @@ export function kitchenParts(M, mwave) {
   // tap over the sink
   const j = jet([SINK.x, 1.118, 0.28], 0.41), head = tapHead(M, [SINK.x + 0.1, Y, 0.05]), t2 = tapHead(M, [SINK.x - 0.1, Y, 0.05]), tap = new THREE.Group(); tap.add(j, head.g, t2.g)
   P['kitchen-tap'] = part(tap, (k) => { head.set(k); j.userData.run(k) }, { sec: 0.35, on: 'tap', off: 'tap', loop: 'water', limit: 25, live: false }); P['kitchen-tap'].jet = j
-  P['kitchen-light'] = wallSwitch(M, [2.42, 1.16, D - 0.003], PI)
+  P['kitchen-light'] = wallSwitch(M, [ROOMS.kitchen.size[2] - 0.003, 1.16, 3.04], -PI / 2)
   // kettle switch with its small light
   const rk = new THREE.Group(), dot = new THREE.Mesh(new THREE.CircleGeometry(0.0045, 16), new THREE.MeshBasicMaterial({ color: '#2a1410' }))
   rk.add(kit(M, (K) => K.add(box(0.026, 0.01, 0.014, { r: 0.003 }), 'enamel', '#d5d2c6')))

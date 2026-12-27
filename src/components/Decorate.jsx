@@ -1,3 +1,4 @@
+import { DECOR_VERSION } from '../three/layout'
 import { useEffect, useRef, useState } from 'react'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import { useApp } from '../app/AppProvider'
@@ -36,13 +37,13 @@ export default function Decorate({ decor, setDecor, onClose, first = null }) {
     const [x0, , x1] = ROOMS[world.place].size, x = (x0 + x1) / 2
     return { room: world.place, ...(on === 'wall' ? { x, y: 1.7, z: 0, face: 'n' } : { x, y: 0, z: 2.2 }) }
   }
-  const add = (preset) => { const id = uid('d-'); setDecor((l) => [...l, { id, kind: 'preset', preset, ...spot(DECOR[preset].on), rot: 0, scale: 1, v: 5 }]); setSel(id); audio.play('knock') }
+  const add = (preset) => { const id = uid('d-'); setDecor((l) => [...l, { id, kind: 'preset', preset, ...spot(DECOR[preset].on), rot: 0, scale: 1, v: DECOR_VERSION }]); setSel(id); audio.play('knock') }
   const upload = async (f) => {
     if (!f) return
     setBusy(true)
     try {
       const { blob, w, h } = await processImage(f), imageId = await saveImage(key, blob, { w, h }), id = uid('d-')
-      setDecor((l) => [...l, { id, kind: 'photo', imageId, w, h, frame: 'polaroid', ...spot('wall'), rot: 0, scale: 1, v: 5 }]); setSel(id)
+      setDecor((l) => [...l, { id, kind: 'photo', imageId, w, h, frame: 'polaroid', ...spot('wall'), rot: 0, scale: 1, v: DECOR_VERSION }]); setSel(id)
     } catch (e) { e instanceof ImageError ? toast(e.message, 'error') : reportError(e, 'That photo couldn’t be saved') } finally { setBusy(false); if (file.current) file.current.value = '' }
   }
   const remove = () => { setDecor((l) => l.filter((d) => d.id !== sel)); setSel(null); if (item.kind === 'photo') deleteImage(item.imageId).catch(reportError) }

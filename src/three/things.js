@@ -28,7 +28,7 @@ export const THINGS = [
   it('hall', 'clock', [0.75, 3.65], { run: 'clock', label: 'Clock', at: 'clock3' }),
 
   // the living room
-  it('living', 'sofa', [6.35, 2.75], { scene: 'sofa', label: 'Sit by the fire', box: [[5.3, 0.2, 2.62], [6.1, 0.85, 4.38]], go: 1 }),
+  it('living', 'sofa', [5.6, 2.75], { scene: 'sofa', label: 'Sit by the fire', box: [[4.55, 0.2, 2.62], [5.35, 0.85, 4.38]], go: 1 }),
   it('living', 'fire', [7.65, 3.3], { part: 'fire', say: ['Light the fire', 'Let the fire die down'], box: [[8.65, 0.1, 3.2], [8.8, 0.7, 3.88]] }),
   it('living', 'log', [7.65, 3.75], { run: 'log', label: 'Put a log on', box: [[8.5, 0.0, 3.95], [8.85, 0.35, 4.3]], when: (w) => w.isOn('fire') }),
   it('living', 'window', [3.75, 1.5], { scene: 'window', label: 'Write on the window', box: [[3.0, 0.96, 0.05], [4.5, 2.26, 0.05]], go: 1 }),
@@ -37,9 +37,9 @@ export const THINGS = [
   it('living', 'books', [8.3, 1.75], { scene: 'books', label: 'Books', box: [[8.68, 0.1, 1.25], [8.72, 2.06, 2.25]], go: 1 }),
   it('living', 'stand-light', [8.15, 1.0], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
   it('living', 'string-light', [2.6, 1.2], { part: 'string-light', say: ['Turn on the string of lights', 'Turn off the string of lights'], box: [[1.6, 2.2, 0], [2.8, 2.6, 0.12]] }),
-  it('living', 'handheld', [6.5, 4.15], { scene: 'handheld', label: 'Play the handheld', at: 'handheld', go: 1 }),
+  it('living', 'handheld', [5.75, 4.15], { scene: 'handheld', label: 'Play the handheld', at: 'handheld', go: 1 }),
   it('living', 'tv', [7.5, 3.5], { part: 'tv', say: ['Turn on the television', 'Turn off the television'], box: [[8.64, 1.0, 2.83], [8.7, 1.8, 4.27]], go: 1 }),
-  it('living', 'tv-next', [6.9, 2.8], { run: 'tv', label: 'Next view on the television', at: 'remote', when: (w) => w.isOn('tv') }),
+  it('living', 'tv-next', [6.15, 2.8], { run: 'tv', label: 'Next view on the television', at: 'remote', when: (w) => w.isOn('tv') }),
   ...[['side-left', [[1.575, 0.17, 4.94], [2.07, 0.62, 4.98]], 1.77, 'cupboard'], ['side-right', [[0.57, 0.17, 4.94], [1.065, 0.62, 4.98]], 0.87, 'cupboard'], ['side-drawer', [[1.07, 0.42, 4.93], [1.57, 0.62, 4.98]], 1.32, 'drawer']].map(([id, box, x, n]) => it('living', id, [x, 4.3], { part: id, say: [`Open the ${n}`, `Close the ${n}`], box })),
   it('living', 'bowl', [7.92, 4.5], { scene: 'bowl', label: 'Worry bowl', at: 'bowl', go: 1 }),
 
@@ -48,7 +48,7 @@ export const THINGS = [
   it('living', 'covers', [1.95, 1.72], { part: 'covers', say: ['Throw back the blanket', 'Spread the blanket'], box: [[0.85, 0.3, 0.1], [1.85, 0.7, 1.4]], when: () => false }), // a second key while you point at the bed (world.here)
   it('living', 'alarm', [0.65, 1.95], { scene: 'alarm', label: 'Set the alarm', at: 'alarm', go: 1 }),
   it('living', 'desk', [7.85, 4.25], { scene: 'desk', label: 'Desk', box: [[6.48, 0.6, 4.68], [8.08, 1.0, 5.2]], go: 1 }),
-  it('living', 'deskchair', [6.72, 4.3], { scene: 'deskchair', label: 'Sit at the desk', look: 'deskchair', box: [[7.04, 0, 4.16], [7.52, 1.02, 4.66]] }),
+  it('living', 'deskchair', [6.72, 4.3], { scene: 'deskchair', label: 'Sit at the desk', look: 'deskchair', box: [[7.04, 0, 4.32], [7.52, 1.02, 4.8]] }),
   it('living', 'lamp-light', [7.85, 4.25], { part: 'lamp-light', say: ['Turn on the desk lamp', 'Turn off the desk lamp'], at: 'deskLamp' }),
   it('living', 'wardrobe', [0.92, 4.2], { part: 'wardrobe', say: ['Open the wardrobe', 'Close the wardrobe'], box: [[0.14, 0.42, 3.76], [0.2, 1.98, 4.6]] }),
   it('living', 'bedside', [0.75, 1.9], { part: 'bedside', say: ['Open the bedside drawer', 'Close the bedside drawer'], box: [[0.2, 0.45, 1.52], [0.26, 0.59, 1.92]] }),
@@ -83,7 +83,7 @@ export const THINGS = [
   it('bath', 'duck', [1.3, 1.3], { run: 'duck', label: 'Rubber duck', at: 'duck' }),
 
   // the kitchen
-  it('kitchen', 'kitchen-light', [2.45, 4.25], { part: 'kitchen-light', say: ['Turn on the light', 'Turn off the light'], box: [[2.36, 1.1, 4.77], [2.48, 1.22, 4.8]] }),
+  it('kitchen', 'kitchen-light', [4.2, 2.9], { part: 'kitchen-light', say: ['Turn on the light', 'Turn off the light'], box: [[4.79, 1.1, 2.98], [4.82, 1.22, 3.1]] }),
   it('kitchen', 'cook', [2.2, 1.0], { scene: 'kitchen', label: 'Make something', box: [[1.86, 0.89, 0.1], [2.75, 0.915, 0.6]], go: 1 }),
   it('kitchen', 'boil', [2.5, 0.98], { run: 'boil', label: 'Switch the kettle on', box: [[2.55, 0.89, 0.38], [2.65, 0.94, 0.43]], when: (w) => w.hands.atHome('kettle') && !w.isOn('kettle-switch') && !w.busyWith('boil') }),
   it('kitchen', 'table', [3, 4.15], { scene: 'table', label: 'Sit down', look: 'chair', box: [[3.38, 0, 3.85], [3.82, 0.9, 4.55]], go: 1, name: 'The table' }),
@@ -114,7 +114,7 @@ export const THINGS = [
   it('garden', 'garden-light', [-1.0, 0.9], { part: 'garden-light', say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.02, 1.2, 0.0], [-0.9, 1.34, 0.05]] }),
   it('garden', 'sow', [1.95, 2.7], { label: 'Choose seeds to plant', box: [[2.16, 0.4, 2.8], [2.6, 0.76, 3.14]] }),
   it('garden', 'bench', [-3.2, 5.25], { scene: 'bench', label: 'Sit on the bench', box: [[-4.2, 0.1, 4.1], [-3.0, 0.95, 5.0]], go: 1 }),
-  it('garden', 'mat', [-1.05, 1.9], { scene: 'mat', label: 'Sit on the mat', box: [[-2.08, 0, 0.57], [-1.42, 0.06, 2.27]], go: 1 }),
+  it('garden', 'mat', [-3.5, 13.0], { scene: 'mat', label: 'Sit on the mat', box: [[-4.58, 0, 12.35], [-3.92, 0.08, 14.05]], go: 1 }),
   it('garden', 'pond', [-1.35, 7.5], { scene: 'pond', label: 'Sit down in the pond', box: [[-5.0, -0.3, 7.3], [-1.6, 0.05, 10.5]], go: 1 }),
   it('garden', 'charpai', [1.75, 10.25], { scene: 'charpai', label: 'Lie back on the charpai', box: [[2.05, 0.3, 9.78], [3.95, 0.68, 10.72]], go: 1 }),
   it('garden', 'pullup', [-3.65, 13.3], { run: 'pullup', label: 'Do some pull-ups', box: [[-4.3, 1.98, 14.02], [-3.0, 2.14, 14.18]], go: 1 }),

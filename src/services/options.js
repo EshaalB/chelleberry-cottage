@@ -10,8 +10,10 @@ export const PRESETS = {
   high: { name: 'High', note: 'A computer with its own graphics card', ...P(2, 1, 1, true, true, true, true, true) },
   best: { name: 'Best', note: 'A strong graphics card. Runs hot on a laptop', ...P(2, 1.3, 1.5, true, true, true, true, true) },
 }
-const DEFAULT = { preset: 'auto', adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, hair: null, pets: true }
+const DEFAULT = { preset: 'auto', adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, hair: null, pets: true, theme: 'green' }
 export const SKINS = ['#ecd0bf', '#d8b098', '#b6876a', '#875d47', '#54382b'], TONES = ['Fair', 'Light', 'Medium', 'Brown', 'Deep']
+/** The accent of menus, keys and the name: [name, pastel, its shaded side]. Dark words must stay readable on the pastel. */
+export const THEMES = { green: ['Green', '#bcd9ab', '#7f9f6c'], pink: ['Pink', '#f2b8c2', '#c98292'], blue: ['Blue', '#b5d4ea', '#7599b6'], lavender: ['Lavender', '#d1c4ec', '#9785bb'], peach: ['Peach', '#f7c9a5', '#cc9468'], butter: ['Butter', '#f1dc9a', '#bfa355'] }
 /** Colour, as a film stock would do it: [saturation, warmth, contrast, black and white, grain]. */
 export const LOOKS = { house: ['The house', 1, 0, 1, 0, 1], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
 
@@ -32,6 +34,8 @@ class Options {
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f) }
 }
 export const options = new Options()
+const paint = ({ theme }) => { const [, pastel, shade] = THEMES[theme] ?? THEMES.green, s = document.documentElement.style; s.setProperty('--accent', pastel); s.setProperty('--accent-shade', shade) }
+paint(options.s); options.on(paint)
 
 export const ACTIONS = [['forward', 'Walk forward', 'w'], ['back', 'Walk back', 's'], ['left', 'Step left', 'a'], ['right', 'Step right', 'd'], ['run', 'Run', 'Shift'], ['jump', 'Jump', ' '], ['crouch', 'Crouch, and stand up', 'c'], ['throw', 'Throw what you hold', 'q'], ['turn', 'Turn what you hold, or a second thing to do', 'r'], ['tip', 'Tip it over, or a third thing to do', 't'], ['more', 'A fourth thing to do', 'x'], ['use', 'Use, pick up, put down', 'e'], ['alt', 'Something else to do with it', 'f'], ['call', 'Call the pets', 'b'], ['way', 'Follow the wind to your goal', 'v'], ['goals', 'Goals', 'g'], ['photo', 'Take a photo', 'p']]
 const FIXED = ['Escape', 'Tab', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '[', ']', 'm', 'Meta', 'Control', 'Alt']

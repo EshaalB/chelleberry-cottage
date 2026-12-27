@@ -1,14 +1,20 @@
 // JSON backups. Exports are decrypted on purpose so they can be restored on a new
-// device with a different PIN — the UI warns that the file is readable.
+// device with a different device key — the UI warns that the file is readable.
 
-import { db } from './db'
-import { fromB64, toB64, encryptBytes } from './crypto'
-import { deleteDiary, listDiaries, listEntries, saveDiary, saveEntry, kvGet, kvSet, loadImage } from './storage'
+import { db, transaction } from './db'
+import { fromB64, toB64, encryptBytes, encryptJSON } from './crypto'
+import { listDiaries, listEntries, kvGet, secureGet, loadImage, settings, flushSaves } from './storage'
 
-import { upgradeDecor } from '../three/world'
+import { upgradeDecor } from '../three/layout'
 
 const FORMAT = 'm-hut-backup' // the first name of the game; it stays, or older backups could not be opened
-const VERSION = 1
+const VERSION = 2
+const preferences = [
+  'garden', 'served', 'care', 'options', 'keys', 'audio', 'calm', 'time', 'sky',
+  'mouse-look', 'look-speed', 'look-invert', 'start-at', 'walked', 'alarm', 'last-game',
+  ...['jar', 'cairn', 'ice', 'lamps', 'rings', 'shelf'].map(id => 'best-' + id),
+]
+const personal = ['goals', 'focus-tasks']
 
 function download(name, obj) {
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })
@@ -35,7 +41,8 @@ export async function exportDiary(key, diary) {
   download(`chelleberry-cottage-${slug(diary.title)}-${stamp()}.json`, data)
 }
 
-export async function exportEverything(key) {
+export async function collectBackup(key) {
+  await flushSaves()
   const diaries = await listDiaries(key)
   const full = await Promise.all(diaries.map((d) => diaryWithEntries(key, d)))
   const decor = (await kvGet('decor-3d', null)) ?? (await kvGet('decor', null))
@@ -52,9 +59,18 @@ export async function exportEverything(key) {
     kind: 'full',
     exportedAt: new Date().toISOString(),
     diaries: full,
+    preferences: Object.fromEntries(preferences.map(k => [k, settings.get(k, undefined)]).filter(([, v]) => v !== undefined)),
+    personal: Object.fromEntries(await Promise.all(personal.map(async k => [k, await secureGet(key, k)]))),
     room: { decor, desk, style: await kvGet('style', null), house: await kvGet('house', null) },
     images,
   }
+  validate(data)
+  return data
+}
+
+export async function exportEverything(key) {
+  const data = await collectBackup(key)
+  const { diaries: full, images } = data
   download(`chelleberry-cottage-backup-${stamp()}.json`, data)
   return { diaries: full.length, entries: full.reduce((n, d) => n + d.entries.length, 0), images: images.length }
 }
@@ -69,47 +85,155 @@ export async function readBackupFile(file) {
   } catch {
     throw new BackupError('That file isn’t valid JSON.')
   }
-  if (data?.format !== FORMAT || !Array.isArray(data.diaries)) throw new BackupError('That doesn’t look like a Chelleberry Cottage backup.')
-  if (data.version > VERSION) throw new BackupError('This backup was made by a newer version of Chelleberry Cottage.')
+  validate(data)
   return data
 }
 
-/** Merge a backup into this device. Existing entries are kept; newer copies win. */
-export async function restoreBackup(key, data) {
-  const existing = new Map((await listDiaries(key)).map((d) => [d.id, d]))
-  let diaries = 0
-  let entries = 0
+const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)
+const string = v => typeof v === 'string' && v.length > 0
+const date = v => Number.isSafeInteger(v) && v >= 0 && v <= 8640000000000000
+function check(ok) {
+  if (!ok) throw new BackupError('That backup contains invalid data. Nothing was restored.')
+}
+function unique(list, seen = new Set()) {
+  check(Array.isArray(list))
+  for (const item of list) {
+    check(record(item) && string(item.id) && !seen.has(item.id))
+    seen.add(item.id)
+  }
+}
+function validate(data) {
+  if (data?.version > VERSION) throw new BackupError('This backup was made by a newer version of Chelleberry Cottage.')
+  check(data?.format === FORMAT && [1, VERSION].includes(data.version) && ['diary', 'full'].includes(data.kind))
+  unique(data.diaries)
+  const ids = new Set()
   for (const d of data.diaries) {
-    const { entries: list = [], ...meta } = d
-    if (typeof meta.id !== 'string') continue
-    const mine = existing.get(meta.id)
-    if (!mine || (meta.updatedAt ?? 0) > (mine.updatedAt ?? 0)) {
-      await saveDiary(key, { ...meta, title: String(meta.title ?? 'Restored diary').slice(0, 80) })
-      diaries++
-    }
-    const myEntries = mine ? new Map((await listEntries(key, meta.id)).map((e) => [e.id, e])) : new Map()
-    for (const e of list) {
-      if (typeof e.id !== 'string') continue
-      const cur = myEntries.get(e.id)
-      if (cur && (cur.updatedAt ?? 0) >= (e.updatedAt ?? 0)) continue
-      await saveEntry(key, { id: e.id, diaryId: meta.id, createdAt: e.createdAt, title: String(e.title ?? ''), body: String(e.body ?? ''), mood: e.mood ?? null })
-      entries++
+    check(date(d.createdAt) && date(d.updatedAt) && typeof d.title === 'string')
+    unique(d.entries, ids)
+    for (const e of d.entries) {
+      check(date(e.createdAt) && date(e.updatedAt) && (!e.diaryId || e.diaryId === d.id))
+      check(typeof e.title === 'string' && typeof e.body === 'string' && (e.mood == null || string(e.mood)))
     }
   }
-  // the blank diary every new house starts with has done its job once real ones arrive
-  for (const mine of existing.values()) if (data.diaries.length && !data.diaries.some((d) => d.id === mine.id) && mine.createdAt === mine.updatedAt && !(await listEntries(key, mine.id)).length) await deleteDiary(mine.id)
-  let images = 0
-  for (const img of data.images ?? []) {
-    if (typeof img.id !== 'string' || typeof img.data !== 'string') continue
-    if (await db.get('images', img.id)) continue
-    const enc = await encryptBytes(key, fromB64(img.data))
-    await db.put('images', { id: img.id, type: img.type, w: img.w, h: img.h, enc, createdAt: Date.now() })
-    images++
+  if (data.kind === 'diary') return
+  unique(data.images)
+  for (const img of data.images) check(['image/webp', 'image/png', 'image/jpeg'].includes(img.type) && string(img.data))
+  const room = data.room
+  check(record(room))
+  for (const k of ['desk', 'style', 'house']) check(room[k] == null || record(room[k]))
+  if (room.decor != null) {
+    unique(room.decor)
+    for (const d of room.decor) {
+      check(Number.isFinite(d.x) && Number.isFinite(d.y) && (Number.isFinite(d.z) || (d.v == null && !d.room)))
+      if (d.v != null) check(Number.isInteger(d.v) && ['hall','living','bedroom','kitchen','bath','garden','porch'].includes(d.room))
+    }
   }
-  if (data.kind === 'full' && data.room) {
-    if (Array.isArray(data.room.decor)) await kvSet('decor-3d', upgradeDecor(data.room.decor))
-    for (const k of ['style', 'house']) if (data.room[k] && typeof data.room[k] === 'object') await kvSet(k, data.room[k])
-    if (data.room.desk?.tape) await kvSet('desk-3d', data.room.desk)
+  for (const p of Object.values(room.desk ?? {})) check(record(p) && [p.x, p.y].every(Number.isFinite))
+  if (room.style) {
+    for (const field of ['color', 'pattern']) if (field in room.style) check(record(room.style[field]) && Object.values(room.style[field]).every(string))
   }
-  return { diaries, entries, images }
+  const h = room.house ?? {}
+  if (h.plan != null) check(Number.isInteger(h.plan) && h.plan > 0)
+  if (h.grub?.spills) check(Array.isArray(h.grub.spills) && h.grub.spills.every(q => Array.isArray(q?.p) && q.p.every(Number.isFinite)))
+  if (h.clothes?.loose) check(Array.isArray(h.clothes.loose) && h.clothes.loose.every(l => Array.isArray(l) && Array.isArray(l[0]) && Array.isArray(l[2]) && Array.isArray(l[3])))
+  for (const pet of [h.pets, h.birds]) if (pet?.names) check(record(pet.names) && Object.values(pet.names).every(n => typeof n === 'string'))
+  for (const k of ['loose', 'doors', 'on', 'pets', 'birds', 'clothes', 'knit', 'grub']) check(h[k] == null || record(h[k]))
+  for (const a of Object.values(h.loose ?? {})) check(a != null && (string(a) || (Array.isArray(a) && string(a[0]) && a.length >= 4 && a.slice(1).every(Number.isFinite))))
+  if (data.version === 1) return
+  const p = data.preferences
+  check(record(p) && record(data.personal))
+  for (const k of ['keys', 'audio', 'options', 'garden', 'care']) if (k in p) check(record(p[k]))
+  if (p.care) check(Array.isArray(p.care.done) && p.care.done.every(Number.isInteger))
+  if (p.audio) for (const [k,v] of Object.entries(p.audio)) check(k === 'muted' ? typeof v === 'boolean' : Number.isFinite(v) && v >= 0 && v <= 1)
+  if ('look-speed' in p) check(Number.isFinite(p['look-speed']) && p['look-speed'] >= 0.2 && p['look-speed'] <= 3)
+  for (const k of ['calm', 'walked', 'mouse-look', 'look-invert']) if (k in p) check(typeof p[k] === 'boolean')
+  if (p.keys) check(Object.values(p.keys).every(string))
+  if (p.options) {
+    if ('detail' in p.options) check([0,1,2].includes(p.options.detail))
+    if ('build' in p.options) check([null,'woman','man'].includes(p.options.build))
+    if ('theme' in p.options) check(['green','pink','blue','lavender','peach','butter'].includes(p.options.theme))
+    for (const [k, min, max] of [['sharp',0.3,1.5],['grass',0,1.5],['fov',50,90],['bright',0.6,1.6],['wind',0,2],['grain',0,3],['bob',0,1.5]]) {
+      if (k in p.options) check(Number.isFinite(p.options[k]) && p.options[k] >= min && p.options[k] <= max)
+    }
+    check(['auto','lightest','low','medium','high','best'].includes(p.options.preset))
+    check(['house','vivid','golden','mist','faded','film'].includes(p.options.look))
+  }
+  if (p.garden) {
+    check(record(p.garden.plots) && record(p.garden.wet))
+    for (const plant of Object.values(p.garden.plots)) check(record(plant) && ['tomatoes','marigolds','peppers','lettuce','strawberries','carrots'].includes(plant.c) && record(plant.picked) && date(plant.at) && Number.isFinite(plant.extra))
+  }
+  if ('sky' in p) check(['clear','rain','snow'].includes(p.sky))
+  if ('time' in p) check(['now','day','sunset','night'].includes(p.time))
+  if ('start-at' in p) check(['porch','living','kitchen','garden'].includes(p['start-at']))
+  const g = data.personal.goals
+  if (g != null) {
+    check(Array.isArray(g.active) && g.active.every(string) && record(g.done) && record(g.got) && Object.values(g.got).every(Array.isArray))
+    unique(g.own)
+    check(g.own.every(o => string(o.text)))
+  }
+  const tasks = data.personal['focus-tasks']
+  if (tasks != null) {
+    unique(tasks)
+    check(tasks.every(t => string(t.text) && typeof t.done === 'boolean'))
+  }
+}
+
+// Finish decoding and encryption before opening the single write transaction.
+export async function restoreBackup(key, data) {
+  validate(data)
+  await flushSaves()
+  const writes = { diaries: [], entries: [], images: [], kv: [] }
+  for (const { id, createdAt, updatedAt, entries, ...meta } of data.diaries) {
+    const mine = await db.get('diaries', id)
+    if (!mine || mine.updatedAt < updatedAt) writes.diaries.push({ id, createdAt, updatedAt, enc: await encryptJSON(key, meta) })
+    for (const e of entries) {
+      const cur = await db.get('entries', e.id)
+      check(!cur || cur.diaryId === id)
+      if (cur && cur.updatedAt >= e.updatedAt) continue
+      const enc = await encryptJSON(key, { title: e.title, body: e.body, mood: e.mood ?? null })
+      writes.entries.push({ id: e.id, diaryId: id, createdAt: e.createdAt, updatedAt: e.updatedAt, enc })
+    }
+  }
+  const local = new Map()
+  if (data.kind === 'full') {
+    for (const { id, type, data: encoded } of data.images) {
+      let bytes, bitmap
+      try {
+        bytes = fromB64(encoded)
+        bitmap = await createImageBitmap(new Blob([bytes], { type }))
+      } catch { check(false) }
+      const { width: w, height: h } = bitmap
+      bitmap.close()
+      if (!await db.get('images', id)) writes.images.push({ id, type, w, h, createdAt: Date.now(), enc: await encryptBytes(key, bytes) })
+    }
+    const { decor, desk, style, house } = data.room
+    for (const [name, value] of Object.entries({ 'decor-3d': decor && upgradeDecor(decor), 'desk-3d': desk, style, house })) {
+      if (value != null) writes.kv.push({ key: name, value })
+    }
+    if (data.version === 2) {
+      for (const name of personal) {
+        const value = data.personal[name]
+        if (value != null) writes.kv.push({ key: name, enc: await encryptJSON(key, value) })
+      }
+      for (const name of preferences) if (Object.hasOwn(data.preferences, name)) local.set('mhut.' + name, JSON.stringify(data.preferences[name]))
+    }
+  }
+  // localStorage cannot join an IndexedDB transaction. Keep originals until commit.
+  const previous = new Map()
+  try {
+    for (const [name, value] of local) {
+      previous.set(name, localStorage.getItem(name))
+      localStorage.setItem(name, value)
+    }
+    await transaction(Object.keys(writes), 'readwrite', stores => {
+      for (const [store, rows] of Object.entries(writes)) for (const row of rows) stores[store].put(row)
+    })
+  } catch (err) {
+    for (const [name, value] of [...previous].reverse()) {
+      if (value === null) localStorage.removeItem(name)
+      else localStorage.setItem(name, value)
+    }
+    throw err
+  }
+  return { diaries: writes.diaries.length, entries: writes.entries.length, images: writes.images.length }
 }

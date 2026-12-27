@@ -17,12 +17,19 @@ function again() {
   location.reload(); return true
 }
 
-const Ctx = createContext({ world: null, failed: false })
+const Ctx = createContext({ world: null, failed: false, progress: { k: 0, what: 'Opening the box' } })
 export const useWorld = () => useContext(Ctx)
 
 /** Owns the canvas. Everything else is ordinary DOM laid over it. */
 export function WorldProvider({ children }) {
   const { calm } = useApp()
+  const [started, setStarted] = useState(() => Boolean(options.s.build || settings.get('quality-chosen', false)))
+  const begin = (preset) => {
+    if (started) return
+    options.preset(preset)
+    settings.set('quality-chosen', true)
+    setStarted(true)
+  }
   const canvas = useRef(null)
   const [world, setWorld] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -30,6 +37,7 @@ export function WorldProvider({ children }) {
   const [progress, setProgress] = useState({ k: 0, what: 'Opening the box' })
 
   useEffect(() => {
+    if (!started) return
     let w, gone = false
     const onSize = () => w?.ready && w.resize()
     ;(async () => {
@@ -61,7 +69,7 @@ export function WorldProvider({ children }) {
       c.removeEventListener('webglcontextlost', lost)
       if (w?.ready) w.dispose()
     }
-  }, [])
+  }, [started])
 
   useEffect(() => {
     if (!world) return
@@ -73,7 +81,7 @@ export function WorldProvider({ children }) {
   }, [world, calm])
 
   return (
-    <Ctx.Provider value={{ world, failed, progress, place: world?.place ?? 'hall', prompt: world?.prompt ?? null, portrait: world?.portrait }}>
+    <Ctx.Provider value={{ world, failed, progress, started, begin, place: world?.place ?? 'hall', prompt: world?.prompt ?? null, portrait: world?.portrait }}>
       <div className={`stage ${world ? 'is-ready' : ''}`} aria-hidden="true">
         <canvas ref={canvas} />
       </div>
