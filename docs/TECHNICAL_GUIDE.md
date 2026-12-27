@@ -579,13 +579,20 @@ settings as in the menu. "Walk me to" calls `world.visit()` after you come in, s
 
 ## The menu (`components/Menu.jsx`, `components/Settings.jsx`)
 
-The pause menu and Settings are one page. `Menu.jsx` adds the pages House, Goals, You and Pets
-in front of the settings pages: Graphics, Screen and comfort, Controls, Sound, Backup and privacy.
+One short list, like a console game's: Goals, Customize, Gameplay, Controls, Sound, Graphics, Backup and privacy. Choosing a line opens its page
+beside the list (on a phone, instead of it). A line with `kids` opens a list of its own: Customize holds You, Clothes, Pets, House, and Time and
+weather. Esc goes one step back. `Menu.jsx` passes its own lines in through `more`.
+
+**Loading.** `world.build(tell)` reports real steps: a tenth for the surfaces, the rest shared between the rooms. The start screen appears only
+when `world.whole` is true, so every room is ready before you go in. The share per room is equal, so the bar's speed varies a little.
+
+**Actions on a phone** use the same `Actions` as the computer: written on the thing itself. `#label` in `world.js` keeps them clear of the menu button,
+the thumb's buttons and the list of what you hold. The thumb's buttons carry only pictures.
 
 **Find a setting.** Each row hides itself when its name, its note or one of its other words (`ALSO` in `Settings.jsx`) doesn't fit what
 was typed. A new row is found by its name with no extra work; add to `ALSO` only for words people use that aren't on the screen.
 
-Related settings sit together in a `Card`, two columns on a computer and one on a phone. Rare ones are folded.
+Related settings sit together in a `Card`, in one column. Rare ones are folded.
 
 **Changing graphics never makes shaders again.** A lamp's `castShadow` is part of every shader near it, so flipping it froze the page for
 about 4 seconds. Shadows are switched with `light.shadow.intensity` instead. If the browser loses the graphics chip anyway, `WorldProvider`

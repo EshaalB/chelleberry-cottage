@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check as Tick, House, ListChecks, PawPrint, Plus, User, X } from 'lucide-react'
+import { Check as Tick, Plus, X } from 'lucide-react'
 import { useApp } from '../app/AppProvider'
 import { useWorld } from '../app/WorldProvider'
 import { useGoals } from '../hooks/useGoals'
@@ -25,31 +25,36 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
   if (who) return <div className="dressing"><PetLook kind={who} onClose={() => (own ? onClose() : setWho(null))} /></div>
   const line = (name, note, fn) => <Line name={name} note={note} onClick={() => { audio.ensure(); audio.play('soft'); fn() }} />
   const things = world ? world.here().filter((t) => t.go) : []
-  const game = (
-    <>
-      <Card title="Time and weather">
+  const weather = (
+      <Card title="Outside" also="time weather">
         <Pick label="Time of day" note={when === 'now' ? clock.slept ? `It’s ${hhmm()} in the house since you slept. Press Real time to go back to your clock` : `By your clock. It’s ${lightAt()} now` : 'Real time follows your clock'} value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
         <Pick label="Weather" value={sky} list={SKIES} onChange={(v) => { audio.ensure(); setSky(v) }} />
         <Slide label="Wind" max={2} step={0.1} value={s.wind} onChange={(wind) => options.set({ wind })} />
       </Card>
+  )
+  const walk = (
       <Card title="Walk to a room" also="go porch deck hall living kitchen bathroom garden">
         <div className="rooms">{HOUSE.map((id) => <button key={id} type="button" className="btn" aria-current={id === place ? 'location' : undefined} onClick={() => { onClose(); world?.visit(id) }}>{ROOMS[id].name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())}</button>)}</div>
         {things.length > 0 && <details><summary>Something in this room</summary><div className="rooms">{things.map((t) => <button key={t.id} type="button" className="btn" onClick={async () => { onClose(); if (await world.approach(t)) onOpen(t) }}>{world.label(t)}</button>)}</div></details>}
-        {line('Back to the start screen', 'Everything is kept as you left it', onLeave)}
+        {line('Take a photo', null, () => onOpen({ id: 'photo' }))}
       </Card>
-      <Card title="Change the house">
+  )
+  const house = (
+      <Card title="The house">
         {line('Furnish', 'Colours, fabrics and furniture', onStyle)}
         {!ROOMS[place].out && line('Decorate', 'Move and hang things in this room', () => onOpen({ id: 'decorate' }))}
         {line('Hold the house', 'Turn it round like a doll’s house', () => onOpen({ id: 'doll', now: true }))}
-        {line('Take a photo', null, () => onOpen({ id: 'photo' }))}
       </Card>
-    </>
   )
-  return <Settings title={APP_NAME} first={{ goals: 'goals', settings: 'graphics', pets: 'pets' }[page] ?? 'game'} onClose={onClose} more={[
-    { id: 'game', name: 'House', hint: 'Time, weather, rooms, decor', Icon: House, node: game },
-    { id: 'goals', name: 'Goals', hint: 'What to do next', Icon: ListChecks, node: <Goals onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} /> },
-    { id: 'you', name: 'You', hint: 'Skin, hair, clothes', Icon: User, node: <><You /><Clothes done={onClose} /></> },
-    { id: 'pets', name: 'Pets', hint: 'Names, looks, who’s home', Icon: PawPrint, node: <Pets cage={page === 'pets'} done={onClose} setWho={setWho} /> },
+  return <Settings title={APP_NAME} first={{ goals: 'goals', pets: 'pets' }[page]} onClose={onClose} walk={walk} leave={onLeave} more={[
+    { id: 'goals', name: 'Goals', hint: 'What to do next', node: <Goals onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} /> },
+    { id: 'custom', name: 'Customize', hint: 'You, your clothes, pets, the house and the weather', kids: [
+      { id: 'you', name: 'You', hint: 'Skin, hair and hands', rows: true, node: <You /> },
+      { id: 'clothes', name: 'Clothes', hint: 'What you have on, and what is clean', node: <Clothes done={onClose} /> },
+      { id: 'pets', name: 'Pets', hint: 'Names, looks and who is home', node: <Pets cage={page === 'pets'} done={onClose} setWho={setWho} /> },
+      { id: 'house', name: 'House', hint: 'Furniture, colours and decorations', rows: true, node: house },
+      { id: 'weather', name: 'Time and weather', hint: 'Day or night, rain, snow and wind', rows: true, node: weather },
+    ] },
   ]} />
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Gamepad2, ListChecks, Maximize, Minimize, Settings as Gear, Volume2, VolumeX } from 'lucide-react'
-import Settings, { Pick } from './Settings'
+import { Maximize, Minimize, Volume2, VolumeX } from 'lucide-react'
+import Settings, { Card, Pick } from './Settings'
 import { Goals } from './Menu'
 import { useWorld } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
@@ -27,21 +27,29 @@ export default function Start({ onStart }) {
   const { status, time, sky, setSky, when, setWhen } = useApp(), sound = useAudio()
   const [page, setPage] = useState(null), [to, setTo] = useState(() => settings.get('start-at', 'porch'))
   const [full, setFull] = useState(Boolean(document.fullscreenElement))
-  const [going, setGoing] = useState(false), [who, setWho] = useState(false), s = useOptions()
+  const [who, setWho] = useState(false), s = useOptions()
   const btn = useRef(null)
-  const ready = status === 'ready' && (world || failed), view = Boolean(world?.rooms.garden?.ready) // until the garden stands there is only sky
+  const ready = status === 'ready' && (world?.whole || failed), view = Boolean(world?.rooms.garden?.ready)
   const cut = (name) => { world.go(name); world.blend = null } // another place: there at once, not through the wall
   useEffect(() => { if (!world) return; world.outside(); return () => cut(null) }, [world])
   useEffect(() => { if (view) cut('home') }, [view])
   useEffect(() => { world?.setMode(time, sky, true) }, [world, time, sky])
-  useEffect(() => { if (going && ready) onStart(to) }, [going, ready, onStart, to])
-  useEffect(() => { if (!page && !who) btn.current?.focus({ preventScroll: true }) }, [page, who])
+  useEffect(() => { if (!page && !who) btn.current?.focus({ preventScroll: true }) }, [page, who, ready])
   useEffect(() => { const f = () => setFull(Boolean(document.fullscreenElement)); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f) }, [])
-  const link = (id, Icon, name) => <button type="button" className="tile" onClick={() => { audio.ensure(); audio.play('soft'); setPage(id) }}><Icon size={22} strokeWidth={2} aria-hidden="true" />{name}</button>
+  const link = (id, name) => <button type="button" onClick={() => { audio.ensure(); audio.play('soft'); setPage(id) }}><span>{name}</span></button>
+  if (!ready) return (
+    <main className={`start is-loading is-${time}`}>
+      <header><h1>{APP_NAME}</h1></header>
+      <div className="loading">
+        <progress max="1" value={progress.k} aria-label="Getting the house ready" />
+        <p><b>{Math.floor(progress.k * 100)}%</b><span>{progress.what}</span></p>
+      </div>
+    </main>
+  )
   return (
     <main className={`start is-${time} ${view ? 'has-view' : ''}`}>
       <Branch n={20} at="left" /><Branch n={20} at="right" />
-      {who ? <form className="who" onSubmit={(e) => { e.preventDefault(); setWho(false); setGoing(true) }}>
+      {who ? <form className="who" onSubmit={(e) => { e.preventDefault(); onStart(to) }}>
         <h2>Who’s home?</h2>
         <p>These are the hands and arms you’ll see.</p>
         <fieldset><legend>You are</legend><div className="who-row">{[['woman', 'A woman'], ['man', 'A man']].map(([id, n]) => <label key={id} className="who-pick"><input type="radio" name="build" value={id} required checked={s.build === id} onChange={() => options.set({ build: id })} /><span>{n}</span></label>)}</div></fieldset>
@@ -50,23 +58,23 @@ export default function Start({ onStart }) {
         <small>Kept on this device. Change it in the menu, under You.</small>
       </form> : <>
         <header><h1>{APP_NAME}</h1><p>The world can wait. You’re home.</p></header>
-        <div className="start-go">
-          <button ref={btn} type="button" className="enter" aria-busy={going && !ready} onClick={() => { audio.ensure(); s.build ? setGoing(true) : setWho(true) }} style={{ '--k': ready ? 1 : progress }}>
-            <span>{going && !ready ? 'Getting the house ready' : 'Start'}</span>
-          </button>
-          <nav className="tiles" aria-label="Before you go in">{link('controls', Gamepad2, 'How to play')}{link('goals', ListChecks, 'Goals')}{link('graphics', Gear, 'Settings')}</nav>
-          <div className="dock">
-            <Pick label="Time of day" value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
-            <Pick label="Weather" value={sky} list={SKIES} onChange={(v) => { audio.ensure(); setSky(v) }} />
-            <Pick label="Walk me to" value={to} list={WALK} onChange={(v) => { setTo(v); settings.set('start-at', v) }} />
-          </div>
-        </div>
+        <nav className="titles" aria-label="Start">
+          <button ref={btn} type="button" onClick={() => { audio.ensure(); s.build ? onStart(to) : setWho(true) }}><span>Start</span></button>
+          {link('goals', 'Goals')}{link('day', 'Time and weather')}{link('controls', 'How to play')}{link('settings', 'Settings')}
+        </nav>
         <div className="start-top">
           <button type="button" className="tile" aria-label={sound.muted ? 'Turn the sound on' : 'Turn the sound off'} title={sound.muted ? 'Sound is off' : 'Sound is on'} onClick={() => { audio.ensure(); audio.toggleMute() }}>{sound.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>
           {document.fullscreenEnabled && <button type="button" className="tile" aria-label={full ? 'Leave full screen' : 'Full screen'} title={full ? 'Leave full screen' : 'Full screen'} onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>{full ? <Minimize size={22} /> : <Maximize size={22} />}</button>}
         </div>
       </>}
-      {page && <Settings first={page} onClose={() => setPage(null)} more={page === 'goals' ? [{ id: 'goals', name: 'Goals', hint: 'Things to do today', Icon: ListChecks, node: <Goals /> }] : []} />}
+      {page && <Settings first={page} onClose={() => setPage(null)} more={[
+        { id: 'goals', name: 'Goals', hint: 'Things to do today', node: <Goals /> },
+        { id: 'day', name: 'Time and weather', hint: 'What it is like outside, and where you begin', rows: true, node: <Card title="When you go in">
+          <Pick label="Time of day" value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
+          <Pick label="Weather" value={sky} list={SKIES} onChange={(v) => { audio.ensure(); setSky(v) }} />
+          <Pick label="Begin at" value={to} list={WALK} onChange={(v) => { setTo(v); settings.set('start-at', v) }} />
+        </Card> },
+      ]} />}
     </main>
   )
 }

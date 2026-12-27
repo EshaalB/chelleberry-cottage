@@ -27,7 +27,7 @@ export function WorldProvider({ children }) {
   const [world, setWorld] = useState(null)
   const [failed, setFailed] = useState(false)
   const [, bump] = useState(0)
-  const [progress, setProgress] = useState(0)
+  const [progress, setProgress] = useState({ k: 0, what: 'Opening the box' })
 
   useEffect(() => {
     let w, gone = false
@@ -36,7 +36,7 @@ export function WorldProvider({ children }) {
       try {
         w = new World(canvas.current)
         w.coarse = matchMedia('(pointer: coarse)').matches
-        await w.build((k) => !gone && setProgress(k))
+        await w.build((k, what) => !gone && setProgress({ k, what }))
         if (gone) return w.dispose()
         onSize() // the phone may have been turned while the house was being built
         w.hooks.sound = (name, o) => audio.play(name, o)

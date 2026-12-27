@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, FlipHorizontal2, GlassWater, Hand, Menu, Pointer, RotateCw, Send, Utensils } from 'lucide-react'
+import { Check, FlipHorizontal2, Menu, Pointer, RotateCw, Send } from 'lucide-react'
 import { useWorld, Spot } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
 import { THINGS } from '../three/world'
@@ -213,8 +213,8 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       {opt.dot && !free && (held || coarse) && !still && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
       {coarse && !still && <Stick world={world} onUse={() => setWalked(true)} />}
       {fps !== null && <output className="fps" aria-hidden="true">{fps}</output>}
-      {coarse && !still && !free && world && panel !== 'style' && <Thumb world={world} near={near} more={more} name={name} use={use} />}
-      {opt.hints && panel !== 'style' && !coarse && !free && !still && world && <Actions world={world} near={near} more={more} name={name} use={use} />}
+      {coarse && !still && !free && world && panel !== 'style' && <Thumb world={world} near={near} use={use} />}
+      {(opt.hints || coarse) && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
       {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Use the stick to walk, all the way out to run. Drag anywhere else to look.' : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up. ${keys.name('run')} runs, ${keys.name('jump')} jumps, ${keys.name('crouch')} crouches.`}</p>)}
       {!free && !still && panel !== 'style' && opt.hud !== 'off' && <Hud onPanel={onPanel} coarse={coarse} />}
     </main>
@@ -223,16 +223,16 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
 
 /** What you can do, written on the thing itself, each with its own key; and in the corner, what you can do with what you hold. */
 const KEYS = ['alt', 'turn', 'tip', 'more']
-export function Actions({ world, near, more, name, use }) {
-  const ref = useRef(null), held = world.hands.held?.it, target = near && world.target(near)
-  useLayoutEffect(() => { world.acts = target ? { el: ref.current, target } : null; world.wake(); return () => { world.acts = null } }, [world, target])
-  const row = (k, text, fn, main) => <button key={k + text} type="button" className={main ? 'act is-main' : 'act'} onClick={fn}><kbd>{keys.name(k)}</kbd><span>{text}</span></button>
+export function Actions({ coarse, world, near, more, name, use }) {
+  const ref = useRef(null), low = useRef(null), held = world.hands.held?.it, target = near && world.target(near)
+  useLayoutEffect(() => { world.acts = target ? { el: ref.current, target, get low() { return low.current } } : null; world.wake(); return () => { world.acts = null } }, [world, target])
+  const row = (k, text, fn, main) => <button key={k + text} type="button" className={main ? 'act is-main' : 'act'} onClick={fn}>{!coarse && <kbd>{keys.name(k)}</kbd>}<span>{text}</span></button>
   const extra = more.map((t, i) => row(KEYS[i], t.label, () => use(t)))
-  const grips = world.hands.movable ? [['throw', 'Throw', () => world.hands.throw(0.4)], ['turn', 'Turn', () => world.hands.nudge()], ['tip', 'Tip over', () => world.hands.flip()]].map(([k, t, fn]) => row(k, t, fn)) : []
+  const grips = world.hands.movable && !coarse ? [['throw', 'Throw', () => world.hands.throw(0.4)], ['turn', 'Turn', () => world.hands.nudge()], ['tip', 'Tip over', () => world.hands.flip()]].map(([k, t, fn]) => row(k, t, fn)) : []
   const corner = held || !near ? [...extra, ...grips] : []
   return <>
     {near && <div ref={ref} className="acts">{row('use', name(near), () => use(near), true)}{!held && extra}</div>}
-    {corner.length > 0 && <div className="acts is-corner">{held && <p>{held.name.charAt(0).toUpperCase() + held.name.slice(1)}</p>}{corner}</div>}
+    {corner.length > 0 && <div ref={low} className="acts is-corner">{held && <p>{held.name.charAt(0).toUpperCase() + held.name.slice(1)}</p>}{corner}</div>}
   </>
 }
 
@@ -261,18 +261,16 @@ function Hud({ onPanel, coarse }) {
 
 /** Small people, so it is plain which button does what. */
 const Body = ({ d, x, y }) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx={x} cy={y} r="2.1" fill="currentColor" stroke="none" /><path d={d} /></svg>
-/** Everything the right thumb does, always in the same place: what you could use, jump and crouch, and what you could do with the thing you hold. */
-function Thumb({ world, near, more, name, use }) {
-  const icon = (l) => (/^(Eat|Tear|Bite|Peel|Take a ban)/.test(l) ? Utensils : /^(Drink|Take a sip)/.test(l) ? GlassWater : /^(Pick|Put) /.test(l) ? Hand : Pointer)
+/** Everything the right thumb does, always in the same place and only as pictures. What they would do is written on the thing itself (Actions). */
+function Thumb({ world, near, use }) {
   return (
     <div className="thumb">
       {world.hands.movable && <div className="thumb-row">{[['Throw', Send, () => world.hands.throw(0.4)], ['Turn', RotateCw, () => world.hands.nudge()], ['Tip over', FlipHorizontal2, () => world.hands.flip()]].map(([t, I, fn]) => <button key={t} type="button" className="tap" aria-label={t} onClick={fn}><I size={18} strokeWidth={2} /></button>)}</div>}
-      {more.map((t) => { const I = icon(t.label); return <button key={t.label} type="button" className="tap-with" onClick={() => use(t)}><span>{t.label}</span><i className="tap"><I size={18} strokeWidth={2} /></i></button> })}
       <div className="thumb-row">
         <button type="button" className="tap" aria-label="Crouch" aria-pressed={world.low} onClick={() => world.crouch()}><Body x={8.6} y={8.2} d="M8.2 12.2c-2 1.6-2.4 3.6-1.4 5h4.6v4M6.8 17.2l-2 4M9 12.4l3.6 2.4M19 7v7m-2.6-2.4L19 14.2l2.6-2.6" /></button>
         <button type="button" className="tap" aria-label="Jump" onClick={() => world.jump()}><Body x={9} y={4.4} d="M9 8.2v5.4M9 8.8 4.6 6.6M9 8.8l4-2.6M9 13.6l-4 1.2.4 3.6M9 13.6l3 2.6-1.8 3M19.4 14V7m-2.6 2.6 2.6-2.6L22 9.6" /></button>
       </div>
-      <button type="button" className={`tap-with is-main ${near ? '' : 'is-off'}`} disabled={!near} onClick={() => near && use(near)}>{near && <span>{name(near)}</span>}<i className="tap"><Pointer size={26} strokeWidth={2} /></i></button>
+      <button type="button" className={`tap-with is-main ${near ? '' : 'is-off'}`} aria-label="Use" disabled={!near} onClick={() => near && use(near)}><i className="tap"><Pointer size={26} strokeWidth={2} /></i></button>
     </div>
   )
 }
