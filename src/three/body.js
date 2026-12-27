@@ -361,7 +361,7 @@ export class Body {
       const at = V().setFromMatrixPosition(this.m)
       return put(n, k < 1 ? this.reachable(n, at) : at, z.negate(), y.negate(), 0, 0, 0, k < 1 ? 26 : 70, was.angles, clamp(k * 3))
     }
-    if (k >= 1 && was?.key === key && ++was.n > 3 && !hold?.lift && !hold?.over && Math.abs(hold?.sweep ?? 0) < 0.01) {
+    if (was?.key === key && ++was.n > 0 && !hold?.lift && !hold?.over && Math.abs(hold?.sweep ?? 0) < 0.01) {
       const z = dir.clone().normalize().negate(), y = palm.clone().negate(); y.addScaledVector(z, -y.dot(z)).normalize(); const H = new THREE.Matrix4().makeBasis(V().crossVectors(y, z), y, z).setPosition(P), fit = grasp(g, H, n === 1, made.joints, { ...o, size: this.arms[n].userData.h.scale })
       H.setPosition(P.clone().addScaledVector(y, fit.push)).premultiply(new THREE.Matrix4().copy(g.matrixWorld).invert()); was.p = V(); was.q = new THREE.Quaternion(); H.decompose(was.p, was.q, V()); was.angles = fit.angles
     } else if (was?.key !== key) list[n] = { key, n: 0 }
