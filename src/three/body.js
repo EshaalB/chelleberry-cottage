@@ -193,7 +193,7 @@ export class Body {
   /** Points a limb made along -z from a to b. */
   #along(o, a, b, up) { o.position.copy(a); this.m.lookAt(a, b, up); o.quaternion.setFromRotationMatrix(this.m) }
   step(dt) {
-    const w = this.w, seat = w.seat, bath = seat?.room === 'bath', bare = (bath && seat.eye[0] < 2.6) || w.inShower, on = w.opt.body !== false && !w.free && !w.shot && !w.doll.out && !w.climb && w.rooms[w.eyeRoom]?.scene
+    const w = this.w, seat = w.seat, bath = seat?.room === 'bath', bare = (bath && seat.eye[0] < 2.6) || w.inShower, on = w.opt.body !== false && !w.free && !w.shot && !w.climb && w.rooms[w.eyeRoom]?.scene
     this.close = ['perch', 'cradle', 'stroke', 'tease'].includes(this.act?.kind) // round a small animal: there the fur has to cover what is behind it
     if (this.act) this.act.t += dt; this.foam = Math.max(0, this.foam - (w.inShower && w.on_.shower && !this.act ? dt / 7 : w.place === 'bath' ? 0 : dt / 5)); if (this.foam > 0.01 && w.inShower && w.on_.shower) w.wake()
     if (!on) { if (this.g) this.g.visible = false; return }

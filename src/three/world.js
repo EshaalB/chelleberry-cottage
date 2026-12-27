@@ -9,7 +9,7 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js'
 import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { surfaces } from './textures'
-import { craft, craftIn, base, cut, keep, makeMaterials, Slots, lite, alike, kinds, lineRes, inked } from './materials'
+import { craft, craftIn, base, keep, makeMaterials, Slots, lite, alike, kinds, lineRes, inked } from './materials'
 import { Kit, box, cyl, lathe, noise, detail } from './geo'
 import * as S from './set'
 import * as LV from './living'
@@ -47,7 +47,6 @@ import { Outline } from './outline'
 import { Body } from './body'
 import * as CZ from './cosy'
 import { Pets } from './pets'
-import { Doll } from './doll'
 import { Birds } from './birds'
 import { Yard } from './yard'
 import { Aim } from './aim'
@@ -176,7 +175,7 @@ export class World {
     this.hot = new Map(); this.listeners = new Set(); this.tweens = new Set(); this.hooks = {}
     this.rooms = {}; this.parts = {}; this.doors = makeDoors(); this.glass = []; this.dirty = new Set(); this.todo = new Set(); this.busyIds = new Set(); this.loops = new Map(); this.timers = {}
     this.on_ = { fire: true, 'bath-plug': true }; this.want = {}
-    this.laundry = new Laundry(this); this.grub = new Grub(this); this.bin = new Bin(this); this.knit = new Knitting(this); this.body = new Body(this); this.pets = new Pets(this); this.doll = new Doll(this); this.birds = new Birds(this); this.yard = new Yard(this)
+    this.laundry = new Laundry(this); this.grub = new Grub(this); this.bin = new Bin(this); this.knit = new Knitting(this); this.body = new Body(this); this.pets = new Pets(this); this.birds = new Birds(this); this.yard = new Yard(this)
     this.house = new House((id) => this.doors[id].k, () => (this.parts['shower-door']?.k ?? 0) < 0.6, (id) => this.doors[id].way)
     this.me = { x: 0.42, z: -1.2, yaw: 0, pitch: -0.02 }
     this.place = 'porch'; this.level = 0
@@ -556,7 +555,7 @@ export class World {
   bounce(id = this.place, half) { // half: 0 the lamps alone, 1 the same with what comes back off the walls; left out, both at once
     const o = this.rooms[id]; if (!o) return
     if (this.simple) { this.#env(o); this.dirty.add(id); return } // nothing there is drawn with reflections
-    const r = this.r, s = o.scene, tm = r.toneMapping, D = this.doll, on = D.on; D.on = false; cut.value = 99; keep.value.set(-1e3, -1e3, 1e3, 1e3) // the light in a room is the light with its walls up
+    const r = this.r, s = o.scene, tm = r.toneMapping; keep.value.set(-1e3, -1e3, 1e3, 1e3)
     r.toneMapping = THREE.NoToneMapping
     this.#env(o); s.fog.density = 0; this.#levels(o, time.value)
     const [x0, z0, x1, z1] = ROOMS[id].size, at = point(id, id === 'garden' ? [0, 1.8, 4.5] : id === 'porch' ? [1.02, 1.5, -1.2] : [(x0 + x1) / 2, 1.4, (z0 + z1) / 2])
@@ -570,7 +569,7 @@ export class World {
       const n = this.pm.fromScene(s, 0.02, 0.1, 60, { size: this.envSize, position: at }); o.half?.dispose(); o.half = null
       if (i === last) { o.env?.dispose(); o.env = n; s.environment = n.texture } else o.half = n }
     for (const m of small) m.visible = true
-    r.toneMapping = tm; D.on = on; this.#env(o); this.dirty.add(id)
+    r.toneMapping = tm; this.#env(o); this.dirty.add(id)
   }
   /** time: day, sunset, night. sky: clear, rain, snow. waiting: you are still outside the door, and the lamps are on for you. */
   setMode(time, sky, waiting = false) {
@@ -670,7 +669,6 @@ export class World {
       } else { L.b.position.copy(this.tvAt); L.b.color.setRGB(...this.telly.now.col); L.b.intensity = glow * 2.2 * n(7, 0.7, 0.16) * d }
       this.bowl.userData.glow(this.bowlGlow)
     }
-    if (this.doll.on) L.fill.intensity += { day: 4.5, night: 0.5 }[this.time] ?? 2 // with the roof off, light falls in from above
     if (L.key) {
       const s = this.shot && SHOTS[this.shot], key = s?.room === o.id && s.key, cold = !key && o.id === 'kitchen' && ['fridge', 'freezer'].find((k) => this.parts[k]?.k > 0.05)
       const sig = key ? this.shot : cold || null
@@ -804,8 +802,7 @@ export class World {
     r.autoClear = false
     // a place that isn't built yet is plain sky through the window, never a black hole
     rt.scissorTest = false; r.setRenderTarget(rt); const far = r.state.buffers.depth
-    const D = this.doll; r.setClearColor(D.out ? D.colour() : this.beyond ?? 0, 1); far.setClear(0.99995); r.clear(); far.setClear(1); r.setClearColor(0, 1) // just short of infinity, which the corner shading would paint black
-    if (D.out) D.draw(r, this.cam)
+    r.setClearColor(this.beyond ?? 0, 1); far.setClear(0.99995); r.clear(); far.setClear(1); r.setClearColor(0, 1) // just short of infinity, which the corner shading would paint black
     const hid = {}
     // a door hangs in both its rooms, in each one's light: of two in the same place, only the nearer room's is drawn, or they flicker through each other
     for (const d of Object.values(this.doors)) {
@@ -821,9 +818,8 @@ export class World {
       craft.value = MADE.includes(s.id) ? 1 : 0; wx.uDap.value = ROOMS[s.id].out ? this.cur.out.dap : 0
       if (craft.value) { const { size: [, , l, d] } = ROOMS[s.id], a = point(s.id, [0, 0, 0]), b = point(s.id, [l, 0, d]); craftIn.value.set(Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)) }
       { const f = (this.rooms[s.id].foot ??= footOf(s.id)); base.map.value = f.map; base.at.value.copy(f.at); base.k.value = this.ao?.enabled ? 0 : 1 }
-      const back = this.#slid(s); if (back) { const e = rectOf('garden', ROOMS.garden.size); keep.value.set(e[0], e[1] + 0.8, e[2], e[3]) }
-      const F = this.rooms[s.id].scene.fog, f = F.density; cut.value = D.out && !ROOMS[s.id].out ? D.cut : 99; if (!back) keep.value.set(...(D.out && ROOMS[s.id].out ? D.yard(s.id) : [-1e3, -1e3, 1e3, 1e3])); if (D.out) F.density = 0
-      r.render(this.rooms[s.id].scene, this.cam); F.density = f; back?.()
+      const back = this.#slid(s); if (back) { const e = rectOf('garden', ROOMS.garden.size); keep.value.set(e[0], e[1] + 0.8, e[2], e[3]) } else keep.value.set(-1e3, -1e3, 1e3, 1e3)
+      r.render(this.rooms[s.id].scene, this.cam); back?.()
     }
     rt.scissorTest = false; r.setRenderTarget(null); r.autoClear = auto
   }
@@ -843,7 +839,7 @@ export class World {
     this.r.info.reset()
     this.#lens()
     const h = this.haze, drawn = h?.visible
-    this.airy = Boolean(drawn && this.ao?.enabled && !this.doll.on && this.seen?.some((s) => s.id === 'porch'))
+    this.airy = Boolean(drawn && this.ao?.enabled && this.seen?.some((s) => s.id === 'porch'))
     if (this.airy) h.visible = false; else h?.userData.soft(null, 0, 0, this.cam)
     if (this.ao?.enabled) this.drawRooms(this.ao.beautyRenderTarget)
     this.composer.render(); if (h) h.visible = drawn; this.#line()
@@ -856,11 +852,10 @@ export class World {
   // close up, the lens settles on the thing itself and lets the edges of the picture go soft
   #lens() {
     const u = this.film?.material.uniforms, s = SOFT.includes(this.shot) && SHOTS[this.shot]; if (!u?.uSoft) return
-    const k = damp(u.uSoft.value, s ? 1 : this.doll.on && !this.blend ? 0.5 : 0, 3, this.dt ?? 0.016); u.uSoft.value = k < 0.004 ? 0 : k; u.uAspect.value = this.w / this.h
+    const k = damp(u.uSoft.value, s ? 1 : 0, 3, this.dt ?? 0.016); u.uSoft.value = k < 0.004 ? 0 : k; u.uAspect.value = this.w / this.h
     const on = Boolean(s) || u.uSoft.value > 0
     // the picture only keeps how far away everything is while something needs to know
     if (on !== Boolean(this.composer.renderTarget1.depthTexture)) for (const t of [this.crisp, this.composer.renderTarget1, this.composer.renderTarget2]) { t.resolveDepthBuffer = on; t.depthTexture?.dispose(); t.depthTexture = on ? new THREE.DepthTexture(t.width, t.height) : null; t.dispose() }
-    if (this.doll.on) { const d = this.doll.full * this.doll.far; u.uFade.value = 9; u.uFocus.value.set(d, d * 0.2, this.cam.near, this.cam.far) } else u.uFade.value = 1
     if (s) { const q = this.#spot(s, s.c), p = point(s.room, [q.x, q.y, q.z]).applyMatrix4(this.cam.matrixWorldInverse); u.uFocus.value.set(-p.z, s.r * 1.15, this.cam.near, this.cam.far) }
   }
   // the thing E would use, picked out with a line of light
@@ -936,7 +931,6 @@ export class World {
     return { pos: p, tgt: [p[0] + Math.sin(yaw) * c, p[1] + Math.sin(pitch), p[2] + Math.cos(yaw) * c], fov: ((f) => f - (s?.watch ? (f - s.watch) * (this.zoom ?? 0) : 0))(this.lens ?? this.opt.fov + (this.portrait ? 12 : 0)), sx: 0, sy: 0, near: 0.05 }
   }
   #close(name) {
-    if (name === 'doll') return this.doll.pose()
     const s = SHOTS[name], a = this.cam.aspect, text = s.panel
     if (s.eye) { const tall = this.portrait; if (s.mid) { const t = this.calm ? 0 : performance.now() / 1000, p = [...s.eye]; p[0] += Math.sin(t * 0.13) * 0.22; p[1] += Math.sin(t * 0.09) * 0.05; if (!this.calm) this.wake(); return { pos: point(s.room, p).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 22 : 0), sx: 0, sy: 0, near: 0.05 } } // the start screen: in the middle, and drifting a little, so near things slide past far ones
       return { pos: point(s.room, s.eye).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 18 : 0), sx: tall ? 0 : 0.17 * this.side, sy: tall ? 0.24 : 0, near: 0.05 } }
@@ -971,15 +965,15 @@ export class World {
     const g = this.shot ? this.#close(this.shot) : this.#first()
     let q = g
     if (this.blend) {
-      this.blend.t += dt / (this.calm ? 0.01 : this.blend.sec ?? 0.95)
-      const k = Math.min(1, this.blend.t), e = this.blend.sec ? ease(k) : 1 - Math.pow(1 - k, 3), a = this.blend.a, m = (x, y) => x + (y - x) * e
+      this.blend.t += dt / (this.calm ? 0.01 : 0.95)
+      const k = Math.min(1, this.blend.t), e = 1 - Math.pow(1 - k, 3), a = this.blend.a, m = (x, y) => x + (y - x) * e
       q = { pos: g.pos.map((v, i) => m(a.pos[i], v)), tgt: g.tgt.map((v, i) => m(a.tgt[i], v)), fov: m(a.fov, g.fov), sx: m(a.sx, g.sx), sy: m(a.sy, g.sy), near: m(a.near, g.near) }
       this.wake()
       if (k === 1) this.blend = null
     }
     this.pose = q
     const c = this.cam
-    c.position.set(...q.pos); c.fov = q.fov; c.near = q.near; c.far = this.doll.out ? 120 : 60; c.lookAt(...q.tgt)
+    c.position.set(...q.pos); c.fov = q.fov; c.near = q.near; c.far = 60; c.lookAt(...q.tgt)
     if (q.sx || q.sy) c.setViewOffset(this.w, this.h, q.sx * this.w, q.sy * this.h, this.w, this.h); else c.clearViewOffset()
     c.updateProjectionMatrix(); c.updateMatrixWorld()
     this.eyeRoom = this.level ? 'porch' : this.house.room(q.pos[0], q.pos[2]) ?? this.place
@@ -1774,7 +1768,7 @@ export class World {
     this.dt = dt
     if (!this.calm) time.value += dt
     for (const t of [...this.tweens]) { if (!this.tweens.has(t)) continue; t.t += dt; const k = Math.min(1, t.t / t.sec); t.fn(k); if (k === 1) { this.tweens.delete(t); t.ok() } }
-    this.dim = damp(this.dim, this.doll.out ? 1 : this.dimTo, 3, dt)
+    this.dim = damp(this.dim, this.dimTo, 3, dt)
     this.#air(dt); this.#walk(dt); this.#camera(dt); this.hands.step(dt); this.body.step(dt); this.yard.step(); this.#pets(dt); this.birds.step(dt); this.#sway(dt); this.#thunder(dt); this.#pour(dt); this.#hose(dt); this.#weatherIndoors(dt); this.#listen(dt)
     if (this.telly) {
       const on = this.telly.glow > 0.01 && Boolean(this.seen?.some((s) => s.id === 'living')), z = damp(this.zoom ?? 0, this.seat?.watch && this.telly.k > 0.5 ? 1 : 0, 2.2, dt)
@@ -1789,12 +1783,12 @@ export class World {
       for (const c of this.clocks) c.userData.tell()
       if (this.clock3) this.hooks.sound?.('tick', this.hear(point('hall', [0, 1.7, 3.65]), 'hall'))
     }
-    this.seen = this.doll.out ? this.doll.rooms() : this.#sight(); if (this.bare && this.eyeRoom !== 'garden') this.seen = this.seen.filter((s) => s.id !== 'garden')
+    this.seen = this.#sight(); if (this.bare && this.eyeRoom !== 'garden') this.seen = this.seen.filter((s) => s.id !== 'garden')
     for (const q of this.seen) {
       const o = this.rooms[q.id], back = this.#slid(q); this.#levels(o, time.value)
       const lawn = q.id === 'garden' ? this.lawn : q.id === 'porch' && this.woods?.userData.grass
       if (q.id === 'porch' && this.woods) this.woods.userData.low.visible = this.eyeRoom === 'porch' // from indoors the deck hides it
-      if (lawn) { const [x, z] = toLocal(q.id, this.cam.position.x, this.cam.position.z); lawn.step(x, this.cam.position.y, z, this.doll.on ? null : this.cam) }
+      if (lawn) { const [x, z] = toLocal(q.id, this.cam.position.x, this.cam.position.z); lawn.step(x, this.cam.position.y, z, this.cam) }
       if (o.weather) {
         const [x, z] = toLocal(q.id, this.cam.position.x, this.cam.position.z), u = o.weather.rain.material.uniforms.uC.value
         u.set(x, q.id === 'porch' ? Math.min(0, this.cam.position.y - 1.5) : 0, q.id === 'garden' ? Math.max(z, 7.7) : Math.min(z, -8.2))

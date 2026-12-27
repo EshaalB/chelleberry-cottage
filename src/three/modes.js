@@ -7,10 +7,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
  *  The last step of every frame. The film curve washes colour out, so this puts it back, and shadows go warm instead of black. */
 export function graded(tier = 1) {
   const p = new OutputPass(), full = tier > 0
-  Object.assign(p.uniforms, { uSoft: { value: 0 }, uFocus: { value: new THREE.Vector4(1, 0.2, 0.05, 60) }, tDepth: { value: null }, uAspect: { value: 1.6 }, uLook: { value: new THREE.Vector4(1, 0, 1, 0) }, uPrint: { value: new THREE.Vector2(1, 1) }, uFade: { value: 1 } })
+  Object.assign(p.uniforms, { uSoft: { value: 0 }, uFocus: { value: new THREE.Vector4(1, 0.2, 0.05, 60) }, tDepth: { value: null }, uAspect: { value: 1.6 }, uLook: { value: new THREE.Vector4(1, 0, 1, 0) }, uPrint: { value: new THREE.Vector2(1, 1) } })
   p.material.uniforms = p.uniforms
   p.material.fragmentShader = p.material.fragmentShader.replace('void main() {', `
-    uniform float uSoft, uAspect, uFade; uniform vec2 uPrint; uniform vec4 uLook, uFocus; uniform highp sampler2D tDepth; // uFocus: how far off, how deep the sharp part is, near, far
+    uniform float uSoft, uAspect; uniform vec2 uPrint; uniform vec4 uLook, uFocus; uniform highp sampler2D tDepth; // uFocus: how far off, how deep the sharp part is, near, far
     float metres(vec2 q){ return uFocus.z * uFocus.w / (uFocus.w - texture2D(tDepth, q).r * (uFocus.w - uFocus.z)); }
     float blur(float z){ return uSoft * clamp((abs(z - uFocus.x) - uFocus.y) / z * 1.5, 0., 1.); }
     // // saturation, warmth, contrast, black and white; brightness, grain

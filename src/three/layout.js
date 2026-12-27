@@ -7,7 +7,6 @@ import { DECOR } from './props'
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), X0 = ROOMS.living.size[0], [, , L, D] = ROOMS.living.size, [, , KW, KD] = ROOMS.kitchen.size, win = WINDOWS.living
 /* subject, size, the direction the camera looks from */
 export const SHOTS = {
-  doll: { room: 'living' }, // the whole house from outside: doll.js
   pet: { room: 'living', eye: [0, 0, 0], look: [0, 0, 0], fov: 34 }, // wherever the one you are dressing is: Pets.pose sets it
   // what you are changing, while you change it
   'see-bed': { room: 'living', eye: [2.75, 1.75, 3.0], look: [0.6, 0.55, 0.75], fov: 50 },

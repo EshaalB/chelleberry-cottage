@@ -18,7 +18,7 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
 /** Soft shade round the foot of everything that stands in a room, from the floor plan: what corner shading does on the strong settings, for one look at a small picture. */
 export const base = { map: { value: null }, at: { value: new THREE.Vector4() }, k: { value: 0 } }
 /** craft: 1 while a room of the house is drawn, whose lines all lean a little. The world sets it before each room. */
-export const craft = { value: 0 }, craftIn = { value: new THREE.Vector4() }, cut = { value: 99 }, keep = { value: new THREE.Vector4(-1e3, -1e3, 1e3, 1e3) } // the room's own walls: x0, z0, x1, z1. cut: nothing stands higher than this, as when you lower the walls of a doll's house. keep: what lies outside these lines is folded flat, so the garden brings no wall or roof of its own
+export const craft = { value: 0 }, craftIn = { value: new THREE.Vector4() }, keep = { value: new THREE.Vector4(-1e3, -1e3, 1e3, 1e3) } // the room's own walls: x0, z0, x1, z1. keep: what lies outside these lines is folded flat, so the garden brings no wall or roof of its own
 /**
  * One shader for nearly everything. What differs (wear, cloth pattern, nap) is a number, not
  * a new program, because compiling programs is what makes a 3D page slow to open.
@@ -88,20 +88,20 @@ export const FLAT = {
 export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
   mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...(mat.userData.lift ?? [1, 1, 1])) }; const grain = mat.userData.grain ?? 0, food = mat.userData.food; if (pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uCraft = craft; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
+    s.uniforms.uCraft = craft; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
     // outdoors: how wet it is, and whether water stands on it
     const [wet, pool] = mat.userData.wet?.() ?? [DRY, 0]
     s.uniforms.uWet = wet; s.uniforms.uPool = { value: pool }; s.uniforms.uFall = wx.uFall; s.uniforms.uSnow = mat.userData.wet ? wx.uSnow : DRY; s.uniforms.uTime ??= time
     if (food) { s.uniforms.uShine = { value: food.shine }; s.uniforms.uEdge = { value: food.edge } }
     s.uniforms.uGrain = { value: grain }; s.uniforms.uPat = pat.kind; s.uniforms.uPatC = pat.color
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vLp; varying vec2 vPat; uniform float uCraft, uCut; uniform vec4 uIn, uKeep;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vLp; varying vec2 vPat; uniform float uCraft; uniform vec4 uIn, uKeep;')
       .replace('#include <project_vertex>', `#include <project_vertex>
         vWp = (modelMatrix * vec4(transformed, 1.)).xyz; vPat = uv; vLp = position;
         #ifndef USE_INSTANCING
         // nothing made by hand is quite straight. By place, so things that touch lean together; not close up, where what you hold would swim;
         // and not against a wall or the floor, or the flat behind would show through
-        if (uCraft > .01 || uCut < 50. || uKeep.x > -900.) { vec3 q = vWp, room = vec3(min(q.x - uIn.x, uIn.z - q.x), q.y, min(q.z - uIn.y, uIn.w - q.z)); room.xz = vec2(min(room.x, room.z)); q += smoothstep(vec3(.12, .03, .12), vec3(.6), room) * vec3(sin(q.y * 2.7 + q.z * 1.3), .35 * sin(q.x * 2.1 + q.z * 1.7), sin(q.y * 3.1 + q.x * 1.9 + 2.)) * .011 * uCraft * smoothstep(.8, 2., length(mvPosition.xyz)); q.y = min(q.y, uCut); if (any(lessThan(q.xz, uKeep.xy)) || any(greaterThan(q.xz, uKeep.zw))) { q.xz = clamp(q.xz, uKeep.xy, uKeep.zw); q.y = min(q.y, -.03); }
+        if (uCraft > .01 || uKeep.x > -900.) { vec3 q = vWp, room = vec3(min(q.x - uIn.x, uIn.z - q.x), q.y, min(q.z - uIn.y, uIn.w - q.z)); room.xz = vec2(min(room.x, room.z)); q += smoothstep(vec3(.12, .03, .12), vec3(.6), room) * vec3(sin(q.y * 2.7 + q.z * 1.3), .35 * sin(q.x * 2.1 + q.z * 1.7), sin(q.y * 3.1 + q.x * 1.9 + 2.)) * .011 * uCraft * smoothstep(.8, 2., length(mvPosition.xyz)); if (any(lessThan(q.xz, uKeep.xy)) || any(greaterThan(q.xz, uKeep.zw))) { q.xz = clamp(q.xz, uKeep.xy, uKeep.zw); q.y = min(q.y, -.03); }
           mvPosition = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * mvPosition; }
         #endif`)
     s.fragmentShader = s.fragmentShader

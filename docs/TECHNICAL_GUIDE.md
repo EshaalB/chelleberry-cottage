@@ -499,16 +499,10 @@ line. `PIGMENT` in `content/style.js` holds the colours. The brush marks are in 
 Shade is never black: `RE_Flat` in `materials.js` turns from light to shade slowly, and shadows keep the colour of the thing. Lines are
 warm brown. If something looks harsh, lighten its colour or `lift` before touching the light, which changes every room.
 
-## Holding the house (`three/doll.js`, `components/DollView.jsx`)
-
-There is no second, small house. The camera moves far away and up, and the same rooms are drawn together. `uCut` in
-`materials.js` folds everything above a height flat, which is how walls open, and `uKeep` folds what lies outside a rectangle.
-Stepping in moves the camera down to your eyes while the walls rise, so there is no loading. Loose things and pets can be moved;
-furniture cannot, because the walking routes and what stands on it are tied to its place. Light bounced around a room must always
-be worked out with its walls up (`bounce` does this), or the room stays dark after you step in.
+## Measured speed
 
 Measured on 26 December 2026 in continuous play on a Radeon 780M laptop at 1280 by 720, medium quality: living room 46 to 49 frames a
-second (52 without the painted look), garden 56, held house 54. A phone-sized window on the same laptop: 60. Not measured on a real phone.
+second (52 without the painted look), garden 56. A phone-sized window on the same laptop: 60. Not measured on a real phone.
 
 Measured again on 26 December 2026 after the play-test changes, same laptop, 1280 by 800, living room: 60 frames a second while looking
 about with the graphics chip about half busy, 30 a second and about 30% busy with hands off, 12 a second and 13% behind another window.
