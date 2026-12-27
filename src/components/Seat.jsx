@@ -29,7 +29,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
   useEffect(() => { if (id === 'sofa' && fire) goals.did('fireside') }, [id, fire])
   // what stands within reach of where you sit: point at it, and it can be picked up, eaten from, or put down again
   const list = world && !shut ? world.here() : [], near = list.find((t) => t.id === prompt), more = list.filter((t) => t.extra).slice(0, 4), name = (t) => world.label(t)
-  const use = useRef(null); use.current = (t) => { if (!t) return false; world.press(); if (!t.now) world.touch(world.centre(t)); onUse(t); return true }
+  const use = useRef(null); use.current = (t) => { if (!t) return false; world.press(); if (id === 'toilet' && t.id === 'flush') { gone.current = true; onClose(); setTimeout(() => world.run('flush'), 350); return true }
+    if (!t.now) world.touch(world.centre(t)); onUse(t); return true }
   const now = useRef(null); now.current = { near, more }
   const taste = async () => {
     if (busy) return
@@ -38,10 +39,7 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
     await world.sip(() => { audio.play(FOOD.includes(meal.kind) ? 'bite' : 'sip'); setServed({ ...meal, left: left < 0.05 ? 0 : left }) })
     setBusy(false)
   }
-  // up, lid down, and away it goes
-  const gone = useRef(false), flush = async () => { gone.current = true; onClose(); await new Promise((ok) => setTimeout(ok, 350)); world.run('flush'); goals.did('flush'); setTimeout(() => world.hooks.say?.('Now wash your hands'), 2600) }
-  const hose = async () => { const on = !world.isOn('shattaf-spray'); if (on) await world.toggle('shattaf', true); await world.toggle('shattaf-spray', on); if (!on) world.toggle('shattaf', false) }
-  const loo = useRef(null); loo.current = id === 'toilet' ? { p: () => world.run('paper'), g: hose, f: flush } : id === 'tub' ? { f: () => world.run('duck') } : null
+  const gone = useRef(false)
   const clear = () => { audio.play('set-down'); setServed(null) }
   const tv = useCallback((next) => { if (!world || !screen) return; if (next) { if (world.isOn('tv')) world.run('tv', next < 0 ? 'back' : undefined) } else world.toggle('tv') }, [world, screen])
   // eyes shut: the picture stops being drawn, and you go on hearing the house
@@ -75,7 +73,6 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
       if (nap) { const l = naps(alarm.get()); if (+k > 0 && +k <= l.length) { e.preventDefault(); return sleep(l[k - 1]) } if (k === 'escape' || k === 'z') { e.preventDefault(); return setNap(false) } }
       if (k === 'z' && id === 'bed' && !shut) return setNap(true)
       if (k === 'c' || (shut && (k.length === 1 || k === 'escape' || k === 'enter'))) { e.preventDefault(); return eyes.current() }
-      if (loo.current?.[k]) { e.preventDefault(); return void loo.current[k]() }
       if (k === 'p' && pet.current) return pet.current()
       if (k === 'k' && onKnit) return onKnit()
       if (k === 'r' && onDesk) return onDesk()
@@ -125,8 +122,6 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
         {coarse && near && <button type="button" className="btn primary" onClick={() => use.current(near)}>{name(near)}</button>}
         {coarse && !bite && more.map((t) => <button key={t.label} type="button" className="btn" onClick={() => use.current(t)}>{t.label}</button>)}
         {bite && coarse && <button type="button" className="btn primary" onClick={() => world.hands.sip()}><K>F</K>{bite}</button>}
-        {id === 'toilet' && !shut && <><button type="button" className="btn primary" onClick={flush}><K>F</K>Flush</button><button type="button" className="btn" onClick={() => world.run('paper')}><K>P</K>Use the paper</button><button type="button" className="btn" onClick={hose}><K>G</K>{world?.isOn('shattaf-spray') ? 'Water off' : 'Hand shower'}</button></>}
-        {id === 'tub' && !shut && <button type="button" className="btn" onClick={() => world.run('duck')}><K>F</K>{world?.tub?.duck.on ? 'Squeeze the duck' : 'Get the duck'}</button>}
         {onDesk && !shut && <button type="button" className="btn primary" onClick={onDesk}><K>R</K>Use the desk</button>}
         {screen && !shut && <button type="button" className={`btn ${on ? '' : 'primary'}`} onClick={() => tv(false)}><K>T</K>{on ? 'Turn it off' : 'Turn on the television'}</button>}
         {on && !shut && <><button type="button" className="btn" onClick={() => tv(-1)}><K>Q</K>Last view</button><button type="button" className="btn" onClick={() => tv(1)}><K>R</K>Next view</button></>}

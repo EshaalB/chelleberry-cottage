@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { V, box, cyl, lathe, tube, folded, mesh, ell, cap, sm } from './geo'
 import { kit, garment, hinged, part } from './fittings'
-import { point, worldBox, toLocal } from './plan'
+import { BATH_BASKET as BASKET, point, worldBox, toLocal } from './plan'
 import { ROBE } from './bedroom'
 import { SHOES, shoes, coat } from './hall'
 import { wx } from './weather'
@@ -11,7 +11,7 @@ import { time } from './fx'
 
 const PI = Math.PI, clamp = (v) => Math.min(1, Math.max(0, v))
 export const CLOTHES = [['grey jumper', '#8d8894', 'knit', 0.74], ['green shirt', '#5d6b5a', 'linen', 1.0], ['oat shirt', '#c4b698', 'linen', 0.7], ['rust jumper', '#7a4b40', 'knit', 1.05], ['blue shirt', '#54616b', 'linen', 0.72]]
-const BASKET = [3.62, 2.81], MACHINE = [-3.45, 0.36], DRUM = [-3.45, 0.47, 0.42], CYCLE = 45, DRY = 75 // seconds
+const MACHINE = [-3.45, 0.36], DRUM = [-3.45, 0.47, 0.42], CYCLE = 45, DRY = 75 // seconds
 const A = V(-4.15, 1.98, 0.1), B = V(-4.95, 1.9, 3.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
 /** What you can put on your feet: where it stands, and how it looks once it is on. The last pair is by the bed. */
 export const FEET = [...SHOES.map(([name, c, x]) => ({ name, c, room: 'hall', p: [0.165, 0.14, 1.1 - x], ry: PI / 2 })), { name: 'slippers', c: '#b98f86', room: 'living', p: [1.15, 0, 1.68], ry: 0.1, soft: true }]
@@ -110,6 +110,8 @@ export class Laundry {
   async take(list, room, p) { if (this.w.hands.held || this.w.hands.busy || !list.length) return; const it = this.#loose(room, list, p); this.#look(); await this.w.hands.take(it.id); this.w.keep() }
   /** Out of your arms, to where it belongs. */
   async give(place, room, p) { const it = this.held; if (!it || this.w.hands.busy) return; await this.w.hands.away(room, p); this.#set(it.list, place); if (place === 'line') this.w.hooks.did?.('hung') }
+  /** Drop whatever you are wearing onto the floor so it can be picked up. */
+  drop(room, p) { const old = this.worn; if (old === null) return; this.#loose(room, [old], p); this.#look(); this.w.keep(); this.w.emit() }
   async wear() {
     const it = this.held, w = this.w; if (!it || w.hands.busy) return
     if (it.list.length > 1) return w.hooks.say?.('One thing at a time. Put the washing down first')
@@ -122,6 +124,12 @@ export class Laundry {
   /** Into a pair, or out of it. The other pair goes back to its place. */
   shoe(i) { const w = this.w; this.feet = i; w.hooks.sound?.('cloth'); if (i !== null) w.hooks.did?.('wore'); this.#look(); w.keep(); w.emit() }
   strip() { const i = this.worn; if (i !== null) return this.take([i], this.w.place, this.#front()) }
+  async setAside() {
+    const hands = this.w.hands
+    if (this.worn === null || hands.full || hands.busy) return
+    await this.strip()
+    if (this.held) hands.drop()
+  }
   start() {
     const w = this.w; if (this.left > 0 || !this.in('drum').length) return
     if (w.isOn('washer-door')) return w.toggle('washer-door', false).then(() => this.start())
@@ -142,7 +150,7 @@ export class Laundry {
       }
     }
     if (room === 'bath') {
-      const b = [[BASKET[0] - 0.17, 0, BASKET[1] - 0.17], [BASKET[0] + 0.17, 0.5, BASKET[1] + 0.17]], s = [3.1, 2.5], list = this.in('basket')
+      const b = [[BASKET[0] - 0.17, 0, BASKET[1] - 0.17], [BASKET[0] + 0.17, 0.5, BASKET[1] + 0.17]], s = [0.85, 1.3], list = this.in('basket')
       if (h) it('basket', `Put the ${h.name} in the basket`, () => this.give('basket', room, [BASKET[0], 0.42, BASKET[1]]), b, s)
       else if (!full && worn !== null) { it('basket', `Drop the ${CLOTHES[worn][0]} in the basket`, async () => { await this.strip(); await this.give('basket', room, [BASKET[0], 0.42, BASKET[1]]) }, b, s); if (list.length && w.prompt === 'basket') key('Take out the washing', () => this.take(list, room, [BASKET[0], 0.4, BASKET[1]])) }
       else if (!full && list.length) it('basket', 'Take out the washing', () => this.take(list, room, [BASKET[0], 0.4, BASKET[1]]), b, s)

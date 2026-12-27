@@ -71,10 +71,6 @@ export function kitchen(K) {
   for (const s of [-1, 1]) K.add(sheet(90, 14, (u, v) => { const w = 0.3, x = 1.45 + s * (0.55 - u * w); return V(x, 2.14 - v * (0.5 + 0.03 * Math.sin(u * 9)), 0.05 + Math.sin(u * 20) * 0.009 * (0.5 + v * 0.6)) }, { lu: 0.5, lv: 0.5 }), 'linen', '#e4d6b8')
   print(K, [4.808, 1.62, 1.78], [0, -PI / 2, 0], 0.3, 0.4, pressed(41, '#6d7f4c'))
 }
-export function bath(K) {
-  print(K, [1.5, 1.72, 2.988], [0, PI, 0], 0.3, 0.38, pressed(61, '#62784f'))
-}
-
 /** The glow you see round a lamp in a dim room. It follows the switch, because the house dims everything called `bulb`. */
 let soft = null
 export function halo(size = 0.9, k = 1) {

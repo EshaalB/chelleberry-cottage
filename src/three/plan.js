@@ -3,6 +3,7 @@
 // so a doorway in one room lines up with the same doorway in the next.
 import * as THREE from 'three'
 
+export const BATH_BASKET = [0.31, 1.26]
 export const T = 0.16 // wall thickness
 /** The living room grew at the fire end: everything past the window moved over by this much. */
 export const MORE = 1.1, far = (x) => (x > 4.15 ? x + MORE : x)
@@ -27,7 +28,7 @@ export const ROOMS = {
       [-0.4, 0, 1.86, 1.42], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.4, 7.52, 4.65], [-0.4, 3.72, 0.2, 4.66]] },
   bath: { name: 'The bathroom', p: [-7.36, -3.16], r: 0, size: [0, 0, 3.8, 3.0], h: 2.7, floor: 'tile',
     gate: [2.86, 0.9, 3.8, 0.97], // the shower door, while it is shut
-    solids: [[0.6, 0.1, 2.55, 1.0], [0, 1.55, 0.44, 2.56], [0.68, 2.68, 1.32, 3.0], [3.16, 1.86, 3.8, 2.34], [2.8, 0, 2.86, 0.94], [3.46, 2.62, 3.8, 3.0]] },
+    solids: [[0.6, 0.1, 2.55, 1.0], [0, 1.55, 0.44, 2.56], [0.68, 2.68, 1.32, 3.0], [3.16, 1.86, 3.8, 2.34], [2.8, 0, 2.86, 0.94], [0.15, 1.10, 0.47, 1.42]] },
   kitchen: { name: 'The kitchen', p: [6.42, 5.4], r: PI, size: [0, 0, 4.82, 4.8], h: 2.72, floor: 'tile',
     solids: [[0, 0, 2.75, 0.64], [0, 0, 0.64, 3.01], [0.25, 4.36, 1.15, 4.8], [3.6, 3.5, 0.46, 0.46, 'o'], [3.38, 2.7, 3.82, 3.11], [3.38, 3.9, 3.82, 4.31], [0, 3.02, 0.36, 3.38], [4.4, 0.08, 4.82, 1.0], [2.76, 4.61, 0.15, 0.15, 'o']] },
   garden: { name: 'The garden', p: [2.92, 5.56], r: 0, size: [-5.72, 0, 5.72, 15.5], h: 9, floor: 'grass', out: true,

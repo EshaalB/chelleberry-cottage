@@ -51,8 +51,18 @@ export class Recipe {
   /** It is on the plate. How did it come out? */
   served(list, it) {
     const w = this.w, bad = list.some(([, d]) => d > 1.55), raw = list.some(([, d]) => d < 0.75), R = this.now, mine = R && (R.gives && list.some((q) => q[0] === R.gives) || R.need.every(([k, n]) => list.filter((q) => q[0] === k).length >= n))
-    w.hooks.say?.(bad ? 'Burnt at the edges. A lower ring or a shorter wait next time' : mine ? `${R.name}, cooked just right` : 'Cooked just right', bad ? 'bad' : 'good'); w.hooks.sound?.(bad ? 'knock' : 'done')
-    if (!bad && !raw) this.cheer(it.mid); if (mine) this.end = bad ? 'bad' : 'good'; w.emit()
+    const success = !bad && !raw
+    const message = bad ? 'Burnt at the edges. A lower ring or a shorter wait next time'
+      : raw ? 'Still undercooked. Give it more time on the hob next time'
+        : mine ? `${R.name}, cooked just right` : 'Cooked just right'
+    w.hooks.say?.(message, success ? 'good' : 'bad')
+    w.hooks.sound?.(success ? 'done' : 'knock')
+    if (success) {
+      w.hooks.did?.('cooked')
+      this.cheer(it.mid)
+    }
+    if (mine) this.end = success ? 'good' : 'bad'
+    w.emit()
   }
   /** Something came out well: a soft ring of light opens where it is. */
   cheer(p) {
