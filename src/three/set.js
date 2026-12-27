@@ -97,12 +97,13 @@ export function covers(M) {
     for (let i = 0; i < q.count; i++) { const f = folds(q.getX(i)), on = q.getY(i) > top - 0.03; q.setXYZ(i, f.x, q.getY(i) + (on ? f.y : 0), q.getZ(i) + (on ? 0 : f.y * 0.4)) }
     b.computeVertexNormals(); all.push({ p0: m.geometry, p, n, a, b: { p: q.array, n: b.attributes.normal.array } }) })
   const to = folds(1.72), set = (k) => {
+    const changed = k !== set.last; set.last = k
     for (const { p, n, a, b, p0 } of all) {
-      for (let i = 0; i < p.array.length; i++) { p.array[i] = a.p[i] + (b.p[i] - a.p[i]) * k; n.array[i] = a.n[i] + (b.n[i] - a.n[i]) * k }
+      if (changed) for (let i = 0; i < p.array.length; i++) { p.array[i] = a.p[i] + (b.p[i] - a.p[i]) * k; n.array[i] = a.n[i] + (b.n[i] - a.n[i]) * k }
       const up = Math.sin(k * Math.PI) * 0.07, lump = g.userData.under * (1 - k)
-      if (lump > 0.001) { for (let i = 0; i < p.array.length; i += 3) if (a.p[i + 1] > top - 0.02) p.array[i + 1] += lump * you(a.p[i], a.p[i + 2]); p0.computeVertexNormals() }
+      if (lump > 0.001) { for (let i = 0; i < p.array.length; i += 3) if (a.p[i + 1] > top - 0.02) p.array[i + 1] += lump * you(a.p[i], a.p[i + 2]); if (changed) p0.computeVertexNormals() }
       if (up > 0.001) for (let i = 0; i < p.array.length; i += 3) if (p.array[i + 1] > top - 0.02) p.array[i + 1] += up * Math.min(1, (x1 - a.p[i]) * 1.2)
-      p.needsUpdate = n.needsUpdate = true
+      p.needsUpdate = true; n.needsUpdate = changed
     }
     bk.position.set((to.x - 1.72) * k, to.y * k + Math.sin(k * Math.PI) * 0.05 + g.userData.under * (1 - k) * you(1.72, 0.55), 0); g.userData.ride?.(k)
   }
