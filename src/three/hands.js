@@ -624,7 +624,7 @@ export class Hands {
     for (let r = 0; r < far; r += r < 0.6 ? 0.035 : 0.09) for (let i = 0; i < (r ? 14 : 1); i++) {
       const a = (i / 14) * 6.2832, p = x + Math.cos(a) * r, q = z + Math.sin(a) * r, h = s.under(p, q, y + 0.04)
       if (h === null || Math.abs(h - y) > (it.soft ? 0.07 : 0.03) || this.#closed(room, p, h + 0.01, q) || this.#never(room, p, h, q) || !s.fits(p, h, q, it.soft ? it.r * 0.6 : Math.min(it.r, it.thin ?? 9), it.tall, it.soft ? 0.05 : 0.008) || near.some(([m, n, t, lo, hi]) => Math.hypot(p - m, q - n) < t + Math.min(it.r, it.thin ?? 9) && h < hi - 0.004 && h + it.tall > lo)) continue
-      if (room === this.w.place && !this.w.doll.out && h < 0.5 && !this.#seen(room, p, h + it.tall, q)) continue
+      if (room === this.w.place && h < 0.5 && !this.#seen(room, p, h + it.tall, q)) continue
       return [p, h + 0.0008, q]
     }
     return null
@@ -879,19 +879,6 @@ export class Hands {
     const to = home || !it.last ? { ...it.home, away: false } : it.last
     this.#lift(it.g, w.rooms[to.room].root); it.g.position.copy(to.p); it.g.quaternion.copy(to.q); if (it.room) w.dirty.add(it.room)
     it.room = to.room; it.away = to.away; this.#unload(it, to.room); this.#shade(it, true); this.#box(it); w.dirty.add(to.room); this.ring(null); w.emit()
-  }
-  /** The same from outside, with the house in front of you like a doll's house: you hold it by the pointer, not in your hand. */
-  grasp(it) {
-    const w = this.w; if (this.held || this.busy || it.fly || !it.room) return false
-    const g = it.g; it.last = { room: it.room, p: g.position.clone(), q: g.quaternion.clone(), away: it.away }
-    const on = this.#riders(it); if (on.length) { it.riders = on.map((k) => ({ it: k, home: !k.away })); for (const k of on) { g.attach(k.g); k.room = null; k.away = true; k.last = null } }
-    const at = g.getWorldPosition(V3()); it.off = V3((it.box.min.x + it.box.max.x) / 2, it.box.min.y, (it.box.min.z + it.box.max.z) / 2).sub(at); w.dirty.add(it.room); it.room = null; it.away = true; this.#shade(it, false); this.ahead(g); return true
-  }
-  hover(it, room, p) { const root = this.w.rooms[room].root; this.#lift(it.g, root); it.g.position.copy(root.worldToLocal(point(room, p).sub(it.off))) }
-  release(it, to) {
-    const w = this.w, l = it.last; if (to) this.hover(it, to.room, [to.x, to.y, to.z]); else { this.#lift(it.g, w.rooms[l.room].root); it.g.position.copy(l.p); it.g.quaternion.copy(l.q); it.away = l.away }
-    const room = (it.room = to?.room ?? l.room), g = it.g; this.#unload(it, room); this.#shade(it, true); this.#box(it); w.dirty.add(room)
-    if (it.decor && to) w.hooks.moved?.(it.decor, { room, x: g.position.x, y: g.position.y, z: g.position.z, rot: (new THREE.Euler().setFromQuaternion(g.quaternion, 'YXZ').y * 180) / Math.PI })
   }
   /** Over to a point in this room and out of your hands for good: into a basket, onto a rail. */
   async away(room, p) {
@@ -1245,7 +1232,6 @@ export class Hands {
     g.position.lerpVectors(h.p, t, h.k); if (h.k < 1) g.position.y += Math.sin(h.k * Math.PI) * 0.04
     g.quaternion.slerpQuaternions(h.q, q, h.k)
     if (can) g.userData.aim.set(Math.sin(w.me.yaw), 0, Math.cos(w.me.yaw)).multiplyScalar(0.8)
-    if (w.doll.held) return
     if (this.busy || w.shot || (w.seat && !w.handy) || w.path) { if (this.spot || this.back) { this.spot = null; this.back = false; w.emit() } return this.ring(null) }
     const was = `${this.back}${this.spot ? 1 : 0}`
     this.back = this.#homeward(); this.spot = this.back || it.tool ? null : this.#aim(); if (w.seat && this.spot && !w.inReach(point(w.place, [this.spot.x, this.spot.y, this.spot.z]))) this.spot = null

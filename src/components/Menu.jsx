@@ -43,7 +43,6 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
       <Card title="The house">
         {line('Furnish', 'Colours, fabrics and furniture', onStyle)}
         {!ROOMS[place].out && line('Decorate', 'Move and hang things in this room', () => onOpen({ id: 'decorate' }))}
-        {line('Hold the house', 'Turn it round like a doll’s house', () => onOpen({ id: 'doll', now: true }))}
       </Card>
   )
   return <Settings title={APP_NAME} first={{ goals: 'goals', pets: 'pets' }[page]} onClose={onClose} walk={walk} leave={onLeave} more={[

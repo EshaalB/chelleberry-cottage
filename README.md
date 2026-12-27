@@ -42,15 +42,12 @@ restore it at the new address.
 
 ## Getting around
 
-W A S D to walk, mouse to look, E to use or pick up what the dot is on, F, R and T for the other things you can do with it (they are written beside it), B to call the pets, H to hold the house like a doll's house, Q to throw what you hold (hold it for a harder throw), R to turn it (hold R and move the mouse), T to tip it over, Shift to run,
+W A S D to walk, mouse to look, E to use or pick up what the dot is on, F, R and T for the other things you can do with it (they are written beside it), B to call the pets, Q to throw what you hold (hold it for a harder throw), R to turn it (hold R and move the mouse), T to tip it over, Shift to run,
 Space to jump, C to crouch, V for the wind to show the way to your first goal, G for goals, P for a photo, `[` and `]`
 for a slower or faster mouse, Escape for the menu. Every key except those three can be changed in Settings. On a phone, use the stick
 and drag to look.
 
 **Cooking**: look at the worktop by the kettle, press E, and choose a recipe. A card shows the next step and V points the way to it.
-
-**Hold the house** (H, or the menu): turn it, open the walls, lift the roof, change the time and weather, move small things and pets, and
-click a room to step in. Furniture stays where it is; use Furnish for that.
 
 | Room | Some of what is there |
 |---|---|

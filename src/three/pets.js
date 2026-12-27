@@ -135,15 +135,13 @@ export class Pets {
   bring(kind, on = true) { this.out[kind] = !on; if (on) this.one(kind); this.#hutch() }
   /** A new coat, or something to wear. The old one stays until the new one is ready. */
   look(kind, change) { Object.assign(this.looks[kind], change); this.#remake(kind) }
-  /** From outside, by the scruff: up, over, and down on the floor or on something soft enough. */
-  grasp(p) { if (p.item?.room === null) this.#drop(p); p.from0 = [p.x, p.z, p.h ?? 0, p.room, p.off]; p.path = p.leap = p.item = null; p.gaze = null; p.state = 'pose'; p.t = 1e9 }
   #rise(room, x, y, z) { return room === 'garden' ? y - this.w.earth(x, z) : y }
   hover(p, room, x, y, z) { [p.x, p.z] = toWorld(room, x, z); p.room = room; p.h = Math.max(0, this.#rise(room, x, y, z)) }
   fits(p, room, x, y, z) { const h = this.#rise(room, x, y, z), at = toWorld(room, x, z); return HOME.includes(room) && (h < 0.06 ? this.#ok(...at) : h > 0.2 && h < 1.15) ? { room, x, y: h < 0.06 ? y - h : y - 0.01, z } : null }
   release(p, to) {
-    if (to) this.hover(p, to.room, to.x, to.y, to.z); else [p.x, p.z, p.h, p.room, p.off] = p.from0; if (p.h < 0.06) p.h = 0
-    if (to && p.h) { p.off = null; for (let r = 0.3; r < 2.2 && !p.off; r += 0.15) for (let i = 0; i < 12 && !p.off; i++) { const x = p.x + Math.cos(i * 0.524) * r, z = p.z + Math.sin(i * 0.524) * r; if (this.#ok(x, z)) p.off = [x, z] } if (!p.off) { [p.x, p.z, p.h, p.room, p.off] = p.from0 } p.on = p.x + p.z }
-    p.state = p.h ? 'loaf' : 'sit'; p.t = 14; if (to) this.w.hooks.sound?.(VOICE[p.kind])
+    this.hover(p, to.room, to.x, to.y, to.z); if (p.h < 0.06) p.h = 0
+    if (p.h) { p.off = null; for (let r = 0.3; r < 2.2 && !p.off; r += 0.15) for (let i = 0; i < 12 && !p.off; i++) { const x = p.x + Math.cos(i * 0.524) * r, z = p.z + Math.sin(i * 0.524) * r; if (this.#ok(x, z)) p.off = [x, z] } p.off ??= [this.w.me.x, this.w.me.z]; p.on = p.x + p.z }
+    p.state = p.h ? 'loaf' : 'sit'; p.t = 14; this.w.hooks.sound?.(VOICE[p.kind])
   }
   /** Would a camera in front of [x, z] see all of a pet there, or is there a cushion in the way? */
   #seen(p, x, z, a) {
@@ -442,7 +440,7 @@ export class Pets {
       m_.U.uMood.value = MOODS[mood]; m_.U.uJaw.value.x = damp(m_.U.uJaw.value.x, yawn ? 0.013 : 0, 14, 0.08)
     }
     this.mark(p, A || (held && w.body.act?.rub > 0.2) ? 'heart' : nap && Math.hypot(m.x - p.x, m.z - p.z) < 3 ? 'z' : null, dt)
-    this.tag(p, !held && p.state !== 'petted' && p.state !== 'play' && !w.shot && !w.free && w.opt.hud !== 'off' && (w.doll.out || Math.hypot(m.x - p.x, m.z - p.z) < 4.5), dt)
+    this.tag(p, !held && p.state !== 'petted' && p.state !== 'play' && !w.shot && !w.free && w.opt.hud !== 'off' && Math.hypot(m.x - p.x, m.z - p.z) < 4.5, dt)
     this.light(p, sc, dt); if (held || p.over > 0.05 || p.state === 'stretch' || p.state === 'binky') w.wake()
     if (p.item?.room === null) { const it = p.item, a = head.localToWorld((this.mv ??= V()).set(0, -0.004, 0.105)); if (it.g.parent !== sc) sc.add(it.g); it.g.visible = true; it.g.position.copy(a).sub((this.mo ??= V()).copy(it.c).applyQuaternion(it.g.quaternion)) }
     this.#box(p)

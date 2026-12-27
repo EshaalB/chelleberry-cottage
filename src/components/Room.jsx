@@ -156,7 +156,6 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       if (k === 'tip' && !e.repeat && !free) return void world.hands.flip()
       if (k === 'call' && !e.repeat && !free) { world.pets.callAll(); return }
       if (k === 'way' && !e.repeat && !free) { lead.current(); return }
-      if (k === 'doll' && !e.repeat && !free) { latest.current({ id: 'doll', now: true }); return }
       if (k === 'photo' && !e.repeat && !free) { latest.current({ id: 'photo', now: true }); return }
       if (!free && !e.repeat && !e.defaultPrevented && !e.target.closest?.('.sheet') && (k === 'Escape' || k === 'Tab' || k === 'm' || k === 'goals')) {
         e.preventDefault()

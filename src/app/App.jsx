@@ -26,7 +26,6 @@ const Bowl = lazy(() => import('../components/Bowl'))
 const Books = lazy(() => import('../components/Books'))
 const Note = lazy(() => import('../components/Note'))
 const Photo = lazy(() => import('../components/Photo'))
-const DollView = lazy(() => import('../components/DollView'))
 const Decorate = lazy(() => import('../components/Decorate'))
 const Seat = lazy(() => import('../components/Seat'))
 const Play = lazy(() => import('../components/Play'))
@@ -190,7 +189,6 @@ function Home({ to, onLeave }) {
           {scene === 'knit' && <Knit {...p} />}
           {(scene === 'knit-bed' || scene === 'knit-sofa') && <Knit at={scene} onClose={() => setScene(scene.slice(5))} />}
           {scene === 'photo' && <Photo {...p} />}
-          {scene === 'doll' && <DollView {...p} />}
           {scene === 'desk' && !key && <DeskShut onClose={leaveDesk} />}
           {scene === 'desk' && key && <Desk onClose={leaveDesk} diaries={diaries} refresh={refresh} care={now} toggleCare={toggleCare} served={onDesk(served)} setServed={setServed} />}
           {scene === 'mat' && <Mat {...p} />}
