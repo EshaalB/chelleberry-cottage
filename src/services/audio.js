@@ -336,6 +336,7 @@ class AudioEngine {
       case 'bin': T(900, 0.1, 0.03, 0, 3); S(0.16, { from: 500, to: 900, gain: 0.04, attack: 0.03 }); break
       case 'bin-shut': T(1200, 0.14, 0.04, 0.1, 4); H(260, 0.3, 0.08, 0.1); break
       case 'rubbish': S(0.3, { from: 1800, to: 3200, q: 0.6, gain: 0.08, kind: 'white', attack: 0.03 }); H(180, 0.4, 0.12, 0.05); T(1400, 0.08, 0.04, 0.1); break
+      case 'squeak': S(0.13, { from: 1500, to: 2500, q: 14, gain: 0.5, attack: 0.02 }); S(0.16, { from: 2300, to: 1300, q: 14, gain: 0.32, when: 0.17, attack: 0.03 }); break // the rubber duck
       case 'squirt': S(0.16, { from: 5200, to: 3800, q: 0.6, gain: 0.12, kind: 'white', attack: 0.02 }); T(1500, 0.06, 0.02); break
       case 'mop': S(0.4, { from: 900, to: 1500, q: 0.7, gain: 0.08, attack: 0.12 }); break
       case 'sweep': S(0.34, { from: 2300, to: 3400, q: 0.6, gain: 0.07, kind: 'white', attack: 0.1 }); break

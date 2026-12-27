@@ -5,7 +5,7 @@ import { box } from './geo'
 import { kit } from './fittings'
 import { SIDE_TABLE as ST } from './living'
 import { prop, many } from './library'
-import { ROOMS } from './plan'
+import { ROOMS, inCold } from './plan'
 import { SHELF } from './set'
 import { bunch, shells } from './eat'
 import { egg, eggBox, eggAt } from './cook'
@@ -129,7 +129,7 @@ export const PLACE = {
   kitchen: async (o, w) => {
     const c = hands(tasty(await prop('wall-clock', { split: true, s: 0.92 }), false, '0.'), [0, 0]); c.position.set(KW - 0.004, 1.84, 1.35); c.rotation.y = -PI / 2; w.clocks.push(c)
     // the fridge's own frame: x across, z out from the wall
-    const F = (x, y, z) => [z, y, 2.4 - x], T = [DINE.x, 0.746, DINE.z], on = (x, y, z) => [0.7 - x, y, KD - z] // T: the table. on: the dresser
+    const F = inCold('fridge'), T = [DINE.x, 0.746, DINE.z], on = (x, y, z) => [0.7 - x, y, KD - z] // T: the table. on: the dresser
     const set = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry; g.userData.loose = loose; return g }, cake = set(carrotCake(o.M), [T[0] + 0.27, T[1], T[2] + 0.02], 0.8, { id: 'cake', name: 'carrot cake' })
     const box = eggBox(o.M), E = [2.02, 0.9, 0.165]; box.position.set(...E)
     const eggs = [0, 1, 2, 3, 4, 5].map((i) => { const g = egg(o.M); eggAt(i).forEach((v, k) => g.position.setComponent(k, E[k] + v)); g.userData.loose = { id: `egg-${i + 1}`, name: 'egg' }; return g })
@@ -144,12 +144,12 @@ export const PLACE = {
       prop('tea-set', { piece: ['sugar', 'sugar-lid'], p: on(0.26, 1.262, 0.15), r: [0, 2.4, 0], loose: { id: 'sugar', name: 'sugar pot' } }),
       prop('wicker-tray', { p: on(0.21, 0.91, 0.21), r: [0, 0.08, 0], s: 0.82, loose: { id: 'wicker-tray', name: 'wicker tray' } }),
       ...[[on(0.1, 0.924, 0.17), [0.4, 0, 0.3]], [on(0.14, 0.924, 0.26), [-0.2, 1, 0.5]], [on(0.19, 0.929, 0.15), [0.9, 2, 0]], [on(0.15, 0.974, 0.21), [1.2, 0.6, 0.2]]].map(([p, r], i) => prop('onion', { p, r, loose: { id: `onion-${i + 1}`, name: 'onion', on: i === 3 ? ['onion-1', 'onion-2', 'onion-3'] : [] } })),
-      ...[[on(0.27, 0.954, 0.17), [0, 0.3, PI / 2]], [on(0.28, 0.954, 0.25), [0, -0.2, PI / 2 + 0.1]], [on(0.27, 1.001, 0.21), [0, 0.7, PI / 2]]].map(([p, r], i) => prop('sweet-potato', { p, r, loose: { id: `potato-${i + 1}`, name: 'sweet potato', on: i === 2 ? ['potato-1', 'potato-2'] : [] } })),
+      ...[[on(0.27, 0.954, 0.17), [0, 0.3, PI / 2]], [on(0.28, 0.954, 0.25), [0, -0.2, PI / 2 + 0.1]], [on(0.27, 1.001, 0.21), [0, 0.7, PI / 2]]].map(([p, r], i) => prop('sweet-potato', { p, r, loose: { id: `potato-${i + 1}`, name: 'potato', on: i === 2 ? ['potato-1', 'potato-2'] : [] } })),
       // in the fridge
-      ...[[[-0.2, 0.94, 0.2], 0.4], [[-0.12, 0.94, 0.27], 1.5], [[-0.21, 0.94, 0.31], 2.6]].map(([p, a], i) => prop('lemon', { p: F(...p), r: [PI / 2, 0, a], loose: { id: `lemon-${i + 1}`, name: 'lemon' } })),
-      prop('lime', { p: F(-0.05, 0.935, 0.33), r: [PI / 2, 0.4, 0.3], s: 0.9, loose: { id: 'lime-2', name: 'lime' } }), prop('avocado', { p: F(0.03, 0.94, 0.33), r: [PI / 2, 0, 0.5], s: 0.72, loose: { id: 'avocado-1', name: 'avocado' } }),
-      ...[[0, 0.4, 0.5], [0.08, 0.41, 1.4]].map(([x, z, a], i) => prop('kiwi', { p: F(x, 1.2, z), r: [PI / 2, 0, a], loose: { id: `kiwi-${i + 1}`, name: 'kiwi' } })),
-      prop('jug', { p: F(0.04, 1.424, 0.26), r: [0, 0.35, 0], s: 0.78, loose: { id: 'jug', name: 'jug' } }),
+      ...[[[-0.17, 0.137, 0.38], 0.4], [[-0.17, 0.137, 0.455], 1.5], [[-0.1, 0.137, 0.455], 2.6]].map(([p, a], i) => prop('lemon', { p: F(...p), r: [PI / 2, 0, a], loose: { id: `lemon-${i + 1}`, name: 'lemon' } })),
+      prop('lime', { p: F(-0.105, 0.133, 0.38), r: [PI / 2, 0.4, 0.3], s: 0.9, loose: { id: 'lime-2', name: 'lime' } }), prop('avocado', { p: F(0.19, 0.14, 0.42), r: [PI / 2, 0, 0.5], s: 0.72, loose: { id: 'avocado-1', name: 'avocado' } }),
+      ...[[0.19, 0.29, 0.5], [0.19, 0.35, 1.4]].map(([x, z, a], i) => prop('kiwi', { p: F(x, 0.14, z), r: [PI / 2, 0, a], loose: { id: `kiwi-${i + 1}`, name: 'kiwi' } })),
+      prop('jug', { p: F(0.09, 5, 0.24), r: [0, 0.35, 0], s: 0.78, loose: { id: 'jug', name: 'jug' } }),
     ]))]
   },
   garden: async () => {

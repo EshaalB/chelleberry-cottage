@@ -1,7 +1,7 @@
 // What you are pointing at. A line goes out from your eye, through the dot, the cursor or your fingertip, and the first
 // thing it really touches is the one you can use: the model itself where there is one, its box where there is not.
 import * as THREE from 'three'
-import { toLocal, vector, worldBox } from './plan'
+import { toLocal, vector, worldBox, COLD } from './plan'
 
 const REACH = 2.5, V = () => new THREE.Vector3()
 /** Something with a surface you could touch: not steam, not running water, not a light that is off. */
@@ -30,7 +30,7 @@ export class Aim {
     const [x, z] = toLocal(w.place, ray.origin.x, ray.origin.z)
     const h = s.ray(this.s.set(x, ray.origin.y, z), vector(w.place, ray.direction.toArray()), far)
     // the fridge has glass shelves: with the door open you see, and reach, what stands under them
-    if (h && w.place === 'kitchen' && w.parts.fridge?.k > 0.5 && h.x < 0.68 && h.y > 0.62 && h.y < 1.79 && h.z > 2.07 && h.z < 2.73) return far
+    if (h && w.place === 'kitchen' && Object.entries(COLD).some(([k, { box: [a, b] }]) => w.parts[k]?.k > 0.5 && h.x < b[0] + 0.01 && h.y > a[1] && h.y < b[1] && h.z > a[2] && h.z < b[2])) return far
     return h?.t ?? far
   }
   /** The first of these the line meets, or null. slack: how wide of a small thing you may be, as an angle. */

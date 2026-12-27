@@ -77,8 +77,6 @@ export function bathroom(K) {
     K.add(tube([[0.98, 0.76, -0.07], [0.98, 0.78, 0], [0.98, 0.76, 0.07]], 0.011, { seg: 16, rs: 10 }), 'brass', '#a98652')
     K.add(tube([[0.98, 0.77, 0], [0.97, 0.88, 0], [0.88, 0.945, 0], [0.74, 0.94, 0], [0.63, 0.88, 0], [0.6, 0.8, 0]], 0.012, { seg: 30, rs: 12 }), 'brass', '#a98652')
     for (const s of [-1, 1]) for (const q of [0, 1]) K.add(cyl(0.006, 0.006, 0.075, 10), 'brass', '#a98652', { p: [0.98, 0.8, s * 0.07], r: [q ? Math.PI / 2 : 0, 0, q ? 0 : Math.PI / 2] })
-    // tray across the bath
-    K.add(box(0.15, 0.018, 0.86, { r: 0.005 }), 'wood', '@wood', { p: [0.18, H + 0.03, 0] })
   })
   // the washstand: a cabinet hung on the wall, two doors, a stone top and a basin standing on it
   K.at({ p: [0, 0, 2.28], r: [0, Math.PI / 2, 0] }, () => {
@@ -172,7 +170,7 @@ function cabinet(K) {
 }
 
 export function bathProps(M) {
-  const g = new THREE.Group(), { tub, W } = BATH, P = {}
+  const g = new THREE.Group(), { tub, W, win } = BATH, P = {}
   const w = new THREE.Mesh(oval(), water('#a9ccc8', 0.36, 3, false, { deep: '#5f9490' }))
   w.position.set(tub.x, 0.2, tub.z)
   const st = [steam(0.7, 0.8, 0.13), steam(0.5, 0.6, 0.11)]
@@ -203,7 +201,7 @@ export function bathProps(M) {
   P.fill(0)
   const parts = {}
   parts['bath-plug'] = plug(M, [tub.x + 0.45, 0.188, tub.z], [tub.x + 0.33, 0.187, tub.z + 0.08], [tub.x + 0.738, 0.432, tub.z], 0.025)
-  // things to wash with, on the shower shelf and the tray across the bath; each can be carried off
+  // things to wash with, on the shower shelf and by the basin; each can be carried off
   const wash = (id, name, use, p, draw, extra) => { const q = kit(M, draw); q.position.set(...p); q.userData.loose = { id, name, use, ...extra }; g.add(q) }
   wash('shampoo', 'shampoo', 'Use some shampoo', [BATH.shower.x - 0.21, 1.128, BATH.shower.z - 0.4], (K) => bottle(K, [0, 0, 0], 0.19, 0.027, '#7c8a78', '#3b3430'))
   wash('conditioner', 'conditioner', 'Use some conditioner', [BATH.shower.x - 0.13, 1.128, BATH.shower.z - 0.4], (K) => bottle(K, [0, 0, 0], 0.19, 0.027, '#a9786a', '#3b3430'))
@@ -226,6 +224,14 @@ export function bathProps(M) {
   Object.assign(USE, { 'plasters': ['Put one on', 'plaster'] }); shelf('plasters', 'box of plasters', [0.13, 0.467, 0.065], (K) => K.add(box(0.05, 0.06, 0.11, { r: 0.003 }), 'enamel', '#d9cdb4', { p: [0, 0.03, 0] }))
   wash('toothmug', 'tooth mug', undefined, [0.12, 0.807, 1.64], (K) => K.add(lathe([[0, 0], [0.03, 0], [0.033, 0.08], [0.031, 0.08], [0.028, 0.004], [0, 0.004]], { seg: 28 }), 'ceramic', '#8f9a88'), { level: true })
   for (let i = 0; i < 3; i++) wash(`towel-${i + 1}`, 'towel', undefined, [TOWELS.x - 0.14, TOWELS.y + 0.0205 + i * 0.0465, BATH.D - 0.16], (K) => K.add(folded(0.24 - i * 0.012, 0.18, 0.046, 20 + i), 'rug', ['#f3e7d2', '#9fc0ae', '#f0b9a4'][i]), { soft: true, up: 'cloth', down: 'cloth', on: i ? [`towel-${i}`] : [] })
+  wash('bubblebath', 'bubble bath', undefined, [win.x0 + 0.34, win.y0 + 0.001, -0.02], (K) => bottle(K, [0, 0, 0], 0.17, 0.034, '#e9a7a0', '#f3ead8', { label: '#fbf6ea' }), { level: true })
+  { // the duck: on the sill, or bobbing about on the water
+    const q = kit(M, (K) => {
+      const y = '#f7c62f'; K.add(new THREE.SphereGeometry(0.04, 36, 24).scale(1.25, 0.8, 0.98), 'enamel', y, { p: [0, 0.03, 0] }); K.add(new THREE.SphereGeometry(0.026, 30, 22), 'enamel', y, { p: [0.026, 0.074, 0] })
+      K.add(cyl(0.001, 0.02, 0.036, 20), 'enamel', y, { p: [-0.05, 0.05, 0], r: [0, 0, 0.75] }); for (const s of [-1, 1]) { K.add(new THREE.SphereGeometry(0.022, 24, 16).scale(1.2, 0.72, 0.34), 'enamel', '#f2b91f', { p: [-0.008, 0.038, s * 0.036], r: [s * -0.2, 0, 0.18] }); K.add(new THREE.SphereGeometry(0.0042, 14, 10), 'enamel', '#2b211c', { p: [0.045, 0.081, s * 0.0135] }) }
+      for (const [d, c] of [[0.003, '#f08a24'], [-0.003, '#e0761a']]) K.add(new THREE.SphereGeometry(0.0125, 20, 12).scale(1, 0.3, 1.05), 'enamel', c, { p: [0.054, 0.07 + d, 0] })
+    }), home = [win.x0 + 0.17, win.y0 + 0.001, -0.02]; q.userData.air = true; q.rotation.y = -1.2; q.position.set(...home); g.add(q); P.duck = Object.assign(q, { home }); parts.duck = part(q, () => {}, { live: false })
+  }
   const holes = (q, s) => {
     const e = q.attributes.position
     for (let i = 0; i < e.count; i++) { const k = 1 - Math.max(0, noise(e.getX(i) * 95 + s, e.getY(i) * 95, e.getZ(i) * 95)) * 0.16; e.setXYZ(i, e.getX(i) * k, e.getY(i) * k, e.getZ(i) * k) }
@@ -233,7 +239,7 @@ export function bathProps(M) {
     return q
   }
   wash('sponge', 'sponge', 'Lather up', [BATH.shower.x + 0.045, 1.13, BATH.shower.z - 0.4], (K) => K.add(holes(new THREE.SphereGeometry(0.043, 40, 28).scale(1.05, 0.62, 0.8), 2), 'cork', '#ecdcae', { p: [0, 0.026, 0] }))
-  wash('soapbar', 'soap', 'Lather up', [tub.x + 0.18, tub.y + 0.0395, tub.z + 0.26], (K) => K.add(box(0.058, 0.024, 0.038, { r: 0.01, seg: 4 }), 'wax', '#a9b08c', { p: [0, 0.012, 0] }))
+  wash('soapbar', 'soap', 'Lather up', [0.13, 0.8145, 2.36], (K) => K.add(box(0.058, 0.024, 0.038, { r: 0.01, seg: 4 }), 'wax', '#a9b08c', { p: [0, 0.012, 0] }))
   P.suds = spill(60, true); P.bubbles = bubbles(); g.add(P.suds, P.bubbles)
   const tt = new THREE.Group(), h1 = tapHead(M, [tub.x + 0.98, 0.78, tub.z + 0.07]), h2 = tapHead(M, [tub.x + 0.98, 0.78, tub.z - 0.07]); tt.add(h1.g, h2.g)
   parts['bath-tap'] = part(tt, (k) => { h1.set(k); h2.set(k * 0.6); jt.userData.run(k) }, { sec: 0.4, on: 'tap', off: 'tap', loop: 'water', live: false })
@@ -390,25 +396,23 @@ export function bathProps(M) {
     hose.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, a.clone().add(V(0, -0.02, 0.03)), mid, b.clone().add(V(0, -0.05, 0)), b]), 40, 0.0062, 8)
   }
   hd.localToWorld2 = (v) => { hd.updateMatrix(); return v.applyMatrix4(hd.matrix) }
-  const h0 = V(SH.x, SH.y, 0.03), h9 = V(0.03, 0.74, 0.64)
+  const h0 = V(SH.x, SH.y, 0.03), h9 = V(0.1, 0.74, 0.64), q0 = new THREE.Quaternion(), q9 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, PI, 0)), qi = new THREE.Quaternion(); let into = false
   // where it lands in the bowl: rings running out from it, drops hopping up, and the whole surface trembling
   const lands = new THREE.Group(), rings = { uTime: time, uK: { value: 0 } }, plash = [new THREE.Mesh(new THREE.CircleGeometry(0.088, 40).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: rings, vertexShader: 'varying vec2 vP; void main(){ vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'varying vec2 vP; uniform float uTime, uK; void main(){ vec2 p = vP; p += .07 * vec2(sin(p.y * 9. + uTime * 7.), cos(p.x * 8. - uTime * 6.)); float r = length(p), w = sin(r * 21. - uTime * 15.) + .45 * sin(length(p - vec2(.3, .16)) * 27. - uTime * 19.) + .35 * sin(length(p + vec2(.22, .3)) * 25. - uTime * 17.), k = (1. - smoothstep(.55, 1., length(vP))) * uK * (.45 + .55 * (1. - smoothstep(0., .9, r))); gl_FragColor = vec4(w > 0. ? vec3(.93, .98, .98) : vec3(.27, .42, .42), k * clamp(abs(w) - .25, 0., 1.) * .46); }' })), new THREE.Mesh(hops(), flow)]; plash[1].scale.setScalar(0.03); plash[1].frustumCulled = false; lands.add(...plash); lands.visible = false; pan.add(lands); P.landing = (y, z) => lands.position.set(0, y + 0.004, z); P.pan(1)
-  { // it is aimed at the middle of the water, however the head is held
-    hd.position.copy(h9); hd.rotation.set(-0.62, PI, 0); hd.updateMatrix(); const [y, , , z] = ringAt(0.265), to = V(0, y, z), from = mist.position.clone().applyMatrix4(hd.matrix), dir = to.clone().sub(from).normalize()
-    mist.quaternion.setFromUnitVectors(V(0, -1, 0), dir).premultiply(hd.quaternion.clone().invert()); mist.scale.y = to.distanceTo(from) / 0.55
-  }
   parts.shattaf = part(lo(hs), (k) => {
     const e = k * k * (3 - 2 * k)
-    hd.position.lerpVectors(h0, h9, e)
-    hd.position.y += Math.sin(e * PI) * 0.1
-    hd.rotation.set(-0.62 * e, PI * e, 0)
-    lay()
+    hd.position.lerpVectors(h0, h9, e); hd.position.y += Math.sin(e * PI) * 0.06; hd.quaternion.slerpQuaternions(q0, q9, e); lay()
   }, { sec: 0.9, on: 'pick', off: 'knock' })
   parts.shattaf.head = hd
-  parts['shattaf-spray'] = part(new THREE.Group(), (k) => {
-    mist.userData.run(k); lands.visible = k > 0.02; rings.uK.value = k; pond.material.userData.u.uPour.value = 1.7 * k; pond.material.userData.u.uShiver.value = 1 + 2.5 * k
-  }, { sec: 0.35, on: 'tap', off: 'tap', loop: 'spray', limit: 20, live: false })
+  /** Where your hand has it, which way it is turned, where the water comes down, and whether that is in the bowl. All in the world's own measure. */
+  parts.shattaf.hold = (p, q, to, bowl) => {
+    hs.updateWorldMatrix(true, false); hs.worldToLocal(h9.copy(p)); q9.copy(hs.getWorldQuaternion(qi).invert()).multiply(q); parts.shattaf.set(parts.shattaf.k); hd.updateMatrix()
+    const from = mist.position.clone().applyMatrix4(hd.matrix), dir = hs.worldToLocal(to.clone()).sub(from), l = dir.length(); mist.quaternion.setFromUnitVectors(V(0, -1, 0), dir.divideScalar(l)).premultiply(hd.quaternion.clone().invert()); mist.scale.y = l / 0.55; into = bowl; pour()
+  }
+  parts.shattaf.bowl = (p, m) => { const q = hs.worldToLocal(p.clone()), [y, , , z] = ringAt(0.265); if (m) return hs.localToWorld(V(0, y, z)); return (q.x / 0.17) ** 2 + ((q.z - z) / 0.21) ** 2 < 1 }
+  let run = 0; const pour = () => { const k = into ? run : 0; lands.visible = k > 0.02; rings.uK.value = k; pond.material.userData.u.uPour.value = 1.7 * k; pond.material.userData.u.uShiver.value = 1 + 2.5 * k }
+  parts['shattaf-spray'] = part(new THREE.Group(), (k) => { mist.userData.run(run = k); pour() }, { sec: 0.35, on: 'tap', off: 'tap', loop: 'spray', limit: 40, live: false })
 
   // shower: glass, door, water, steam
   const sx = BATH.shower, gl = () => pane()

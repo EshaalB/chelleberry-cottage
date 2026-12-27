@@ -3,7 +3,7 @@
 import { secureGet, secureSet } from './storage'
 
 const WARM = ['tea', 'matcha', 'cocoa', 'milk']
-export const CROPS = ['tomatoes', 'lettuce', 'carrots', 'apples', 'strawberries', 'peppers', 'marigolds']
+export const CROPS = ['tomatoes', 'lettuce', 'carrots', 'apples', 'mangoes', 'strawberries', 'peppers', 'marigolds']
 /** on: the event that counts. n: how many times. of: every one of these once. ok: only when this is true of it. */
 export const READY = [
   { id: 'drink', text: 'Make something warm to drink', on: 'made', ok: (k) => WARM.includes(k), where: 'kitchen', at: 'cook' },

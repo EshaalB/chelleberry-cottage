@@ -10,24 +10,25 @@ import { wx, windy, SKY } from './weather'
 import { lawn as grassland } from './grass'
 import { rock, pebbles, strew } from './rock'
 import { ROOMS } from './plan'
+import { gym, GYM } from './yard'
 
-export const GARDEN = { x0: -6, x1: 6, z1: 11.5, pond: [-2.5, 7.8, 1.12, 1.08], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6] }
+export const GARDEN = { x0: -6, x1: 6, z1: 16, pond: [-3.3, 8.9, 1.9, 1.75], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6], mango: [4.25, 11.9] }
 /** How high the soil lies in a raised bed. Whatever stands in it asks here, so nothing hangs over a dip. */
 export const soilAt = (x, z, [bx, bz]) => { const a = (x - bx + 0.8) / 1.6, v = (z - bz) / 0.85 + 0.5; return 0.235 + fbm(a * 8, v * 6, bz, 3) * 0.05 + Math.abs(noise(a * 34, v * 19, bz)) * 0.018 }
 const hill = (x, z) => fbm(x * 0.25, z * 0.25, 3, 2) * 0.1 * Math.min(1, Math.max(0, (z - 2.4) / 1.5))
 const inPond = (x, z, k = 1) => ((x - GARDEN.pond[0]) / (GARDEN.pond[2] * k)) ** 2 + ((z - GARDEN.pond[1]) / (GARDEN.pond[3] * k)) ** 2 < 1
 /** The lie of the land. Under the pond it drops away, out of sight below the stone. */
-export const ground = (x, z) => hill(x, z) - (inPond(x, z, 1.02) ? 1.1 : 0)
-/** The water's surface; the ledge you can sit on; the bottom. A little deeper than your waist. */
-export const POND = { top: -0.055, ledge: -0.46, floor: -0.92 }
-/** What is under your feet: grass, the ledge in the pond, or its floor. */
-export const footing = (x, z) => (inPond(x, z, 0.72) ? POND.floor : inPond(x, z, 0.98) ? POND.ledge : hill(x, z))
+export const ground = (x, z) => hill(x, z) - (inPond(x, z, 1.02) ? 1.9 : 0)
+/** The water's surface; the ledge you can sit on; the bottom; and where your feet hang while you swim, with your chin just clear. */
+export const POND = { top: -0.055, ledge: -0.46, floor: -1.7, swim: -1.41 }
+/** What is under your feet: grass, the ledge in the pond, or nothing but water. */
+export const footing = (x, z) => (inPond(x, z, 0.72) ? POND.swim : inPond(x, z, 0.98) ? POND.ledge : hill(x, z))
 export const wetAt = (x, z) => inPond(x, z, 0.98)
 /** Where there is something to brush through: tall grass, flowers, the hedge, the tomatoes. */
-export const thick = (x, z) => Math.abs(x) > 4.75 || z > 10.1 || (inPond(x, z, 1.7) && !inPond(x, z, 1.18) && z > 7.4) || (z > 4.9 && z < 6.1 && x > 2 && x < 4.6)
-export const tips = () => TIPS.map(([p]) => p)
+export const thick = (x, z) => Math.abs(x) > 4.75 || z > GARDEN.z1 - 1.4 || (inPond(x, z, 1.36) && !inPond(x, z, 1.12) && z > GARDEN.pond[1] - 0.4) || (z > 4.9 && z < 6.1 && x > 2 && x < 4.6)
+export const tips = (mango) => (mango ? HIGH : TIPS).map(([p]) => p)
 /** The stepping stones: [number, z, x, how big]. */
-const STEPS = Array.from({ length: 13 }, (_, i) => { const q = rng(i + 5), z = 2.7 + i * 0.6 + q(-0.04, 0.04); return [i, z, 0.3 + Math.sin(z * 0.55) * 0.55 + q(-0.06, 0.06), q(0.84, 1.12)] })
+const STEPS = Array.from({ length: 20 }, (_, i) => { const q = rng(i + 5), z = 2.7 + i * 0.6 + q(-0.04, 0.04); return [i, z, 0.3 + Math.sin(z * 0.55) * 0.55 + q(-0.06, 0.06), q(0.84, 1.12)] })
 export const pathX = (z) => 0.3 + Math.sin(z * 0.55) * 0.55
 
 /** It stops for breath after every stone (yield), so the picture never freezes while it is made. */
@@ -42,10 +43,10 @@ export function* gardenSet(K) {
   // a mat on the paving, rolled out towards the pond
   K.at({ p: [-1.75, 0.014, 1.42] }, () => { K.add(box(0.66, 0.012, 1.7, { r: 0.005 }), 'linen', '#d98a5a', { p: [0, 0.006, 0] }); for (const s of [-1, 1]) K.add(box(0.6, 0.0015, 0.014, { r: 0.0005 }), 'linen', '#fbe9cf', { p: [0, 0.0125, s * 0.79] }) })
   // stepping stones, each let into a strip of trodden earth
-  K.add(sheet(26, 260, (a, b) => { const z = 2.32 + b * 7.9, s = a * 2 - 1, x = pathX(z) + s * 0.44, e = Math.abs(s) + noise(x * 6, z * 6, 3) * 0.4 + noise(x * 17, z * 17, 5) * 0.15; return V(x, ground(x, z) + 0.004 - Math.max(0, e - 0.45) * 0.05 + fbm(x * 13, z * 13, 1, 3) * 0.016, z) }, { lu: 0.88, lv: 7.9 }), 'stone', '#5f5038')
+  K.add(sheet(26, 390, (a, b) => { const z = 2.32 + b * 12.1, s = a * 2 - 1, x = pathX(z) + s * 0.44, e = Math.abs(s) + noise(x * 6, z * 6, 3) * 0.4 + noise(x * 17, z * 17, 5) * 0.15; return V(x, ground(x, z) + 0.004 - Math.max(0, e - 0.45) * 0.05 + fbm(x * 13, z * 13, 1, 3) * 0.016, z) }, { lu: 0.88, lv: 12.1 }), 'stone', '#5f5038')
   for (const [i, z, x, s] of STEPS) { K.add(rock(i + 11, { size: [0.27 * s, 0.07, 0.23 * s], flat: true, n: 17, moss: 0.62, lichen: 0.55, sunk: -0.55 }), 'stone', '#fff', { p: [x, ground(x, z) - 0.014, z], r: [r(-0.025, 0.025), r(6.28), r(-0.025, 0.025)] }); yield }
   // and stones that were dug out on the way, left lying beside it
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 47; i++) {
     const z = 2.7 + (i + r(0.8)) * 0.245, side = r() < 0.5 ? -1 : 1, x = pathX(z) + side * r(0.42, 0.6), s = r() < 0.3 ? r(0.11, 0.17) : r(0.045, 0.09)
     K.add(rock(i + 100, { size: [s, s * r(0.6, 0.85), s * r(0.7, 1)], n: s > 0.1 ? 12 : 7, moss: r(0.25, 0.85), sunk: 0 }), 'stone', '#fff', { p: [x, ground(x, z) + s * 0.16, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
@@ -107,24 +108,24 @@ export function* gardenSet(K) {
   })
   yield
   // the pond: a stone basin with a ledge to sit on, and stones round the edge
-  { const P = [[1.17, 0.035], [1.06, 0.03], [1.02, -0.05], [1.0, -0.3], [0.97, -0.44], [0.93, -0.462], [0.78, -0.465], [0.73, -0.5], [0.71, -0.8], [0.66, -0.9], [0.5, -0.92], [0, -0.925]]
+  { const P = [[1.1, 0.035], [1.04, 0.03], [1.015, -0.05], [1.0, -0.3], [0.98, -0.44], [0.94, -0.462], [0.77, -0.465], [0.73, -0.5], [0.71, -1.1], [0.66, -1.6], [0.5, -1.69], [0, -1.705]]
     K.add(sheet(72, 44, (u, v) => {
       const t = v * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, a = -u * Math.PI * 2, q = P[i][0] + (P[i + 1][0] - P[i][0]) * f, y = P[i][1] + (P[i + 1][1] - P[i][1]) * f, n = fbm(Math.cos(a) * 3 + 5, y * 5, Math.sin(a) * 3, 3) * 0.05 * Math.min(1, q * 2)
       return V(pond[0] + Math.cos(a) * pond[2] * (q + n), y + n * 0.25, pond[1] + Math.sin(a) * pond[3] * (q + n))
-    }, { lu: 6.6, lv: 2 }), 'slab', '#b9b2a2') }
+    }, { lu: 11, lv: 3.4 }), 'slab', '#b9b2a2') }
   // flat ones laid round the rim, then rounder ones pushed into the gaps from outside
-  for (let i = 0; i < 17; i++) {
-    const a = (i + r(-0.12, 0.12)) / 17 * 6.283, k = r(1.09, 1.14), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k
+  for (let i = 0; i < 28; i++) {
+    const a = (i + r(-0.12, 0.12)) / 28 * 6.283, k = r(1.055, 1.08), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k
     K.add(rock(i + 200, { size: [r(0.13, 0.17), r(0.09, 0.12), r(0.24, 0.28)], flat: true, n: 14, moss: r(0.5, 0.95), sunk: -0.5 }), 'stone', '#e4e0d6', { p: [x, hill(x, z) + r(0, 0.02), z], r: [r(-0.05, 0.05), -a, r(-0.02, 0.07)] }); yield
   }
-  for (let i = 0; i < 24; i++) {
-    const a = r(6.283), k = r(1.27, 1.42), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k, s = r(0.05, i < 6 ? 0.19 : 0.11)
+  for (let i = 0; i < 36; i++) {
+    const a = r(6.283), k = r(1.16, 1.25), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k, s = r(0.05, i < 6 ? 0.19 : 0.11)
     K.add(rock(i + 240, { size: [s, s * r(0.6, 0.9), s * r(0.75, 1)], n: s > 0.1 ? 11 : 7, moss: r(0.4, 1), sunk: 0 }), 'stone', '#fff', { p: [x, hill(x, z) + s * 0.2, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
   // apple tree
-  const limb = (a, b, r0, r1, d) => {
+  const limb = (a, b, r0, r1, d, to = TIPS) => {
     K.add(tube([a, a.clone().lerp(b, 0.5).add(V(r(-0.09, 0.09), r(-0.03, 0.07), r(-0.09, 0.09))), b], r0, { seg: 12, rs: 10, taper: (q) => 1 - q * (1 - r1 / r0) }), 'bark', '#fff')
-    TIPS.push([b, d])
+    to.push([b, d])
   }
   const base = V(tree[0], hill(...tree), tree[1]), fork = base.clone().add(V(0.06, 1.25, 0.03))
   limb(base.clone().add(V(0, -0.1, 0)), fork, 0.145, 0.1, 9); TIPS.length = 0
@@ -144,6 +145,16 @@ export function* gardenSet(K) {
     }
   }
   yield
+  { // the mango tree: a thick short trunk and a wide low crown, its outer branches bowed down by the fruit
+    const [tx, tz] = GARDEN.mango, foot = V(tx, hill(tx, tz), tz), top = foot.clone().add(V(-0.05, 1.45, -0.04)); HIGH.length = 0
+    limb(foot.clone().add(V(0, -0.1, 0)), top, 0.2, 0.15, 9, []); limb(top, top.clone().add(V(0.05, 1.35, 0.05)), 0.12, 0.03, 1, HIGH)
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785 + r(0.3), e = top.clone().add(V(Math.cos(a) * r(0.75, 0.95), r(0.75, 1.1), Math.sin(a) * r(0.75, 0.95))); limb(top.clone().add(V(0, r(-0.15, 0.1), 0)), e, 0.085, 0.034, 1, [])
+      for (let j = 0; j < 3; j++) { const b = a + (j - 1) * 0.5; limb(top.clone().lerp(e, 0.8 + j * 0.08), e.clone().add(V(Math.cos(b) * r(0.4, 0.62), j === 1 ? r(0.25, 0.5) : r(-0.42, -0.15), Math.sin(b) * r(0.4, 0.62))), 0.028, 0.009, 0, HIGH) }
+    }
+  }
+  yield
+  gym(K); yield
   // watering can, boots, pots by the door
   for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-2.5, 0.42, 1.7]]) K.add(new THREE.CircleGeometry(0.105 * s, 28), 'soil', '#33261d', { p: [x, 0.012 + 0.172 * s, z], r: [-Math.PI / 2, 0, 0] }) // the pots themselves are in placed.js
   // potting bench against the house: somewhere to put things down, with seed trays and a shelf below
@@ -162,13 +173,14 @@ export function* gardenSet(K) {
     }))
   })
 }
-const TIPS = [], step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+const TIPS = [], HIGH = [], step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** The lawn at a point: how tall, the height of the ground, how sunny a green. Long in drifts and where nobody walks, worn by the path. */
 function turf(x, z) {
-  const { beds, pond } = GARDEN, path = Math.abs(x - pathX(z)), wild = fbm(x * 0.55, z * 0.55, 7, 3), edge = Math.min(1, Math.max(0, Math.max(Math.abs(x) - 4.4, z - 9.7, 0) * 0.8 + wild * 0.75 + 0.1))
+  const { beds, pond } = GARDEN, path = Math.abs(x - pathX(z)), wild = fbm(x * 0.55, z * 0.55, 7, 3), edge = Math.min(1, Math.max(0, Math.max(Math.abs(x) - 4.4, z - GARDEN.z1 + 1.8, 0) * 0.8 + wild * 0.75 + 0.1))
   const off = (d, soft = 0.09) => step(0, soft, d) // grows up from nothing over a hand's width
-  let k = off(Math.max(z - 2.33, Math.abs(x) - 3.24)) * off((Math.hypot((x - pond[0]) / pond[2], (z - pond[1]) / pond[3]) - 1.23) * 1.1, 0.12) * (z < 10.1 ? 0.12 + 0.88 * step(0.2, 0.75, path + wild * 0.12) : 1) * (z < 10.1 ? step(0.13, 0.26, path + wild * 0.08) : 1)
+  let k = off(Math.max(z - 2.33, Math.abs(x) - 3.24)) * off((Math.hypot((x - pond[0]) / pond[2], (z - pond[1]) / pond[3]) - 1.13) * 1.8, 0.12) * (z < 14.4 ? 0.12 + 0.88 * step(0.2, 0.75, path + wild * 0.12) : 1) * (z < 14.4 ? step(0.13, 0.26, path + wild * 0.08) : 1)
   for (const [a, b] of beds) k *= off(Math.max(Math.abs(x - a) - 0.87, Math.abs(z - b) - 0.49), 0.07)
+  k *= off(Math.max(GYM.x0 - x, x - GYM.x1, GYM.z0 - z, z - GYM.z1), 0.12)
   if (z < 0.85 && ((x > 3.5 && x < 5.2) || (x > -3.9 && x < -3.0))) k = 0
   return [k * (0.25 + edge * 0.7), hill(x, z), Math.min(1, Math.max(0, wild + 0.38))]
 }
@@ -181,18 +193,18 @@ export function foliage(M, tier) {
   const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()
   const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass); g.userData.grass = grass
   // gravel trodden into the path, thinning out into the grass, and washed up along the pond and the paving
-  const loose = strew(rng(77), 3200 * k, (q) => {
+  const loose = strew(rng(77), 4400 * k, (q) => {
     const w = q()
-    if (w < 0.82) { const z = q(2.35, 10.1), x = pathX(z) + (q() + q() - 1) * 0.5; return STEPS.some((s) => Math.hypot(x - s[2], z - s[1]) < 0.235 * s[3]) ? null : [x, ground(x, z), z, 0.006 + 0.026 * q() ** 2.2] }
-    if (w < 0.93) { const a = q(6.283), e = q(1.24, 1.5), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * e, z = GARDEN.pond[1] + Math.sin(a) * GARDEN.pond[3] * e; return [x, hill(x, z), z, q(0.007, 0.028)] }
+    if (w < 0.82) { const z = q(2.35, 14.3), x = pathX(z) + (q() + q() - 1) * 0.5; return STEPS.some((s) => Math.hypot(x - s[2], z - s[1]) < 0.235 * s[3]) ? null : [x, ground(x, z), z, 0.006 + 0.026 * q() ** 2.2] }
+    if (w < 0.93) { const a = q(6.283), e = q(1.13, 1.28), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * e, z = GARDEN.pond[1] + Math.sin(a) * GARDEN.pond[3] * e; return [x, hill(x, z), z, q(0.007, 0.028)] }
     const x = q(-3.2, 3.2), z = 2.31 + q() ** 2 * 0.16; return [x, ground(x, z), z, q(0.005, 0.018)]
   })
   pebbles().forEach((geo, i) => inst(geo, M.stone, loose[i], false))
   // daisies and clover in the lawn
   const daisy = merge([...Array.from({ length: 9 }, (_, i) => xf(tint(leaf(0.0105, 0.0045, { nu: 1, nv: 2, droop: 0.2 }), '#f3efe4'), { r: [-0.1, i * 0.698, 0] })), tint(new THREE.SphereGeometry(0.0034, 6, 4).scale(1, 0.6, 1), '#e2a516')]), lawn = []
-  for (let i = 0; i < 420 * k; i++) {
-    const c0 = Math.floor(r(9)), x = [-3.9, -1.2, 1.9, -4.4, 4.7, -0.9, 1.6, -3.2, 2.0][c0] + r(-0.75, 0.75) * r(0.3, 1), z = [3.4, 4.6, 9.9, 9.6, 8.9, 9.4, 5.0, 6.2, 3.1][c0] + r(-0.75, 0.75) * r(0.3, 1)
-    if (inPond(x, z, 1.3) || Math.abs(x - pathX(z)) < 0.3 || beds.some(([a, b]) => Math.abs(x - a) < 0.95 && Math.abs(z - b) < 0.57)) continue
+  for (let i = 0; i < 620 * k; i++) {
+    const c0 = Math.floor(r(12)), x = [-3.9, -1.2, 1.9, -4.4, 4.7, -0.9, 1.9, -3.2, 2.0, 1.9, 3.4, -0.6][c0] + r(-0.75, 0.75) * r(0.3, 1), z = [3.4, 4.6, 9.4, 11.6, 8.9, 11.4, 5.0, 6.2, 3.1, 12.6, 13.8, 14.7][c0] + r(-0.75, 0.75) * r(0.3, 1)
+    if (inPond(x, z, 1.17) || (x > GYM.x0 && x < GYM.x1 && z > GYM.z0) || Math.abs(x - pathX(z)) < 0.3 || beds.some(([a, b]) => Math.abs(x - a) < 0.95 && Math.abs(z - b) < 0.57)) continue
     lawn.push([[x, ground(x, z) + r(0.055, 0.1), z], [r(-0.3, 0.3), r(6), r(-0.3, 0.3)], r(1, 1.5), '#fff'])
   }
   {
@@ -206,6 +218,7 @@ export function foliage(M, tier) {
   for (let x = x0 + 0.5; x < x1; x += 0.8) wild.push([[x + r(-0.1, 0.1), 0.62 + r(0.25), z1 - 0.36], [0.62, 0.72 + r(0.34), 0.36], '#4c8238', '#a9c653'])
   for (const s of [x0 + 0.35, x1 - 0.3]) for (let z = 3; z < z1 - 0.6; z += 1.05) wild.push([[s, 0.5 + r(0.25), z], [0.36, 0.6 + r(0.38), 0.68], '#467a3a', '#98bd55'])
   TIPS.forEach(([p]) => apple.push([[p.x, p.y + 0.05, p.z], [0.5 + r(0.12), 0.38 + r(0.1), 0.5 + r(0.12)], '#55923e', '#b7d560']))
+  const mango = HIGH.map(([p]) => [[p.x, p.y + 0.08, p.z], [0.5 + r(0.12), 0.34 + r(0.08), 0.5 + r(0.12)], '#3f7f3c', '#93bd4c'])
   // climbing plant round the door
   for (let i = 0; i < 26; i++) {
     const t = i / 25, a = t * Math.PI
@@ -213,11 +226,11 @@ export function foliage(M, tier) {
   }
   for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-2.5, 0.42, 1.7]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#4f8f45', '#b3d163'])
   const leafM = windy(M.leaf, 'leaf')
-  g.add(crowns(wild, { size: 0.46, thick: 1.5, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.38, thick: 1.35, tier, cast: tier > 0, seed: 32 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
+  g.add(crowns(wild, { size: 0.46, thick: 1.5, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.38, thick: 1.35, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.42, thick: 1.3, tier, cast: tier > 0, seed: 34 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
   const strap = leaf(0.24, 0.02, { nu: 2, nv: 6, droop: 0.9 }), tops = []
   // tall grasses by the pond
-  for (let i = 0; i < 260 * k; i++) {
-    const a = r(2.6, 5.4), q = r(1.24, 1.55), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * q, z = GARDEN.pond[1] - Math.sin(a) * GARDEN.pond[3] * q
+  for (let i = 0; i < 380 * k; i++) {
+    const a = r(2.6, 5.4), q = r(1.14, 1.3), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * q, z = GARDEN.pond[1] - Math.sin(a) * GARDEN.pond[3] * q
     tops.push([[x, 0, z], [-1.1 + r(-0.3, 0.3), r(6.28), 0], r(1.8, 3.4), mix('#4f6a3a', '#8c9a56', r())])
   }
   inst(strap, leafM, tops)
@@ -233,8 +246,9 @@ export function foliage(M, tier) {
   }
   drift(120, -5.1, 5.2, 0.45, 2.3, ['#c9b9d6', '#9d86b4', '#e6dcec'], 0.5)
   drift(110, 5.2, 5.6, 0.35, 2.6, ['#d98f6a', '#e8c58a', '#c9604a'], 0.42)
-  drift(90, 0, 10.6, 4.6, 0.3, ['#e9e2d2', '#d8a9a0', '#c7b26a'], 0.45)
-  drift(46, -3.9, 9.3, 0.8, 0.5, ['#e9e2d2', '#c9b9d6'], 0.36)
+  drift(120, 5.2, 11.4, 0.3, 2.6, ['#e9e2d2', '#d8a9a0', '#c9b9d6'], 0.42); drift(60, -5.25, 13.2, 0.25, 1.6, ['#e8c58a', '#e9e2d2'], 0.4)
+  drift(90, 0, GARDEN.z1 - 0.9, 4.6, 0.3, ['#e9e2d2', '#d8a9a0', '#c7b26a'], 0.45)
+  drift(46, -1.0, 11.6, 0.4, 0.35, ['#e9e2d2', '#c9b9d6'], 0.36)
   inst(pet, leafM, bloom, false); inst(cyl(0.0022, 0.003, 0.3, 5).translate(0, 0.15, 0), leafM, stem, false)
   return g
 }
@@ -262,15 +276,15 @@ export function can(body) {
 }
 
 export function pondWater() {
-  const p = GARDEN.pond, w = new THREE.Mesh(new THREE.CircleGeometry(1, 60).rotateX(-Math.PI / 2), water('#7fb8ab', 0.16, 1.2, true, { deep: '#2b6f66' })), dance = caustic(1, 0.75, 3.2)
-  dance.position.y = POND.floor - POND.top + 0.02; dance.scale.setScalar(0.74); w.add(dance); w.userData.dance = dance
+  const p = GARDEN.pond, w = new THREE.Mesh(new THREE.CircleGeometry(1, 60).rotateX(-Math.PI / 2), water('#7fb8ab', 0.16, 1.2, true, { deep: '#2b6f66' })), dance = caustic(1, 0.75, 2.4)
+  dance.position.y = POND.floor - POND.top + 0.03; dance.scale.setScalar(0.72); w.add(dance); w.userData.dance = dance
   w.scale.set(p[2] * 1.03, 1, p[3] * 1.03); w.position.set(p[0], POND.top, p[1])
   return w
 }
 export function lilies(M) {
   const K = new Kit(M), r = rng(4), p = GARDEN.pond
-  for (let i = 0; i < 5; i++) {
-    const a = 0.9 + i * 0.32 + r(0.2), q = r(0.76, 0.9), s = r(0.05, 0.09)
+  for (let i = 0; i < 9; i++) {
+    const a = 0.7 + i * 0.22 + r(0.14), q = r(0.78, 0.92), s = r(0.06, 0.11)
     K.add(new THREE.CircleGeometry(s, 28, 0.25, 5.9), 'leaf', i % 2 ? '#5f7a41' : '#4f6b3a', { p: [p[0] + Math.cos(a) * p[2] * q, POND.top + 0.006 + i * 0.0006, p[1] + Math.sin(a) * p[3] * q], r: [-Math.PI / 2, 0, r(6)] })
   }
   return K.build()

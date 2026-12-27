@@ -4,10 +4,9 @@ import { V, rng, box, cyl, tube, sheet, pillow, folded, fbm, leaf } from './geo'
 import { kit } from './fittings'
 import { rug, book, plantPot, basket } from './set'
 import { SWAP, OUT } from './plan'
-import { dish } from './dishes'
 import { ROBE } from './bedroom'
 
-const PI = Math.PI, C = '#d8c6a4', RUST = '#80604f', OCHRE = '#a98a5c', PLUM = '#6d5361'
+const PI = Math.PI, C = '#d8c6a4', RUST = '#80604f', OCHRE = '#a98a5c'
 /** A braided mat: one plait going round and round. */
 function braided(K, x, z, r, cols) {
   const n = Math.round(r / 0.036)
@@ -42,7 +41,6 @@ export function sundries(M) {
     cloth('blanket-1', 'blanket', [-0.1, 0.44, ROBE.z + 0.2], '#a9774e', [0.36, 0.3, 0.1], 142), cloth('blanket-2', 'spare blanket', [-0.1, 0.44, ROBE.z - 0.2], '#75846f', [0.34, 0.3, 0.1], 143),
     put('pillow-4', 'spare pillow', [-0.12, 1.785, ROBE.z], (K) => K.add(pillow(0.62, 0.4, 0.14, { seed: 91, wrinkle: 0.01 }), 'linen', '#d8ccb4'), { r: [0, PI / 2, 0], soft: true, up: 'rustle', down: 'soft' }),
     ...[['sheet', 'folded sheet', '#d8ccb4'], ['towel-4', 'spare towel', '#75846f'], ['sheet-2', 'other sheet', '#c9bda6'], ['towel-5', 'spare towel', '#8b5648']].map(([id, name, c], i) => cloth(id, name, [-0.06, 0.183, ROBE.z + 0.297 - i * 0.198], c, [0.3, 0.17, 0.075], 100 + i, { drawer: 'robe-drawer' })),
-    dress(put('glass-bed', 'glass', [0.15, 0.6135, 1.86], () => {}), dish(M, 'glass', '#fff'), { dish: 'glass', level: true }),
     read('book-1', 'blue book', [0.02, 0.2085, 1.68], { w: 0.15, h: 0.21, t: 0.03, c: '#3f4a52' }, 0.2), read('book-2', 'red book', [0.02, 0.239, 1.68], { w: 0.13, h: 0.19, t: 0.022, c: '#8b5a48' }, -0.15), read('book-3', 'green book', [6.68, 0.401, 3.7], { w: 0.2, h: 0.27, t: 0.026, c: '#5d6b5a' }, 0.5),
     put('specs', 'reading glasses', [0.06, 0.4865, 1.8], (K) => { for (const s of [-1, 1]) { K.add(new THREE.TorusGeometry(0.021, 0.0018, 8, 28), 'soil', '#3a2a20', { p: [s * 0.026, 0.021, 0] }); K.add(cyl(0.0014, 0.0014, 0.09, 8), 'soil', '#3a2a20', { p: [s * 0.01, 0.024, -0.006 - (s + 1) * 0.002], r: [0, 0, PI / 2] }) } K.add(cyl(0.0014, 0.0014, 0.012, 8), 'soil', '#3a2a20', { p: [0, 0.026, 0], r: [0, 0, PI / 2] }) }, { r: [0, PI / 2 + 0.2, 0], drawer: 'bedside', thin: 0.05 }),
     // the sideboard: a jigsaw, candles, wool; in the drawer, the little things
@@ -63,7 +61,6 @@ function stored(put, cloth, read) {
 }
 /** The picture on the lid of the jigsaw: hills, and a sun. */
 function hillsOn(K) { K.add(new THREE.CircleGeometry(0.022, 24), 'paper', '#fbe2a6', { p: [0.05, 0.0624, -0.045], r: [-PI / 2, 0, 0] }); ['#7fb08c', '#5f9670', '#3f7a5c'].forEach((c, i) => K.add(sheet(24, 1, (u, v) => V((u - 0.5) * 0.25, 0.0625 + i * 0.0002, v ? 0.085 : -0.005 + i * 0.03 + Math.sin(u * 7 + i * 2) * 0.012), { lu: 0.25, lv: 0.1 }), 'paper', c)) }
-const dress = (g, it, more) => { g.add(it); Object.assign(g.userData, it.userData, { loose: { ...g.userData.loose, ...more } }); return g }
 export function hall(K) {
   print(K, [2.028, 1.62, 1.18], [0, -PI / 2, 0], 0.2, 0.27, pressed(21, '#6f7d4e'))
   basket(K, [1.76, 0, 0.42], 0.17, 0.26); plantPot(K, [1.76, 0.05, 0.42], 0.13, 0.22, '#a06a4c'); bush(K, [1.76, 0.25, 0.42], 5, 0.42)

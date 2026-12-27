@@ -5,6 +5,7 @@ import { kit, part, front, hinged, carcass, bottle } from './fittings'
 import { broom } from './props'
 import { ROOMS, worldBox, toLocal } from './plan'
 import { edible } from './eat'
+import { holds } from './dishes'
 
 const PI = Math.PI, [, , W, D] = ROOMS.kitchen.size, C = '@cabinet', BACK = W - 0.02, MID = 0.54, WIDE = 0.88, DEEP = 0.4, TALL = 1.92 // against the wall beside the garden doors, facing across them
 /** Where the bin stands, in the kitchen's own metres. */
@@ -25,10 +26,10 @@ function mop(M) {
     for (let i = 0; i < 90; i++) { const u = r(-1, 1), w = r(-1, 1); K.add(tube([[u * 0.065, 0.118, w * 0.015], [u * 0.085, 0.06, w * 0.05], [u * 0.12 + r(-0.02, 0.02), 0.008, w * 0.1 + r(-0.02, 0.02)]], 0.0042, { seg: 6, rs: 5 }), 'knit', i % 5 ? '#e4dccb' : '#b9c4c4') }
   })
 }
-const bucket = (M) => kit(M, (K) => {
+const bucket = (M) => { const g = kit(M, (K) => {
   K.add(lathe([[0, 0], [0.1, 0], [0.13, 0.22], [0.136, 0.226], [0.126, 0.22], [0.096, 0.008], [0, 0.008]], { seg: 40 }), 'enamel', '#7f9aa0')
   K.add(tube([[-0.13, 0.215, 0], [-0.1, 0.3, 0.02], [0, 0.34, 0.03], [0.1, 0.3, 0.02], [0.13, 0.215, 0]], 0.0035, { seg: 24, rs: 8 }), 'iron', '#8d8a84'); K.add(cyl(0.008, 0.008, 0.09, 12), 'wood', '#a5774b', { p: [0, 0.34, 0.03], r: [0, 0, PI / 2] })
-})
+}); holds(g, [0.012, 0.195, 0.096, 0.123]); return g }
 const spray = (M) => kit(M, (K) => {
   bottle(K, [0, 0, 0], 0.17, 0.036, '#8fb3a4', '#e4dccb', { label: '#f3eee0' })
   K.add(box(0.026, 0.028, 0.062, { r: 0.006, seg: 3 }), 'enamel', '#e4dccb', { p: [0, 0.182, 0.012] }); K.add(tube([[0, 0.172, 0.036], [0, 0.155, 0.04], [0, 0.142, 0.034]], 0.004, { seg: 8, rs: 6 }), 'enamel', '#c9593b')
@@ -38,7 +39,7 @@ export function cleaningThings(M) {
   const at = (x, y, z) => [BACK - z, y, MID + x], floor = 0.088, put = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry + PI / 2; g.userData.loose = loose; return g }
   return [
     put(broom(M), at(-0.28, floor, 0.17), 0, { id: 'broom', name: 'broom', tool: 'broom', level: true, thin: 0.13 }), put(mop(M), at(0, floor, 0.17), 0, { id: 'mop', name: 'mop', tool: 'mop', level: true, thin: 0.13 }),
-    put(bucket(M), at(0.27, floor, 0.2), 0.4, { id: 'bucket', name: 'bucket', level: true }),
+    put(bucket(M), at(0.27, floor, 0.2), 0.4, { id: 'bucket', name: 'bucket', level: true, pail: true }),
     put(kit(M, (K) => K.add(folded(0.17, 0.15, 0.022, 9), 'linen', '#d8b45c', { p: [0, 0.011, 0] })), at(0.02, 1.638, 0.26), 0.2, { id: 'cloth', name: 'cloth', tool: 'cloth', soft: true, level: true, up: 'cloth', down: 'cloth' }),
     ...[0, 1].map((i) => put(kit(M, (K) => { K.add(cyl(0.055, 0.055, 0.1, 28).translate(0, 0.05, 0), 'linen', '#e9e2d4'); K.add(cyl(0.02, 0.02, 0.102, 16).translate(0, 0.05, 0), 'cork', '#a08b6c') }), at(-0.2 + i * 0.12, 1.638, 0.14), 0, { id: `roll-${i + 1}`, name: 'kitchen roll', soft: true })),
     put(kit(M, (K) => K.add(box(0.13, 0.18, 0.07, { r: 0.006 }), 'enamel', '#5f8291', { p: [0, 0.09, 0] })), at(0.27, 1.638, 0.2), 0, { id: 'soapbox', name: 'box of washing powder', level: true }),

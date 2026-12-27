@@ -9,7 +9,7 @@ import { SHOES, shoes, coat } from './hall'
 import { wx } from './weather'
 import { time } from './fx'
 
-const PI = Math.PI, clamp = (v) => Math.min(1, Math.max(0, v)), ease = (k) => k * k * (3 - 2 * k)
+const PI = Math.PI, clamp = (v) => Math.min(1, Math.max(0, v))
 export const CLOTHES = [['grey jumper', '#8d8894', 'knit', 0.74], ['green shirt', '#5d6b5a', 'linen', 1.0], ['oat shirt', '#c4b698', 'linen', 0.7], ['rust jumper', '#7a4b40', 'knit', 1.05], ['blue shirt', '#54616b', 'linen', 0.72]]
 const BASKET = [3.62, 2.81], MACHINE = [-3.45, 0.36], DRUM = [-3.45, 0.47, 0.42], CYCLE = 45, DRY = 75 // seconds
 const A = V(-4.15, 1.98, 0.1), B = V(-4.95, 1.9, 3.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
@@ -220,5 +220,5 @@ export class Laundry {
 export function paper(M) {
   const g = new THREE.Group(), roll = kit(M, (K) => { K.add(cyl(0.05, 0.05, 0.1, 28), 'paper', '#e9e2d4', { r: [0, 0, PI / 2] }); K.add(cyl(0.02, 0.02, 0.102, 20), 'paper', '#a08b6c', { r: [0, 0, PI / 2] }) })
   const tail = kit(M, (K) => K.add(box(0.096, 0.11, 0.0012, { r: 0, seg: 1 }), 'paper', '#e9e2d4', { p: [0, -0.055, 0] })); tail.position.set(0, 0, 0.0505); g.add(roll, tail); g.position.set(-0.47, 0.72, 0.075)
-  return part(g, (k) => { roll.rotation.x = k * 5; tail.scale.y = k < 0.7 ? 1 + k * 2 : 0.4 + (k - 0.7) * 2 }, { sec: 0.7, on: 'paper', once: true, live: false })
+  return part(g, (k) => { roll.rotation.x = k * 7 }, { sec: 0.7, on: 'paper', once: true, live: false })
 }

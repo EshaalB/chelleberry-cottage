@@ -22,6 +22,8 @@ export const EAT = {
   pizza: { n: 8, wedge: true, crumb: '#edcf96', cream: '#f0b94a', verb: 'Eat a slice', with: 'Chicken pizza, halal: chicken, cheese, tomato, peppers, olives' }, roti: { n: 4, thin: true, crumb: '#ecc88c', verb: 'Tear off some roti', with: 'Roti: wholewheat flour, water' },
   tender: { n: 3, crumb: '#f6ead4', crisp: true, verb: 'Eat the tender', with: 'Chicken tenders, halal: chicken breast, flour, crumbs, spices' }, strip: { n: 3, crumb: '#f6ead4', crisp: true, verb: 'Eat the strip', with: 'Chicken strips, halal: chicken breast, flour, crumbs, chilli' },
   drumstick: { n: 4, crumb: '#f0dcbc', crisp: true, verb: 'Eat the fried chicken', with: 'Fried chicken, halal: chicken, flour, spices' }, samosa: { n: 3, crumb: '#e0b55e', crisp: true, verb: 'Eat the samosa', with: 'Samosa: potato, peas, cumin, pastry' },
+  mince: { n: 1 }, chicken: { n: 1 }, spice: { n: 12 }, cardamom: { n: 12 }, sugar: { n: 12 }, 'tea-tin': { n: 12 }, ice: { n: 6, crisp: true, pick: '#dcebf0', verb: 'Crunch some ice' },
+  icecream: { n: 6, pick: '#fbe9bd', verb: 'Eat some ice cream', with: 'Ice cream: milk, cream, sugar' }, mangoes: { n: 5, crumb: '#ffb52e', verb: 'Eat the mango', with: 'A chaunsa, by the look of it' },
   kiwi: { n: 3, crumb: '#8fae3a', verb: 'Eat the kiwi' }, avocado: { n: 4, crumb: '#cdd583', verb: 'Eat the avocado' }, lemon: { n: 3, crumb: '#f0de84', verb: 'Bite the lemon' },
   'apple-1': { n: 5, crisp: true, crumb: '#f3e8c4', verb: 'Eat the apple' }, 'apple-2': { n: 5, crisp: true, crumb: '#f3e8c4', verb: 'Eat the apple' },
 }

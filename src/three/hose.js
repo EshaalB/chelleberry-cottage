@@ -4,8 +4,8 @@ import { kit } from './fittings'
 import { V, cyl, lathe, box, tube } from './geo'
 import { GARDEN, POND, footing } from './garden'
 
-export const REEL = [3.15, 0.92, 0.02], LENGTH = 11.6
-const PI = Math.PI, N = 44, FINE = 3, SIDES = 7, R = 0.0105, RUBBER = '#3f6b4c'
+export const REEL = [3.15, 0.92, 0.02], LENGTH = 15.5
+const PI = Math.PI, N = 56, FINE = 3, SIDES = 7, R = 0.0105, RUBBER = '#3f6b4c'
 /** Which raised bed is this point over, or -1? */
 const bed = (x, z, m = 0) => GARDEN.beds.findIndex(([a, b]) => Math.abs(x - a) < 0.86 + m && Math.abs(z - b) < 0.48 + m)
 
@@ -101,7 +101,7 @@ export function hose(M) {
   const n = 190, D = Array.from({ length: n }, () => ({ p: V(0, 0, 0), v: V(0, 0, 0), on: false })), drops = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.0042, 0.06, 2, 5).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: '#e4f0f1', roughness: 0.05, transparent: true, opacity: 0.55, envMapIntensity: 2, depthWrite: false }), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), z = V(0, 0, 1), sc = V(1, 1, 1)
   drops.frustumCulled = false; drops.visible = false; drops.userData.air = true; root.add(drops); let due = 0, next = 0
   /** tip and dir: where it leaves and which way, while it is running. land(p, bed, inPond) for each streak that comes down. */
-  function spray(dt, tip, dir, land) {
+  function spray(dt, tip, dir, land, cups = []) {
     if (tip) for (due += dt * 150; due >= 1; due--) {
       const d = D[next++ % n], k = Math.random() * dt
       d.on = true
@@ -119,7 +119,7 @@ export function hose(M) {
         d.t += dt
         d.v.y -= 9.8 * dt
         d.v.multiplyScalar(1 - 0.25 * dt)
-        d.p.addScaledVector(d.v, dt)
+        d.p.addScaledVector(d.v, dt); const c = d.v.y < 0 && cups.find((c) => d.p.y < c.y && d.p.y > c.y - 0.24 && Math.hypot(d.p.x - c.x, d.p.z - c.z) < c.r); if (c) { d.on = false; c.hit() }
         const w = bed(d.p.x, d.p.z), pond = ((d.p.x - GARDEN.pond[0]) / GARDEN.pond[2]) ** 2 + ((d.p.z - GARDEN.pond[1]) / GARDEN.pond[3]) ** 2 < 1, f = pond ? POND.top : w >= 0 ? 0.4 : footing(d.p.x, d.p.z)
         if (d.p.y < f || d.p.z < 0.03) { d.on = false; d.p.y = Math.max(f, d.p.y); land(d.p, w, pond) } else if (d.t > 3) d.on = false
       }

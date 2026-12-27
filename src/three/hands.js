@@ -3,8 +3,9 @@
 import * as THREE from 'three'
 import { inked } from './materials'
 import { Space } from './space'
-import { ROOMS, DOORS, toWorld, toLocal, vector, point, side } from './plan'
+import { COLD, ROOMS, DOORS, toWorld, toLocal, vector, point, side } from './plan'
 import { GARDEN } from './garden'
+import { BATH } from './bath'
 import { SINK, DINE, HOB } from './kitchen'
 import { spill } from './fittings'
 import { ripple } from './weather'
@@ -13,7 +14,7 @@ import { solidBox } from './aim'
 import { tasty } from './materials'
 import * as P from './props'
 import { edible, bitable, peeled } from './eat'
-import { COOK, MOST as FULL, cooks, ready, named, pieces, eater, shell } from './cook'
+import { COOK, MOST as FULL, becomes, broth, cooks, ready, named, pieces, eater, shell } from './cook'
 import { single } from './plants'
 import { ONE as GROWN } from '../services/growth'
 import { flame, steam, time } from './fx'
@@ -29,7 +30,7 @@ const VERB = { yogurt: 'Eat some yogurt', salad: 'Eat some salad', soup: 'Eat so
 // closed fronts: nothing goes in, or comes out, until they are open. No part: never.
 const SHUT = {
   hall: [[null, [1.55, 0.67, 1.24], [2.04, 0.82, 1.71]]],
-  kitchen: [[null, [0, 0, 0], [0.64, 0.862, 0.62]], ['cup-left', [0.64, 0.05, 0], [1.13, 0.862, 0.61]], ['cup-sink', [1.13, 0.05, 0], [1.77, 0.68, 0.61]], ['cup-slim', [1.77, 0.05, 0], [1.94, 0.862, 0.61]], ['cup-corner', [0, 0.05, 0.62], [0.61, 0.862, 1.05]], ['cup-bread', [0, 0.05, 1.65], [0.61, 0.862, 2.07]], [null, [0, 0, 3.0], [0.36, 1.5, 3.38]], ['fridge', [0, 0.62, 2.07], [0.67, 1.79, 2.73]], ['freezer', [0, 0.05, 2.07], [0.67, 0.615, 2.73]], ['cupboard', [2.09, 1.51, 0], [2.77, 2.27, 0.37]], ['cupboard-low', [1.94, 0.08, 0], [2.76, 0.67, 0.61]], [null, [1.94, 0.67, 0], [2.76, 0.862, 0.61]], ['pantry', [0.25, 0.05, 4.35], [1.15, 0.86, 4.8]], ['cleaning', [4.4, 0.02, 0.09], [4.82, 2, 0.99]], [null, [2.61, 0, 4.46], [2.91, 0.55, 4.8]], ['oven', [0, 0.09, 1.04], [0.61, 0.75, 1.66]], [null, [0.08, 0.88, 0.08], [0.62, 1.16, 0.62]], [null, [3.35, 0, 3.85], [3.85, 0.9, 4.65]], [null, [3.35, 0, 2.35], [3.85, 0.9, 3.15]]],
+  kitchen: [[null, [0, 0, 0], [0.64, 0.862, 0.62]], ['cup-left', [0.64, 0.05, 0], [1.13, 0.862, 0.61]], ['cup-sink', [1.13, 0.05, 0], [1.77, 0.68, 0.61]], ['cup-slim', [1.77, 0.05, 0], [1.94, 0.862, 0.61]], ['cup-corner', [0, 0.05, 0.62], [0.61, 0.862, 1.05]], ['cup-bread', [0, 0.05, 1.65], [0.61, 0.862, 2.07]], [null, [0, 0, 3.0], [0.36, 1.5, 3.38]], ['fridge', ...COLD.fridge.box], ['freezer', ...COLD.freezer.box], ['cupboard', [2.09, 1.51, 0], [2.77, 2.27, 0.37]], ['cupboard-low', [1.94, 0.08, 0], [2.76, 0.67, 0.61]], [null, [1.94, 0.67, 0], [2.76, 0.862, 0.61]], ['pantry', [0.25, 0.05, 4.35], [1.15, 0.86, 4.8]], ['cleaning', [4.4, 0.02, 0.09], [4.82, 2, 0.99]], [null, [2.61, 0, 4.46], [2.91, 0.55, 4.8]], ['oven', [0, 0.09, 1.04], [0.61, 0.75, 1.66]], [null, [0.08, 0.88, 0.08], [0.62, 1.16, 0.62]], [null, [3.35, 0, 3.85], [3.85, 0.9, 4.65]], [null, [3.35, 0, 2.35], [3.85, 0.9, 3.15]]],
   living: [['side-left', [1.57, 0.16, 4.96], [2.07, 0.62, 5.4]], ['side-right', [0.57, 0.16, 4.96], [1.07, 0.62, 5.4]], ['side-drawer', [1.07, 0.42, 4.96], [1.57, 0.61, 5.4]], ['bedside', [-0.2, 0.44, 1.5], [0.26, 0.6, 1.94]], ['wardrobe', [-0.4, 0.4, 3.74], [0.22, 2.0, 4.62]], ['robe-drawer', [-0.4, 0.08, 3.74], [0.24, 0.4, 4.62]]],
   bath: [['sink-left', [0, 0.2, 2.055], [0.44, 0.78, 2.56]], ['sink-right', [0, 0.2, 1.55], [0.44, 0.78, 2.055]], ['shower-door', [2.86, 0.06, 0], [3.8, 2.1, 0.94]], ['cabinet', [0, 1.26, 1.63], [0.17, 1.96, 2.2]], [null, [3.05, 0, 1.79], [3.8, 0.9, 2.44]]],
 }
@@ -150,7 +151,7 @@ export class Hands {
     if (it.riders && (sure || V3(0, 1, 0).applyQuaternion(this.#base(it)).y < 0.5)) this.#scatter(it)
     const w = this.w, made = it.id === 'cup' && it.left > 0, wet = it.full > 0.02 || made || (it.id === 'kettle' && w.kettleFull); if (!wet && !it.in?.length) return
     if (!sure && V3(0, 1, 0).applyQuaternion(this.#base(it)).y > 0.2) return
-    const p = it.g.getWorldPosition(V3()), col = made ? P.DRINKS[it.kind].liquid ?? '#7f9a4a' : it.white ? '#f3eee2' : '#d3e4e6'
+    const p = it.g.getWorldPosition(V3()), col = made ? P.DRINKS[it.kind].liquid ?? '#7f9a4a' : typeof it.white === 'string' ? it.white : it.white ? '#f3eee2' : '#d3e4e6'
     if (it.in?.length) { this.#dish(it, []); if (it.dish) this.#soil(it, 1) }
     if (it.full > 0.02) this.#level(it, 0)
     if (it.id === 'kettle') { w.kettleFull = false; w.kettleHot = 0 }
@@ -394,22 +395,37 @@ export class Hands {
     return it
   }
   #soil(it, k) { it.dirt = k; it.g.userData.soil?.(k); if (k !== (it.mess ?? 0) || it.made) this.grime[it.id] = +k.toFixed(2); else delete this.grime[it.id] }
-  #level(it, k) { it.full = k; if (k < 0.01) it.white = false; it.g.userData.level?.(k, it.white); this.#look(it) }
+  /** The water in it has the colour of what is in there. */
+  #tint(it) { const b = it.stove ? broth(it.in, it.full > 0.02) : null; if (b) { it.brew = b; it.white = b.col } else if (it.stove && it.brew) { it.brew = null; it.white = false } }
+  #level(it, k) { it.full = k; if (k < 0.01) { it.white = false; it.brew = null } it.g.userData.level?.(k, it.white); this.#look(it) }
   /** Food in a pan, or on a plate. left: how much of a helping there still is. */
   #dish(it, list, left = 1) {
     it.in = list; it.portion = left
-    if (list.length && !it.pieces) { it.pieces = pieces(it.inner ? it.inner : it.id === 'pan' ? 0.06 : it.id === 'pot' ? 0.085 : it.holds ? it.r * 0.78 : it.dish === 'bowl' ? it.r * 0.55 : it.r * 0.62); it.g.add(it.pieces) }
+    if (list.length && !it.pieces) { it.pieces = pieces(it.inner ? it.inner : it.id === 'pan' ? 0.06 : it.id === 'pot' ? 0.085 : list.some(([k]) => COOK[k].dish) || it.holds ? (it.dish === 'bowl' ? it.r * 0.87 : it.id === 'pot' ? 0.1 : it.id === 'pan' ? 0.085 : it.inner * 1.15 || it.r * 0.6) : list[0][0] === 'ice' ? it.r * 0.5 : it.dish === 'bowl' ? it.r * 0.55 : it.r * 0.62); it.g.add(it.pieces) }
     if (list.length) this.food[it.id] = [...list.flat(), +left.toFixed(2)]; else if (it.holds) this.food[it.id] = [+today().replace(/-/g, '')]; else delete this.food[it.id] // finished today: it is filled again tomorrow
     if (it.holds) { it.name = list.length && list.every(([k]) => it.holds.includes(k)) ? it.full0 : it.dish; it.thing = null }
+    if (it.stove) { this.#tint(it); it.g.userData.level?.(it.full ?? 0, it.white) } else if (it.brew && !it.brew.tea) { if (list.length) { it.full = 0.12 + 0.5 * left; it.g.userData.level?.(it.full, it.white) } else this.#level(it, 0) }
     this.#look(it)
   }
   #look(it) {
-    if (it.pieces) { it.pieces.set ??= it.pieces.userData.set; it.pieces.set(it.in ?? [], it.portion); it.pieces.position.y = it.floor ? it.floor : it.id === 'pot' ? 0.0135 + 0.084 * (it.full ?? 0) : it.id === 'pan' ? 0.0095 : it.dish === 'bowl' ? (it.holds ? 0.029 : 0.02) + (it.full ?? 0) * it.tall * 0.6 : 0.0112 }
+    if (it.pieces) { it.pieces.set ??= it.pieces.userData.set; it.pieces.set(it.in ?? [], it.portion); it.pieces.position.y = it.floor ? it.floor : it.id === 'pot' ? 0.0135 + 0.084 * (it.full ?? 0) : it.id === 'pan' ? 0.0095 : it.in?.[0]?.[0] === 'ice' ? 0.004 + (it.full ?? 0) * it.tall * 0.72 : it.dish === 'bowl' ? (it.in?.some(([k]) => COOK[k].dish) ? it.tall - 0.011 : 0.02) + (it.full ?? 0) * it.tall * 0.6 : 0.0112 }
     if (it.stove && it.g.userData.lid) { const open = it.in?.length || it.full > 0.02 ? 1 : 0; if (open !== (it.ajar ?? 0)) { it.ajar = open; this.w.animate(0.35, (k) => { it.g.userData.lid(open ? ease(k) : 1 - ease(k)); this.w.wake() }, 'pot-lid') } }
   }
+  /** Degrees: what it has come to where it stands. 4 in the fridge, -18 in the freezer, 21 in the house. */
+  #air(it) { return it.shut === 'fridge' ? 4 : it.shut === 'freezer' ? -18 : 21 }
+  warmth(it) { return it.stove ? Math.round(21 + (it.hot ?? 0) * 78) : (it.temp ??= this.#air(it)) }
+  #eaten(it) { return Boolean(it.in?.length || it.full > 0.02 || (it.keep ? (it.done ?? 0) < it.keep : food(it) && !it.gone)) }
+  /** A word for it, for anything you would eat or drink. */
+  feel(it) { if (!this.#eaten(it) || it.id === 'cup') return ''; const t = this.warmth(it); return t < -3 ? 'frozen' : t < 12 ? 'cold' : t > 56 ? 'hot' : t > 34 ? 'warm' : '' }
+  /** Everything drifts toward the air it is in: about three minutes for a hot plate to cool. */
+  #drift(dt) {
+    if ((this.dT = (this.dT ?? 0) + dt) < 0.5) return; const s = Math.min(60, this.dT); this.dT = 0
+    for (const it of this.items.values()) { if (it.stove || it.temp === undefined || it.fly) continue; const air = this.#air(it); if (Math.abs(it.temp - air) < 0.4) { it.temp = air; continue } it.temp += (air - it.temp) * (1 - Math.exp(-s / (air < 21 ? 70 : 170))); if (it.vapour && it.temp < 46) this.#clear(it) }
+  }
+  #clear(it) { const s = it.vapour; it.vapour = null; if (!s) return; s.removeFromParent(); s.geometry?.dispose(); s.material?.dispose(); this.w.wake() }
   /** The hob does its work, a little every frame. Nothing burns while you are out of the kitchen. */
   heat(dt) {
-    const w = this.w, here = w.place === 'kitchen'
+    const w = this.w, here = w.place === 'kitchen'; this.#drift(dt)
     for (const it of this.items.values()) {
       if (!it.stove) continue
       const i = it.room === 'kitchen' ? HOB.findIndex((_, q) => this.#on(q) === it) : -1, lit = i >= 0 && w.on_[`hob-${i}`], was = it.hot ?? 0, wet = it.full > 0.02
@@ -418,12 +434,13 @@ export class Hands {
       const fry = it.hot > (wet ? 0.7 : 0.3) && Boolean(it.in?.length || wet)
       if (fry !== Boolean(it.fry)) { it.fry = fry; if (fry) w.loops.set(`fry-${it.id}`, { name: wet ? 'simmer' : 'sizzle', at: it.mid.clone(), room: 'kitchen' }); else w.loops.delete(`fry-${it.id}`) }
       if (!it.in?.length || !fry) { if (lit && here && it.hot < 1) w.wake(); continue }
-      const top = !here ? 1.25 : wet ? 1.3 : 2, before = Math.min(...it.in.map((q) => q[1])), worst = Math.max(...it.in.map((q) => q[1]))
+      const top = !here ? 1.25 : it.brew?.tea ? 1.1 : wet ? 1.3 : 2, before = Math.min(...it.in.map((q) => q[1])), worst = Math.max(...it.in.map((q) => q[1]))
       for (const q of it.in) if (q[1] < top) q[1] = Math.min(top, q[1] + (dt * it.hot) / COOK[q[0]].sec / (q[1] > 1 ? 1.8 : 1))
       this.#dish(it, it.in); if (here) w.recipe.dial(it, Math.min(...it.in.map((q) => q[1])), Math.max(...it.in.map((q) => q[1])))
       const low = Math.min(...it.in.map((q) => q[1])), high = Math.max(...it.in.map((q) => q[1]))
-      if (here && before < 1 && low >= 1) { w.hooks.say?.('That’s ready. Bring a plate or a bowl to it', 'good'); w.hooks.sound?.('done'); w.keep(); w.emit() } else if (before < 0.75 && low >= 0.75) w.emit()
-      if (here && worst < 1.5 && high >= 1.5) w.hooks.say?.('It’s starting to burn. Serve it, or turn the ring off', 'bad')
+      { const b = before < 0.75 && low >= 0.75 && becomes(it.in, wet); if (b) { if (wet) this.#level(it, 0); this.#dish(it, [[b, 1]]); if (here) { w.hooks.say?.(`${named(it.in)}, ready. Bring a clean bowl to it`, 'good'); w.hooks.sound?.('done'); w.recipe.cheer(it.mid) } w.keep(); w.emit(); continue } }
+      if (here && before < 1 && low >= 1 && it.brew?.tea) { w.hooks.say?.(`The ${it.brew.name} is ready. Bring a mug to it`, 'good'); w.hooks.sound?.('done'); w.keep(); w.emit() } else if (here && before < 1 && low >= 1) { w.hooks.say?.('That’s ready. Bring a plate or a bowl to it', 'good'); w.hooks.sound?.('done'); w.keep(); w.emit() } else if (before < 0.75 && low >= 0.75) w.emit()
+      if (here && worst < 1.5 && high >= 1.5 && !it.brew?.tea) w.hooks.say?.('It’s starting to burn. Serve it, or turn the ring off', 'bad')
       if (here && !w.calm) it.pieces.position.y += Math.random() * 0.0007
       w.wake()
     }
@@ -442,7 +459,7 @@ export class Hands {
         this.#dish(o, [...(o.in ?? []), [raw, o.stove ? 0 : 1]])
         if (it.keep) it.done = (it.done ?? 0) + 1; else { it.done = food(it).n; it.open = false }
         this.#finish(it, true); if (!it.keep) it.g.visible = false
-        if (['rice', 'pasta', 'lentils', 'oats'].includes(raw) && !(o.full > 0.02) && !this.told.has('dry')) { this.told.add('dry'); w.hooks.say?.('That wants water with it. Fill the pot at the tap') }
+        if (raw === 'ice') o.temp = 3; if (['rice', 'pasta', 'lentils', 'oats'].includes(raw) && !(o.full > 0.02) && !this.told.has('dry')) { this.told.add('dry'); w.hooks.say?.('That wants water with it. Fill the pot at the tap') }
         await w.animate(0.28, (k) => { o.pieces.position.y = 0.012 + 0.11 * (1 - k * k); w.wake() }, 'fall'); this.#look(o); w.hooks.sound?.(o.hot > 0.3 ? 'hiss' : 'set-down')
         if (o.stove && !w.on_['hob-0'] && !w.on_['hob-1'] && !w.on_['hob-2'] && !w.on_['hob-3'] && !this.told.has('hob')) { this.told.add('hob'); w.hooks.say?.('Light the ring under it when you’re ready') }
         return
@@ -455,9 +472,9 @@ export class Hands {
       const [pan, to] = it.stove ? [it, o] : [o, it], q = it.g.quaternion.clone(), tip = new THREE.Quaternion().setFromAxisAngle(V3(you.z, 0, -you.x), it.stove ? -0.7 : 0).multiply(q)
       await this.#along(it.g, [[over.x + you.x * (it.stove ? 0.1 : 0.17), over.y + 0.15, over.z + you.z * (it.stove ? 0.1 : 0.17)]], [0.55])
       await w.animate(0.45, (k) => { it.g.quaternion.slerpQuaternions(q, tip, ease(k)); w.wake() }, 'tip')
-      const list = pan.in, wet = pan.full > 0.02; this.#dish(pan, []); if (wet) this.#level(pan, 0); this.#soil(pan, 1); this.#dish(to, list); to.wet = wet; w.hooks.sound?.('set-down'); w.hooks.did?.('cooked')
+      const list = pan.in, wet = pan.full > 0.02, b = pan.brew; this.#dish(pan, []); if (wet) this.#level(pan, 0); this.#soil(pan, 1); if (b && to.dish === 'bowl') { to.brew = b; to.white = b.col } this.#dish(to, list); to.wet = b ? 'soup' : wet; w.hooks.sound?.('set-down'); w.hooks.did?.('cooked')
       await w.animate(0.35, (k) => { it.g.quaternion.slerpQuaternions(tip, q, ease(k)); w.wake() }, 'tip')
-      w.recipe.served(list, to); if (!list.every(([k]) => COOK[k].cold)) this.#steam(to)
+      w.recipe.served(list, to); if (!list.every(([k]) => COOK[k].cold)) this.#steam(to, this.warmth(pan) > 50 ? 84 : 40)
     } finally { this.busy = false; w.dirty.add(o.room); w.keep(); w.emit();
       if (it.g.parent === root && !it.gone && this.items.has(it.id)) this.#again(it)
     }
@@ -480,6 +497,25 @@ export class Hands {
     w.hooks.sound?.(o.hot > 0.3 ? 'hiss' : 'set-down', { gain: 0.6 }); drip.removeFromParent(); s.removeFromParent(); this.lifted = null; drip.traverse((m) => { m.geometry?.dispose(); m.material?.dispose() })
     w.animate(0.5, (k) => { if (o.pieces) o.pieces.scale.setScalar(0.72 + 0.28 * ease(k)); w.wake() }, 'spread')
     return drop
+  }
+  /** Out of the pot in a thin stream, from a little height, until the mug is full. Four to a pot. */
+  async #pourTea(o) {
+    const w = this.w, h = this.held, { it } = h, pot = it.stove ? it : o, cup = pot === it ? o : it, root = w.rooms[o.room].root; if (this.busy) return; const b = pot.brew
+    this.busy = true; this.held = null; this.ring(null); this.#lift(it.g, root); w.emit()
+    const [mx, mz] = toLocal(o.room, w.me.x, w.me.z), at = o.g.position.clone(), you = V3(mx - at.x, 0, mz - at.z).normalize(), side = V3(you.z, 0, -you.x), q = it.g.quaternion.clone(), level = pot === it ? this.#base(it) : q
+    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.003, 1, 12).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.25 })); stream.visible = false; root.add(stream)
+    try {
+      // the pot leans over the mug; or, with the pot on its ring, the mug comes to the rim and the pot leans to it
+      const spot = pot === it ? at : V3(at.x + you.x * 0.2, at.y + 0.02, at.z + you.z * 0.2), axis = pot === it ? side : you, top = spot.y + cup.tall, tip = new THREE.Quaternion().setFromAxisAngle(V3(axis.z, 0, -axis.x), pot === it ? -0.95 : 0.6)
+      if (pot === it) { const to = V3(at.x + side.x * 0.165, top + 0.1, at.z + side.z * 0.165); w.animate(0.5, (k) => it.g.quaternion.slerpQuaternions(q, level, ease(k)), 'level'); await this.#along(it.g, [to.toArray()], [0.6]) } else await this.#along(it.g, [spot.toArray()], [0.55])
+      const g = pot.g, p0 = g.position.clone(), q0 = g.quaternion.clone(), q1 = tip.clone().multiply(q0), up = pot === it ? 0 : 0.16, high = pot.tall * 0.92
+      await w.animate(0.55, (k) => { g.quaternion.slerpQuaternions(q0, q1, ease(k)); g.position.set(p0.x, p0.y + up * ease(k), p0.z); w.wake() }, 'tip')
+      stream.position.set(spot.x, spot.y + Math.max(cup.tall + 0.05, up ? up + 0.04 : high * 0.55 + 0.05), spot.z); stream.visible = true; w.hooks.sound?.('pour', { dur: 1.6, gain: 0.6 }); const f = pot.full; cup.brew = b; cup.white = b.col
+      await w.animate(1.7, (k) => { const n = 0.88 * k; cup.white = b.col; cup.full = Math.max(0.011, n); cup.brew = b; cup.g.userData.level(cup.full, b.col); stream.scale.y = Math.max(0.01, stream.position.y - spot.y - cup.tall * (0.12 + 0.75 * n)); pot.full = Math.max(0.03, f - 0.24 * k); pot.g.userData.level(pot.full, b.col); this.#look(pot); w.wake() }, 'milk')
+      stream.visible = false; if (pot.full < 0.06) { this.#dish(pot, []); this.#level(pot, 0); this.#soil(pot, 1) }
+      await w.animate(0.45, (k) => { g.quaternion.slerpQuaternions(q1, q0, ease(k)); g.position.set(p0.x, p0.y + up * (1 - ease(k)), p0.z); w.wake() }, 'tip')
+      if (pot === o) { g.position.copy(at); g.quaternion.copy(q0) } this.#steam(cup, this.warmth(pot) > 50 ? 84 : 40); w.hooks.did?.('cooked'); w.recipe.served([[b.name === 'chai' ? 'milk' : 'tea', 1], ['tea', 1], ['sugar', 1], ['cardamom', 1]], cup)
+    } finally { stream.removeFromParent(); stream.geometry.dispose(); stream.material.dispose(); this.busy = false; w.dirty.add(o.room); w.keep(); w.emit(); this.#again(it) }
   }
   /** Milk, from the bottle, into whatever will hold it. */
   async milk(o) {
@@ -509,16 +545,15 @@ export class Hands {
       const go = (a, b, s) => w.animate(s, (k) => { g.position.lerpVectors(a, b, ease(k)); w.wake() }, 'slide')
       w.animate(0.45, (k) => g.quaternion.slerpQuaternions(q0, flat, ease(k)), 'level'); await go(from, door, 0.5); await go(door, mid, 0.45); w.hooks.sound?.('set-down'); await w.toggle('microwave', false); let here = true; here = await this.#alone(it, async () => {
       const at = p.g.getWorldPosition(V3()); w.loops.set('microwave', { name: 'microwave', at, room: 'kitchen' }); p.light(0.8)
-      await w.animate(5, (k) => { p.turn.rotation.y = k * 12.566; w.wake() }, 'turntable'); p.turn.rotation.y = 0; p.light(0); w.loops.delete('microwave'); w.hooks.sound?.('beep') })
-      if (it.in?.length) { for (const c of it.in) if (!COOK[c[0]].cold) c[1] = Math.max(c[1], Math.min(1, c[1] + 0.7)); this.#dish(it, it.in, it.portion) }
-      if (!here) { w.hooks.did?.('warmed'); this.#leave(it, 'kitchen', [0.36, 0.9, 1.3]); return this.#steam(it) }
-      await w.toggle('microwave', true); await go(mid, door, 0.45); this.#lift(g, w.rooms.kitchen.root); w.toggle('microwave', false); this.#steam(it); w.hooks.did?.('warmed')
+      const t0 = this.warmth(it), t1 = Math.min(92, t0 + 74), m = { mid: at, room: 'kitchen', box: { max: { y: at.y + 0.17 } } }; await w.animate(5, (k) => { p.turn.rotation.y = k * 12.566; it.temp = t0 + (t1 - t0) * k; w.recipe.dial(m, Math.min(1, it.temp / 70), 0, `${Math.round(it.temp)}°`); if (k >= 1) setTimeout(() => { m.dial.removeFromParent(); m.dial.material.map.dispose(); m.dial.material.dispose() }, 1600); w.wake() }, 'turntable'); p.turn.rotation.y = 0; p.light(0); w.loops.delete('microwave'); w.hooks.sound?.('beep') })
+      if (it.in?.length) { for (const c of it.in) if (!COOK[c[0]].cold && !COOK[c[0]].dish) c[1] = Math.max(c[1], Math.min(1, c[1] + 0.7)); this.#dish(it, it.in, it.portion) }
+      if (!here) { w.hooks.did?.('warmed'); this.#leave(it, 'kitchen', [0.36, 0.9, 1.3]); return this.#steam(it, it.temp) }
+      await w.toggle('microwave', true); await go(mid, door, 0.45); this.#lift(g, w.rooms.kitchen.root); w.toggle('microwave', false); this.#steam(it, it.temp); w.hooks.did?.('warmed'); w.hooks.say?.(it.temp > 56 ? `Hot now, ${Math.round(it.temp)}°` : `Only ${Math.round(it.temp)}° yet. Once more would do it`)
     } finally { w.loops.delete('microwave'); p.light(0); if (it.room === null) { this.busy = false; g.quaternion.copy(q); this.#again(it) } w.emit() }
   }
-  /** It steams for a minute or so, wherever you take it. */
-  #steam(it) {
-    it.vapour?.removeFromParent(); const s = (it.vapour = steam(Math.max(0.07, it.r * 1.4), 0.2, 0.3)); s.position.y = it.low + it.tall; s.userData.air = true; it.g.add(s)
-    setTimeout(() => { if (it.vapour === s) it.vapour = null; s.removeFromParent(); s.geometry?.dispose(); s.material?.dispose(); this.w.wake() }, 75000)
+  /** Hot, and it steams until it has cooled, wherever you take it. */
+  #steam(it, t = 84) {
+    it.temp = t; this.#clear(it); if (t < 46) return; const s = (it.vapour = steam(Math.max(0.07, it.r * 1.4), 0.2, 0.3)); s.position.y = it.low + it.tall; s.userData.air = true; it.g.add(s)
   }
   /** Bread down into the slot, the lever, and up it comes brown. */
   async brown() {
@@ -609,7 +644,7 @@ export class Hands {
   #closed(room, x, y, z) { return (SHUT[room] ?? []).find((c) => within(c, x, y, z) && !(c[0] === 'shower-door' && this.w.inShower) && !(c[0] && this.w.parts[c[0]]?.k > 0.6)) }
   #never(room, x, y, z) {
     const w = this.w
-    if (room === 'garden') { const [px, pz, a, b] = GARDEN.pond; return ((x - px) / (a * 1.2)) ** 2 + ((z - pz) / (b * 1.2)) ** 2 < 1 }
+    if (room === 'garden') { const [px, pz, a, b] = GARDEN.pond; return ((x - px) / (a * 1.1)) ** 2 + ((z - pz) / (b * 1.1)) ** 2 < 1 }
     if (room === 'bath') return y > 0.1 && y < 0.6 && x > 0.6 && x < 2.55 && z < 1 && w.bathful > 0.02
     if (room === 'kitchen') return (x < 0.62 && z > 1.05 && z < 1.65 && y > 0.88 && y < 1) || (y < 1.05 && y > 0.88 && Math.abs(x - RACK.x) < 0.19 && z < 0.44) // the hob, and the rack: those have places of their own
     if (room === 'living') return x > 8.35 && z > 3 && z < 4.1 && y < 0.95 && (w.fireK > 0.02 || x > 8.65)
@@ -687,7 +722,7 @@ export class Hands {
       for (const it of this.items.values()) {
         if (it.room !== w.place || it.gone || (it.id === 'kettle' && w.on_['kettle-switch'])) continue
         if (this.#closed(it.room, it.g.position.x, it.g.position.y + it.low + 0.01, it.g.position.z)) continue
-        it.thing ??= { id: `item-${it.id}`, item: it.id, label: `Pick up the ${it.name}`, go: it.id === 'can' ? 1 : 0 }; it.thing.room = it.room; out.push(it.thing)
+        it.thing ??= { id: `item-${it.id}`, item: it.id, label: `Pick up the ${it.name}`, go: it.id === 'can' ? 1 : 0 }; it.thing.room = it.room; { const f = this.feel(it); it.thing.label = `Pick up the ${it.name}${f && `, ${f}`}` } out.push(it.thing)
         if (w.prompt === it.thing.id && it.stove) { const i = this.ringOf(it); if (i >= 0) out.push({ id: 'sip', now: true, extra: true, label: w.on_[`hob-${i}`] ? 'Turn the ring off' : 'Light the ring under it', do: () => w.toggle(`hob-${i}`) }) }
         if (w.prompt === it.thing.id && this.#edible(it)) out.push({ id: 'sip', act: 'sip', now: true, extra: true, label: this.#edible(it) })
         if (w.prompt === it.thing.id && it.name === 'candles') out.push(w.wick(it.id, 'candles'))
@@ -700,9 +735,9 @@ export class Hands {
     if (room === 'kitchen' && it.id === 'kettle') out.push((this.fillT ??= { id: 'fill', room, act: 'fill', label: 'Fill the kettle', ...tap }))
     if (room === 'kitchen') {
       const sink = (key, act, label) => out.push(Object.assign((this[key] ??= { id: key, room, act, ...tap }), { label }))
-      if (it.in?.length || (it.dish && it.full > 0.02)) sink('emptyT', 'empty', `Empty the ${it.name}`)
+      if (it.in?.length || ((it.dish || it.pail) && it.full > 0.02)) sink('emptyT', 'empty', `Empty the ${it.name}`)
       else if (it.id === 'cup' || it.dirt > 0.02 || (it.wash && !it.g.userData.level) || (it.dish && !it.g.userData.level)) sink('washT', 'wash', `Wash the ${it.name}`)
-      else if (it.dish && it.g.userData.level) sink('wetT', 'draw', `Fill the ${it.name}`)
+      else if ((it.dish || it.pail) && it.g.userData.level) sink('wetT', 'draw', `Fill the ${it.name}`)
       if (it.dish && !(it.dirt > 0.02) && !(it.full > 0.02) && !it.in?.length && this.#slot(it)) out.push(Object.assign((this.rackT ??= { id: 'rack', room, act: 'rack', box: [[RACK.x - 0.19, 0.89, 0.14], [RACK.x + 0.19, 1.12, 0.45]], stand: [RACK.x, 0.98] }), { label: `Put the ${it.name} in the rack` }))
       if (it.dish && !it.stove && !(it.dirt > 0.02) && it.g.userData.level && !(it.full > 0.98)) out.push(Object.assign((this.pourT ??= { id: 'pour', room, act: 'pour', box: [[0, 0.55, 3.04], [0.36, 1.36, 3.36]], stand: [0.95, DISP.z] }), { label: `Fill the ${it.name} with water` }))
     }
@@ -711,12 +746,15 @@ export class Hands {
       if (o.room !== room || o === it || this.#closed(room, o.g.position.x, o.g.position.y + o.low + 0.01, o.g.position.z)) continue
       const m = this.#mix(it, o); if (m) out.push(Object.assign((o.intoT ??= { id: `into-${o.id}` }), { act: `${m[0]}-${o.id}`, room, label: m[1], target: o.box }))
     }
-    if (room === 'kitchen' && it.r < 0.125 && it.tall < 0.19 && !it.decor && !it.tool && !it.stove && (it.dish || food(it) || it.keep || it.id === 'cup')) out.push(Object.assign((this.waveT ??= { id: 'warm', room, act: 'warm', look: 'microwave', box: [[0.14, 0.9, 0.14], [0.56, 1.18, 0.56]], stand: [0.98, 0.98] }), { label: `Warm the ${it.name}` }))
+    if (room === 'kitchen' && it.r < 0.125 && it.tall < 0.19 && !it.decor && !it.tool && !it.stove && (it.dish || food(it) || it.keep || it.id === 'cup')) out.push(Object.assign((this.waveT ??= { id: 'warm', room, act: 'warm', look: 'microwave', box: [[0.14, 0.9, 0.14], [0.56, 1.18, 0.56]], stand: [0.98, 0.98] }), { label: `Warm the ${it.name}, ${Math.round(this.warmth(it))}° now` }))
     if (room === 'kitchen' && it.slice && !it.toasted && !it.done && !it.in?.length) out.push((this.toastT ??= { id: 'brown', room, act: 'brown', box: [[0.16, 0.9, 1.72], [0.34, 1.1, 2.02]], stand: [1.0, 1.85], label: 'Toast it' }))
     if (room === 'kitchen' && it.stove) HOB.forEach(([n, x, z], i) => !this.#on(i) && out.push(Object.assign(((this.ringT ??= [])[i] ??= { id: `on-${i}`, room, act: `on-${i}`, box: [[z - 0.12, 0.9, -x - 0.12], [z + 0.12, 0.96, -x + 0.12]], stand: [1.0, 1.4] }), { label: `Put the ${it.name} on the ${n} ring` })))
     }
+    if (it.pail && room === 'bath' && !(it.full > 0.95)) out.push({ ...(this.runT ??= { id: 'run', act: 'run', box: [[2.3, 0.72, 0.42], [2.62, 0.98, 0.7]], stand: [2.3, 1.3] }), room, label: `Fill the ${it.name}` })
+    if (it.pail && it.full > 0.02 && room === 'garden') out.push({ id: 'sip', now: true, extra: true, label: this.#overBed() >= 0 ? 'Pour it on the bed' : 'Pour it out', do: () => this.tip() })
+    if (it.pail && it.full > 0.02 && room === 'bath') out.push({ ...(this.tipT ??= { id: 'tipin', act: 'tipin', box: [[0.7, 0.15, 0.2], [2.25, 0.62, 0.95]], stand: [1.4, 1.3] }), room, label: 'Tip it into the bath' })
     if (it.id === 'hose') out.push({ id: 'sip', act: 'spray', now: true, extra: true, label: w.spraying ? 'Turn the water off' : 'Turn the water on' })
-    if (this.#edible(it)) out.push({ id: 'sip', act: 'sip', now: true, extra: true, label: this.#edible(it) })
+    if (this.#edible(it)) out.push({ id: 'sip', act: 'sip', now: true, extra: true, label: `${this.#edible(it)}${this.feel(it) && `, ${this.feel(it)}`}` })
     if (it.tool) out.push({ id: 'sip', now: true, extra: true, label: 'Lay it down', do: () => this.lay() })
     if (this.back) out.push({ id: 'back', act: 'back', now: true, label: it.id === 'kettle' ? 'Put the kettle back' : `Put the ${it.name} back`, room, target: this.#at(it.home) })
     else if (this.spot && !it.tool) out.push({ id: 'place', act: 'place', now: true, label: `Put the ${it.name} down`, room, target: this.#at({ room, p: this.spot }) })
@@ -724,10 +762,10 @@ export class Hands {
   }
   #edible(it) {
     if (it.use) return it.use
-    if (it.in?.length) return it.stove ? !this.held && 'Give it a shake' : it.slice ? `Eat the ${COOK[it.in[0][0]].name} on ${it.toasted ? 'toast' : 'bread'}` : 'Eat some'
+    if (it.in?.length && !(it.in[0][0] === 'ice' && it.full > 0.02)) return it.in[0][0] === 'ice' && ['glass', 'mug'].includes(it.dish) ? false : it.stove ? !this.held && 'Give it a shake' : it.slice ? `Eat the ${COOK[it.in[0][0]].name} on ${it.toasted ? 'toast' : 'bread'}` : 'Eat some'
     if (it.keep && (it.done ?? 0) >= it.keep) return false
     if (it.stove) return false
-    if (it.full > 0.02) return it.white ? 'Drink the milk' : 'Drink some water'
+    if (it.full > 0.02 && !it.pail) return it.brew?.tea ? `Drink the ${it.brew.name}` : it.white ? 'Drink the milk' : it.in?.[0]?.[0] === 'ice' ? 'Drink some iced water' : 'Drink some water'
     if (it.id === 'bananas') return !this.held && !it.gone && food(it).verb
     if (it.crop === 'banana' && !it.open) return this.held?.it === it && 'Peel the banana'
     return it.id === 'cup' ? it.left > 0 && (VERB[it.kind] ?? 'Take a sip') : food(it) && !it.gone && food(it).verb
@@ -754,11 +792,15 @@ export class Hands {
   /** What the thing in your hand does to that one: into the pan, onto the plate, over the cornflakes. [act, label] */
   #mix(it, o) {
     const raw = cooks(it), n = o.in?.length ?? 0, some = !it.keep || (it.done ?? 0) < it.keep
-    if (o.stove && raw && n < FULL) return ['into', `${raw === 'egg' ? 'Crack' : it.way ?? 'Slice'} the ${it.name} into the ${o.name}`]
-    if (o.stove && this.#takes(it) && ready(o.in)) return ['into', it.slice ? 'Put it on the bread' : `Serve it onto the ${it.name}`]
-    if (it.stove && this.#takes(o) && ready(it.in)) return ['into', `Tip it onto the ${o.name}`]
+    if (o.stove && raw && COOK[raw].brew && (o.dish === 'pan' || !(o.full > 0.02))) return null
+    if (o.stove && it.stove) return null
+    { const pot = o.stove ? o : it.stove ? it : null, cup = pot === o ? it : o; if (pot?.brew?.tea && ready(pot.in) && cup.g.userData.level && ['mug', 'glass', 'cup'].includes(cup.dish) && !cup.in?.length && !cup.kind) return cup.dirt > 0.02 || cup.full > 0.02 ? null : ['chai', `Pour ${pot.brew.name} into the ${cup.name}`] }
+    if (o.stove && raw && n < FULL && !o.in?.some(([k]) => COOK[k].dish)) return ['into', `${raw === 'egg' ? 'Crack' : it.way ?? 'Slice'} the ${it.name} into the ${o.name}`]
+    if (o.stove && this.#takes(it) && ready(o.in) && !o.brew?.tea) return ['into', it.slice ? 'Put it on the bread' : `Serve it onto the ${it.name}`]
+    if (it.stove && this.#takes(o) && ready(it.in) && !it.brew?.tea) return ['into', `Tip it ${o.dish === 'plate' ? 'onto' : 'into'} the ${o.name}`]
     if (o.stove && it.id === 'spoon' && n) return ['into', `Stir the ${o.name}`]
-    if (it.cold && some && ['bowl', 'plate'].includes(o.dish) && !o.kind && !(o.dirt > 0.02) && n < FULL && (!n || o.in.every(([k]) => COOK[k].cold))) return ['into', `Put some ${it.cold} ${o.dish === 'bowl' ? 'in' : 'on'} the ${o.name}`]
+    if (it.cold === 'ice' && some && ['glass', 'mug'].includes(o.dish) && !(o.dirt > 0.02) && n < 2) return ['into', `Drop some ice in the ${o.name}`]
+    if (it.cold && some && it.cold !== 'ice' && ['bowl', 'plate'].includes(o.dish) && !o.kind && !(o.dirt > 0.02) && n < FULL && (!n || o.in.every(([k]) => COOK[k].cold))) return ['into', `Put some ${it.cold} ${o.dish === 'bowl' ? 'in' : 'on'} the ${o.name}`]
     if (it.milk && some && o.dish && !o.stove && !o.kind && o.g.userData.level && !(o.dirt > 0.02) && !(o.full > 0.75)) return ['milk', n ? `Pour milk over the ${COOK[o.in[0][0]].name}` : `Pour milk into the ${o.name}`]
     return null
   }
@@ -771,10 +813,11 @@ export class Hands {
   do(act) {
     if (!['sip', 'spray', 'place', 'lift'].includes(act)) this.#straight(this.held?.it)
     if (/^milk-/.test(act)) return this.milk(this.items.get(act.slice(5)))
+    if (/^chai-/.test(act)) return this.#pourTea(this.items.get(act.slice(5)))
     if (/^into-/.test(act)) return this.#into(this.items.get(act.slice(5)))
     if (/^nest-/.test(act)) { const s = this.#inside(this.held.it, this.items.get(act.slice(5))); return s ? this.put(s) : this.w.hooks.say?.('It’s full') }
     if (/^on-/.test(act)) { const i = +act.at(-1), [, x, z] = HOB[i]; return this.#down('kitchen', V3(z, 0.9365, -x), new THREE.Quaternion().setFromAxisAngle(UP, this.held.it.id === 'pan' ? -Math.PI / 2 - (i % 2 ? 0.5 : 0.2) : Math.PI / 2), true) }
-    return { warm: () => this.warm(), brown: () => this.brown(), sip: () => this.sip(), spray: () => this.w.spray(), fill: () => this.fill(), wash: () => this.wash(), draw: () => this.draw(), empty: () => this.empty(), pour: () => this.pour(), rack: () => {
+    return { warm: () => this.warm(), brown: () => this.brown(), sip: () => this.sip(), spray: () => this.w.spray(), fill: () => this.fill(), wash: () => this.wash(), draw: () => this.draw(), run: () => this.run(), tipin: () => this.tip(), empty: () => this.empty(), pour: () => this.pour(), rack: () => {
       const s = this.#slot(this.held.it)
       return s && this.#down('kitchen', s.p, s.q, true)
     }, back: () => this.back0(), place: () => this.put(this.spot) }[act]?.()
@@ -925,6 +968,34 @@ export class Hands {
     if (!this.gone) this.#level(it, 1); w.keep()
     return this.#again(it)
   }
+  /** Under the bath tap. */
+  async run() {
+    const w = this.w, { it } = this.held, T = BATH.tub, x = T.x + 0.6, f = it.full ?? 0, o = w.rooms.bath; this.busy = true; this.held = null; this.ring(null); this.#lift(it.g, o.root); w.emit()
+    const b = it.g.quaternion.clone(), flat = new THREE.Quaternion(); w.animate(0.5, (k) => it.g.quaternion.slerpQuaternions(b, flat, ease(k)), 'level')
+    try {
+      await this.#along(it.g, [[x, 0.64, 0.98], [x, 0.75 - it.tall, T.z]], [0.55, 0.45]); await w.toggle('bath-tap', true)
+      await w.animate(3.2 * (1 - f) + 0.3, (k) => { this.#level(it, f + (1 - f) * k); w.wake() }, 'draw'); await w.toggle('bath-tap', false); await this.#along(it.g, [[x, 0.64, T.z], [x, 0.64, 0.98]], [0.35, 0.4])
+    } finally { this.busy = false }
+    if (!this.gone) w.hooks.did?.('filled'); return this.#again(it)
+  }
+  /** Which bed is in front of you, or -1. */
+  #overBed() { const m = this.w.me, [x, z] = toLocal('garden', m.x + Math.sin(m.yaw) * 0.75, m.z + Math.cos(m.yaw) * 0.75); return GARDEN.beds.findIndex(([a, b]) => Math.abs(x - a) < 1 && Math.abs(z - b) < 0.62) }
+  /** Tipped out in front of you: over a bed, on the grass, or into the bath. */
+  async tip() {
+    const w = this.w, h = this.held, { it } = h, f = it.full, bed = w.place === 'garden' ? this.#overBed() : -1, was = bed >= 0 ? w.sky.can[bed] : 0, wet = w.bathful; if (this.busy) return; this.busy = true; w.hooks.sound?.('pour', { dur: 1.4 }); let n = 0
+    try {
+      await w.animate(1.9, (k) => {
+        const u = clamp((k - 0.15) / 0.6, 0, 1); h.over = 0.72 * Math.sin(Math.min(1, k * 1.25) * Math.PI) ** 0.6; this.#level(it, f * (1 - u)); if (bed >= 0) w.sky.can[bed] = Math.min(1, was + f * u); if (w.place === 'bath') w.bathful = Math.min(1, wet + 0.09 * f * u)
+        if (u > 0 && u < 1 && k * 30 > n) { n++; const m = w.me, [x, z] = toLocal(w.place, m.x + Math.sin(m.yaw) * 0.62, m.z + Math.cos(m.yaw) * 0.62), s = w.place === 'bath' ? w.tub.suds : w.spill; s.userData.burst([x, (w.foot ?? 0) + (bed >= 0 || w.place === 'bath' ? 0.5 : 0.25), z], 6, '#dcebec', 0.35) } w.wake()
+      }, 'tip')
+    } finally { this.busy = false; h.over = 0 }
+    this.#level(it, 0); if (bed >= 0) { w.hooks.did?.('water', bed); if (w.sky.can[bed] > 0.9) w.hooks.watered?.(bed) } w.emit()
+  }
+  /** Everything standing in a room that water could run into: where its rim is, and how wide. */
+  cups(room) { return [...this.items.values()].filter((i) => i.room === room && !i.fly && i.g.userData.level && !i.in?.length && !i.brew && !(i.dirt > 0.02) && (i.full ?? 0) < 1).map((it) => ({ it, x: it.g.position.x, z: it.g.position.z, y: it.g.position.y + it.tall * (it.pail ? 0.62 : 0.95), r: Math.max(0.035, it.pail ? 0.12 : it.r * 0.9) })) }
+  under(x, z, more = 0.03) { const [a, b] = toLocal(this.w.place, x, z); return this.cups(this.w.place).find((c) => Math.hypot(c.x - a, c.z - b) < c.r + more)?.it }
+  /** Some more water in it, from whatever is running. */
+  catch(it, k) { const f = it.full ?? 0; if (f >= 1) return; this.#level(it, Math.min(1, f + k * (it.pail ? 1 : 4))); this.w.wake(); if (it.full >= 1) { this.w.hooks.say?.(`The ${it.name} is full`); this.w.hooks.did?.('filled'); this.w.dirty.add(it.room ?? this.w.place); this.w.emit() } }
   async empty() {
     const w = this.w, { it } = this.held, X = SINK.x; this.busy = true; this.held = null; this.ring(null); this.#lift(it.g, w.rooms.kitchen.root); w.emit()
     try {
@@ -960,20 +1031,21 @@ export class Hands {
     if (it.use) return this.#lather(it)
     if (it.stove) return this.#shake(it)
     const e = food(it); if (e?.with && !this.told.has(e.with)) { this.told.add(e.with); w.hooks.say?.(e.with) }
+    if (['cold', 'frozen'].includes(this.feel(it)) && (it.holds || /^(burger|tender|strip|drumstick|samosa|pizza|roti)/.test(it.id)) && !this.told.has('cold')) { this.told.add('cold'); w.hooks.say?.('That’s cold from the fridge. The microwave warms it in a few seconds') }
     if (e?.wedge) return this.#slice(it)
     if (e?.bunch) return this.#pull(it)
     if (!this.held) await this.take(it.id)
     const h = this.held; if (h?.it !== it || this.busy) return
     if (it.crop === 'banana' && !it.open) return this.#peel(h)
-    if (it.in?.length && !it.slice) return this.#forkful(h)
+    if (it.in?.length && !it.slice && it.in[0][0] !== 'ice') return this.#forkful(h)
     if (it.keep) return this.#handful(h, e)
     if (e) return this.#bite(h)
     this.busy = true
     if (it.full > 0.02) {
-      const f = it.full, to = f < 0.3 ? 0 : f - 0.25; await w.animate(0.55, (k) => { h.lift = ease(k); w.wake() }, 'sip'); w.hooks.sound?.('sip'); setTimeout(() => w.hooks.sound?.('gulp'), 620)
+      const f = it.full, to = f < 0.3 ? 0 : f - 0.25, brewed = it.brew?.tea; if (brewed && !to) setTimeout(() => { if (!it.full) this.#soil(it, 0.6) }, 1500); await w.animate(0.55, (k) => { h.lift = ease(k); w.wake() }, 'sip'); w.hooks.sound?.('sip'); setTimeout(() => w.hooks.sound?.('gulp'), 620)
       await w.animate(0.6, (k) => { this.#level(it, f + (to - f) * k); w.wake() }, 'drink')
       await w.animate(0.5, (k) => { h.lift = 1 - ease(k); w.wake() }, 'sip')
-      this.busy = false
+      this.busy = false; if (it.in?.[0]?.[0] === 'ice') { it.temp = 3; if (!to) this.#dish(it, []) }
       if (!to) w.hooks.did?.('drank')
       return w.emit()
     }
