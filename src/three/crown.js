@@ -97,5 +97,5 @@ export function crowns(clumps, { size, thick = 1.5, tier = 2, cast = false, seed
     m.setColorAt(i, col.set(a).lerp(lit.set(b), Math.min(1, Math.max(0, 0.32 + v[1] * 0.3 + r(-0.28, 0.42)))))
   })
   g.setAttribute('aOut', new THREE.InstancedBufferAttribute(out, 3)); g.setAttribute('aDeep', new THREE.InstancedBufferAttribute(deep, 1))
-  m.castShadow = cast; m.receiveShadow = false; m.customDepthMaterial = depth; m.userData.air = true; m.userData.whole = true; m.computeBoundingSphere(); return m
+  m.castShadow = cast; m.receiveShadow = false; m.customDepthMaterial = depth; m.userData.air = true; m.userData.whole = true; m.computeBoundingSphere(); m.frustumCulled = false // crowns are big, instanced and spread out: the local bounding sphere culls them wrong when you stand close, so they must never vanish; return m
 }

@@ -216,7 +216,17 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       {(opt.hints || coarse) && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
       {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Use the stick to walk, all the way out to run. Drag anywhere else to look.' : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up. ${keys.name('run')} runs, ${keys.name('jump')} jumps, ${keys.name('crouch')} crouches.`}</p>)}
       {!free && !still && panel !== 'style' && opt.hud !== 'off' && <Hud onPanel={onPanel} coarse={coarse} />}
+      {world?.yard?.skipping() && <SkipTimer yard={world.yard} />}
     </main>
+  )
+}
+/** While you skip rope: how many hops and how long, and the space bar lets you hop on your own count. */
+function SkipTimer({ yard }) {
+  return (
+    <div className="skip-timer">
+      {yard.jumps} jumps · {Math.round(yard.time)}s
+      <span className="skip-hint">space to hop</span>
+    </div>
   )
 }
 
