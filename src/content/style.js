@@ -23,7 +23,7 @@ export const STYLE_DEFAULT = {
   pattern: { bedding: 'plain', curtain: 'plain', sofa: 'plain' }, bedFrame: 'spindle', sofaStyle: 'loose',
 }
 /** Pigments for a room made by hand, used for whatever still has its original colour. */
-export const PIGMENT = { wood: '#c0946a', bed: '#a97a4e', bedding: '#ece5d8', throw: '#8f9f94', curtain: '#d9cbae', sofa: '#8b9470', rug: '#a03328', wall: '#eee5d2', boards: '#bcbd98', cabinet: '#8f9d78', tiles: '#d3c6ae', floor: '#ffffff' } 
+export const PIGMENT = { wood: '#b98f66', bed: '#9c7755', bedding: '#ece5d8', throw: '#8f9f94', curtain: '#d9cbae', sofa: '#8d947c', rug: '#94392d', wall: '#eee5d2', boards: '#bcbd98', cabinet: '#989f86', tiles: '#d3c6ae', floor: '#ffffff' } 
 /** What one room does differently: every room has walls of its own. */
-export const ROOM_PIGMENT = { living: { wall: '#d9b48a' }, hall: { wall: '#e9ddc6', boards: '#d9b083' }, kitchen: { wall: '#f1e8d6' }, bath: { wall: '#eeeae0', wood: '#b98f64' } }
+export const ROOM_PIGMENT = { living: { wall: '#dec4a2', floor: '#fff4e6', curtain: '#9fae8d' }, hall: { wall: '#e9ddc6', curtain: '#9fae8d', boards: '#dfc29d', floor: '#ffe3c4' }, kitchen: { wall: '#f1e8d6', floor: '#ffe3c4' }, bath: { wall: '#eeeae0', wood: '#b98f64' } }
 export const fullStyle = (s) => ({ ...STYLE_DEFAULT, ...s, color: { ...STYLE_DEFAULT.color, ...s?.color }, pattern: { ...STYLE_DEFAULT.pattern, ...s?.pattern } })

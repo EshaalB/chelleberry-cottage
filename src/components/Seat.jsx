@@ -9,7 +9,7 @@ import { useApp } from '../app/AppProvider'
 import { alarm, clock, hhmm, naps, nextAt } from '../services/clock'
 
 const SEAT = { E: 'A', W: 'B', F: 'X', C: 'Y', Q: 'LB', R: 'RB', T: 'View' } // the same keys on a controller; the rest are chosen with the cross
-const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', charpai: 'On the charpai', lookout: 'In the treetop', glade: 'In the clearing', porchseat: 'On the porch', pond: 'In the pond', tub: 'In the bath' }
+const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', charpai: 'On the charpai', swing: 'On the swing', pond: 'In the pond', tub: 'In the bath' }
 const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
 /** Sitting down. Nothing on screen but a way to get up, whatever you brought with you, and the television if you can see it. */
 export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served, setServed }) {

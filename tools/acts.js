@@ -33,7 +33,7 @@ export async function acts(room, { secs = 25, only, from = 0 } = {}) {
   }
   const whole = () => {
     for (const [n, v] of Object.entries({ x: w.me.x, z: w.me.z, yaw: w.me.yaw, up: w.up, eye: w.cam.position.y })) if (!Number.isFinite(v)) wrong.add(`${now}: ${n} is ${v}`)
-    if (!w.seat && !w.climb && !w.level && !w.house.free(w.me.x, w.me.z)) { const n = w.house.near(w.me.x, w.me.z); if (!n) wrong.add(`${now}: left inside something`) }
+    if (!w.seat && !w.house.free(w.me.x, w.me.z)) { const n = w.house.near(w.me.x, w.me.z); if (!n) wrong.add(`${now}: left inside something`) }
     const at = new Map(); for (const it of H.items.values()) { if (!it.g.position.toArray().every(Number.isFinite)) wrong.add(`${now}: ${it.id} is nowhere`); if (at.has(it.g)) wrong.add(`${now}: ${it.id} is there twice`); at.set(it.g, 1); if (it.room && !it.gone && !it.g.parent && !it.away) wrong.add(`${now}: ${it.id} is in ${it.room} but not to be seen`) }
   }
   const look = (p, c) => { Object.assign(w.me, { x: p[0], z: p[1], yaw: Math.atan2(c.x - p[0], c.z - p[1]), pitch: Math.atan2(c.y - EYE, Math.hypot(c.x - p[0], c.z - p[1])) }); w.place = room; w.lastMove = 0 }
@@ -45,7 +45,7 @@ export async function acts(room, { secs = 25, only, from = 0 } = {}) {
   /** Everywhere round it you could stand and reach it from: sixteen directions, the nearest free place in each. */
   const round = (t) => { const b = t.box, c = point(room, [(b[0][0] + b[1][0]) / 2, 0, (b[0][2] + b[1][2]) / 2]), out = []; for (let i = 0; i < 16; i++) for (let r = 0.45; r < 1.5; r += 0.12) { const x = c.x + Math.cos(i * 0.3927) * r, z = c.z + Math.sin(i * 0.3927) * r; if (w.house.room(x, z) === room && w.house.free(x, z)) { out.push([x, z]); break } } return out }
   const res = { sides: {}, unreached: [], blocked: [], did: 0 }; look([0, 0].map((_, i) => { const v = point(room, [(ROOMS[room].size[0] + ROOMS[room].size[2]) / 2, 0, (ROOMS[room].size[1] + ROOMS[room].size[3]) / 2]); return i ? v.z : v.x }), { x: 0, y: 1, z: 0 }); await run(0.5)
-  const ids = w.here().filter((t) => t.box && !t.now && !t.level && !/climb|ladder/.test(t.id) && (!only || only.includes(t.id))).map((t) => t.id); let n = from
+  const ids = w.here().filter((t) => t.box && !t.now && (!only || only.includes(t.id))).map((t) => t.id); let n = from
   for (; n < ids.length; n++) {
     if (performance.now() - t0 > secs * 1000) { res.next = n; break }
     now = 'before'; await clear(); const t = w.here().find((q) => q.id === ids[n]); if (!t) continue; now = t.id
@@ -94,13 +94,6 @@ export async function edges() {
     now = `eat ${id}`; const it = H.items.get(id); if (!it || it.gone) continue; at(it.room, it.g.position.x, it.g.position.z); H.take(id); await run(1, RATES[i % 4]); if (H.held?.it !== it) { out[now] = 'not to hand'; continue }
     const a = it.done ?? 0; for (let k = 0; k < 12; k++) { H.sip(); await run(0.03, RATES[i % 4]) } await run(2.2, RATES[i % 4]); const b = it.done ?? 0; ok(now, b - a <= 1 && !H.busy, { bites: b - a, busy: H.busy }); H.held && H.back0(); await run(2) }
   for (const id of Object.keys(w.doors)) { now = `door ${id}`; const d = w.doors[id], was = d.open; for (let k = 0; k < 7; k++) { w.setDoor(id, !d.open); await run(0.13, RATES[k % 4]) } const want = d.open; await run(4); ok(now, Math.abs(d.k - +want) < 0.01, { open: want, k: d.k }); w.setDoor(id, was); await run(4) }
-  const { LADDERS } = await import('../src/three/plan'); w.lookT = 0
-  for (const id of Object.keys(LADDERS)) {
-    now = `ladder ${id}`; const l = LADDERS[id]; w.level = l.from; at('porch', ...l.foot); w.level = l.from; const y0 = w.foot
-    w.climbOn(id); w.climbOn(id); await run(0.1); await run(12, 20); ok(now + ' climbs', w.level === l.to && !w.climb, { level: w.level, climb: !!w.climb })
-    w.climbOn(id); await run(1.2); w.step(0.5); await run(12, 120); ok(now + ' and back', w.level === l.from && !w.climb, { level: w.level, y0 })
-    now = `ladder ${id}, called away`; w.level = l.from; at('porch', ...l.foot); w.climbOn(id); await run(0.15); w.outside(); await run(2); ok(now, !w.climb && w.level === 0)
-  }
   const P = w.pets, was = { ...P.out }
   for (const p of P.all) {
     const k = p.kind; now = k; if (w.level) w.level = 0; at('living', 3.75, 1.9); for (const q of P.all) P.out[q.kind] = q !== p; for (let i = 0; i < 60 && !p.m; i++) { await run(0.1); await new Promise((r) => setTimeout(r, 60)) } if (!p.m) { out[k] = 'not made'; continue }

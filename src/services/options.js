@@ -17,7 +17,7 @@ export const KNITS = { honey: ['Honey', '#b0803f'], terracotta: ['Terracotta', '
 /** The accent of menus, keys and the name: [name, pastel, its shaded side]. Dark words must stay readable on the pastel. */
 export const THEMES = { green: ['Green', '#bcd9ab', '#7f9f6c'], pink: ['Pink', '#f2b8c2', '#c98292'], blue: ['Blue', '#b5d4ea', '#7599b6'], lavender: ['Lavender', '#d1c4ec', '#9785bb'], peach: ['Peach', '#f7c9a5', '#cc9468'], butter: ['Butter', '#f1dc9a', '#bfa355'] }
 /** Colour, as a film stock would do it: [saturation, warmth, contrast, black and white, grain]. */
-export const LOOKS = { house: ['The house', 0.92, 0.012, 0.96, 0, 0.72], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
+export const LOOKS = { house: ['The house', 0.96, 0.012, 1.08, 0, 0.72], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
 
 class Options {
   constructor() {

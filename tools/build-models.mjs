@@ -47,6 +47,14 @@ const LIST = {
   trowel: { src: 'trowel_01', tris: 2600, tex: 512 },
   'garden-gloves': { src: 'garden_gloves_01', tris: 4000, tex: 512 },
   wellies: { src: 'rubber_boots', tris: 7000, tex: 512, keep: { rubber_boots_l: 'left', rubber_boots_r: 'right' } },
+  fern: { src: 'fern_02', tris: 2600, tex: 512, keep: { fern_02_a: 'a', fern_02_b: 'b', fern_02_c: 'c' } },
+  sorrel: { src: 'shrub_sorrel_01', tris: 1800, tex: 512 },
+  daisybush: { src: 'flower_empodium', tris: 1800, tex: 512, keep: { flower_empodium_a_LOD0: 'a', flower_empodium_c_LOD0: 'b' } },
+  shrub: { src: 'shrub_03', tris: 3000, tex: 512, keep: { shrub_03_a: 'a', shrub_03_b: 'b' } },
+  lychee: { src: 'food_lychee_01', tris: 1800, tex: 512 },
+  pear: { src: 'food_pears_asian_01', tris: 900, tex: 512, keep: { food_pears_asian_01_a: 'body' } },
+  bun: { src: 'hamburger_buns', tris: 1800, tex: 512, keep: { hamburger_buns_01: 'a', hamburger_buns_02: 'b' } },
+  'berry-cake': { src: 'strawberry_chocolate_cake', tris: 7000, tex: 1024 },
   broom: { src: 'wooden_broom', tris: 7000, tex: 512, keep: { wooden_broom: 'head', wooden_broom_handle: 'handle', wooden_broom_bristles: 'bristles' }, still: true },
 }
 

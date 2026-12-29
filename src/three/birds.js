@@ -14,7 +14,7 @@ import { point, toLocal, worldBox } from './plan'
 import { SCALE, fullLook } from '../content/petlook'
 
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), C = (h) => new THREE.Color(h)
-export const CAGE = { x: -4.72, z: 0.56, w: 1.1, d: 0.72, y0: 0.72, y1: 1.72 }
+export const CAGE = { x: 3.1, z: 0.56, w: 1.1, d: 0.72, y0: 0.72, y1: 1.72 }
 const { x: X, z: Z, w: W, d: D, y0: Y0, y1: Y1 } = CAGE, F = Z + D / 2, DOOR = { x0: X - 0.2, x1: X + 0.2, y0: 0.98, y1: 1.44 }
 const IN = [[X - 0.36, 1.16, Z], [X - 0.12, 1.16, Z + 0.02], [X + 0.12, 1.41, Z - 0.1], [X + 0.38, 1.41, Z - 0.1], [X + 0.4, 1.0, Z + 0.2]], CUP = IN[4], HATCH = { x0: X + 0.22, x1: X + 0.48, y0: 0.92, y1: 1.1 }, LIKES = /apple|carrot|lettuce|strawberr|berries|pear|pepper/, WAY = [X, 1.24, F + 0.18]
 const OUT = [[X - 0.08, 0.955, F + 0.12], [X + 0.1, 0.955, F + 0.12], [X - 0.3, 2.03, Z], [X + 0.32, 2.03, Z], [-5.93, 1.72, 2.4], [-5.93, 1.72, 3.9], [2.5, 0.47, 3.2], [-3.6, 0.88, 4.42]]
@@ -86,7 +86,7 @@ export class Birds {
   async #unlatch() { if (this.open || this.busy) return; this.open = true; this.w.hooks.sound?.('latch'); await this.w.animate(0.5, (k) => { this.k = ease(k); this.w.wake() }, 'cage') }
   /** From the menu: it comes to your hand, wherever in the house you are. */
   async call(b) {
-    const w = this.w; if (b.hand) return; if (w.hands.full || w.seat) return w.hooks.say?.(w.seat ? 'Stand up first, so it has a hand to land on' : 'You need a free hand'); if (!HOME.includes(w.place) || w.level) return w.hooks.say?.('It’s too far from here')
+    const w = this.w; if (b.hand) return; if (w.hands.full || w.seat) return w.hooks.say?.(w.seat ? 'Stand up first, so it has a hand to land on' : 'You need a free hand'); if (!HOME.includes(w.place)) return w.hooks.say?.('It’s too far from here')
     if (b.in) await this.#unlatch(); this.#ask(b)
   }
   #ask(b) {
@@ -172,7 +172,7 @@ export class Birds {
   /** While one sits on your hand, that is what your hands are for. */
   mine() { const b = this.w.body.act?.kind === 'perch' && this.all.find((o) => o.hand && o.m); if (!b) return null; b.T.now = true; b.T.label = `Scratch ${this.names[b.kind]?.trim() || 'its'}${this.names[b.kind]?.trim() ? '’s' : ''} head`; b.T.do = () => this.scratch(b); return [b.T, { id: 'sip', now: true, extra: true, label: 'Let it go', do: () => this.greet(b) }, ...this.w.doorsHere()] }
   things() {
-    const w = this.w; if (w.hands.busy || w.level || !this.near || w.opt.pets === false) return []
+    const w = this.w; if (w.hands.busy || !this.near || w.opt.pets === false) return []
     const full = w.hands.full, T = this.T, yard = w.place === 'garden', out = full || !yard ? [] : [T]; T.label = !this.all.length ? 'Choose a bird' : this.open ? 'Shut the cage' : 'Open the cage'
     if (this.here && yard && !this.feeding) { const h = w.hands.held?.it, treat = h && !(h.done >= 9) && LIKES.test(h.crop ?? h.id), H = this.H; if (!full || treat) { H.label = treat ? `Give ${this.all.length > 1 ? 'them' : this.name(this.all[0])} some` : this.seed > 0.9 && this.water > 0.9 ? 'Food and water, both full' : 'Fill the food and water'; H.act = treat ? 'pet' : undefined; H.do = () => (treat || this.seed <= 0.9 || this.water <= 0.9 ? this.feed() : w.hooks.say?.('There’s plenty in it')); out.push(H) } }
     for (const b of this.all) if (this.here && b.m && b.room === w.place && b.state !== 'pose' && !(b.fly && (b.in || b.fly.hand))) { b.T.room = b.room; b.T.pet = b.m.g; b.T.label = b.in && !this.open ? `Say hello to ${this.name(b)}` : b.hand ? `Let ${this.name(b)} go` : `Hold out your hand to ${this.name(b)}`; b.T.now = false; b.T.stand = b.in && !this.open ? undefined : toLocal(b.room, w.me.x, w.me.z); b.T.do = () => this.greet(b); if (!full || b.hand) out.push(b.T) }
@@ -199,7 +199,7 @@ export class Birds {
     const w = this.w, q = Math.random(), taken = (p) => this.all.some((o) => o !== b && o.at === p); if (w.mode === 'dark') { b.state = 'sleep'; b.t = 8; return }
     if (b.hand) { b.t = 6; b.state = q < 0.5 ? 'sit' : 'talk'; return }
     if (this.with[b.kind] && !(b.in && !this.open)) { // near you, and not on top of you
-      if (HOME.includes(w.place) && !w.level && (b.in || b.room !== w.place || Math.hypot(w.me.x - b.m.g.position.x, w.me.z - b.m.g.position.z) > 2.9 || q < 0.12)) { const to = this.#spot(b, true); if (to && this.#to(b, to, false)) return }
+      if (HOME.includes(w.place) && (b.in || b.room !== w.place || Math.hypot(w.me.x - b.m.g.position.x, w.me.z - b.m.g.position.z) > 2.9 || q < 0.12)) { const to = this.#spot(b, true); if (to && this.#to(b, to, false)) return }
       b.state = q < 0.4 ? 'preen' : q < 0.55 ? 'talk' : 'sit'; b.t = 1.2 + Math.random() * 1.5; if (b.state === 'talk' && b.room === w.place) w.hooks.sound?.('chirp', { gain: 0.6 }); return
     }
     if (!b.in && (b.room !== 'garden' || !this.open)) { // not following any more: home, or as near as it can get
@@ -235,7 +235,7 @@ export class Birds {
       if (seen) w.wake()
     } else if (b.state !== 'pose') {
       b.t -= dt; if (b.t < 0) this.#think(b)
-      if (b.hand) { b.room = HOME.includes(w.place) ? w.place : b.room; if (w.body.act?.kind !== 'perch' || !HOME.includes(w.place) || w.level || w.hands.full || w.seat) this.#to(b, this.#spot(b) ?? OUT[b.i], false) || (b.hand = false); else g.position.copy(w.body.perchAt()) }
+      if (b.hand) { b.room = HOME.includes(w.place) ? w.place : b.room; if (w.body.act?.kind !== 'perch' || !HOME.includes(w.place) || w.hands.full || w.seat) this.#to(b, this.#spot(b) ?? OUT[b.i], false) || (b.hand = false); else g.position.copy(w.body.perchAt()) }
       const [cx, cz] = [m.x - g.position.x, m.z - g.position.z], you = Math.hypot(cx, cz) < 2.6; if (b.hand || b.state === 'talk' || (!b.in && you && (b.at?.room || b.at?.[2] > F))) b.yaw += turn(b.yaw, Math.atan2(cx, cz) + (b.hand ? 0.6 : 0)) * (1 - Math.exp(-4 * dt))
       b.want2 = you ? clamp(turn(b.yaw, Math.atan2(cx, cz)), -1.3, 1.3) : Math.sin(now * 0.8) * 0.5
     }

@@ -1,4 +1,4 @@
-// The kitchen: a sink under the window, a stove, a fridge with a light in it, a small round table by the garden doors.
+// The kitchen: a sink under the window, a stove, a fridge with a light in it, a small round table by the other window.
 import * as THREE from 'three'
 import { rng, box, cyl, lathe, round, tube, leaf } from './geo'
 import { plantPot } from './set'
@@ -38,7 +38,7 @@ export const rafters = (M) => kit(M, (K) => beams(K, [1.45, 2.62, 4.35], 0, 4.8,
 function room(K) {
   floorPlane(K, ROOMS.kitchen.size, 'slate', '@floor')
   shellOf(K, 'kitchen', { finish: 'oak', clad: { s: [], e: [] }, bcol: '#f0dcb8', bmat: 'pine' }) // the side you eat at
-  casement(K, WINDOWS.kitchen, { sill: 0.2, mullions: 1 })
+  casement(K, WINDOWS.kitchen, { sill: 0.2, mullions: 1 }); casement(K, WINDOWS.table, { sill: 0.2 })
   const w = WINDOWS.kitchen
   // splashback, stopping at the window
   K.add(box(w.x0 - 0.06, 0.4, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [(w.x0 - 0.06) / 2, Y + 0.2, 0.02] })

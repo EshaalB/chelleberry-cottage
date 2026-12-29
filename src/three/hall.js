@@ -3,10 +3,10 @@ import * as THREE from 'three'
 import { clock as house } from '../services/clock'
 import { V, rng, box, cyl, lathe, tube, sheet, knob } from './geo'
 import { runner, basket } from './set'
-import { shellOf, floorPlane } from './shell'
+import { shellOf, floorPlane, casement } from './shell'
 import { kit, part, drawer, tray, wallSwitch } from './fittings'
 import { canvasTex } from './fx'
-import { ROOMS } from './plan'
+import { ROOMS, WINDOWS } from './plan'
 
 const PI = Math.PI, [, , W, D] = ROOMS.hall.size
 /** The coat on the pegs, hung from its own hook. */
@@ -40,10 +40,11 @@ export function umbrella(M) {
 export function hall(K) {
   floorPlane(K, ROOMS.hall.size, 'slate', '@floor')
   shellOf(K, 'hall', { bmat: 'pine' })
+  casement(K, WINDOWS.hall, { sill: 0.2 })
   runner(K)
   // doormat
-  K.add(box(0.74, 0.018, 0.44, { r: 0.006 }), 'rug', '#8a6f4c', { p: [1.02, 0.009, 0.36] })
-  K.add(box(0.7, 0.003, 0.4, { r: 0 }), 'rug', '#6d5638', { p: [1.02, 0.0185, 0.36] })
+  K.add(box(0.74, 0.018, 0.44, { r: 0.006 }), 'rug', '#8a6f4c', { p: [1.02, 0.009, 5.04] })
+  K.add(box(0.7, 0.003, 0.4, { r: 0 }), 'rug', '#6d5638', { p: [1.02, 0.0185, 5.04] })
 
   // pegs on the left, a bench under them; the coat and the shoes can be put on (clothes.js)
   K.at({ p: [0, 0, 1.1], r: [0, PI / 2, 0] }, () => {
@@ -70,8 +71,6 @@ export function hall(K) {
   basket(K, [0.16, 0, 4.72], 0.12, 0.36)
   // the cord of the ceiling light
   K.add(cyl(0.004, 0.004, 0.36, 8), 'linen', '#3b3430', { p: [1.02, 2.56, 2.75] }); K.add(cyl(0.05, 0.05, 0.02, 24), 'brass', '#8f7448', { p: [1.02, 2.71, 2.75] })
-  // shallow step outside the front door
-  K.add(box(2.2, 0.12, 1.1, { r: 0.01 }), 'slab', '#a09a8e', { p: [1.02, -0.07, -0.72] })
 }
 
 /** What stands in the vase, from the vase's own foot. It goes wherever the vase goes. */

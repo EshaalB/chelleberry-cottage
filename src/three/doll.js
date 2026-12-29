@@ -5,7 +5,7 @@ import { DOORS, ROOMS, point, rect, toLocal, worldBox } from './plan'
 import { cover, snap } from './sets'
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k)
-const IN = ['hall', 'living', 'bath', 'kitchen'], ALL = [...IN, 'garden', 'porch'], MID = [4.3, 0.6, 7.4], TABLE = -1, HIGH = 9, LOW = 1.42, LENS = 12, GRID = 0.25
+const IN = ['hall', 'living', 'bath', 'kitchen'], ALL = [...IN, 'garden'], MID = [4.3, 0.6, 7.4], TABLE = -1, HIGH = 9, LOW = 1.42, LENS = 12, GRID = 0.25
 /** The room behind the table: how dark, what the lamp over it is like, and how much comes from all round. */
 const MOOD = { rain: ['#71808a', '#dfe6ee', 2, 1], dark: ['#71808a', '#dfe6ee', 2, 1], night: ['#28323d', '#9fb4d0', 1.1, 0.5], day: ['#d3cdb6', '#fff0d4', 3, 1.5], sunset: ['#cf9f7c', '#ffc08a', 2.7, 0.9] }
 
@@ -20,8 +20,8 @@ export class Doll {
   /* ------------------------------------------------------------ in and out */
   /** Backwards, up through the roof and out, until the whole house is in front of you. */
   async enter() {
-    const w = this.w; if (this.out || w.climb || !IN.every((r) => w.rooms[r]?.ready)) return false
-    w.halt(); if (w.seat) w.stand(); w.pets.stop(); w.pets.arms && w.pets.down(); w.hands.held && w.hands.drop(); w.level = 0; w.foot = 0
+    const w = this.w; if (this.out || !IN.every((r) => w.rooms[r]?.ready)) return false
+    w.halt(); if (w.seat) w.stand(); w.pets.stop(); w.pets.arms && w.pets.down(); w.hands.held && w.hands.drop(); w.foot = 0
     this.build(); this.on = true; this.yaw = Math.round((w.me.yaw + Math.PI) / (Math.PI / 2)) * (Math.PI / 2) + 0.32; this.pitch = 0.82; this.far = 1; this.mid = [...MID]; this.#hide(true)
     this.look = null; this.planK = 0; w.go('doll'); if (w.blend) w.blend.sec = 2.1; w.hooks.sound?.('cloth'); this.lift(0, 1.6); this.walls(LOW, 1.9)
     w.emit(); return true
@@ -38,10 +38,10 @@ export class Doll {
     await w.wait(1.95); this.going = false; this.#hide(false); for (const r of ALL) w.dirty.add(r); w.emit(); w.wake()
   }
   /** Roof on and sky up, for as long as it takes to work out the light in the rooms. Answers how to open it again. */
-  shut() { const w = this.w, g = [w.roof, w.rafters, w.woods, ...(this.shy ?? []), w.rooms.garden?.weather?.sky.parent, w.rooms.porch?.weather?.sky.parent, w.rooms.garden?.scene?.getObjectByName('over')].filter(Boolean), was = g.map((q) => q.visible); for (const q of g) q.visible = true; return () => g.forEach((q, i) => { q.visible = was[i] }) }
+  shut() { const w = this.w, g = [w.roof, w.rafters, ...(this.shy ?? []), w.rooms.garden?.weather?.sky.parent, w.rooms.garden?.scene?.getObjectByName('over')].filter(Boolean), was = g.map((q) => q.visible); for (const q of g) q.visible = true; return () => g.forEach((q, i) => { q.visible = was[i] }) }
   #hide(v) {
-    const w = this.w, set = (g) => { if (g) g.visible = !v }; set(w.roof); set(w.rafters); set(w.woods); set(w.haze); set(w.beam); set(w.rooms.garden?.scene?.getObjectByName('over')); w.rooms.garden?.scene?.traverse((m) => { if (m.name === 'turf') m.material.color.setRGB(3.4, 3.9, 2.2).multiplyScalar(v ? 1.7 : 1) }); w.dirty.add('garden'); // with no blades standing on it, the ground has to be as light as they are
-    for (const id of ['garden', 'porch']) { const s = w.rooms[id]?.weather; if (s) set(s.sky.parent) }
+    const w = this.w, set = (g) => { if (g) g.visible = !v }; set(w.roof); set(w.rafters); set(w.beam); set(w.rooms.garden?.scene?.getObjectByName('over')); w.rooms.garden?.scene?.traverse((m) => { if (m.name === 'turf') m.material.color.setRGB(3.4, 3.9, 2.2).multiplyScalar(v ? 1.7 : 1) }); w.dirty.add('garden'); // with no blades standing on it, the ground has to be as light as they are
+    { const s = w.rooms.garden?.weather; if (s) set(s.sky.parent) }
     this.shy ??= w.glass.map((g) => g); this.shy.forEach(set)
   }
   walls(to, sec = 0.7) { const a = Math.min(this.cut, 3.8), b = to, w = this.w; this.low = to < 3; return w.animate(sec, (k) => { this.cut = a + (Math.min(b, 3.8) - a) * ease(k); if (k === 1) this.cut = b; w.wake() }, 'doll-walls') }
@@ -67,7 +67,7 @@ export class Doll {
   #under(ray, top = 1.9) {
     const w = this.w, o = ray.origin, d = ray.direction; if (d.y > -0.05) return null
     for (let y = top; y > -0.5; y -= 0.02) {
-      const t = (y - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t, room = w.house.room(x, z); if (!room || room === 'porch' || !w.rooms[room]?.ready) continue
+      const t = (y - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t, room = w.house.room(x, z); if (!room || !w.rooms[room]?.ready) continue
       const [a, b] = toLocal(room, x, z), s = w.hands.spaces[room]; if (!s?.ready) { if (y <= 0.02) return { room, x: a, y: 0, z: b }; continue }
       const h = s.under(a, b, y + 0.02); if (h !== null && y <= h + 0.02) return { room, x: a, y: h, z: b }
     }
@@ -78,7 +78,7 @@ export class Doll {
   at(x, y) {
     const w = this.w, ray = this.ray(x, y), hit = V(), b = new THREE.Box3(), floor = this.#under(ray); let best = null, far = floor ? point(floor.room, [floor.x, floor.y, floor.z]).distanceTo(ray.origin) + 0.12 : 1e9
     const near = this.span * 0.006 // small things are easier to take hold of than to see
-    for (const it of w.hands.items.values()) { if (!it.room || it.gone || it.fly || it.shut || !it.box || !it.g.visible || it.room === 'porch' || it.tool || it.box.min.y > this.cut) continue; if (ray.intersectBox(b.copy(it.box).expandByScalar(near), hit)) { const t = hit.distanceTo(ray.origin); if (t < far) { far = t; best = { it, name: it.name } } } }
+    for (const it of w.hands.items.values()) { if (!it.room || it.gone || it.fly || it.shut || !it.box || !it.g.visible || it.tool || it.box.min.y > this.cut) continue; if (ray.intersectBox(b.copy(it.box).expandByScalar(near), hit)) { const t = hit.distanceTo(ray.origin); if (t < far) { far = t; best = { it, name: it.name } } } }
     for (const p of w.pets.all) if (p.m && w.pets.shown(p) && ray.intersectBox(b.copy(p.T.target).expandByScalar(near), hit)) { const t = hit.distanceTo(ray.origin) - 0.3; if (t < far) { far = t; best = { pet: p, name: w.pets.name(p.kind) } } }
     return best ?? (floor && { room: floor.room, name: ROOMS[floor.room].name, floor })
   }
@@ -199,7 +199,7 @@ export class Doll {
     const u = this.roofK, a = Math.sin(clamp(u, 0, 1) * Math.PI) * 2.2; this.roof.position.set(-7 * (1 - u), 5 * (1 - u) + a, 0); this.roof.visible = u > 0.04 // up and away
     this.top.material.color.copy(this.backdrop); r.render(this.scene, cam)
   }
-  /** The garden and the deck without the back and the front of the house, which would stand in the way. */
+  /** The garden without the back of the house, which would stand in the way. */
   yard(id) { const r = rect(id, ROOMS[id].size), near = this.w.eyeRoom === id && !this.on ? 0 : 0.46; return Math.abs(r[1] - 5.6) < Math.abs(r[3] - 5.6) ? [r[0], r[1] + near, r[2], r[3]] : [r[0] - 0.12, r[1] - 0.12, r[2] + 0.12, r[3] - near] }
   rooms() { const w = this.w; return ALL.filter((id) => w.rooms[id]?.ready).map((id) => ({ id, rect: [-1, -1, 1, 1], depth: 0 })) }
 }

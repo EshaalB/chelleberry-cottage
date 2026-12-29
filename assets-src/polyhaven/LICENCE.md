@@ -41,3 +41,18 @@ Credit is not required. The authors are listed here because they deserve it.
 - Garden Gloves 01: Satyaki Mandal (https://polyhaven.com/a/garden_gloves_01)
 - Rubber Boots: L (https://polyhaven.com/a/rubber_boots)
 - Wooden Broom: Balen (https://polyhaven.com/a/wooden_broom)
+- Fern 02: Rob Tuytel, Rico Cilliers (https://polyhaven.com/a/fern_02)
+- Shrub Sorrel 01: Rico Cilliers (https://polyhaven.com/a/shrub_sorrel_01)
+- Flower Empodium: Jenelle van Heerden, Rico Cilliers (https://polyhaven.com/a/flower_empodium)
+- Shrub 03: Rico Cilliers (https://polyhaven.com/a/shrub_03)
+- Food Lychee 01: Oliver Harries (https://polyhaven.com/a/food_lychee_01)
+- Pears Asian 01: Amal Kumar (https://polyhaven.com/a/food_pears_asian_01)
+- Hamburger Buns: Alexander Shulha (https://polyhaven.com/a/hamburger_buns)
+- Strawberry Chocolate Cake: Kuutti Siitonen (https://polyhaven.com/a/strawberry_chocolate_cake)
+
+Pictures only (leaves, twigs and rock, laid out again by tools/build-leaves.mjs and tools/build-forest.mjs):
+
+- Fir Tree 01: Rob Tuytel, Rico Cilliers (https://polyhaven.com/a/fir_tree_01)
+- Island Tree 01: Rob Tuytel, Rico Cilliers (https://polyhaven.com/a/island_tree_01)
+- Pine Tree 01: Rob Tuytel, Rico Cilliers (https://polyhaven.com/a/pine_tree_01)
+- Aerial Rocks 02: Rob Tuytel (https://polyhaven.com/a/aerial_rocks_02)

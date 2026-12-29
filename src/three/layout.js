@@ -1,6 +1,6 @@
 // Where the camera goes for a close look, where you can sit, and where things stand until you move them.
 // All in a room's own coordinates; `zone` is for pieces drawn against another wall.
-import { ROOMS, WINDOWS, far, SWAP, OUT, seated } from './plan'
+import { ROOMS, WINDOWS, far, SWAP, OUT, SWING, seated } from './plan'
 import { TABLE as T } from './living'
 import { DECOR } from './props'
 
@@ -13,7 +13,7 @@ export const SHOTS = {
   'see-sofa': { room: 'living', eye: [7.05, 1.7, 1.75], look: [5.25, 0.4, 3.5], fov: 52 },
   'see-wood': { room: 'living', eye: [4.3, 1.65, 3.3], look: [6.9, 0.8, 0.5], fov: 56 },
   'see-window': { room: 'living', eye: [3.75, 1.55, 3.1], look: [3.75, 1.35, 0], fov: 52 },
-  'see-door': { room: 'hall', eye: [1.0, 1.6, 3.4], look: [1.02, 1.2, 0], fov: 58 },
+  'see-door': { room: 'hall', eye: [1.0, 1.6, 2.0], look: [1.02, 1.2, 5.4], fov: 58 },
   'see-walls': { room: 'living', eye: [2.6, 1.65, 4.6], look: [5.2, 1.2, 0], fov: 62 },
   'see-floor': { room: 'living', eye: [1.9, 1.7, 4.4], look: [3.5, 0, 2.0], fov: 60 },
   'see-fire': { room: 'living', eye: [6.6, 1.45, 3.45], look: [8.8, 1.15, 3.5], fov: 56 },
@@ -44,9 +44,7 @@ export const SEATS = {
   toilet: { room: 'bath', top: 0.442, eye: [3.3, 1.08, 2.12], look: [1.5, 0.98, 2.0] },
   table: { room: 'kitchen', top: 0.49, eye: [3.6, 1.13, 4.15], look: [3.67, 0.78, 3.35], chair: 'chair', side: 1 },
   table2: { room: 'kitchen', top: 0.49, eye: [3.6, 1.13, 2.85], look: [3.53, 0.78, 3.65], chair: 'chair2', side: -1 },
-  lookout: { room: 'porch', top: 2.985, eye: [3.98, 3.66, -2.1], look: [1.2, 3.2, -6] },
-  porchseat: { room: 'porch', top: 0.49, eye: [-0.9, 1.14, -0.4], look: [-0.2, 1.42, -8] },
-  glade: { room: 'porch', top: -2.25, eye: [-3.62, -1.62, -5.62], look: [1.6, -1.2, -2.6] },
+  swing: { room: 'garden', top: SWING.seat, eye: [SWING.x, SWING.seat + 0.66, SWING.z + 0.02], look: [-0.6, 0.85, 8] },
   bench: { room: 'garden', top: 0.46, eye: [-3.52, 1.12, 4.72], look: [-2.9, 0.5, 8.6] },
   mat: { room: 'garden', eye: [-4.25, 0.86, 13.37], look: [-3.6, 0.5, 8.4], top: 0.053, cross: true },
   pond: { room: 'garden', eye: [-4.3, 0.36, 10.02], look: [0.4, 0.75, 4.4], foot: -0.92 },

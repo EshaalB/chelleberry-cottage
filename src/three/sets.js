@@ -101,13 +101,13 @@ export class Sets {
     while (stack.length) { const i = stack.pop(); for (const j of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < seen.length && !seen[j] && !h.g[j]) { seen[j] = 1; stack.push(j) } }
     const out = new Set(), ask = (id, x, z, far) => { const c = h.near(x, z), p = c && h.at(...c); if (!c || !seen[c[1] * W + c[0]] || Math.hypot(p[0] - x, p[1] - z) > far) out.add(id) }
     for (const d of Object.values(DOORS)) for (const s of [-1, 1]) if ((s < 0 ? d.a : d.b) === room) ask(d.name, d.mid[0] + d.n[0] * s * 0.6, d.mid[1] + d.n[1] * s * 0.6, 0.35)
-    for (const t of THINGS) if (t.room === room && !t.level && t.stand && !own?.includes(t.id)) ask(t.id, ...toWorld(room, ...t.stand), 0.62)
+    for (const t of THINGS) if (t.room === room && t.stand && !own?.includes(t.id)) ask(t.id, ...toWorld(room, ...t.stand), 0.62)
     return out
   }
   /** Nothing if a piece can stand at `to` in this room, and otherwise why not. */
   bad(P, room, to) {
     const h = this.w.house, [x0, z0, x1, z1] = cover(P.size, to), [a, b, c, d] = ROOMS[room].size, r = rect(room, [x0, z0, x1, z1]), e = 0.015
-    if (P.set && P.room !== room) return 'It belongs in its own room'; if (room === 'porch') return 'Not up here'; if (P.where && !P.where.includes(room)) return P.where.includes('garden') ? 'That one goes outside' : 'That one goes inside'
+    if (P.set && P.room !== room) return 'It belongs in its own room'; if (P.where && !P.where.includes(room)) return P.where.includes('garden') ? 'That one goes outside' : 'That one goes inside'
     if (x0 < a - e || z0 < b - e || x1 > c + e || z1 > d + e) return 'Too close to the wall'; if (P.flat) return null
     const own = P.set ? SETS[P.set].was.solids.map(([, i]) => `${P.room}${i}`) : [P.id], m = h.rooms.find((q) => q.id === room)
     const hit = (q) => (q[4] === 'o' ? r[2] > q[0] - q[2] + e && r[0] < q[0] + q[2] - e && r[3] > q[1] - q[3] + e && r[1] < q[1] + q[3] - e : r[2] > q[0] + e && r[0] < q[2] - e && r[3] > q[1] + e && r[1] < q[3] - e)

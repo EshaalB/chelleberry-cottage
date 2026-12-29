@@ -39,11 +39,11 @@ export default function App() {
 }
 function Shell() {
   const [inside, setInside] = useState(false)
-  const go = useCallback((to) => setInside(to || 'porch'), []), leave = useCallback(() => { audio.stopAllAmbient(); setInside(false) }, [])
+  const go = useCallback((to) => setInside(to || 'garden'), []), leave = useCallback(() => { audio.stopAllAmbient(); setInside(false) }, [])
   return inside ? <Home to={inside} onLeave={leave} /> : <Start onStart={go} />
 }
 
-const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'deskchair', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'charpai', 'pond', 'tub', 'lookout', 'glade', 'porchseat']
+const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'deskchair', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'charpai', 'pond', 'tub', 'swing']
 const onDesk = (s) => (s && !['hand', 'table'].includes(s.at) ? s : null)
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -68,7 +68,7 @@ function Home({ to, onLeave }) {
   const place = world?.place ?? 'hall'
 
   useEffect(() => { world?.setMode(time, sky) }, [world, time, sky])
-  useEffect(() => { if (!world || to === 'porch') return; const t = setTimeout(() => world.visit(to), 900); return () => clearTimeout(t) }, [world, to]) // where you asked to be walked to on the way in
+  useEffect(() => { if (!world || to === 'garden') return; const t = setTimeout(() => world.visit(to), 900); return () => clearTimeout(t) }, [world, to]) // where you asked to be walked to on the way in
 
   const look = useMemo(() => fullStyle(style), [style])
   useEffect(() => { const t = setTimeout(() => world?.setStyle(look), 30); return () => clearTimeout(t) }, [world, look])
@@ -96,7 +96,6 @@ function Home({ to, onLeave }) {
     world.hooks.moved = (id, to) => setDecor((l) => l?.map((d) => (d.id === id ? { ...d, ...to, face: undefined } : d)) ?? l)
     // furniture stood somewhere else, seen from above
     world.hooks.stood = (id, to, set) => setDecor((l) => (l?.some((d) => d.id === id) ? l.map((d) => (d.id === id ? { ...d, ...to } : d)) : [...(l ?? []), { id, kind: 'set', preset: set, scale: 1, v: DECOR_VERSION, ...to }]))
-    if (world.place === 'porch') world.arrive()
     return () => { world.hooks.say = world.hooks.panel = world.hooks.did = world.hooks.made = world.hooks.served = world.hooks.moved = world.hooks.stood = null }
   }, [world]) // eslint-disable-line react-hooks/exhaustive-deps
   // everything out there grows by the clock, a little at a time while you look
@@ -140,7 +139,7 @@ function Home({ to, onLeave }) {
   useEffect(() => { world?.setCare(ticks ? ticks.split(',').map(Number) : []) }, [world, ticks])
   const toggleCare = (i) => setCare({ date: today(), done: now.done.includes(i) ? now.done.filter((x) => x !== i) : [...now.done, i] })
 
-  // leaving: nothing personal stays on show on the front step
+  // leaving: nothing personal stays on show outside
   useEffect(() => () => {
     world?.setDiaries([])
     world?.setDecor(DECOR_DEFAULT)
@@ -232,7 +231,7 @@ function useLine({ world, place, sky, served, garden, quiet }) {
   const now = useRef(null)
   now.current = { sky, served, quiet, drink: served && DRINK[served.kind]?.name, ...grown(garden), wet: world?.sky.wet ?? 0, away }
   useEffect(() => {
-    if (!world || place === 'porch' || said.current.has(place)) return
+    if (!world || said.current.has(place)) return
     let off
     const t = setTimeout(() => {
       if (now.current.quiet) return

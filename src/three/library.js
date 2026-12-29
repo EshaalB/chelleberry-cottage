@@ -10,6 +10,8 @@ const url = Object.fromEntries(Object.entries(files).map(([k, v]) => [k.split('/
 export const NAMES = Object.keys(url)
 /** Sizes the originals got wrong, set right in one place: a microwave is not a metre wide. */
 const SCALE = { microwave: 0.47, kettle: 0.8, 'garden-gloves': 0.9, kiwi: 0.8, apple: 0.85, pomegranate: 0.8 }
+/** Photographs taken too dark for what they show: how much paler, in red, green and blue. */
+const PALE = { apple: [2, 1.9, 1.3], pear: [1.6, 1.45, 1.1], bun: [1.7, 1.35, 1] }
 
 const loader = new GLTFLoader(), got = {}
 /** One material each for indoors and out: outside it has to be able to get wet. */
@@ -28,6 +30,7 @@ export const load = (name) => (got[name] ??= (async () => {
   scene.scale.setScalar(k); scene.updateMatrixWorld(true)
   scene.traverse((o) => {
     if (!o.isMesh) return
+    if (PALE[name]) o.material.color.setRGB(...PALE[name])
     let n = o; while (n.parent && n.parent !== scene && !n.name) n = n.parent
     // three splits a mesh with two materials into children named after it, with a number on the end
     const id = (o.parent !== scene && o.parent.name) || n.name || 'body'

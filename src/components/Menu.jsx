@@ -15,7 +15,7 @@ import { lightAt, SKIES, TIMES } from '../content/weather'
 import { clock, hhmm } from '../services/clock'
 import { APP_NAME } from '../content/personal'
 
-const HOUSE = ['porch', 'hall', 'living', 'kitchen', 'bath', 'garden']
+const HOUSE = ['hall', 'living', 'kitchen', 'bath', 'garden']
 /** 'pet-kitten' and the like go straight to what that one looks like. */
 export const isPage = (p) => ['menu', 'goals', 'settings', 'pets'].includes(p) || Boolean(p?.startsWith('pet-'))
 
@@ -33,7 +33,7 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
       </Card>
   )
   const walk = (
-      <Card title="Walk to a room" also="go porch deck hall living kitchen bathroom garden">
+      <Card title="Walk to a room" also="go hall living kitchen bathroom garden">
         <div className="rooms">{HOUSE.map((id) => <button key={id} type="button" className="btn" aria-current={id === place ? 'location' : undefined} onClick={() => { onClose(); world?.visit(id) }}>{ROOMS[id].name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())}</button>)}</div>
         {things.length > 0 && <details><summary>Something in this room</summary><div className="rooms">{things.map((t) => <button key={t.id} type="button" className="btn" onClick={async () => { onClose(); if (await world.approach(t)) onOpen(t) }}>{world.label(t)}</button>)}</div></details>}
         {line('See the house from above', 'Turn it round, move things and step into any room', () => onOpen({ id: 'doll', now: true }))}

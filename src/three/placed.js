@@ -1,7 +1,7 @@
 // Where the made things stand: everything from the model library, room by room, in each room's own metres.
 import * as THREE from 'three'
 import { alarm, clock, hhmm } from '../services/clock'
-import { box } from './geo'
+import { box, rng } from './geo'
 import { kit } from './fittings'
 import { TABLE as ST } from './living'
 import { prop, many } from './library'
@@ -10,7 +10,7 @@ import { SHELF } from './set'
 import { bunch, shells } from './eat'
 import { egg, eggBox, eggAt } from './cook'
 import { stores, carrotCake, croissant } from './stores'
-import { GARDEN } from './garden'
+import { GARDEN, ground } from './garden'
 import { pot, DINE } from './kitchen'
 import { sundries } from './cosy'
 import { umbrella } from './hall'
@@ -110,7 +110,6 @@ const volumes = async (x, y, z, n) => {
 const [, , HW] = ROOMS.hall.size, [, , KW, KD] = ROOMS.kitchen.size, LD = ROOMS.living.size[3]
 const cupful = (g) => { holds(g, [0.014, 0.058, 0.03, 0.046]); return g }
 export const PLACE = {
-  porch: async () => [await many('clay-pot', 'body', [[[0.12, 0, -0.24], [0, 0.6, 0], 1.38], [[1.95, 0, -0.24], [0, 2.1, 0], 1.2]], { out: true })],
   hall: async (o) => Promise.all([umbrella(o.M),
     prop('wellies', { piece: 'left', p: [0.17, 0, 0.27], r: [0, PI / 2 + 0.06, 0], loose: { id: 'boot-l', name: 'left boot' } }), prop('wellies', { piece: 'right', p: [0.165, 0, 0.39], r: [0, PI / 2 - 0.12, 0], loose: { id: 'boot-r', name: 'right boot' } }),
     prop('vase', { p: [HW - 0.14, 0.833, 1.435], s: 0.62, r: [0, 0.7, 0], loose: { id: 'vase', name: 'vase' } }).then((g) => { const s = stems(o.M); s.scale.setScalar(1 / 0.62); g.add(s); return g }),
@@ -118,6 +117,7 @@ export const PLACE = {
   living: async (o, w) => {
     const [x, y, z] = [ST.x - 0.18, ST.y, ST.z + 0.14]
     return Promise.all([...sundries(o.M),
+      prop('berry-cake', { p: [x + 0.35, y, z + 0.155], r: [0, 0.4, 0], loose: { id: 'berry-cake', name: 'chocolate cake' } }),
       // fruit, piled the way fruit settles
       prop('wooden-bowl', { p: [x, y, z], s: 2.05, loose: { id: 'bowl', name: 'fruit bowl' } }),
       prop('apple', { p: [x - 0.055, y + 0.035, z + 0.03], r: [0.25, 0.4, 0.2], loose: { id: 'apple-1', name: 'apple', on: ['bowl'] } }), prop('apple', { p: [x + 0.03, y + 0.035, z + 0.055], r: [-0.2, 2, -0.15], loose: { id: 'apple-2', name: 'apple', on: ['bowl'] } }),
@@ -137,6 +137,9 @@ export const PLACE = {
       prop('cutting-board', { p: [0.33, 0.9, 0.84], r: [0, PI / 2 + 0.08, 0], s: 0.88, loose: { id: 'board', name: 'chopping board', wash: true } }),
       
       prop('brass-pan', { p: [0.42, 0.937, 1.21], r: [0, -1.9, 0], s: 0.95, loose: { id: 'pan', name: 'pan', dish: 'pan', level: true, stove: true, wash: true, hold: 0.5 } }).then((g) => (soil(g, 0.062, 0.0095), g)),
+      ...[[1.53, 0.4], [1.63, 2.6]].map(([x, a], i) => prop('pear', { p: [x, 1.137, 0.012], r: [0, a, 0], loose: { id: `pear-${i + 1}`, name: 'pear' } })),
+      ...[[1.835, 0.02, 0.3], [1.885, -0.002, 2.1], [1.88, 0.055, 4]].map(([x, z, a], i) => prop('lychee', { p: [x, 1.137, z], r: [0, a, 0], loose: { id: `lychee-${i + 1}`, name: 'lychee' } })),
+      ...[1, 2].map((i) => prop('bun', { piece: 'ab'[i - 1], p: on(-0.142 - i * 0.12, 1.262, 0.17), r: [0, i, 0], s: 0.8, loose: { id: `bun-${i}`, name: 'bread bun' } })),
       prop('wooden-spoon', { p: [0.46, 0.914, 0.62], r: [0, 0.25, 0], s: 0.9, loose: { id: 'spoon', name: 'wooden spoon', wash: true } }),
       prop('tea-set', { piece: ['pot', 'pot-lid'], p: [T[0] - 0.29, T[1], T[2] - 0.01], r: [0, 0.6, 0], s: 0.9, loose: { id: 'teapot', name: 'teapot', wash: true } }),
       prop('tea-set', { piece: 'saucer', p: on(-0.13, 1.262, 0.155), loose: { id: 'saucer-1', name: 'saucer', wash: true } }), prop('tea-set', { piece: 'cup', p: on(-0.13, 1.268, 0.155), r: [0, 0.6, 0], loose: { id: 'teacup-1', name: 'teacup', dish: 'cup', level: true, on: ['saucer-1'] } }).then(cupful),
@@ -153,13 +156,18 @@ export const PLACE = {
     ]))]
   },
   garden: async () => {
-    const [bx, bz] = GARDEN.beds[0]
+    const [bx, bz] = GARDEN.beds[0], r = rng(12), some = (l, tilt = 0.12) => l.map(([x, z, s]) => [[x, ground(x, z) - 0.02, z], [r(-tilt, tilt), r(6.28), r(-tilt, tilt)], s * r(0.85, 1.15)])
     return Promise.all([
+      // ferns where it is damp and shaded, a low shrub or two against the fence, flowers round the feet of the trees, clover by the path
+      many('fern', 'a', some([[-5.45, 7.5, 0.85], [-5.4, 12.6, 1], [5.35, 13.7, 0.95], [1.55, 14.95, 0.8], [-5.35, 3.4, 0.8]]), { out: true }), many('fern', 'b', some([[-5.5, 10.9, 0.9], [5.45, 9.9, 0.9], [0.4, 15.05, 0.85], [-4.6, 15.1, 1]]), { out: true }), many('fern', 'c', some([[-4.75, 6.3, 0.9], [4.6, 15, 1], [-5.3, 9.6, 1], [1.45, 8.95, 0.7]]), { out: true }),
+      many('shrub', 'a', some([[-5.5, 5.1, 1.7], [5.5, 12.3, 1.6], [2.6, 15.1, 1.7], [-2.2, 15.15, 1.6]], 0.06), { out: true }), many('shrub', 'b', some([[-5.55, 14.1, 1.7], [5.5, 8.6, 1.5], [3.6, 15.1, 1.6], [-0.9, 15.15, 1.5]], 0.06), { out: true }),
+      many('daisybush', 'a', some([[0.72, 8.35, 0.8], [1.5, 8.25, 0.7], [3.9, 11.5, 0.9], [-1.2, 6.9, 0.8], [2.3, 12.2, 0.8]]), { out: true }), many('daisybush', 'b', some([[0.85, 9, 0.9], [4.65, 12.2, 1], [-1.45, 7.05, 0.9], [2.55, 12.35, 0.9], [-0.6, 12.5, 0.9]]), { out: true }),
+      many('sorrel', 'body', some([[0.95, 4.2, 1.1], [-0.35, 5.3, 1], [-0.5, 7.2, 1.2], [1.1, 10.6, 1.1], [0.95, 12.1, 1], [-0.75, 9.6, 1.1], [1.55, 6.6, 1]], 0.04), { out: true }),
       many('clay-pot', 'body', [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]].map(([x, z, s], i) => [[x, 0.012, z], [0, i * 1.7, 0], s * 0.92]), { out: true }),
       // small pots nested and waiting, tools left on the edge of the first bed
       many('clay-pot', 'body', [[[2.34, 0.013, 0.34], [0, 1, 0], 0.62], [[2.34, 0.05, 0.342], [0, 2.4, 0], 0.62], [[2.34, 0.087, 0.34], [0, 4, 0.02], 0.62], [[2.56, 0.075, 0.4], [PI / 2, 0, 0.7], 0.55]], { out: true }),
       prop('trowel', { p: [bx - 0.42, 0.33, bz - 0.44], r: [0, PI / 2 + 0.12, 0], out: true, loose: { id: 'trowel', name: 'trowel' } }), prop('garden-gloves', { p: [bx - 0.02, 0.281, bz - 0.44], r: [0, 1.75, 0], out: true, s: 0.92, loose: { id: 'gloves', name: 'gardening gloves' } }),
-      prop('broom', { p: [-3.3, 0.128, 0.24], r: [-0.13, 0.12, 0], out: true }),
+      prop('broom', { p: [-1.62, 0.128, 0.24], r: [-0.13, 0.12, 0], out: true }),
     ])
   },
 }

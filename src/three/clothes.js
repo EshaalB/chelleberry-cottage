@@ -12,7 +12,7 @@ import { time } from './fx'
 const PI = Math.PI, clamp = (v) => Math.min(1, Math.max(0, v))
 export const CLOTHES = [['grey jumper', '#8d8894', 'knit', 0.74], ['green shirt', '#5d6b5a', 'linen', 1.0], ['oat shirt', '#c4b698', 'linen', 0.7], ['rust jumper', '#7a4b40', 'knit', 1.05], ['blue shirt', '#54616b', 'linen', 0.72]]
 const MACHINE = [-3.45, 0.36], DRUM = [-3.45, 0.47, 0.42], CYCLE = 45, DRY = 75 // seconds
-const A = V(-4.15, 1.98, 0.1), B = V(-4.95, 1.9, 3.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
+const A = V(-4.95, 1.92, 5.9), B = V(-4.95, 1.9, 3.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
 /** What you can put on your feet: where it stands, and how it looks once it is on. The last pair is by the bed. */
 export const FEET = [...SHOES.map(([name, c, x]) => ({ name, c, room: 'hall', p: [0.165, 0.14, 1.1 - x], ry: PI / 2 })), { name: 'slippers', c: '#b98f86', room: 'living', p: [1.15, 0, 1.68], ry: 0.1, soft: true }]
 const PLACES = ['rail', 'worn', 'basket', 'drum', 'line', 'loose']
@@ -60,8 +60,6 @@ export class Laundry {
       K.add(new THREE.ExtrudeGeometry(f, { depth: 0.014, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 40 }), 'enamel', white, { p: [0, 0, 0.274] })
       K.add(new THREE.TorusGeometry(0.182, 0.011, 12, 48), 'iron', '#8f8f8b', { p: [0, 0.45, 0.292] })
       K.add(box(0.56, 0.085, 0.006, { r: 0.003 }), 'enamel', '#cdc8bc', { p: [0, 0.815, 0.292] }); K.add(box(0.15, 0.06, 0.01, { r: 0.005 }), 'enamel', white, { p: [-0.19, 0.815, 0.295] }); K.add(box(0.05, 0.008, 0.008, { r: 0.002 }), 'iron', '#4a4a48', { p: [-0.19, 0.795, 0.302] })
-      // a small roof over it, so it can live outside
-      K.add(box(0.86, 0.024, 0.74, { r: 0.005 }), 'wood', '#7d684c', { p: [0, 1.62, -0.0], r: [0.1, 0, 0] })
       // the pipe to the house
       K.add(tube([[0.2, 0.7, -0.27], [0.24, 0.8, -0.31], [0.33, 0.72, -0.33], [0.36, 0.4, -0.34]], 0.012, { seg: 24, rs: 8 }), 'iron', '#55585a')
     }))
@@ -80,10 +78,9 @@ export class Laundry {
     const lamp = (S.lamp = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 8), new THREE.MeshBasicMaterial({ color: '#39423a' }))); lamp.position.set(0.24, 0.815, 0.299); g.add(lamp)
     const dial = (S.dial = kit(M, (K) => { K.add(cyl(0.026, 0.028, 0.02, 32), 'enamel', white, { r: [PI / 2, 0, 0] }); K.add(box(0.004, 0.02, 0.004, { r: 0 }), 'iron', '#3a3a39', { p: [0, 0.012, 0.011] }) })); dial.position.set(0.12, 0.815, 0.305); g.add(dial)
     const at = new THREE.Group(); at.position.set(x, 0, z); at.add(door.g); this.w.fix(o, { 'washer-door': { ...door, g: at } })
-    // the line, and its post
+    // the line, and its two posts
     o.root.add(kit(M, (K) => {
-      K.add(box(0.075, 1.98, 0.075, { r: 0.008, grain: 'y' }), 'wood', '#8b7a60', { p: [B.x, 0.99, B.z] }); K.add(box(0.34, 0.05, 0.06, { r: 0.006 }), 'wood', '#8b7a60', { p: [B.x, 1.93, B.z] })
-      K.add(tube([[A.x, A.y, 0], [A.x, A.y, 0.08], [A.x, A.y + 0.03, 0.1]], 0.006, { seg: 10, rs: 8 }), 'iron', '#3b3f40')
+      for (const { x, z } of [A, B]) K.add(box(0.075, 1.98, 0.075, { r: 0.008, grain: 'y' }), 'wood', '#8b7a60', { p: [x, 0.99, z] }).add(box(0.34, 0.05, 0.06, { r: 0.006 }), 'wood', '#8b7a60', { p: [x, 1.93, z] })
       K.add(tube(Array.from({ length: 12 }, (_, i) => along(i / 11).toArray()), 0.0035, { seg: 44, rs: 6 }), 'enamel', '#d8d3c6')
     }))
     S.line = CLOTHES.map((_, i) => { const q = new THREE.Group(), m = hang(i); q.position.copy(along(0.16 + i * 0.165)); q.rotation.y = Math.atan2(B.x - A.x, B.z - A.z); q.userData.air = true; q.add(m); m.position.y = 0.004; q.m = m; o.root.add(q); return q })
@@ -171,7 +168,7 @@ export class Laundry {
       else if (open && !full && worn !== null) it('washer-in', `Put the ${CLOTHES[worn][0]} you’re wearing in`, async () => { await this.strip(); await this.give('drum', room, DRUM) }, hole, stand)
       else it('washer-door', open ? 'Close the washing machine' : 'Open the washing machine', () => w.toggle('washer-door'), hole, stand)
       if (!(this.left > 0)) it('washer-go', list.length ? 'Start the wash' : 'Switch it on', () => (list.length ? this.start() : w.hooks.say?.(h ? 'Open the door and put that in first' : `It’s empty. ${this.in('basket').length ? 'There’s washing in the bathroom basket' : 'Bring something from the wardrobe, or wear it out here'}`)), [[x - 0.28, 0.74, z + 0.26], [x + 0.28, 0.87, z + 0.35]], stand)
-      const b = [[-5.1, 0.95, 0.35], [-4.1, 2.0, 3.2]], s = [-3.75, 1.75]
+      const b = [[-5.05, 0.95, 3.4], [-4.85, 2.0, 5.8]], s = [-4.45, 3.7]
       if (h) it('line', `Hang the ${h.name} on the line`, () => this.give('line', room, along(0.5).add(V(0, -0.15, 0)).toArray()), b, s)
       else if (!full && line.length) { const d = Math.max(...line.map((i) => this.wet[i])); it('line', d > 0.15 ? 'Take in the washing, still damp' : 'Take in the washing', () => this.take(line, room, along(0.5).add(V(0, -0.35, 0)).toArray()), b, s) }
     }

@@ -161,7 +161,10 @@ export function pillow(w, d, h, { seed = 1, wrinkle = 0.008, n = 40 } = {}) {
       const wr = (1 - Math.abs(fbm(px * 2.2 + seed * 5, pz * 2.2, seed, 3)) * 2) * wrinkle * edge
       return V((px * w * pinch) / 2, s * (h / 2) * edge + (s > 0 ? wr : 0), ((s > 0 ? 1 : -1) * pz * d * pinch) / 2)
     }, { lu: w, lv: d })
-  return merge([side(1), side(-1)])
+  // a cord sewn into the seam, all the way round: the line of light and shade that says cushion and not balloon
+  const seam = new THREE.CatmullRomCurve3(Array.from({ length: 56 }, (_, i) => { const k = Math.floor(i / 14), t = (i % 14) / 7 - 1, [x, z] = [[t, -1], [1, t], [-t, 1], [-1, -t]][k], c = (q) => Math.sign(q) * Math.abs(q) ** 0.9, p = 1 - 0.07 * (1 - Math.abs(z)) * Math.abs(x) - 0.05 * (1 - Math.abs(x)) * Math.abs(z); return V((c(x) * w * p) / 2, 0, (c(z) * d * p) / 2) }), true)
+  const cord = w > 0.3 ? [new THREE.TubeGeometry(seam, 72, 0.0055, 5, true)] : []; for (const g of cord) { const q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * (w + d) * 2, q.getY(i) * 0.035) }
+  return merge([side(1), side(-1), ...cord])
 }
 
 /* ---------- implicit surfaces for soft toys and handles ---------- */

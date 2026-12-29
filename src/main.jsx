@@ -3,6 +3,7 @@ import './styles/app.css'
 import App from './app/App'
 import { audio } from './services/audio'
 
+if (import.meta.env.DEV && /[?&]cold/.test(location.search)) window.cold = (await import(/* @vite-ignore */ '/tools/cold.js')).cold
 createRoot(document.getElementById('root')).render(
   <App />,
 )

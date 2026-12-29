@@ -77,9 +77,9 @@ function reveal(K, win, finish, mat) {
 /** The four walls of a room and its flat ceiling, with every door and window cut where the plan says. */
 /** clad: which walls are boarded up to the rail when not all of them are, each with the stretches it leaves out, as [from, to] along that wall. */
 export function shellOf(K, room, { finish = 'boards', ceiling = true, clad = {}, bcol, mat = 'plaster', bmat } = {}) {
-  const { size: [x0, z0, x1, z1], h } = ROOMS[room], win = WINDOWS[room]
+  const { size: [x0, z0, x1, z1], h } = ROOMS[room], win = [WINDOWS[room], room === 'kitchen' && WINDOWS.table].filter(Boolean)
   const walls = { n: { p: [x0, 0, z0], r: 0, len: x1 - x0, u: (x) => x - x0 }, e: { p: [x1, 0, z0], r: -PI / 2, len: z1 - z0, u: (_, z) => z - z0 }, s: { p: [x1, 0, z1], r: PI, len: x1 - x0, u: (x) => x1 - x }, w: { p: [x0, 0, z1], r: PI / 2, len: z1 - z0, u: (_, z) => z1 - z } }
-  const south = room === 'living' && WINDOWS.desk, cuts = { n: win ? [{ ...win, x0: win.x0 - x0, x1: win.x1 - x0 }] : [], e: [], s: south ? [{ ...south, x0: x1 - south.x1, x1: x1 - south.x0 }] : [], w: [] }
+  const south = room === 'living' && WINDOWS.desk, cuts = { n: win.map((w) => ({ ...w, x0: w.x0 - x0, x1: w.x1 - x0 })), e: [], s: south ? [{ ...south, x0: x1 - south.x1, x1: x1 - south.x0 }] : [], w: [] }
   for (const d of Object.values(DOORS)) {
     if (d.a !== room && d.b !== room) continue
     const [x, z] = toLocal(room, ...d.mid), k = z < z0 ? 'n' : z > z1 ? 's' : x < x0 ? 'w' : 'e', u = walls[k].u(x, z)

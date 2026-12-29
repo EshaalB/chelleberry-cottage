@@ -261,7 +261,7 @@ export class Pets {
     }
   }
   things() {
-    const w = this.w, out = [], h = w.hands.held?.it, any = this.all.some((p) => this.shown(p)); if (w.hands.busy || w.level) return out
+    const w = this.w, out = [], h = w.hands.held?.it, any = this.all.some((p) => this.shown(p)); if (w.hands.busy) return out
     for (const p of this.all) {
       if (!this.shown(p) || p.room !== w.place || !p.m || p.item?.room === null) continue
       const T = p.T, n = this.name(p.kind), kind = h && (h.crop ?? h.id).replace(/-\d+$/, ''); T.room = p.room; T.stand = toLocal(p.room, p.x + Math.sin(w.me.yaw) * -0.5, p.z + Math.cos(w.me.yaw) * -0.5); T.act = undefined; T.pet = p.m.g; T.wide = true; T.wideBox = T.target
@@ -281,7 +281,7 @@ export class Pets {
   stroke(p) {
     const w = this.w, B = w.body, A = B.act; if (p === this.arms) { A.rub = 2.6; w.hooks.sound?.(VOICE[p.kind]); w.hooks.did?.('stroked', p.kind); w.hooks.did?.('cuddled'); return w.wake() }
     if (A?.kind === 'stroke' && A.p === p) { A.end = A.t + 5; return w.wake() }
-    if (p.leap || A || w.climb || (w.seat && !p.by)) return; const m = w.me, y = this.#floor(p), a0 = Math.atan2(m.x - p.x, m.z - p.z); let at = null
+    if (p.leap || A || (w.seat && !p.by)) return; const m = w.me, y = this.#floor(p), a0 = Math.atan2(m.x - p.x, m.z - p.z); let at = null
     if (!w.seat && !w.onBed) for (const r of p.h > 0.02 ? [0.5, 0.6, 0.7, 0.85, 1] : [0.44, 0.5, 0.6, 0.72]) for (const d of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2]) { const x = p.x + Math.sin(a0 + d) * r, z = p.z + Math.cos(a0 + d) * r; if (!at && w.house.free(x, z) && w.house.room(x, z) === w.place) at = [x, z] }
     at ??= w.seat ? [w.cam.position.x, w.cam.position.z] : [m.x, m.z]; if (p.h > 0.02) { const d = Math.hypot(at[0] - p.x, at[1] - p.z), k = 1 - 0.6 / d, s = w.hands.spaces[p.room], [a, b] = toLocal(p.room, p.x + (at[0] - p.x) * k, p.z + (at[1] - p.z) * k); if (d > 0.68 && Math.abs((s?.under(a, b, y + 0.15) ?? -9) - y) < 0.08) [p.x, p.z] = [p.x + (at[0] - p.x) * k, p.z + (at[1] - p.z) * k] } p.asleep = p.state === 'nap'; p.path = p.item = null; p.state = 'petted'; p.t = 1e9; w.low = false; const eye = clamp(y + 0.62 - (w.foot ?? 0), 0.62, 1.5); if (!w.seat && !w.onBed) w.kneel = { x: at[0], z: at[1], eye }; B.act = { kind: 'stroke', t: 0, p, end: 5.2 }
     const from = [m.yaw, m.pitch], dx = p.x - at[0], dz = p.z - at[1], to = [Math.atan2(dx, dz), clamp(Math.atan2(y + 0.13 - (w.seat || w.onBed ? w.cam.position.y : (w.foot ?? 0) + eye), Math.hypot(dx, dz)) + 0.05, -1.25, 0.2)]; w.animate(w.calm ? 0.01 : 0.6, (k) => { const e = ease(k); m.yaw = from[0] + turn(from[0], to[0]) * e; m.pitch = from[1] + (to[1] - from[1]) * e }, 'face')
@@ -410,8 +410,8 @@ export class Pets {
   #one(p, dt) {
     const w = this.w, { g, head, s } = p.m, m_ = p.m, m = w.me, now = performance.now() / 1000 + p.i * 3.7, sc = w.rooms[p.room]?.scene
     this.#heel(p, dt); p.t -= dt; p.full = Math.max(0, p.full - dt / 420); let v = 0
-    if (p === this.arms) { if (w.climb || w.level || w.wading || w.free) this.down(); else if (w.place === 'porch') { this.down(toWorld('hall', 1.0, 1.0)); w.hooks.say?.(`${this.name(p.kind).replace(/^./, (c) => c.toUpperCase())} would rather stay in`) } }
-    if (p === this.game?.p) { if (w.climb || w.level || w.seat || w.wading || p.room !== w.place) this.stop(); else v = this.#chase(p, dt) }
+    if (p === this.arms) { if (w.wading || w.free) this.down(); }
+    if (p === this.game?.p) { if (w.seat || w.wading || p.room !== w.place) this.stop(); else v = this.#chase(p, dt) }
     { const to = p.h > 0.02 || p.leap ? 0 : this.#base(p); p.base = damp(p.base ?? to, to, 14, dt) }
     if (p.leap) { const q = p.leap; q.k = Math.min(1, q.k + dt / q.sec); const e = q.k; p.x = q.a[0] + (q.b[0] - q.a[0]) * e; p.z = q.a[1] + (q.b[1] - q.a[1]) * e; p.h = q.h0 + (q.h1 - q.h0) * e + Math.sin(e * PI) * (q.up + Math.max(0, q.h1 - q.h0) * 0.35); if (Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 0.1 && q.up) p.yaw += turn(p.yaw, Math.atan2(q.b[0] - q.a[0], q.b[1] - q.a[1])) * (1 - Math.exp(-14 * dt)); if (q.k >= 1) { p.leap = null; p.h = q.h1; [p.state, p.t] = p.next; if (p.state === 'come') this.#come(p); w.hooks.sound?.('soft', { gain: 0.35 }) } w.wake() }
     else if (p === this.arms || p.state === 'play' || p.state === 'pose') { /* yours to say */ }

@@ -13,7 +13,7 @@ export async function stress(room, { secs = 20 } = {}) {
     if (w.hands.held && w.hands.held.it.gone) wrong.add(`${what}: holding something that is gone`)
   }
   const clear = async () => { for (let i = 0; i < 5; i++) { if (!document.querySelector('[role=dialog], .closeup, .sheet') && !w.seat && !w.shot && !w.doll.on) break; press('Escape'); await run(0.6) } if (w.hands.held) { w.hands.back0?.(); await run(0.6) } if (w.climb) await run(3) }
-  const from = performance.now(), list = THINGS.filter((t) => t.room === room && !t.level && !/climb/.test(t.id) && (!t.when || t.when(w)))
+  const from = performance.now(), list = THINGS.filter((t) => t.room === room && (!t.when || t.when(w)))
   for (const t of list) {
     if (performance.now() - from > secs * 1000) { missed.push(`stopped before ${t.id}`); break }
     await clear(); const p = point(room, [t.stand[0], 0, t.stand[1]]); if (!w.house.free(p.x, p.z)) wrong.add(`${t.id}: its place to stand is blocked`)

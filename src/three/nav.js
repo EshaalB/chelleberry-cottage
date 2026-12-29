@@ -58,11 +58,6 @@ export class House {
     for (const { d, r } of this.doors) if (x > r[0] && x < r[2] && z > r[1] && z < r[3]) return side(d, x, z) < 0 ? d.a : d.b
     return this.rooms.find(({ b }) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3])?.id ?? null
   }
-  /** Up in the lookout or down in the clearing: only what is there counts. */
-  on({ size: [x0, z0, x1, z1], solids }) {
-    const [px, pz] = ROOMS.porch.p
-    return (x, z) => { x -= px; z -= pz; return x > x0 + R && x < x1 - R && z > z0 + R && z < z1 - R && !solids.some((s) => inside(s, x, z, R)) }
-  }
   /** Move with sliding along whatever is in the way. */
   move(p, dx, dz, free = (x, z) => this.free(x, z)) {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.05))

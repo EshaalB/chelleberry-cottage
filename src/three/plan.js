@@ -20,12 +20,13 @@ const PI = Math.PI
 
 /** Big stones at the edges of the garden: x, z, half their width. */
 export const BOULDERS = [[-5.0, 11.9, 0.5], [5.05, 14.6, 0.55], [0.9, 14.75, 0.34], [-5.15, 6.6, 0.3]]
-/** The veranda's posts, along the back of the house. */
-export const POSTS = [-3.2, -1.45, 1.45, 3.2]
+/** The porch along the back of the house: its boards, x0, x1 and how far out. And the posts its roof stands on. */
+export const PORCH = { x0: -4.95, x1: 3.78, z1: 2.42 }
+export const POSTS = [-4.8, -3.2, -1.45, 1.45, 3.62]
+/** The swing: where it hangs from, and how high its seat is. */
+export const SWING = { x: 0, z: 1.12, y: 2.62, seat: 0.47 }
 /** size: [x0, z0, x1, z1] in the room's own frame. solids: rects [x0,z0,x1,z1] or ovals [cx,cz,rx,rz,'o']. */
 export const ROOMS = {
-  porch: { name: 'The treehouse deck', p: [-0.6, -T], r: 0, size: [-1.6, -3.5, 4.5, 0], h: 9, floor: 'wood', out: true,
-    solids: [[-0.1, -0.5, 0.36, 0], [-1.56, -0.62, -0.24, 0], [1.72, -0.42, 2.14, 0], [3.2, -2.05, 0.4, 0.4, 'o'], [1.93, -2.3, 2.07, -1.8], [2.0, -3.4, 2.14, -3.24], [4.3, -3.4, 4.5, -3.2], [2.0, -0.92, 2.14, -0.78], [4.3, -0.95, 4.5, -0.75]] },
   hall: { name: 'The hall', p: [-0.6, 0], r: 0, size: [0, 0, 2.04, 5.4], h: 2.72, floor: 'stone', spill: 0.8,
     solids: [[1.76, 0.42, 0.15, 0.15, 'o'], [0, 0.16, 0.32, 1.65], [1.72, 0.95, 2.04, 2.0], [0.04, 4.6, 0.28, 4.84]] },
   // coming in: the kitchen is on the left, and this on the right, turned round so that its door meets the hall
@@ -40,21 +41,8 @@ export const ROOMS = {
     solids: [[0, 0, 2.75, 0.64], [0, 0, 0.64, 3.01], [0.25, 4.36, 1.15, 4.8], [3.6, 3.5, 0.46, 0.46, 'o'], [3.38, 2.7, 3.82, 3.11], [3.38, 3.9, 3.82, 4.31], [0, 3.02, 0.36, 3.38], [4.4, 0.08, 4.82, 1.0], [2.76, 4.61, 0.15, 0.15, 'o']] },
   garden: { name: 'The garden', p: [2.92, 5.56], r: 0, size: [-5.72, 0, 5.72, 15.5], h: 9, floor: 'grass', out: true,
     soft: [[-3.3, 8.9, 2.05, 1.9, 'o']], // the pond: you can walk in, but nobody is led through it
-    solids: [...POSTS.map((x) => [x - 0.09, 2.11, x + 0.09, 2.29]), [1.1, 8.6, 0.16, 0.16, 'o'], [2.42, 3.1, 4.18, 4.1], [2.42, 5.0, 4.18, 6.0], [2.42, 6.9, 4.18, 7.9], [-4.25, 4.1, -3.0, 5.0], [-1.95, 0, -1.1, 0.72], [1.15, 0.2, 2.65, 0.7], [3.68, 0.18, 5.02, 0.72], [-3.8, 0, -3.1, 0.74], [-4.95, 3.3, 0.06, 0.06, 'o'], [-5.3, 0.15, -4.14, 0.95],
+    solids: [...POSTS.map((x) => [x - 0.09, 2.11, x + 0.09, 2.29]), [-4.8, 2.16, -3.2, 2.24], [-5, 5.85, -4.9, 5.95], [1.45, 2.16, 3.62, 2.24], [-0.8, 0.8, 0.8, 1.4], [1.1, 8.6, 0.16, 0.16, 'o'], [2.42, 3.1, 4.18, 4.1], [2.42, 5.0, 4.18, 6.0], [2.42, 6.9, 4.18, 7.9], [-4.25, 4.1, -3.0, 5.0], [-1.95, 0, -1.1, 0.72], [1.15, 0.2, 2.5, 0.7], [3.68, 0.18, 5.02, 0.72], [-3.8, 0, -3.1, 0.74], [-4.95, 3.3, 0.06, 0.06, 'o'], [2.53, 0.15, 3.67, 0.95],
       [4.25, 11.9, 0.2, 0.2, 'o'], [2.02, 9.76, 3.98, 10.74], [-4.4, 14.04, -4.26, 14.16], [-3.04, 14.04, -2.9, 14.16], [-2.43, 14.26, -1.73, 14.58], ...BOULDERS.map(([x, z, s]) => [x, z, s * 0.9, s * 0.75, 'o'])] },
-}
-
-/** The big tree the deck is built round. */
-export const TRUNK = { x: 3.2, z: -2.05, r: 0.34 }
-/** Above and below the deck, in its own frame. You only get there by the ladders. */
-export const LEVELS = {
-  1: { name: 'The lookout', y: 2.55, floor: 'wood', size: [2.05, -3.35, 4.45, -0.8], solids: [[3.2, -2.05, 0.3, 0.3, 'o'], [3.94, -2.85, 4.3, -1.3]], posts: [[2.07, -3.32], [4.4, -3.32], [2.07, -0.85], [4.4, -0.85]] },
-  '-1': { name: 'The clearing', y: -2.75, floor: 'grass', size: [-6.6, -10, 7.6, -0.1], log: [-3.7, -5.6, 0.7], solids: [[3.2, -2.05, 0.55, 0.55, 'o'], [-5, -3.6, 0.32, 0.32, 'o'], [-5.7, -7.6, 0.4, 0.4, 'o'], [-1.9, -9.6, 0.34, 0.34, 'o'], [2.6, -9.2, 0.42, 0.42, 'o'], [6, -5.4, 0.36, 0.36, 'o'], [6.9, -8.8, 0.32, 0.32, 'o'], [-3.7, -5.6, 0.85, 0.75, 'o'], [-1.72, -2.66, -1.64, -2.14], [-1.5, -3.4, 0.09, 0.09, 'o'], [1.45, -3.4, 0.09, 0.09, 'o'], [4.4, -3.4, 0.09, 0.09, 'o']] },
-}
-/** x, z: the rungs. at: where you hang while climbing. foot, head: where you stand below and above. You face +x. */
-export const LADDERS = {
-  up: { x: 2.0, z: -2.05, y0: 0, y1: 2.55, at: 1.68, foot: [1.62, -2.05], head: [2.42, -2.05], from: 0, to: 1 },
-  down: { x: -1.68, z: -2.4, y0: -2.8, y1: 0, at: -2.0, foot: [-2.1, -2.4], head: [-1.2, -2.4], from: -1, to: 0 },
 }
 
 /**
@@ -69,12 +57,10 @@ export const COLD = { fridge: { box: [[0, 0.05, 2.07], [0.67, 1.8, 2.625]], z: 2
 /** In front of one: x across it, y up, z out from the wall. */
 export const inCold = (k) => (x, y, z) => [z, COLD[k].y[y] ?? y, COLD[k].z - x]
 export const DOORS = {
-  front: { a: 'porch', b: 'hall', mid: [0.42, -T / 2], n: [0, 1], along: [1, 0], w: 0.92, h: 2.08, hinge: 1, max: 1.5, name: 'front door', glass: true },
   living: { a: 'hall', b: 'living', mid: [-0.68, 2.35], n: [-1, 0], along: [0, 1], w: 0.9, h: 2.04, hinge: -1, max: 1.75, name: 'living room door' },
   bath: { a: 'living', b: 'bath', mid: [-5.06, -0.08], n: [0, -1], along: [1, 0], w: 0.82, h: 2.04, hinge: 1, max: 1.6, name: 'bathroom door' },
   kitchen: { a: 'hall', b: 'kitchen', mid: [1.52, 3.05], n: [1, 0], along: [0, 1], w: 0.9, h: 2.04, hinge: 1, max: 1.7, name: 'kitchen door' },
-  back: { a: 'hall', b: 'garden', mid: [0.42, 5.48], n: [0, 1], along: [1, 0], w: 0.92, h: 2.08, hinge: 1, max: 1.5, name: 'back door', glass: true }, // straight through from the front door, in the same wall as the garden doors
-  garden: { a: 'kitchen', b: 'garden', mid: [2.92, 5.48], n: [0, 1], along: [1, 0], w: 1.16, h: 2.08, hinge: 0, max: 1.85, name: 'garden doors', glass: true },
+  back: { a: 'hall', b: 'garden', mid: [0.42, 5.48], n: [0, 1], along: [1, 0], w: 0.92, h: 2.08, hinge: 1, max: 1.5, name: 'front door', glass: true }, // the only way in. Called "back" since it was one of two: saved houses know it by that name
 }
 for (const [id, d] of Object.entries(DOORS)) d.id = id
 
@@ -85,6 +71,8 @@ export const WINDOWS = {
   back: { x0: -4.62, x1: -3.16, y0: 0.96, y1: 2.24 },
   bath: { x0: 0.95, x1: 2.05, y0: 1.32, y1: 2.12 },
   kitchen: { x0: 0.92, x1: 1.98, y0: 1.14, y1: 2.12 },
+  table: { x0: 2.9, x1: 4.1, y0: 0.84, y1: 2.12 }, // the kitchen's other one, by the table, looking out over the porch
+  hall: { x0: 0.62, x1: 1.62, y0: 1.1, y1: 2.2 }, // at the end away from the door, over the valley
 }
 
 const spin = (r, x, z) => (r ? [-x, -z] : [x, z]) // rooms are only ever turned by half a circle

@@ -18,9 +18,9 @@ import { Television, TV, VIEWS, remote } from './tv'
 import { Plots, plotAt } from './plants'
 import * as KT from './kitchen'
 import * as HL from './hall'
-import * as PO from './porch'
 import * as P from './props'
 import { prop } from './library'
+import { bring } from './nature'
 import { PLACE, digital, microwave, kettle } from './placed'
 import * as B from './bath'
 import * as G from './garden'
@@ -30,9 +30,9 @@ import { hose, LENGTH } from './hose'
 import { leavesOnTheWind } from './way'
 import { simply, around } from './simple'
 import { inkFor } from './petbody'
-import { beam, mist } from './air'
+import { beam } from './air'
 import { LOOKS, options } from '../services/options'
-import { COLD, ROOMS, DOORS, LEVELS, LADDERS, WINDOWS, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side, seated } from './plan'
+import { COLD, ROOMS, DOORS, WINDOWS, PORCH, SWING, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side, seated } from './plan'
 import { arrive } from '../content/weather'
 import { light, mix, LAMPS, lampOn, graded, crisp, sunAt } from './modes'
 import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, inward, flush, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
@@ -44,6 +44,7 @@ import { THINGS, DOOR_THINGS, PLACES } from './things'
 import { SETS, Sets, stood, quarter } from './sets'
 import { Recipe } from './recipe'
 import { makeDoors } from './doors'
+import { inWay, clash, shoulders, shut } from './ajar'
 import { Hands, FILL } from './hands'
 import { Outline } from './outline'
 import { Doll } from './doll'
@@ -63,20 +64,31 @@ import { View, wetGlass, canvasTex, sparks, time } from './fx'
 import { Weather, wx, foot, ripple } from './weather'
 
 /** How far to carry the eye so that the big window looks out of its copy in the garden's wall, and what of the garden to fold away. */
-const backView = () => { const e = rectOf('garden', ROOMS.garden.size), [a] = toWorld('living', (WINDOWS.living.x0 + WINDOWS.living.x1) / 2, 0); return { dx: toWorld('garden', (WINDOWS.back.x0 + WINDOWS.back.x1) / 2, 0)[0] - a, clip: [e[0], e[1] + 2.8, e[2], e[3]] } } // past the veranda, or it is cut in half
+const backView = () => { const [a] = toWorld('living', (WINDOWS.living.x0 + WINDOWS.living.x1) / 2, 0); return { dx: toWorld('garden', (WINDOWS.back.x0 + WINDOWS.back.x1) / 2, 0)[0] - a } } // nothing is cut away: the garden's own wall has no inside to see, and folding it down drags the porch roof across the glass
 export { THINGS, PLACES, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor }
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
 const ease = (k) => k * k * (3 - 2 * k)
+/** From one view to another, e of the way: your head turns evenly, the short way round. Blending the points looked at would whip it round halfway. */
+const turned = (a, b, e) => {
+  const [p, q] = [a, b].map(({ pos, tgt }) => { const [x, y, z] = tgt.map((v, i) => v - pos[i]), l = Math.hypot(x, y, z); return [Math.atan2(x, z), Math.asin(y / l), l] }), d = q[0] - p[0]
+  const yaw = p[0] + Math.atan2(Math.sin(d), Math.cos(d)) * e, up = p[1] + (q[1] - p[1]) * e, l = p[2] + (q[2] - p[2]) * e
+  return [Math.sin(yaw) * Math.cos(up) * l, Math.sin(up) * l, Math.cos(yaw) * Math.cos(up) * l]
+}
 const turn = (a, b) => { let d = (b - a) % 6.28318; if (d > Math.PI) d -= 6.28318; if (d < -Math.PI) d += 6.28318; return d }
+/** Where you begin: on the garden path, facing the house. */
+const GATE = { x: toWorld('garden', G.pathX(6.9), 0)[0], z: toWorld('garden', 0, 6.9)[1], yaw: Math.PI, pitch: 0.02 }
+/** What a window at the back of the house shows: the garden's own picture, with everything on this side of the wall folded away. */
+const BEHIND = { dx: 0 }
+const CHEW = 2.6 // how long a mouthful takes, in seconds
 const FEET = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] // where the soles are tried
 const EYE = 1.52, LOW = 0.95, WALK = 1.7, RUN = 3.2, CREEP = 0.95, LEAP = 2.7, G9 = 9.8 // metres and seconds
 /** The markers on the sill. */
 const PENS = { blue: '#2f6fb0', red: '#c8402f', yellow: '#e0a91e', green: '#3f8a4c', white: '#f4efe2' }
 const FINGER = 30, FULL = [-1, -1, 1, 1], TB = LV.TABLE
 const only = import.meta.env?.DEV && new URLSearchParams(location.search).get('only') // the test page can build just the rooms it needs
-const ORDER = ['porch', 'hall', 'living', 'kitchen', 'bath', 'garden'].filter((id, i) => i < 2 || !only || only.includes(id))
+const ORDER = ['garden', 'hall', 'living', 'kitchen', 'bath'].filter((id, i) => i < 2 || !only || only.includes(id))
 // what the house keeps as you left it (water, flames and appliances are not left running)
 const KEEP = [...LAMPS, 'fire', 'tv', 'wardrobe', 'robe-drawer', 'bedside', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'shower-heat', 'bath-heat', 'basin-heat', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door']
 
@@ -116,7 +128,7 @@ function footOf(id, solids) {
 /** Where daylight comes into each room: the middle of its two biggest openings, and how much each lets in. */
 const DAY = { living: [[[3.75, 1.6, 0], 1.15], [[7.6, 1.57, 5.4], 0.6]], hall: [[[1.02, 1.5, 0], 0.9], [[1.02, 1.5, 5.4], 0.9]], kitchen: [[[1.45, 1.65, 0], 0.75], [[3.5, 1.3, 0], 1]], bath: [[[1.5, 1.7, 0], 1.15], [[1.5, 1.7, 0], 0]] }
 const BELOW = new THREE.Color(0.72, 0.64, 0.54) // what a wooden floor sends back up
-const MADE = ['porch', 'hall', 'living', 'bath', 'kitchen', 'garden'] // rooms drawn as if made by hand
+const MADE = ['hall', 'living', 'bath', 'kitchen', 'garden'] // rooms drawn as if made by hand
 const SOFT = ['knit', 'knit-bed', 'knit-sofa', 'bowl', 'alarm', 'focus'] // close looks at one thing, with nothing to read around it
 const INPUT = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'wheel', 'touchmove'] // any of these: somebody is playing
 const SLOW = 10 // ms for the trial above which only the lightest picture will do
@@ -145,16 +157,6 @@ class RoomsPass extends Pass {
   }
 }
 
-/** Mist, laid over the finished rooms, where their depth is there to be read: only with corner shading on, which keeps it anyway. */
-class MistPass extends Pass {
-  constructor(world) { super(); this.world = world; this.needsSwap = false }
-  render(r, _, read) {
-    const w = this.world, h = w.haze; if (!w.airy) return
-    const auto = r.autoClear; r.autoClear = false; h.visible = true; h.userData.soft(w.ao.beautyRenderTarget.depthTexture, read.width, read.height, w.cam)
-    r.setRenderTarget(read); r.render(h, w.cam); r.autoClear = auto; h.visible = false
-  }
-}
-
 const NOWHERE = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02); NOWHERE.position.y = -500
 /** Lets one picture be drawn before going on. */
 const breathe = () => new Promise((ok) => (document.hidden ? setTimeout(ok, 16) : (requestAnimationFrame(() => setTimeout(ok)), setTimeout(ok, 50)))) // covered by another window, a browser draws once a second: the house doesn't wait for that
@@ -164,6 +166,7 @@ export class World {
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: matchMedia('(pointer: coarse)').matches ? 'default' : 'high-performance', stencil: false }))
     // asking after every shader makes the browser stop and wait for it: only when looking for a fault (?shaders)
     r.debug.checkShaderErrors = import.meta.env.DEV && /[?&]shaders/.test(location.search)
+    if (import.meta.env.DEV && window.cold) window.cold(r.getContext())
     this.auto = pickTier(r); this.tier = Math.max(0, this.auto); if (import.meta.env.DEV) this.trial = () => trial(r)
     this.opt = options.all(this.auto); this.simple = Boolean(this.opt.simple); this.off = options.on(() => this.setOptions()); this.bare = !this.opt.outside; this.way = leavesOnTheWind()
     detail.k = this.simple ? 0.42 : [0.7, this.coarse ? 0.7 : 0.85, 1][this.tier]; lite.on = this.tier === 0; if (!this.coarse && this.tier < 2) this.fine = 2
@@ -185,8 +188,8 @@ export class World {
     this.laundry = new Laundry(this); this.grub = new Grub(this); this.bin = new Bin(this); this.knit = new Knitting(this); this.body = new Body(this); this.pets = new Pets(this); this.doll = new Doll(this); this.birds = new Birds(this); this.yard = new Yard(this)
     this.house = new House((id) => this.doors[id].k, () => (this.parts['shower-door']?.k ?? 0) < 0.6, (id) => this.doors[id].way)
     this.sets = new Sets(this)
-    this.me = { x: 0.42, z: -1.2, yaw: 0, pitch: -0.02 }
-    this.place = 'porch'; this.level = 0
+    this.me = { ...GATE }
+    this.place = 'garden'
     this.input = { f: 0, s: 0, t: 0 }
     this.dim = this.dimTo = 1
     this.bowlGlow = 0; this.lastMove = 0; this.went = 0; this.touched = 0; this.onTouch = () => { this.touched = performance.now() }; for (const k of INPUT) addEventListener(k, this.onTouch, { passive: true, capture: true }); this.cost = 0 // lastMove: when anything last moved. went: when you did
@@ -205,15 +208,16 @@ export class World {
     // how far along it is: a tenth for the surfaces, the rest shared between the rooms, two thirds of each for building it and one for its light
     const share = 0.88 / ORDER.length; this.tell = (id, k, what) => onProgress(0.1 + share * (ORDER.indexOf(id) + k), what)
     onProgress(0, 'Unpacking paint and fabric')
-    this.tex = await surfaces(this.r, this.tier, (n, of) => onProgress((0.1 * n) / of, `Unpacking paint and fabric, ${n} of ${of}`))
+    ;[this.tex] = await Promise.all([surfaces(this.r, this.tier, (n, of) => onProgress((0.1 * n) / of, `Unpacking paint and fabric, ${n} of ${of}`)), bring()])
     if (this.gone) return
-    await rest()
+    performance.mark('room:paint'); await rest()
     this.view = new View(this.r)
     this.pm = new THREE.PMREMGenerator(this.r)
     this.to = this.cur = structuredClone(light(...arrive())); this.mode = 'dark'; this.view.paint(this.cur.view, this.cur.snow, this.cur.out.sunC)
     this.#post()
-    // the step and the hall first: enough to be let in
-    for (const id of ['porch', 'hall']) { await this.#room(id, rest); if (id === 'porch') this.resize(); await this.#settle(id) }
+    this.wear = makeMaterials(this.tex, this.tier, this.slots, false, 'living') // what you wear and carry looks the same wherever you are
+    // the garden first: that is where you begin, and enough to be let in
+    await this.#room('garden', rest); if (this.gone) return; this.resize(); await this.#settle('garden')
     // the first full picture is the slowest one, so it is drawn here, behind the welcome, and not on your first step
     await rest(); this.step(1 / 60); await rest(); if (this.gone) return
     this.ready = true; this.hurry = true // nobody is walking about yet
@@ -223,13 +227,13 @@ export class World {
     // … and only while you stand still, so it never costs you a step. A door that needs its room hurries it along.
     const idle = async () => { await breathe(); for (let i = 0; i < 40 && !this.hurry && !this.gone && performance.now() - this.went < 350; i++) await new Promise((ok) => setTimeout(ok, 100)) }
     this.later = (async () => {
-      for (const id of ORDER.slice(2)) { await this.#room(id, idle); if (this.gone) return; await this.#settle(id, idle); if (this.gone) return; this.#fit(id); this.emit() }
+      for (const id of ORDER.slice(1)) { await this.#room(id, idle); if (this.gone) return; await this.#settle(id, idle); if (this.gone) return; this.#fit(id); this.emit() }
       this.whole = true; this.hurry = false; onProgress(1, 'Opening the door')
       setTimeout(async () => { for (const o of Object.values(this.rooms)) { if (this.gone) return; await this.#ready(o.scene) } }, 1500) // what moved in since: the pets, their bowls, what the wind carries
       this.emit()
-      for (const id of ['hall', ...ORDER.slice(1)]) { await idle(); if (this.gone) return; await this.#gather(id) }
+      for (const id of ORDER.slice(1)) { await idle(); if (this.gone) return; await this.#gather(id) }
       this.gathered = true
-      for (const left = ['hall', ...ORDER.slice(2)]; left.length;) {
+      for (const left = [...ORDER]; left.length;) {
         await idle()
         if (this.gone) return
         const here = left.indexOf(this.place)
@@ -258,7 +262,7 @@ export class World {
     if (this.gone) return
     this.#lights(o)
     for (const d of Object.values(this.doors)) if (d.def.a === id || d.def.b === id) d.hang(id, scene, M)
-    this.laundry.build(id, o); this.grub.build(id); this.knit.build(id, o); this.pets.build(id, o); this.birds.build(id, o); root.updateMatrixWorld(true); this.hands.learn(o); this.bin.settle()
+    this.laundry.build(id, o); this.grub.build(id); this.knit.build(id, o); this.pets.build(id, o); this.birds.build(id, o); root.updateMatrixWorld(true); await this.hands.learn(o); this.bin.settle()
   }
   async #settle(id, rest) {
     const o = this.rooms[id]; this.tell?.(id, 0.66, `Lighting ${ROOMS[id].name.replace(/^The /, 'the ')}`)
@@ -268,11 +272,14 @@ export class World {
     // compile in the background, so nothing stutters when the door opens
     this.blank ??= (() => { const s = new THREE.Scene(); s.background = new THREE.Color(0.05, 0.05, 0.05); return this.pm.fromScene(s, 0, 0.1, 10, { size: this.envSize }) })()
     o.scene.environment = this.blank.texture
-    await this.#ready(o.scene)
+    const you = new THREE.Group(); you.userData.air = true; for (const m of [...this.body.all(), this.way]) { const c = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, m.material, 1) : new m.constructor(m.geometry, m.material); c.instanceColor = m.instanceColor; c.receiveShadow = m.receiveShadow; you.add(c) } // you, and the leaves on the wind, come into every room: their shaders are made with its own, or the first look at your hands takes seconds
+    o.scene.add(you); await this.#ready(o.scene); you.removeFromParent()
     kinds().removeFromParent()
     await rest?.()
     if (this.gone) return
-    this.bounce(id); o.ready = true; o.done(); this.laundry.settle(); if (this.simple) this.#gather(id) // merged at once: here every separate thing is felt
+    for (const half of ROOMS[id].out ? [undefined] : [0, 1]) { this.bounce(id, half); if (!half) await breathe() }
+    if (this.gone) return
+    o.ready = true; o.done(); performance.mark(`room:${id}`); this.laundry.settle(); if (this.simple) this.#gather(id) // merged at once: here every separate thing is felt
   }
   /** Every shader a room needs. Browsers that can't compile in the background (Firefox) are asked now and then, or the page would freeze for many seconds. */
   async #ready(scene) {
@@ -281,13 +288,15 @@ export class World {
       r.setRenderTarget(this.ao?.beautyRenderTarget ?? this.crisp)
       try { return f() } finally { r.setRenderTarget(was) }
     }
-    if (r.extensions.has('KHR_parallel_shader_compile')) {
-      await aim(() => r.compileAsync(scene, this.cam)).catch(() => {}); const all = new Set(); let t = performance.now()
+    const par = r.extensions.has('KHR_parallel_shader_compile')
+    if (par && !this.rooms.garden?.ready) {
+      await aim(() => r.compileAsync(scene, this.cam)).catch(() => {}); while (!this.gone && r.info.programs.some((p) => !p.isReady())) await breathe() // it only waits for one version of each material
+      const all = new Set(); let t = performance.now()
       scene.traverse((m) => { for (const x of [m.material].flat()) if (x) all.add(x) })
       for (const x of all) { r.properties.get(x).currentProgram?.getUniforms(); if (performance.now() - t > 6) { await breathe(); if (this.gone) return; t = performance.now() } } // asking a new shader what it needs takes a moment each: not all in one frame
       return
     }
-    if (!this.rooms.hall?.ready) { // nobody is walking about yet: hand over everything, then wait for a flag behind it in the queue
+    if (!this.rooms.garden?.ready) { // nobody is walking about yet: hand over everything, then wait for a flag behind it in the queue
       const g = r.getContext(); aim(() => r.compile(scene, this.cam)); const flag = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush()
       for (const end = performance.now() + 30000; flag && !this.gone && performance.now() < end && g.getSyncParameter(flag, g.SYNC_STATUS) !== g.SIGNALED;) await new Promise((ok) => setTimeout(ok, 60))
       return g.deleteSync(flag)
@@ -300,21 +309,16 @@ export class World {
       const m = list[i], kids = m.children; m.children = [] // this one alone, not what hangs from it
       try {
         aim(() => r.compile(m, this.cam, scene))
-        for (const x of [m.material].flat()) r.properties.get(x).currentProgram?.getUniforms()
+        if (par) { m.children = kids; while (!this.gone && r.info.programs.filter((p) => !p.isReady()).length > (this.hurry ? 16 : 5)) await breathe() } // a few at a time: whatever needs a new one meanwhile has to queue behind them
+        else for (const x of [m.material].flat()) r.properties.get(x).currentProgram?.getUniforms()
       } catch { /* it is made when first drawn */ } finally { m.children = kids }
-      if (performance.now() - t > 40) { await new Promise((ok) => setTimeout(ok)); t = performance.now() }
+      if (performance.now() - t > (par ? 6 : 40)) { await breathe(); t = performance.now() }
     }
+    if (!par) return
+    while (!this.gone && r.info.programs.some((p) => !p.isReady())) await breathe()
+    let t = performance.now(); for (const m of list) for (const x of [m.material].flat()) { r.properties.get(x).currentProgram?.getUniforms(); if (x.map?.image) r.initTexture(x.map); if (performance.now() - t > 6) { await breathe(); if (this.gone) return; t = performance.now() } } // the questions and the pictures too, a little in each frame
   }
   // each room: `_name` returns its fixed furniture, `_name2` adds what moves
-  _porch() { return [[PO.porch]] }
-  _porch2(o) {
-    if (this.tier) o.root.add((this.haze = mist(0.4, -8, 13, LEVELS[-1].y)))
-    this.#lamp(o, [1.84, 1.86, -0.17], 0.035)
-    this.woods = PO.woods(o.M, this.tier)
-    this.woods.userData.grass = this.woods.userData.grass.userData ?? this.woods.userData.grass
-    this.#sow()
-    o.root.add(this.woods)
-    this.ladderUp = PO.ladder(o.M, LADDERS.up); this.ladderDown = PO.ladder(o.M, LADDERS.down); o.root.add(this.ladderUp, this.ladderDown); this.#rain(o) }
   _hall() { return [[HL.hall], [CZ.hall]] }
   _hall2(o) {
     this.#lamp(o, [1.02, 2.3, 2.75], 0.09, 'hall-light')
@@ -427,11 +431,11 @@ export class World {
   _bath2(o) {
     const w = WINDOWS.bath, p = (this.tub = B.bathProps(o.M)); o.root.add(p.g); this.#parts(o, p.parts); this.shattaf = this.parts.shattaf.head; this.parts.shattaf.home = point('bath', [3.2, 0, 2.2])
     const g = wetGlass(this.view, w.x1 - w.x0 - 0.08, w.y1 - w.y0 - 0.08); g.position.set((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, -0.115); g.userData.frost = 0.86; this.glass.push(g); o.root.add(g)
-    this.#lamp(o, [1.9, 2.52, 1.6], 0.09, 'bath-light'); this.#lamp(o, [0.09, 2.06, 1.92], 0.035, 'bath-light')
+    this.#lamp(o, [1.9, 2.52, 1.6], 0.09, 'bath-light')
   }
   _garden() { return [[G.gardenSet]] }
   async _garden2(o, rest) {
-    const f = G.foliage(o.M, this.tier); this.lawn = f.userData.grass.userData; this.#sow(); o.root.add(f); await rest()
+    const f = G.foliage(o.M, this.tier); this.lawns = f.userData.lawns; this.#sow(); o.root.add(f); await rest()
     this.plots = new Plots(o.M); this.spill = spill(); o.root.add(this.plots.g, this.spill)
     const cable = (this.cable = G.cable())
     this.#sw(cable, 'garden-light'); const lounge = G.loungePane(); this.#sw(lounge, 'stand-light'); o.root.add(lounge)
@@ -441,9 +445,9 @@ export class World {
     this.can.userData.loose = { id: 'can', name: 'watering can', up: 'can', down: 'can-down' }
     o.root.add(this.can, this.can.userData.drops)
     o.root.add(G.pondWater(), G.lilies(o.M), cable)
-    this.yard.build(o); this.hose = hose(o.M)
+    this.#lamp(o, [0.98, 2.44, 0.6], 0.075, 'garden-light'); this.bench = G.swing(o.M); this.sash = G.sash(o.M); this.sash.traverse((m) => (m.userData.moves = true)); o.root.add(this.bench, this.sash); this.yard.build(o); this.hose = hose(o.M)
     o.root.add(this.hose.root, this.hose.nozzle)
-    this.#parts(o, { 'garden-light': wallSwitch(o.M, [-0.96, 1.27, 0.004]) })
+    this.#parts(o, { 'garden-light': wallSwitch(o.M, [-1.66, 1.27, 0.004]) })
     this.#rain(o)
   }
   fix(o, list) { this.#parts(o, list) }
@@ -451,7 +455,7 @@ export class World {
   #sw(g, id) { g.traverse((q) => { if (q.name === 'bulb' || q.name === 'shade') q.userData.sw = id }) }
   #put(o, name, g, p, ry = 0, zone = 'n') { g.position.set(...p); g.rotation.y = ry; g.name = name; o.zone[zone].add(g); this[name] = g; return g }
   #lamp(o, p, r, sw) { const m = HL.globe(r, 1.7); m.userData.sw = sw; m.position.set(...p); o.root.add(m) }
-  #rain(o) { const w = G.weather(o.id === 'porch'), u = w.userData.sky.material.uniforms; o.weather = w.userData; o.root.add(w); o.root.traverse((q) => { const p = q.material?.userData?.u; if (p?.uTop) for (const k of ['uTop', 'uLow', 'uStars', 'uCloud', 'uSun', 'uSunC']) p[k] = u[k] }) }
+  #rain(o) { const w = G.weather(), u = w.userData.sky.material.uniforms; o.weather = w.userData; o.root.add(w); o.root.traverse((q) => { const p = q.material?.userData?.u; if (p?.uTop) for (const k of ['uTop', 'uLow', 'uStars', 'uCloud', 'uSun', 'uSunC']) p[k] = u[k] }) }
   // a saved arrangement can arrive before the room it belongs to
   #fit(id) {
     const w = this.want
@@ -561,9 +565,9 @@ export class World {
     const add = (k, l, p, t) => { L[k] = l; if (!l.isDirectionalLight) l.color.lerp(MILK, 0.88) // lamps that are orange make every wall orange
       l.position.set(...p); o.root.add(l); if (l.target) { l.target.position.set(...t); o.root.add(l.target) } return l }
     if (ROOMS[id].out) { // the sun or moon, where it shines, two lamps, and how far the second one reaches
-      const [to, a, b, reach] = id === 'porch' ? [[1, 0, -3.5], [1.84, 1.8, -0.3], [3.0, 4.2, -2.6], 7] : [[0, 0, 7.6], [-0.9, 2.1, 4.4], [0.9, 2.3, 0.6], 6], from = sunAt(id, 'day')
+      const [to, a, b, reach] = [[0, 0, 7.6], [-0.9, 2.1, 4.4], [0.98, 2.3, 0.6], 6], from = sunAt('day')
       const s = add('sun', this.#shadow(Object.assign(new THREE.DirectionalLight(0xffffff, 1), { userData: { deep: 0.82 } }), 1, 34, full ? 2048 : 1024, 2.5, -0.0008, 0.03), from, to)
-      Object.assign(s.shadow.camera, id === 'porch' ? { left: -9, right: 9, top: 9, bottom: -9 } : { left: -10.5, right: 10.5, top: 10.5, bottom: -10.5 })
+      Object.assign(s.shadow.camera, { left: -10.5, right: 10.5, top: 10.5, bottom: -10.5 })
       add('a', new THREE.PointLight(0xffb070, 1, 9, 2), a); add('b', new THREE.PointLight(0xffb070, 1, reach, 2), b)
       return
     }
@@ -571,7 +575,7 @@ export class World {
     const at = {
       hall: { main: [1.02, 2.2, 2.75], fill: [1.82, 1.12, 1.115], sky: [[1.02, 2.9, -2.4], [1.02, 0.2, 1.5]] },
       bath: { main: [1.9, 2.36, 1.6], fill: [0.24, 2.04, 1.92], sky: [[1.5, 3.0, -1.7], [1.6, 0.3, 1.6]] },
-      kitchen: { main: [KT.DINE.x, 1.71, KT.DINE.z], fill: [2.3, 1.46, 0.4], sky: [[1.4, 3.2, -1.9], [1.7, 0.3, 1.9]] },
+      kitchen: { main: [KT.DINE.x, 1.71, KT.DINE.z], fill: [2.2, 2.1, 1.7], sky: [[1.4, 3.2, -1.9], [1.7, 0.3, 1.9]] },
       living: { main: hearth, fill: [4.6, 2.8, 2.9], sky: [[3.4, 3.35, -2.3], [3.7, 0.3, 1.9]], a: [0.95, 2.0, 0.45], b: [8.35, TV.y - 0.1, TV.z], lamp: [[LV.LAMP.x, 1.46, LV.LAMP.z], [7.1, 0, 2]], desk: [[7.63, 1.2, 5.0], [7.53, 0.75, 4.9]], sun: [[0.4, 5.4, -6.4], [3.75, 1.6, 0]] },
     }[id]
     const big = id === 'living'
@@ -594,6 +598,13 @@ export class World {
     { const f = (this.rooms[id].foot ??= footOf(id, this.house.rooms.find((q) => q.id === id).s)); base.map.value = f.map; base.at.value.copy(f.at); base.k.value = this.ao?.enabled ? 0 : 1 }
     ports.k.value = DAY[id] && on ? this.cur.amb : 0; DAY[id]?.forEach(([p, w], i) => { const v = point(id, p); ports.at.value[i].set(v.x, v.y, v.z, w) })
   }
+  /** Every window as a sheet of daylight, there only while a room's reflection is taken: so the light in it comes from where the window is, and shiny things have a window to catch. */
+  #panes(id) {
+    const c = this.cur, k = 0.12 + c.amb * { bath: 1.7, hall: 4, kitchen: 0.8, living: 2.6 }[id], g = new THREE.Group(), m = (this.sheet_ ??= new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false })), q = (this.quad_ ??= new THREE.PlaneGeometry())
+    m.color.setRGB(c.sky[0] * k, c.sky[1] * k, c.sky[2] * k)
+    for (const n of { living: ['living', 'desk'], kitchen: ['kitchen', 'table'] }[id] ?? [id]) { const w = WINDOWS[n], p = new THREE.Mesh(q, m); p.position.copy(point(id, [(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, n === 'desk' ? 5.45 : -0.05])); p.scale.set(w.x1 - w.x0, w.y1 - w.y0, 1); g.add(p) }
+    return g
+  }
   /** Light the room twice from its own reflection, so lamplight comes back off the walls. */
   bounce(id = this.place, half) { // half: 0 the lamps alone, 1 the same with what comes back off the walls; left out, both at once
     const o = this.rooms[id]; if (!o) return
@@ -601,17 +612,18 @@ export class World {
     const r = this.r, s = o.scene, tm = r.toneMapping, D = this.doll, on = D.on, open = D.out ? D.shut() : null; D.on = false; cut.value = 99; keep.value.set(-1e3, -1e3, 1e3, 1e3) // the light in a room is the light with its walls up
     r.toneMapping = THREE.NoToneMapping
     this.#env(o); s.fog.density = 0; this.#levels(o, time.value); this.#own(id, true)
-    const [x0, z0, x1, z1] = ROOMS[id].size, at = point(id, id === 'garden' ? [0, 1.8, 4.5] : id === 'porch' ? [1.02, 1.5, -1.2] : [(x0 + x1) / 2, 1.4, (z0 + z1) / 2])
-    const small = []; s.traverseVisible((m) => { if (m.isMesh && !m.isInstancedMesh && !['bulb', 'shade'].includes(m.name) && !m.geometry.isInstancedBufferGeometry) { const g = m.geometry; g.boundingSphere ?? g.computeBoundingSphere(); if (g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() < 0.22) small.push(m) } }); if (id === 'porch' && this.woods?.visible) small.push(this.woods) // sampled from among the leaves, every shadow on the house came out lime
+    const [x0, z0, x1, z1] = ROOMS[id].size, at = point(id, id === 'garden' ? [0, 1.8, 4.5] : [(x0 + x1) / 2, 1.4, (z0 + z1) / 2])
+    const small = []; s.traverseVisible((m) => { if (m.isMesh && !m.isInstancedMesh && !['bulb', 'shade'].includes(m.name) && !m.geometry.isInstancedBufferGeometry) { const g = m.geometry; g.boundingSphere ?? g.computeBoundingSphere(); if (g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() < 0.22) small.push(m) } }) // sampled from among the leaves, every shadow on the house came out lime
     for (const m of small) m.visible = false // a cup makes no difference to the light in a room, and there are hundreds
-    if (id === 'garden') this.lawn?.step(0, 1.8, 4.5) // it looks every way at once
+    if (id === 'garden') this.lawns?.[0].step(0, 1.8, 4.5) // it looks every way at once
     r.shadowMap.needsUpdate = true
+    const panes = ROOMS[id].out ? null : this.#panes(id); if (panes) s.add(panes)
     const last = ROOMS[id].out ? 0 : 1
     for (const i of half === undefined ? (last ? [0, 1] : [0]) : [half]) { s.environmentIntensity = i // start from the lamps alone each time, or light feeds on itself
       s.environment = (i && o.half ? o.half : this.blank).texture // from nothing, never from its own last picture: one bad dot in there would come back for good
       const n = this.pm.fromScene(s, 0.02, 0.1, 60, { size: this.envSize, position: at }); o.half?.dispose(); o.half = null
       if (i === last) { o.env?.dispose(); o.env = n; s.environment = n.texture } else { o.half = n; if (o.env) s.environment = o.env.texture } } // until the second half is done it keeps the light it had, or the room would go dark for a frame
-    for (const m of small) m.visible = true
+    for (const m of small) m.visible = true; panes?.removeFromParent()
     r.toneMapping = tm; D.on = on; open?.(); this.#env(o); this.dirty.add(id)
   }
   /** Draws something that stands in no room: nothing cut away, no floor under it to be in shade. */
@@ -655,11 +667,11 @@ export class World {
     for (const o of Object.values(this.rooms)) {
       this.#env(o)
       o.bulbs?.forEach((q) => {
-        const on = q.userData.sw ? this.lit(q.userData.sw) : o.id === 'porch' || !this.bright, k = on ? c.bulb : 0.012 + 0.34 * c.amb
+        const on = q.userData.sw ? this.lit(q.userData.sw) : !this.bright, k = on ? c.bulb : 0.012 + 0.34 * c.amb
         if (q.name === 'shade') q.material.emissiveIntensity = on ? 0.4 * c.bulb : 0; else q.material.color.copy(q.userData.base).multiplyScalar(k)
       })
       const L = o.L
-      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 1.05, bath: 0.8, kitchen: 1.3 }[o.id] ?? 1) }
+      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 1.7, bath: 1.4, kitchen: 1.6 }[o.id] ?? 1) }
       if (L.sun && !ROOMS[o.id].out) { L.sun.intensity = c.sun; if (this.time === 'sunset') L.sun.color.setRGB(1, 0.42, 0.18); else L.sun.color.setRGB(1, 0.86, 0.66) }
       if (o.weather) {
         const q = c.out, u = o.weather.sky.material.uniforms
@@ -668,17 +680,10 @@ export class World {
         u.uStars.value = q.stars
         u.uCloud.value = q.cloud
         u.uSunC.value.setRGB(...q.sunC)
-        u.uSun.value.set(...sunAt(o.id, this.time)); if (L.sun) { const y = L.sun.position.y; L.sun.position.copy(L.sun.target.position).add(u.uSun.value); if (y !== L.sun.position.y) this.dirty.add(o.id) } u.uSun.value.normalize()
+        u.uSun.value.set(...sunAt(this.time)); if (L.sun) { const y = L.sun.position.y; L.sun.position.copy(L.sun.target.position).add(u.uSun.value); if (y !== L.sun.position.y) this.dirty.add(o.id) } u.uSun.value.normalize()
         const f = o.weather.rain, w = f.material.uniforms; f.visible = c.rain + c.snow > 0.05; w.uA.value = Math.max(c.rain, c.snow); w.uSnow.value = c.snow > c.rain ? 1 : 0
         o.weather.flies.visible = q.fly > 0.05
         if (o.weather.pollen) o.weather.pollen.visible = q.sunC[0] > 0.5
-      }
-      if (o.id === 'porch' && L.sun) {
-        const q = c.out
-        L.sun.color.setRGB(q.dir[0], q.dir[1], q.dir[2])
-        L.sun.intensity = q.dir[3]
-        L.a.intensity = c.porch
-        L.b.intensity = this.bright ? 0 : c.porch * 0.7
       }
       if (o.id === 'garden' && L.sun) {
         const q = c.out, g = this.lit('garden-light') ? 1 : 0
@@ -698,8 +703,8 @@ export class World {
     const c = this.cur, L = o.L, d = this.dim, n = (s, f, a) => 1 + (this.calm ? 0 : noise(t * f, s) * a), on = (id) => (this.lit(id) ? 1 : 0)
     if (ROOMS[o.id].out) return
     const soft = this.#soft(o.id)
-    if (o.id === 'hall') { const k = on('hall-light'); L.main.intensity = c.hall * 0.6 * k * d; L.fill.intensity = (c.fill * 0.7 * soft + c.hall * 0.13 * k) * d }
-    if (o.id === 'bath') { const k = on('bath-light'); L.main.intensity = c.bath * k * d; L.fill.intensity = ((0.3 + c.fill * 0.2) * soft + c.sun * 0.06 + 1.1 * k) * d }
+    if (o.id === 'hall') { const k = on('hall-light'); L.main.intensity = c.hall * (this.bright ? 0.32 : 0.6) * k * d; L.fill.intensity = (c.fill * 0.4 * soft + c.hall * 0.13 * k) * d }
+    if (o.id === 'bath') { const k = on('bath-light'); L.main.intensity = c.bath * (this.bright ? 0.28 : 0.62) * k * d; L.fill.intensity = (c.fill * 0.1 * soft + 0.6 * k) * d }
     if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d * (this.bright ? 0.6 : 1); L.fill.intensity = (c.fill * 0.5 * soft + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
@@ -742,10 +747,10 @@ export class World {
       Object.assign(ao.configuration, { aoRadius: 0.42, distanceFalloff: 0.7, intensity: 2.6, aoSamples: 16, denoiseSamples: 8, denoiseRadius: 10, halfRes: true, gammaCorrection: false, autoRenderBeauty: false }) // we fill its buffer ourselves
       ao.configuration.autoDetectTransparency = ao.configuration.transparencyAware = false
       ao.configuration.color = new THREE.Color(0.012, 0.007, 0.004)
-      c.addPass(ao); c.addPass(new MistPass(this))
+      c.addPass(ao)
       this.plain = new RoomsPass(this); this.plain.enabled = false; c.addPass(this.plain) // stands in for the corner shading if that proves too much
     } else c.addPass(new RoomsPass(this))
-    this.film = graded(this.tier)
+    this.film = graded(this.tier, this.tier < 2 && !this.simple)
     if (this.simple) { c.addPass(this.film); c.addPass(crisp(new FXAAPass())); return this.setOptions(true) }
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.7, 1.35); const sized = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => sized(w / 2, h / 2) // a glow has no detail in it: a quarter of the dots look the same
     if (this.coarse) { const b = this.bloom, size = b.setSize; b.setSize = (w, h) => size.call(b, w / 2, h / 2) } // glow is a blur anyway
@@ -774,12 +779,12 @@ export class World {
     if (!eq('shadows')) { for (const l of this.shades ?? []) l.shadow.intensity = o.shadows ? l.userData.deep ?? 1 : 0; for (const id of Object.keys(this.rooms)) this.dirty.add(id) }
     if (!first) this.wake()
   }
-  #sow() { for (const g of [this.lawn, this.woods?.userData.grass]) if (g && (g.much ?? 1) !== this.opt.grass) { g.much = this.opt.grass; g.plant(g.much) } }
+  #sow() { for (const g of this.lawns ?? []) if (g && (g.much ?? 1) !== this.opt.grass) { g.much = this.opt.grass; g.plant(g.much) } }
   /** The wind shows the way: leaves blow from where you stand towards something in the house. False if it can't be led to from here. */
   guide(room, id, at) {
-    const t = THINGS.find((q) => q.room === room && q.id === id), m = this.me, l = this.level && Object.values(LADDERS).find((q) => q.from === this.level || q.to === this.level)
-    if (!room || this.climb) return false
-    const pts = l ? [toWorld('porch', ...(this.level === 1 ? l.head : l.foot))] : this.house.path([m.x, m.z], at ?? toWorld(room, ...(t ? t.stand : PLACES[room][0]))), y = (this.foot ?? 0) + 1.15, d = [Math.sin(m.yaw), Math.cos(m.yaw)]
+    const t = THINGS.find((q) => q.room === room && q.id === id), m = this.me
+    if (!room) return false
+    const pts = this.house.path([m.x, m.z], at ?? toWorld(room, ...(t ? t.stand : PLACES[room][0]))), y = (this.foot ?? 0) + 1.15, d = [Math.sin(m.yaw), Math.cos(m.yaw)]
     if (!pts?.length) return false
     this.way.userData.send([V3(m.x - d[0] * 0.5, y + 0.25, m.z - d[1] * 0.5), ...(Math.hypot(pts[0][0] - m.x, pts[0][1] - m.z) > 1.4 && (pts[0][0] - m.x) * d[0] + (pts[0][1] - m.z) * d[1] < 0 ? [V3(m.x + d[0] * 0.9, y, m.z + d[1] * 0.9)] : []), ...pts.map(([a, b]) => V3(a, y, b))])
     this.sky.push = 0.5; this.hooks.sound?.('rustle'); this.wake(); return true
@@ -792,7 +797,7 @@ export class World {
     this.r.setPixelRatio(pr); this.r.setSize(w, h, false)
     this.composer?.setPixelRatio(pr); this.composer?.setSize(w, h); this.crisp?.setSize(this.canvas.width, this.canvas.height)
     this.cam.aspect = w / h; this.portrait = w / h < 0.85
-    this.px = h * pr; wx.uPix.value = 1.2 / this.px
+    this.px = h * pr; wx.uPix.value = 1.2 / this.px; if (this.film) this.film.uniforms.uAspect.value = w / h; if (this.film?.lens) this.film.lens.value = 0.5 / Math.tan((this.cam.fov * Math.PI) / 360) // how much of the picture a metre fills, a metre away
     this.pose = null; this.blend = null
     this.emit()
   }
@@ -816,11 +821,8 @@ export class World {
   }
   /** Which rooms can be seen from here, through open doors and glass, and through how much of the screen. */
   #sight() {
-    this.portals ??= [...Object.values(this.doors).map((d) => ({ a: d.def.a, b: d.def.b, box: d.box, see: () => d.k > 0.001 || d.def.glass })), { a: 'kitchen', b: 'garden', box: (() => {
-      const w = WINDOWS.kitchen
-      return worldBox('kitchen', [w.x0, w.y0, -T], [w.x1, w.y1, 0])
-    })(), see: () => true }, { a: 'living', b: 'porch', slide: { dx: 0, clip: [-1e3, -1e3, 1e3, -0.42] }, box: worldBox('living', [WINDOWS.desk.x0, WINDOWS.desk.y0, 5.4], [WINDOWS.desk.x1, WINDOWS.desk.y1, 5.4 + T]), see: () => true }, { a: 'living', b: 'garden', slide: backView(), box: worldBox('living', [WINDOWS.living.x0, WINDOWS.living.y0, -T], [WINDOWS.living.x1, WINDOWS.living.y1, 0]), see: () => true }]
-    // slide: a window whose outside belongs to another room's picture. The desk's is on the front of the house, so it looks into the woods past the deck; the big one is at the back, west of the fence, so it borrows the garden
+    this.portals ??= [...Object.values(this.doors).map((d) => ({ a: d.def.a, b: d.def.b, box: d.box, see: () => d.k > 0.001 || d.def.glass })), ...[WINDOWS.kitchen, WINDOWS.table].map((w) => ({ a: 'kitchen', b: 'garden', box: worldBox('kitchen', [w.x0, w.y0, -T], [w.x1, w.y1, 0]), see: () => true })), { a: 'hall', b: 'garden', slide: BEHIND, box: worldBox('hall', [WINDOWS.hall.x0, WINDOWS.hall.y0, -T], [WINDOWS.hall.x1, WINDOWS.hall.y1, 0]), see: () => true }, { a: 'living', b: 'garden', slide: BEHIND, box: worldBox('living', [WINDOWS.desk.x0, WINDOWS.desk.y0, 5.4], [WINDOWS.desk.x1, WINDOWS.desk.y1, 5.4 + T]), see: () => true }, { a: 'living', b: 'garden', slide: backView(), box: worldBox('living', [WINDOWS.living.x0, WINDOWS.living.y0, -T], [WINDOWS.living.x1, WINDOWS.living.y1, 0]), see: () => true }]
+    // slide: the garden is outside this window too, but not where you stand: the big one is west of the fence, so it borrows the view from the garden's own wall; the hall's and the desk's look out behind the house
     const seen = []
     const visit = (id, rect, from, depth) => {
       const old = seen.find((s) => s.id === id && !s.slide)
@@ -855,7 +857,7 @@ export class World {
     r.autoClear = false
     // a place that isn't built yet is plain sky through the window, never a black hole
     rt.scissorTest = false; r.setRenderTarget(rt); const far = r.state.buffers.depth
-    const D = this.doll; r.setClearColor(D.out ? D.colour() : this.beyond ?? 0, 1); far.setClear(0.999995); r.clear(); far.setClear(1); r.setClearColor(0, 1) // just short of infinity, which the corner shading would paint black
+    const D = this.doll; r.setClearColor(D.out ? D.colour() : ROOMS[this.eyeRoom]?.out ? this.beyond ?? 0 : 0x241b14, 1); far.setClear(0.999995); r.clear(); far.setClear(1); r.setClearColor(0, 1) // indoors the only empty places are the hairs round a shut door, and those are dark. Just short of infinity, which the corner shading would paint black
     if (D.out) D.draw(r, this.cam)
     const hid = {}
     // a door hangs in both its rooms, in each one's light: of two in the same place, only the nearer room's is drawn, or they flicker through each other
@@ -871,9 +873,10 @@ export class World {
       // it still has to throw its shadow there: those are drawn first, through a camera that sees nothing
       if (stale && hid[s.id]) { for (const g of hid[s.id]) g.visible = true; r.render(this.rooms[s.id].scene, NOWHERE); for (const g of hid[s.id]) g.visible = false }
       this.#own(s.id, !D.out)
-      const back = this.#slid(s); if (back) keep.value.set(...s.slide.clip); else keep.value.set(...(D.out && ROOMS[s.id].out ? D.yard(s.id) : [-1e3, -1e3, 1e3, 1e3])); cut.value = D.out && !ROOMS[s.id].out ? D.cut : 99; const F = this.rooms[s.id].scene.fog, fd = F.density; if (D.out) F.density = 0
+      if (s.id === 'garden') this.sash.visible = !s.slide
+      const back = this.#slid(s), fall = this.rooms[s.id].weather?.rain.material.uniforms.uC.value, fz = fall?.z; if (s.slide === BEHIND && fall) fall.z = -13.8; keep.value.set(...(D.out && !back && ROOMS[s.id].out ? D.yard(s.id) : [-1e3, -1e3, 1e3, 1e3])); cut.value = D.out && !ROOMS[s.id].out ? D.cut : 99; const F = this.rooms[s.id].scene.fog, fd = F.density; if (D.out) F.density = 0
       const wide = part && this.#narrow(box, W, H); if (part) { rt.viewport.set(...box); r.setRenderTarget(rt); inkFor(this.w, (this.h * box[3]) / H) }
-      r.render(this.rooms[s.id].scene, this.cam); F.density = fd; back?.(); if (part) { wide(); rt.viewport.set(0, 0, W, H); inkFor(this.w, this.h) }
+      r.render(this.rooms[s.id].scene, this.cam); F.density = fd; if (fall) fall.z = fz; back?.(); if (part) { wide(); rt.viewport.set(0, 0, W, H); inkFor(this.w, this.h) }
     }
     rt.scissorTest = false; r.setRenderTarget(null); r.autoClear = auto
   }
@@ -892,11 +895,8 @@ export class World {
   draw() {
     this.r.info.reset()
     this.#lens()
-    const h = this.haze, drawn = h?.visible
-    this.airy = Boolean(drawn && this.ao?.enabled && !this.doll.on && this.seen?.some((s) => s.id === 'porch'))
-    if (this.airy) h.visible = false; else h?.userData.soft(null, 0, 0, this.cam)
     if (this.ao?.enabled) this.drawRooms(this.ao.beautyRenderTarget)
-    this.composer.render(); if (h) h.visible = drawn; this.#line()
+    this.composer.render(); this.#line()
   }
   // in a handmade room they move like little models, twelve poses a second. In your arms, or at play, they stay smooth
   #pets(dt) {
@@ -944,7 +944,7 @@ export class World {
   #mattress(x, z, r = R) { const [a, b] = toLocal('living', x, z), [x0, z0, x1, z1] = S.MATTRESS.box; return a > x0 + 0.16 && a < x1 + r * 1.6 && b > z0 + 0.12 && b < z1 + r * 1.6 }
   /** The highest thing under your feet that you could step onto, or null where nothing has been read. */
   #under(x, z, feet) {
-    const s = this.hands.spaces[this.place]; if (!s?.ready || this.level) return null
+    const s = this.hands.spaces[this.place]; if (!s?.ready) return null
     const [a, b] = toLocal(this.place, x, z); let top = 0
     for (const [i, j] of FEET) for (let c = s.at(a + i * 0.09, b + j * 0.09) ?? [], n = 1; n < c.length; n += 2) if (c[n] <= feet + 0.22 && c[n] > top) top = c[n]
     return top
@@ -953,7 +953,7 @@ export class World {
   #over(x, z, feet = (this.foot ?? 0) + this.up) {
     if (this.house.free(x, z)) return true
     const s = this.hands.spaces[this.place], [x0, z0, x1, z1] = ROOMS[this.place].size, [a, b] = toLocal(this.place, x, z)
-    if (!s?.ready || this.level || a < x0 + 0.17 || a > x1 - 0.17 || b < z0 + 0.17 || b > z1 - 0.17) return false
+    if (!s?.ready || a < x0 + 0.17 || a > x1 - 0.17 || b < z0 + 0.17 || b > z1 - 0.17) return false
     let some = feet > 0.95 // something solid that is not in the map (a chair, a hedge) is as high as your chest
     for (const [i, j] of FEET) for (let c = s.at(a + i * 0.15, b + j * 0.15) ?? [], n = 1; n < c.length; n += 2) { if (c[n] > feet + 0.22 && c[n - 1] < feet + 1.35) return false; if (c[n] > 0.12) some = true }
     return some
@@ -969,12 +969,10 @@ export class World {
   }
   ground0(x, z) {
     if (this.place === 'living' && this.onBed && this.#mattress(x, z, 0)) return S.MATTRESS.y
-    const base = this.#ground(x, z); if (this.climb || this.path || this.seat || !(this.perched || this.up > 0 || this.vy)) return base
+    const base = this.#ground(x, z); if (this.path || this.seat || !(this.perched || this.up > 0 || this.vy)) return base
     return Math.max(base, this.#under(x, z, (this.foot ?? 0) + this.up) ?? base)
   }
   #ground(x, z) {
-    if (this.climb) return this.climb.y
-    if (this.place === 'porch') return this.level < 0 ? PO.floorAt(...toLocal('porch', x, z)) : LEVELS[this.level]?.y ?? 0
     if (this.place !== 'garden') return 0
     const [a, b] = toLocal('garden', x, z)
     return b > 0 ? G.footing(a, b) : 0
@@ -985,8 +983,13 @@ export class World {
     const p = e ? e.toArray() : [m.x, this.eyeAt + (this.bob ?? 0) + this.dip, m.z], l = this.lean.now
     p[0] += l.x; p[1] += l.y; p[2] += l.z
     let yaw = m.yaw, pitch = m.pitch; const A = this.body.act; if (s?.cross && A?.kind === 'stretch') { const k = A.k, d = point(s.room, s.look).sub(e).setY(0).normalize(); if (A.pose === 'fold') { p[0] += d.x * 0.26 * k; p[2] += d.z * 0.26 * k; p[1] -= 0.2 * k; pitch -= 0.5 * k } else if (A.pose === 'up') { p[1] += 0.03 * k; pitch += 0.55 * k } else if (A.pose === 'still') p[1] += 0.016 * k; else { yaw += (A.pose === 'left' ? 0.8 : -0.8) * k; pitch -= 0.3 * k } }
+    if (s === SEATS.swing && this.rock && !this.calm) { const { a } = this.rock, d = SWING.y - s.eye[1]; p[2] += Math.sin(a) * d; p[1] += (1 - Math.cos(a)) * d; pitch += a * 0.3 }
     if (s === SEATS.bed && this.dozing) { const k = this.dozing; p[1] -= 0.17 * k; pitch += (1.02 - pitch) * k; yaw += 0.14 * k } // head on the pillow
-    if (this.chew > 0 && !this.calm) p[1] += Math.sin(this.chew * 13) * 0.0016
+    if (this.chew > 0 && !this.calm) { // your head goes down to meet it, and then your jaw works, slower as the mouthful gets smaller
+      const t = CHEW - this.chew, n = Math.max(0, 1 - t / 0.5), q = Math.sin(Math.min(1, t / 0.5) * Math.PI) * n
+      pitch -= q * 0.075; p[1] -= q * 0.014; p[0] += Math.sin(yaw) * q * 0.03; p[2] += Math.cos(yaw) * q * 0.03
+      p[1] += Math.sin(t * (12.5 - t * 1.3)) * 0.0032 * Math.min(1, t) * Math.min(1, this.chew); pitch += Math.sin(t * (12.5 - t * 1.3)) * 0.0022 * Math.min(1, t) * Math.min(1, this.chew)
+    }
     if (A?.kind === 'sluice') pitch += 0.42 * Math.sin(Math.min(1, A.t / 3) * Math.PI)
     const c = Math.cos(pitch)
     if (this.perched || this.up > 0) p[1] = Math.min(p[1], this.#head(p)) // your head stays under the ceiling
@@ -1037,8 +1040,8 @@ export class World {
     let q = g
     if (this.blend) {
       const bed = this.blend.bed; this.blend.t += dt / (this.calm ? 0.01 : bed ? 2.5 : this.blend.sec ?? 0.95)
-      const k = Math.min(1, this.blend.t), e = this.blend.sec ? ease(k) : 1 - Math.pow(1 - k, 3), a = this.blend.a, m = (x, y) => x + (y - x) * e
-      q = { pos: g.pos.map((v, i) => m(a.pos[i], v)), tgt: g.tgt.map((v, i) => m(a.tgt[i], v)), fov: m(a.fov, g.fov), sx: m(a.sx, g.sx), sy: m(a.sy, g.sy), near: m(a.near, g.near), far: m(a.far ?? 480, g.far ?? 480) }
+      const k = Math.min(1, this.blend.t), e = ease(k), a = this.blend.a, m = (x, y) => x + (y - x) * e
+      const pos = g.pos.map((v, i) => m(a.pos[i], v)); q = { pos, tgt: turned(a, g, e).map((v, i) => v + pos[i]), fov: m(a.fov, g.fov), sx: m(a.sx, g.sx), sy: m(a.sy, g.sy), near: m(a.near, g.near), far: m(a.far ?? 480, g.far ?? 480) }
       if (bed) { const P = (p, d) => { const o = point('living', p); return { pos: o.toArray(), tgt: point('living', [p[0] + d[0], p[1] + d[1], p[2] + d[2]]).toArray() } }, way = [[0, a], [0.36, P([0.98, 1.12, 1.36], [0.12, -0.42, 0.9])], [0.66, P([0.5, 1.1, 0.84], [0.93, -0.36, 0.08])], [1, g]], i = Math.max(1, way.findIndex((w) => w[0] >= k)), [ka, A] = way[i - 1], [kb, B] = way[i], u = ease((k - ka) / (kb - ka)); q.pos = A.pos.map((v, j) => v + (B.pos[j] - v) * u); q.tgt = A.tgt.map((v, j) => v + (B.tgt[j] - v) * u) }
       this.wake()
       if (k === 1) this.blend = null
@@ -1048,13 +1051,12 @@ export class World {
     c.position.set(...q.pos); c.fov = q.fov; c.near = q.near; c.far = q.far ?? 480; c.lookAt(...q.tgt)
     if (q.sx || q.sy) c.setViewOffset(this.w, this.h, q.sx * this.w, q.sy * this.h, this.w, this.h); else c.clearViewOffset()
     c.updateProjectionMatrix(); c.updateMatrixWorld()
-    this.eyeRoom = this.level ? 'porch' : this.house.room(q.pos[0], q.pos[2]) ?? this.place
+    this.eyeRoom = this.house.room(q.pos[0], q.pos[2]) ?? this.place
   }
 
   /** Is a point inside a wall, a ceiling or a piece of furniture? */
   #solid(x, y, z) {
     const m = this.me, f = this.house; if (y < (this.foot ?? 0) + 0.2) return true
-    if (this.place === 'porch') return toLocal('porch', x, z)[1] > -0.2
     for (const [i, j] of [[0, 0], [0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]]) if (!f.room(x + i, z + j)) return true
     const room = f.room(x, z), door = room !== this.place && f.between([m.x, m.z], [x, z]); if (room !== this.place && (!door || this.doors[door.id].k < 0.7)) return true
     if (y > this.#head([x, y, z]) - 0.04) return true
@@ -1074,7 +1076,7 @@ export class World {
   /** A small hop. You land where you were going. */
   jump() {
     if (this.onBed && this.up > 0) { this.again = performance.now(); return }
-    if (this.shot || this.seat || this.climb || this.up > 0 || this.vy) return
+    if (this.shot || this.seat || this.up > 0 || this.vy) return
     if (this.low) { this.low = false; return this.wake() }
     const h = this.#ledge(); this.vy = Math.max(LEAP, h && Math.sqrt(2 * G9 * (h + 0.1))) // hands on it, and up
     this.hooks.sound?.('soft')
@@ -1083,19 +1085,8 @@ export class World {
   crouch(v = !this.low) { if (this.shot || this.seat) return; this.low = v; this.wake(); this.emit() }
   /** To a point in the world, opening doors on the way. */
   walkTo(x, z, face, done) {
-    if (this.climb) return
     if (this.seat) this.stand()
-    // from the lookout or the clearing, the way anywhere starts with the ladder
-    const l = this.level && Object.values(LADDERS).find((q) => q.from === this.level || q.to === this.level), at = (p) => toWorld('porch', ...p)
-    let pts
-    if (!l) pts = this.house.path([this.me.x, this.me.z], [x, z])
-    else if (this.level === 1) pts = [at(l.head), { climb: 'up' }, ...this.house.path(at(l.foot), [x, z])]
-    else {
-      const [localX, localZ] = toLocal('porch', this.me.x, this.me.z)
-      const detour = localZ < -3.6 ? [at([l.foot[0], -3.9])]
-        : localX > l.x ? [at([Math.max(l.x + 0.28, Math.min(localX, 2.3)), l.z + 0.58]), at([l.foot[0], l.z + 0.58])] : []
-      pts = [...detour, at(l.foot), { climb: 'down' }, ...this.house.path(at(l.head), [x, z])]
-    }
+    const pts = this.house.path([this.me.x, this.me.z], [x, z])
     this.path = { pts, face, done, i: 0, t0: performance.now() }; this.low = false
     this.wake()
   }
@@ -1125,14 +1116,12 @@ export class World {
   }
   /** Go and stand in the middle of a room. */
   visit(id) {
-    if (this.climb) return Promise.resolve(false)
     const [p, l] = PLACES[id], [x, z] = toWorld(id, ...p), f = point(id, l)
     return new Promise((ok) => { this.path?.off?.(); this.walkTo(x, z, f.toArray(), () => ok(true)); this.path.off = () => ok(false) })
   }
   #walk(dt) {
     this.#body(dt)
     if (this.shot || this.seat) { this.vel = damp(this.vel, 0, 10, dt); this.vx = this.vz = 0; return }
-    if (this.climb) return this.#climbing(dt)
     if (this.kneel) { // beside a pet: any step you take and you are up again
       const k = this.kneel, i = this.input; if (i.f || i.s || this.path || this.vy) this.pets.still(); else { this.me.x = damp(this.me.x, k.x, 6, dt); this.me.z = damp(this.me.z, k.z, 6, dt); this.vel = damp(this.vel, 0, 10, dt); this.vx = this.vz = 0; return }
     }
@@ -1156,7 +1145,6 @@ export class World {
         } else p.done?.()
         return
       }
-      if (q.climb) { p.i++; this.path = null; this.climbOn(q.climb).then(() => { if (!this.path) this.path = p; this.wake() }); return }
       const dx = q[0] - m.x, dz = q[1] - m.z, d = Math.hypot(dx, dz)
       let sp = this.calm ? 3.4 : 1.95
       if (d < 0.07) { p.i++; return this.#walk(0) }
@@ -1178,7 +1166,7 @@ export class World {
     if (this.path) {
       m.x += vx * dt * Math.min(1, Math.hypot(this.vx, this.vz) / Math.max(0.2, Math.hypot(vx, vz)))
       m.z += vz * dt * Math.min(1, Math.hypot(this.vx, this.vz) / Math.max(0.2, Math.hypot(vx, vz)))
-    } else f.move(m, this.vx * dt, this.vz * dt, this.level ? (this.onLevel ??= {})[this.level] ??= f.on(LEVELS[this.level]) : this.up > 0 || this.onBed || this.perched ? (x, z) => this.#over(x, z) || (this.place === 'living' && this.#mattress(x, z)) : undefined)
+    } else f.move(m, this.vx * dt, this.vz * dt, this.up > 0 || this.onBed || this.perched ? (x, z) => this.#over(x, z) || (this.place === 'living' && this.#mattress(x, z)) : undefined)
     const real = dt ? Math.hypot(m.x - was[0], m.z - was[1]) / dt : 0
     this.vel = damp(this.vel, real, 10, dt)
     if (this.vel > 0.05 || this.path) this.wake()
@@ -1192,62 +1180,19 @@ export class World {
       this.hooks.sound?.('step', { on, wet: out ? wx.uWet.value * (on === 'grass' ? 1 : 0.7) : this.soles, gain: this.low ? 0.4 : real > 2.2 ? 1.35 : 1 })
     }
     if (!this.swimming) this.bob = this.calm ? 0 : this.opt.bob * Math.sin((this.stride / 0.68) * Math.PI * 2) * (0.011 + 0.006 * clamp((this.vel - WALK) / (RUN - WALK), 0, 1)) * Math.min(1, this.vel) * (this.up ? 0 : 1)
-    const room = this.level ? 'porch' : f.room(m.x, m.z)
+    const room = f.room(m.x, m.z)
     if (room && room !== this.place) this.#crossed(room)
-  }
-  /** Onto a ladder. After that it is W and S, or simply wait and you go on the way you were going. */
-  async climbOn(id) {
-    const l = LADDERS[id]
-    if (this.climb || (this.level !== l.from && this.level !== l.to)) return
-    const down = this.level === l.to, m = this.me, [x, z] = toWorld('porch', ...(down ? l.head : l.foot)), a = { x: m.x, z: m.z, y: m.yaw, p: m.pitch }, y0 = this.ground0(m.x, m.z)
-    this.low = false; this.path = null; const c = this.climb = { l, t: down ? 1 : 0, dir: down ? -1 : 1, y: y0, rung: 0, wait: true }; this.near = null; this.emit()
-    await this.animate(this.calm ? 0.01 : 0.45, (k) => {
-      const e = ease(k)
-      m.x = a.x + (x - a.x) * e
-      m.z = a.z + (z - a.z) * e
-      m.yaw = a.y + turn(a.y, Math.PI / 2) * e
-      m.pitch = a.p + ((down ? -0.5 : 0.25) - a.p) * e
-    }, 'climb')
-    if (this.climb !== c) return // called outside before the first rung
-    await new Promise((ok) => { c.done = ok; c.wait = false })
-  }
-  #climbing(dt) {
-    const c = this.climb, { l } = c, m = this.me, i = this.input; this.wake(); if (c.wait) return
-    if (i.f) c.dir = Math.sign(i.f)
-    const y0 = l.from < 0 ? PO.floorAt(...l.foot) : l.y0, H = l.y1 - y0, sp = this.calm ? 2.4 : i.run ? 1.7 : 1.05, s = (a, b, v) => {
-      const q = clamp((v - a) / (b - a), 0, 1)
-      return q * q * (3 - 2 * q)
-    }
-    // hands and feet: it goes in small pulls, not like a lift
-    c.t += (c.dir * sp * dt * (this.calm ? 1 : 0.65 + 0.7 * Math.sin(c.t * H / 0.54 * Math.PI) ** 2)) / (H + 0.9)
-    const t = clamp(c.t, 0, 1), x = t < 0.5 ? l.foot[0] + (l.at - l.foot[0]) * s(0, 0.1, t) : l.at + (l.head[0] - l.at) * s(0.86, 1, t), [wx0, wz0] = toWorld('porch', x, l.z)
-    m.x = wx0; m.z = wz0; c.y = this.foot = y0 + H * clamp((t - 0.04) / 0.88, 0, 1); this.up = 0; this.vel = 0; this.vx = this.vz = 0
-    const rung = Math.floor(c.y / 0.27); if (rung !== c.rung) { c.rung = rung; this.hooks.sound?.('step', { on: 'wood', gain: 0.75 }) }
-    if (!this.calm) this.bob = Math.sin(c.y / 0.27 * Math.PI) * 0.008
-    if ((c.t >= 1 && c.dir > 0) || (c.t <= 0 && c.dir < 0)) {
-      this.level = c.t >= 1 ? l.to : l.from; this.climb = null; this.hooks.sound?.('land', { on: this.surface() }); this.prompt = null
-      if (this.level === 1) this.hooks.did?.('lookout'); if (this.level === -1) this.hooks.did?.('clearing')
-      this.emit(); c.done?.()
-    }
-  }
-  'run_climb-up'() { return this.climbOn('up') }
-  'run_climb-down'() { return this.climbOn('down') }
-  'run_climb-home'() {
-    const l = LADDERS.down, [x, z] = toWorld('porch', ...l.foot)
-    const m = this.me
-    if (toLocal('porch', m.x, m.z)[0] < l.x && Math.hypot(x - m.x, z - m.z) < 0.6) return this.climbOn('down')
-    return this.visit('porch')
   }
   /** What you walk through gives way: grass and leaves lean aside and rustle, water runs off in rings. */
   #brush(speed, step) {
-    if (this.place !== 'garden' && this.level !== -1) { foot[0].w = foot[1].w = 0; return }
+    if (this.place !== 'garden') { foot[0].w = foot[1].w = 0; return }
     const [x, z] = toLocal(this.place, this.me.x, this.me.z), dt = this.dt ?? 0.016, on = this.up > 0.12 || this.wet ? 0 : 1, a = foot[0], b = foot[1]
     if (Math.hypot(b.x - x, b.y - z) > 3) b.set(x, z, b.z, 0)
     a.set(x, z, a.z, damp(a.w, on, 8, dt)); b.set(damp(b.x, x, 1.7, dt), damp(b.y, z, 1.7, dt), b.z, damp(b.w, on * 0.8, 3, dt))
     if (this.wet) {
       if (step || (speed > 0.15 && Math.random() < dt * 2.5)) ripple(this.me.x, this.me.z, step ? 0.8 : 0.35)
       if (step) this.hooks.sound?.('wade')
-    } else if (step && speed > 0.4 && (this.level ? step % 2 : G.thick(x, z))) this.hooks.sound?.('rustle')
+    } else if (step && speed > 0.4 && G.thick(x, z)) this.hooks.sound?.('rustle')
   }
   /** Out of your depth: arms out, round and in again. You go forward as they pull and glide while they reach. */
   #swim(dt, real) {
@@ -1277,7 +1222,7 @@ export class World {
     const g = this.ground0(this.me.x, this.me.z), was = this.foot ?? g
     if (!this.seat && !this.shot) {
       if (this.perched && was - g > 0.16 && !this.up && !this.path) this.up = 0.0001 // off the edge
-      this.perched = !this.path && !this.climb && !this.level && !this.onBed && g > this.#ground(this.me.x, this.me.z) + 0.12
+      this.perched = !this.path && !this.onBed && g > this.#ground(this.me.x, this.me.z) + 0.12
       if (this.up > 0 || this.vy) { this.up = Math.max(0.0001, this.up + was - g); this.foot = g } else this.foot = Math.abs(was - g) < 0.002 ? g : (this.wake(), damp(was, g, was > g ? 7 : 6, dt))
     }
     const wet = this.place === 'garden' && !this.seat && G.wetAt(...toLocal('garden', this.me.x, this.me.z)) && this.foot + this.up < -0.25
@@ -1308,11 +1253,11 @@ export class World {
   #crossed(room) {
     const from = this.place
     this.place = room; this.prompt = null
-    if (from === 'garden' && room === 'kitchen' && this.soles > 0.45) setTimeout(() => { if (this.place === 'kitchen') muddy(this) }, 700)
+    if (from === 'garden' && room === 'hall' && this.soles > 0.45) setTimeout(() => { if (this.place === 'hall') muddy(this) }, 700)
     // water is never left running behind you
     for (const id of Object.keys(this.parts)) if (this.parts[id].loop && this.parts[id].loop !== 'fan' && this.parts[id].room === from && this.on_[id]) this.toggle(id, false)
     // a door you opened in passing to the bathroom, or the street, is shut again once you are clear of it
-    for (const d of Object.values(this.doors)) if (d.auto && (d.id === 'bath' || d.id === 'front') && (d.def.a === from || d.def.b === from)) {
+    for (const d of Object.values(this.doors)) if (d.auto && (d.id === 'bath' || d.id === 'back') && (d.def.a === from || d.def.b === from)) {
       d.auto = false
       const t = setInterval(() => {
         if (this.gone || !d.open) return clearInterval(t)
@@ -1327,8 +1272,7 @@ export class World {
   }
   surface() {
     const [x, z] = toLocal(this.place, this.me.x, this.me.z), q = this.place
-    if (q === 'garden') return z < 2.35 ? 'stone' : 'grass'
-    if (q === 'porch' && this.level) return LEVELS[this.level].floor
+    if (q === 'garden') return z < PORCH.z1 && x > PORCH.x0 && x < PORCH.x1 ? 'wood' : 'grass'
     if (this.onBed) return 'rug'
     if (this.sets.onRug(q, x, z)) return 'rug'
     if (q === 'hall' && x > 0.63 && x < 1.41 && z > 1.75 && z < 4.25) return 'rug'
@@ -1395,34 +1339,19 @@ export class World {
     this.emit(); this.#keep()
   }
   #built(id) { this.hurry = true; return new Promise((ok) => { const t = setInterval(() => { if (this.rooms[id]?.ready || this.gone) { clearInterval(t); this.hurry = false; ok() } }, 60) }) }
-  /** Let in from the step: the door opens, you walk through, it closes behind you. */
-  async arrive() {
-    this.shot = null; this.#cut(); this.emit()
-    if (!this.calm) await this.animate(0.7, () => {}, 'arrive')
-    await this.setDoor('front', true)
-    // already told where to go: that walk takes you through the door, and the door waits until you are clear of it
-    if (!this.path && !this.doll.on && this.place === 'porch' && !this.level && !this.climb && Math.hypot(this.me.x - 0.42, this.me.z + 1.2) < 0.25) await new Promise((ok) => {
-      this.walkTo(0.42, 1.5, [0.42, 1.35, 5], ok)
-      if (this.path) this.path.off = ok
-    })
-    while (!this.gone && this.path && (this.place === 'porch' || this.doors.front.blocked(this.me.x, this.me.z))) await new Promise((ok) => setTimeout(ok, 80))
-    this.setDoor('front', false)
-  }
-  /** Back out on the step, with the door shut. */
+  /** Back out in the garden, with the door shut. */
   outside() {
     this.wipe(); this.clear0(); if (this.pane) this.pane.userData.u.uInkOn.value = 0
-    const d = this.doors.front; d.open = false; d.pose(0); this.hands.drop(); this.low = false; this.up = this.vy = this.dip = 0
-    Object.assign(this.me, { x: 0.42, z: -1.2, yaw: 0, pitch: -0.02 })
-    this.place = 'porch'
-    this.level = 0
-    this.climb?.done?.(); this.climb = null
+    const d = this.doors.back; d.open = false; d.pose(0); this.hands.drop(); this.low = false; this.up = this.vy = this.dip = 0
+    Object.assign(this.me, GATE)
+    this.place = 'garden'
     this.foot = 0
     this.path = null
     this.seat = null
     this.blend = null
     this.pose = null
     this.vx = this.vz = this.vel = 0
-    this.loops.clear(); this.prompt = null; this.dirty.add('porch'); this.dirty.add('hall'); this.wake(); this.emit()
+    this.loops.clear(); this.prompt = null; this.dirty.add('garden'); this.dirty.add('hall'); this.wake(); this.emit()
   }
 
   /* -------------------------------------------------------------- everything that moves or switches */
@@ -1446,8 +1375,8 @@ export class World {
   #listen(dt) {
     if ((this.earT = (this.earT ?? 0) + dt) < 0.16) return
     this.earT = 0
-    if (this.place === 'porch' && this.mode === 'dark' && !this.doors.front.open) return this.hooks.air?.({})
-    const c = this.cur, q = this.place, out = {}, near = { porch: [1, 0], garden: [1, 0], living: [0.42, 0.42], kitchen: [0.4, 0.46], bath: [0.26, 0.6], hall: [0.12, 0.8] }[q]
+    if (this.mode === 'dark') return this.hooks.air?.({})
+    const c = this.cur, q = this.place, out = {}, near = { garden: [1, 0], living: [0.42, 0.42], kitchen: [0.4, 0.46], bath: [0.26, 0.6], hall: [0.12, 0.8] }[q]
     let open = 0; for (const d of Object.values(this.doors)) if (d.def.glass && (d.def.a === q || d.def.b === q)) open = Math.max(open, d.k)
     const gain = near[0] + (1 - near[0]) * open * 0.7, muffle = near[1] * (1 - open * 0.8)
     out.rain = { name: 'rain', gain: c.rain * gain, muffle }; const blow = Math.min(1.3, this.sky.wind / 0.6)
@@ -1462,6 +1391,8 @@ export class World {
     for (const [id, l] of this.loops) { const h = this.hear(l.at, l.room); out[id] = { name: l.name, ...h, gain: h.gain * 0.8 } }
     this.hooks.air?.(out)
   }
+  /** Shuts whatever stands open between your hands and there. but: the one it is in. */
+  async clearWay(to, but) { const hit = inWay(this, shoulders(this).map((s) => [s, to]), but); if (hit.length) await shut(this, hit) }
   /** Move a part to its other place, or to the one asked for. */
   async toggle(id, want) {
     const p = this.parts[id]; if (!p) return
@@ -1478,6 +1409,7 @@ export class World {
     const on = want ?? !this.isOn(id)
     if (id === 'shattaf-spray' && on && !this.isOn('shattaf')) return // it only runs in your hand
     if (want != null && this.isOn(id) === on && Math.abs(p.k - (on ? 1 : 0)) < 0.01) return
+    if (on) { const hit = clash(this, id); if (hit.length) await shut(this, hit) } // two doors never pass through each other
     this.on_[id] = on
     this.#say3(on ? p.on : p.off, at)
     if (p.loop) this.#loop3(id, on ? p.loop : null)
@@ -1517,7 +1449,7 @@ export class World {
   async run(id, arg) {
     if (this.busyWith(id)) return
     this.busyIds.add(id); this.emit()
-    try { await this[`run_${id}`](arg) } finally { this.busyIds.delete(id); this.dirty.add(this.place); this.emit() }
+    try { const t = THINGS.find((q) => q.id === id && q.box); if (t) await this.clearWay(V3(...this.centre(t)), t.part); await this[`run_${id}`](arg) } finally { this.busyIds.delete(id); this.dirty.add(this.place); this.emit() }
   }
   wait(sec) { return this.animate(sec, () => {}) }
   run_clock() {
@@ -1842,7 +1774,7 @@ export class World {
   // the wind reaches everything here, and indoors only what an open door lets in
   #air(dt) {
     const s = this.sky, d = this.doors; s.step(dt, this.cur, this.calm)
-    this.draught = damp(this.draught ?? 0, Math.min(1, s.wind) * Math.max(d.front.k * d.living.k, d.garden.k * d.kitchen.k), 3, dt)
+    this.draught = damp(this.draught ?? 0, Math.min(1, s.wind) * d.back.k * Math.max(d.living.k, d.kitchen.k), 3, dt)
     const drops = Math.max(this.cur.rain, s.wet * 0.4)
     if (Math.abs(drops - (this.drops ?? -1)) > 0.01) { this.drops = drops; this.glass.forEach((g) => { g.userData.u.uRain.value = drops }) }
     if (this.cable && !this.calm) { // it swings about the line between its two ends
@@ -1925,18 +1857,16 @@ export class World {
     this.seen = this.doll.out ? this.doll.rooms() : this.#sight(); if (this.bare && this.eyeRoom !== 'garden') this.seen = this.seen.filter((s) => s.id !== 'garden')
     for (const q of this.seen) {
       const o = this.rooms[q.id], back = this.#slid(q); this.#levels(o, time.value)
-      const lawn = q.id === 'garden' ? this.lawn : q.id === 'porch' && this.woods?.userData.grass
-      if (q.id === 'porch' && this.woods) this.woods.userData.low.visible = this.eyeRoom === 'porch' // from indoors the deck hides it
-      if (lawn) { const [x, z] = toLocal(q.id, this.cam.position.x, this.cam.position.z); const l = this.seen.filter((s) => s.id === q.id).map((s) => s.rect), e = (i, f) => f(...l.map((s) => s[i])), x0 = e(0, Math.min), y0 = e(1, Math.min), wide = this.#narrow([x0 + 1, y0 + 1, Math.max(0.01, e(2, Math.max) - x0), Math.max(0.01, e(3, Math.max) - y0)], 2, 2); lawn.step(x, this.cam.position.y, z, this.doll.on ? null : this.cam); wide() }
+      for (const lawn of q.id === 'garden' ? this.lawns ?? [] : []) { const [x, z] = toLocal(q.id, this.cam.position.x, this.cam.position.z); const l = this.seen.filter((s) => s.id === q.id).map((s) => s.rect), e = (i, f) => f(...l.map((s) => s[i])), x0 = e(0, Math.min), y0 = e(1, Math.min), wide = this.#narrow([x0 + 1, y0 + 1, Math.max(0.01, e(2, Math.max) - x0), Math.max(0.01, e(3, Math.max) - y0)], 2, 2); lawn.step(x, this.cam.position.y, z, this.doll.on ? null : this.cam); wide() }
       if (o.weather) {
         const [x, z] = toLocal(q.id, this.cam.position.x, this.cam.position.z), u = o.weather.rain.material.uniforms.uC.value
-        u.set(x, q.id === 'porch' ? Math.min(0, this.cam.position.y - 1.5) : 0, q.id === 'garden' ? Math.max(z, 7.7) : Math.min(z, -8.2))
+        u.set(x, 0, Math.max(z, 7.7))
         if (o.weather.flies.visible) o.weather.flies.material.uniforms.uPx.value = this.px
         if (o.weather.pollen?.visible) { o.weather.pollen.material.uniforms.uPx.value = this.px; o.weather.pollen.material.uniforms.uC.value.set(x, 1.4, z) }
       }
       back?.()
     }
-    this.beam?.userData.step(this.opt.glow ? this.cur.sun * 0.002 : 0, this.cam.position); this.haze?.userData.step(this.cur.out.stars > 0.5 ? 0.08 : this.cur.sun > 1 ? 0.2 : 0.14, this.cur.out.fog)
+    this.beam?.userData.step(this.opt.glow ? this.cur.sun * 0.002 : 0, this.cam.position)
     {
       const o = this.rooms[this.eyeRoom], w = this.way
       if (o?.scene) { if (w.parent !== o.scene) o.scene.add(w); if (w.userData.step(dt, this.cam.position, ROOMS[this.eyeRoom].out && !this.calm, this.foot ?? 0)) this.wake() }
@@ -2054,17 +1984,11 @@ export class World {
   /* -------------------------------------------------------------- pinning buttons to things */
   /** What can be done in this room right now. */
   /** Sitting somewhere dry, with your hands free for what is round you. */
-  get handy() { return Boolean(this.seat && this.seat !== SEATS.pond && !this.level) }
+  get handy() { return Boolean(this.seat && this.seat !== SEATS.pond) }
   inReach(p) { return (p.isBox3 ? p.distanceToPoint(this.cam.position) : p.distanceTo(this.cam.position)) < 1.12 }
   here() {
     const id = this.place
-    if (this.climb || this.changing || this.body.act?.groom || (this.hands.busy && !this.hands.held)) return [] // both hands are at something: nothing else jumps into the way of the key
-    if (this.level) {
-      const nearby = THINGS.filter(t => t.room === id && t.level === this.level)
-      if (this.prompt === 'climb-home' || this.level !== -1) return nearby
-      const ladder = nearby.find(t => t.id === 'climb-home')
-      return ladder ? [...nearby, { ...ladder, id: 'climb-return', label: 'Return to the deck', extra: true }] : nearby
-    }
+    if (this.changing || this.body.act?.groom || (this.hands.busy && !this.hands.held)) return [] // both hands are at something: nothing else jumps into the way of the key
     if (this.seat === SEATS.toilet || (id === 'bath' && this.isOn('shattaf') && !this.hands.held)) {
       const fixtures = THINGS.filter((t) => ['shattaf', 'paper', 'flush'].includes(t.id) && (!t.when || t.when(this)))
       if (this.isOn('shattaf')) fixtures.push({
@@ -2081,9 +2005,10 @@ export class World {
       do: () => this.toggle(mixer),
     }] : []
     if (this.seat === SEATS.tub) return [...THINGS.filter((t) => ['duck', 'bath-plug', 'bath-tap'].includes(t.id)), ...heat]
+    if (this.seat === SEATS.swing && !this.hands.full) return [{ id: 'sip', now: true, extra: true, label: 'Push off', do: () => this.pushOff() }]
     if (this.seat) return this.handy ? this.hands.things().filter((t) => { if (t.now) return true; const g = this.target(t); return g?.isBox3 && this.inReach(g) }) : []
     const pet = this.pets.mine() ?? this.birds.mine(); if (pet) return pet
-    return [...THINGS.filter((t) => t.room === id && !t.level && (!t.when || t.when(this))), ...this.sets.seats(id), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(), ...heat,
+    return [...THINGS.filter((t) => t.room === id && (!t.when || t.when(this))), ...this.sets.seats(id), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(), ...heat,
       ...(id === 'bath' && this.body.foam > 0.08 && !this.hands.full && !this.hands.busy && !this.busyWith('scrub') ? [{ id: 'sip', now: true, extra: true, label: this.scrubbed === 'hair' ? 'Rub your hair again' : 'Wash some more', do: () => this.scrub() }] : []),
       ...(this.prompt === 'tub' ? [this.#also('bath-plug')] : []),
       ...(this.prompt === 'face' && !this.hands.full ? [this.#also('wash'), this.#also('basin-tap'), this.#also('basin-plug')] : []),
@@ -2098,7 +2023,7 @@ export class World {
   #hung() {
     if (this.hands.full) return []; const out = []
     for (const [id, e] of this.decor) { const d = e.d; if (d?.room !== this.place || !e.g.children.length || (d.kind !== 'photo' && P.DECOR[d.preset]?.on !== 'wall')) continue; const t = (e.T ??= { id: `hung-${id}`, pet: e.g, target: e.g, scene: 'decorate', decor: id }); t.room = d.room; t.label = d.kind === 'photo' ? 'Change your photo' : `Change the ${P.DECOR[d.preset].name.toLowerCase()}`; t.stand = toLocal(d.room, this.me.x, this.me.z); if (e.boxed !== e.pos) { e.boxed = e.pos; t.wide = true; t.wideBox = new THREE.Box3().setFromObject(e.g) }
-    if (d.kind === 'preset') { let swId = null; e.g.traverse((m) => { if ((m.name === 'bulb' || m.name === 'shade') && m.userData.sw) swId = m.userData.sw }); if (swId) out.push({ id: 'sip', now: true, extra: true, label: this.isOn(swId) ? `Turn off the ${P.DECOR[d.preset].name}` : `Turn on the ${P.DECOR[d.preset].name}`, do: () => { this.toggle(swId); this.#apply() } }) }
+    if (d.kind === 'preset') { let swId = null; e.g.traverse((m) => { if ((m.name === 'bulb' || m.name === 'shade') && m.userData.sw) swId = m.userData.sw }); if (swId && this.prompt === t.id) out.push({ id: 'sip', now: true, extra: true, label: this.isOn(swId) ? `Turn off the ${P.DECOR[d.preset].name}` : `Turn on the ${P.DECOR[d.preset].name}`, do: () => { this.toggle(swId); this.#apply() } }) }
     out.push(t) } // the whole of it counts: a string of lights is mostly gaps
     return out
   }
@@ -2113,7 +2038,17 @@ export class World {
   knock(t) { const d = this.doors[t.door], [x, z] = d.def.mid; this.touch([x, 1.35, z], true); setTimeout(() => this.hooks.sound?.('knocking', { at: [x, z] }), 420); setTimeout(() => this.heard(x, z, 0.45), 770) }
   /** A hand to the lamp over the table, and it swings. */
   nudge(v = 1.5) { this.swing = { a: this.swing?.a ?? 0, v: (this.swing?.v ?? 0) + v, up: this.me.yaw }; this.touch(point('kitchen', stood('dine', [KT.DINE.x, 1.78, KT.DINE.z])).toArray()); this.hooks.sound?.('hit', { gain: 0.4 }); this.wake() }
+  /** A foot against the boards, and the swing goes further. */
+  pushOff() { const s = (this.rock ??= { a: 0, v: 0 }); s.v += (s.v || 1) > 0 ? 0.55 : -0.55; this.hooks.sound?.('step', { on: 'wood', gain: 0.6 }); this.wake() }
+  #rock(dt) { // a bench on two ropes: it swings as a pendulum of that length does, and your weight keeps it going a little
+    const on = this.seat === SEATS.swing, L = SWING.y - SWING.seat; if (on && !this.rock) this.rock = { a: 0, v: 0.22, t: 0 }
+    const s = this.rock; if (!s || !this.bench) return; const was = s.v, wide = Math.hypot(s.a, s.v / Math.sqrt(9.8 / L))
+    s.v += (-9.8 / L * Math.sin(s.a) - (on && wide < 0.09 ? -0.12 : wide > 0.34 ? 0.9 : on ? 0.12 : 0.9) * s.v) * dt; s.a += s.v * dt; this.bench.rotation.x = this.calm ? 0 : -s.a
+    if (on) { s.t = (s.t ?? 0) + dt; if (s.t > 8 && !s.did) { s.did = true; this.hooks.did?.('swung') } } else if (wide < 0.004) { this.rock = null; this.bench.rotation.x = 0 }
+    if (Math.sign(was) !== Math.sign(s.v) && wide > 0.06) this.hooks.sound?.('hinge-back', { gain: 0.16 }); this.wake()
+  }
   #sway(dt) {
+    this.#rock(dt)
     const s = this.swing; if (!s || !this.pendant) return; s.v += (-9.8 * s.a - 0.35 * s.v) * dt; s.a += s.v * dt; const x = Math.sin(s.a) * Math.sin(s.up), z = Math.sin(s.a) * Math.cos(s.up), p = this.pendant; p.position.set(KT.DINE.x - x, 1.72 + (1 - Math.cos(s.a)), KT.DINE.z - z); p.rotation.set(z, 0, -x)
     this.cord.rotation.set(z, 0, -x); this.rooms.kitchen.L?.main.position.copy(p.getWorldPosition(this.pv ??= V3())); if (Math.abs(s.a) + Math.abs(s.v) < 0.006) this.swing = null; this.wake()
   }
@@ -2126,7 +2061,7 @@ export class World {
   label(t) {
     if (t.door) {
       const d = this.doors[t.door], to = d.other(this.place)
-      return `${d.open ? 'Close' : 'Open'} the ${t.door === 'front' || t.door === 'back' || t.door === 'garden' ? DOORS[t.door].name : `door to ${ROOMS[to].name.toLowerCase()}`}`
+      return `${d.open ? 'Close' : 'Open'} the ${t.door === 'back' ? DOORS[t.door].name : `door to ${ROOMS[to].name.toLowerCase()}`}`
     }
     if (t.run === 'duck') { const on = this.tub?.duck.on; return on ? (this.bathful < 0.1 ? 'Put the duck back on the sill' : 'Squeeze the duck') : this.bathful > 0.25 ? 'Float the duck in the bath' : 'Squeeze the duck' }
     if (t.say) return t.say[t.say.length > 1 && this.isOn(t.part) ? 1 : 0]

@@ -32,7 +32,8 @@ export class Together {
     const names = Object.keys(list[0].geometry.attributes); if (names.some((k) => !['position', 'normal', 'uv', 'uv1', 'color'].includes(k))) return
     let nv = 0, ni = 0; for (const { geometry: g } of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count }
     const out = {}, G = new THREE.BufferGeometry(), index = new Uint32Array(ni)
-    for (const k of names) G.setAttribute(k, new THREE.BufferAttribute((out[k] = new Float32Array(nv * list[0].geometry.attributes[k].itemSize)), list[0].geometry.attributes[k].itemSize))
+    // which way a surface faces needs no more than a byte each way (the fourth only keeps the bytes in fours): a third of the memory
+    for (const k of names) G.setAttribute(k, k === 'normal' ? new THREE.BufferAttribute((out[k] = new Int8Array(nv * 4)), 4, true) : new THREE.BufferAttribute((out[k] = new Float32Array(nv * list[0].geometry.attributes[k].itemSize)), list[0].geometry.attributes[k].itemSize))
     let a = 0, b = 0
     const M = new THREE.Mesh(G, list[0].material); M.castShadow = list[0].castShadow; M.receiveShadow = list[0].receiveShadow; M.matrixAutoUpdate = false
     for (const m of list) {
@@ -41,7 +42,7 @@ export class Together {
         const s = g.attributes[k], w = s.itemSize, o = out[k]
         for (let i = 0; i < n; i++) {
           if (k === 'position') read(s, i).applyMatrix4(m.matrixWorld).toArray(o, (a + i) * 3)
-          else if (k === 'normal') read(s, i).applyMatrix3(nm).normalize().toArray(o, (a + i) * 3)
+          else if (k === 'normal') read(s, i).applyMatrix3(nm).normalize().multiplyScalar(127).round().toArray(o, (a + i) * 4)
           else for (let j = 0; j < w; j++) o[(a + i) * w + j] = s.getComponent(i, j)
         }
       }

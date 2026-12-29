@@ -20,7 +20,7 @@ export async function sheet(list, { time = 'day', sky = 'clear', cols = 3, ratio
   }
   document.body.append(c); return i
 }
-export const TOUR = [['living', 3.2, 4.4, 0.6, 0.6, -0.15], ['living', 4, 1.2, 9, 3], ['living', 6, 1.2, 1, 3.5], ['hall', 1.2, 5, 1, 0], ['hall', 0.6, 0.6, 1.6, 5], ['kitchen', 1, 2, 4, 3.5], ['kitchen', 3.5, 4.7, 1.4, 0], ['bath', 3, 2.6, 1, 0.4], ['bath', 0.6, 2.4, 3.6, 0.5], ['garden', 0, 3, -2, 15, 0.05], ['garden', 3.4, 13.5, -1, 0, 0.05], ['garden', -1, 6, 5, 9], ['porch', 1, -0.7, 1.2, -8, 0], ['porch', -0.5, -3, 3.4, -0.2, 0.05]]
+export const TOUR = [['living', 3.2, 4.4, 0.6, 0.6, -0.15], ['living', 4, 1.2, 9, 3], ['living', 6, 1.2, 1, 3.5], ['hall', 1.2, 5, 1, 0], ['hall', 0.6, 0.6, 1.6, 5], ['kitchen', 1, 2, 4, 3.5], ['kitchen', 3.5, 4.7, 1.4, 0], ['bath', 3, 2.6, 1, 0.4], ['bath', 0.6, 2.4, 3.6, 0.5], ['garden', 0, 3, -2, 15, 0.05], ['garden', 3.4, 13.5, -1, 0, 0.05], ['garden', -1, 6, 5, 9], ['garden', 1.2, 4.6, -1, 0, 0], ['hall', 1.1, 1.5, 1.1, 0, 0]]
 /** The same five pictures every time, to judge a change by: the cottage outside, the living room, the kitchen, the garden, a rainy evening. */
 export const MARKS = [['garden', -2.2, 10.5, 1.4, -1, 0.1], ['living', 5.9, 4.6, 1.2, 0.4, -0.13], ['kitchen', 4.1, 4.3, 1, 0.6, -0.16], ['garden', 0.4, 1.6, -1.6, 15, 0.03]]
 const WET = [['living', 3.1, 1.7, 9, 3, -0.1], ['living', 7.2, 1.7, 3, 0.7, -0.08]]

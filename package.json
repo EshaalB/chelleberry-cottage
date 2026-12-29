@@ -9,7 +9,10 @@
     "preview": "vite preview --port 4173",
     "desktop": "tauri build",
     "models": "node tools/build-models.mjs",
-    "textures": "node tools/build-textures.mjs"
+    "textures": "node tools/build-textures.mjs",
+    "leaves": "node tools/build-leaves.mjs",
+    "valley": "node tools/build-valley.mjs",
+    "forest": "node tools/build-forest.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.73.0",

@@ -4,7 +4,7 @@ import { kit } from './fittings'
 import { V, cyl, lathe, box, tube } from './geo'
 import { GARDEN, POND, footing } from './garden'
 
-export const REEL = [3.15, 0.92, 0.02], LENGTH = 15.5
+export const REEL = [1.06, 0.92, 0.02], LENGTH = 15.5
 const PI = Math.PI, N = 56, FINE = 3, SIDES = 7, R = 0.0105, RUBBER = '#3f6b4c'
 /** Which raised bed is this point over, or -1? */
 const bed = (x, z, m = 0) => GARDEN.beds.findIndex(([a, b]) => Math.abs(x - a) < 0.86 + m && Math.abs(z - b) < 0.48 + m)

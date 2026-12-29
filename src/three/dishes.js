@@ -193,5 +193,5 @@ export function fruits(M) {
     return g
   }
   // along the window sill, ripening
-  return [lay('orange-1', 'orange', [1.3, 1.176, 0.02]), lay('orange-2', 'orange', [1.395, 1.176, -0.005], [0.3, 1, 0.2]), lay('pear-1', 'pear', [1.53, 1.177, 0.015]), lay('pear-2', 'pear', [1.63, 1.174, 0.01], [0.12, 1.4, 0.1]), lay('peach-1', 'peach', [1.75, 1.175, 0.02], [0, 0.6, 0])]
+  return [lay('orange-1', 'orange', [1.3, 1.176, 0.02]), lay('orange-2', 'orange', [1.395, 1.176, -0.005], [0.3, 1, 0.2]), lay('peach-1', 'peach', [1.75, 1.175, 0.02], [0, 0.6, 0])]
 }

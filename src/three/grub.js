@@ -60,7 +60,7 @@ export class Grub {
   #show(e) { const k = this.k[e.id] ?? 0; if (e.kind === 'shards') { e.m.count = Math.ceil(k * e.n); return this.w.wake() } e.m.visible = k > 0.02; e.m.material.opacity = k * (e.kind === 'dust' ? 0.5 : e.kind === 'mud' ? 0.85 : 0.68); this.w.wake() }
   /** Something ran out, or came in on your boots. Outdoors the ground takes it. World coordinates. */
   add(x, z, col, kind = 'spill', ry = 0) {
-    const w = this.w, room = w.place; if (['garden', 'porch'].includes(room)) return
+    const w = this.w, room = w.place; if (room === 'garden') return
     const [a, b] = toLocal(room, x, z), old = this.spills.find((s) => s.room === room && s.kind === kind && Math.hypot(s.p[0] - a, s.p[2] - b) < 0.3); if (old) { this.k[old.id] = 1; const e = this.marks.get(old.id); if (e) this.#show(e); return }
     while (this.spills.length >= MOST) this.#gone(this.spills[0].id)
     let n = 0; while (this.spills.some((s) => s.id === `spill-${n}`)) n++

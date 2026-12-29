@@ -71,7 +71,7 @@ export function bathroom(K) {
   // limestone, laid like brickwork: every slab a little different from the next
   for (let z = 0; z < nz; z++) for (let x = 0; x <= nx; x++) {
     const a = Math.max(x0, x0 + (x - (z % 2) / 2) * dx), b = Math.min(x1, x0 + (x + 1 - (z % 2) / 2) * dx); if (b - a < 0.05) continue
-    K.add(new THREE.PlaneGeometry(b - a - 0.006, dz - 0.006), 'stone', new THREE.Color('#d8ccb6').multiplyScalar(r(0.9, 1.04)), { p: [(a + b) / 2, 0.001, z0 + (z + 0.5) * dz], r: [-PI / 2, 0, 0] })
+    K.add(new THREE.PlaneGeometry(b - a - 0.006, dz - 0.006), 'polished', new THREE.Color('#cfc2aa').multiplyScalar(r(0.9, 1.04)), { p: [(a + b) / 2, 0.001, z0 + (z + 0.5) * dz], r: [-PI / 2, 0, 0] })
   }
   casement(K, win, { sill: 0.12, architrave: true })
   plantPot(K, [win.x1 - 0.16, win.y0, -0.03], 0.045, 0.07, '#a8674a'); trailing(K, [win.x1 - 0.16, win.y0 + 0.07, -0.02], 21, 7, 0.24)

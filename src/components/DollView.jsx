@@ -30,11 +30,11 @@ export default function DollView({ onClose, setDecor }) {
   }, [D]) // eslint-disable-line react-hooks/exhaustive-deps
   // furniture: straight down, with a shop along the bottom
   const [plan, setPlan] = useState(false), planned = useRef(false), [sel, setSel] = useState(null), [shots, setShots] = useState({}), coins = usePurse().n
-  const pick = useCallback((id) => { D.pickOut(id); setSel(id) }, [D]), arrange = useCallback((on) => { planned.current = on; setPlan(on); setSel(null); if (on) { D.lift(0); D.walls(LOW); const r = D.look ?? (world.place === 'porch' ? 'living' : world.place); D.furnish(true); requestAnimationFrame(() => D.frame(r)); setAt(r) } else D.furnish(false) }, [D, world])
+  const pick = useCallback((id) => { D.pickOut(id); setSel(id) }, [D]), arrange = useCallback((on) => { planned.current = on; setPlan(on); setSel(null); if (on) { D.lift(0); D.walls(LOW); const r = D.look ?? world.place; D.furnish(true); requestAnimationFrame(() => D.frame(r)); setAt(r) } else D.furnish(false) }, [D, world])
   const piece = plan && sel ? world.sets.piece(sel) : null, no = useCallback((why) => why && toast(why), [toast])
   useEffect(() => { if (plan) pictures(world, SALE).then(setShots) }, [plan, world])
   const buy = (kind) => {
-    const T = DECOR[kind], c = D.centre, r = c && c.room !== 'porch' ? c.room : world.place, room = T.where && !T.where.includes(r) ? (T.where.includes('garden') ? 'garden' : 'living') : r, [x0, z0, x1, z1] = ROOMS[room].size, p = { ...T, id: 'new' }
+    const T = DECOR[kind], c = D.centre, r = c ? c.room : world.place, room = T.where && !T.where.includes(r) ? (T.where.includes('garden') ? 'garden' : 'living') : r, [x0, z0, x1, z1] = ROOMS[room].size, p = { ...T, id: 'new' }
     if (coins < T.price) return toast(`That costs ${T.price} coins and you have ${coins}`)
     const at = world.sets.find(p, room, ...(c?.room === room ? [c.x, c.z] : [(x0 + x1) / 2, room === 'garden' ? 6 : (z0 + z1) / 2])); if (!at) return toast(`There’s no free space for it in ${ROOMS[room].name.replace(/^The/, 'the')}`)
     if (!purse.pay(T.price)) return; const id = uid('d-')

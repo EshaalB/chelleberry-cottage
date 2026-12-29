@@ -59,7 +59,7 @@ export function pieces(R) {
       const yolk = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 24, 12, 0, PI * 2, 0, PI / 2).scale(1, 0.62, 1), new THREE.MeshStandardMaterial({ color: '#e59a1c', roughness: 0.18 }))
       const lace = new THREE.Mesh(lathe([[0.0275, 0.0032], [0.0335, 0.0016], [0.0345, 0.0002]], { seg: 40, wobble: 0.16 }), new THREE.MeshStandardMaterial({ color: '#a8672a', roughness: 0.5, transparent: true, opacity: 0 }))
       yolk.position.y = 0.0035; mat.transparent = true; o.add(new THREE.Mesh(e, mat), yolk, lace); o.userData.lace = lace; o.position.set(Math.cos(a) * q, row * 0.0015, Math.sin(a) * q); o.userData.yolk = yolk
-    } else if (COOK[k].dish) { o.add(desi(k, R)); o.userData.left = o.children[0].userData.left; o.traverse((m) => { if (m.isMesh) { m.userData.whole = true } }); g.add(o); return { k, o, mat, n, many } } else if (n) {
+    } else if (COOK[k].dish) { o.add(tasty(desi(k, R))); o.userData.left = o.children[0].userData.left; o.traverse((m) => { if (m.isMesh) { m.userData.whole = true } }); g.add(o); return { k, o, mat, n, many } } else if (n) {
       const list = Array.from({ length: n }, (_, i) => { const a = i * 2.4 + row * 1.3, q = Math.sqrt((i + 0.5) / n) * R * 0.88; return xf(piece(r), { p: [Math.cos(a) * q, 0.004 + row * 0.004 + r(0.004), Math.sin(a) * q], r: [r(-0.35, 0.35), r(6.28), r(-0.35, 0.35)] }) })
       o.add(new THREE.Mesh(merge(list), mat))
     }

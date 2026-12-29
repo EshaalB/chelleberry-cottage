@@ -596,5 +596,134 @@
     "licence": "CC0-1.0",
     "page": "https://polyhaven.com/a/wooden_broom",
     "resolution": "1k"
+  },
+  {
+    "id": "fern_02",
+    "name": "Fern 02",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/fern_02",
+    "resolution": "1k"
+  },
+  {
+    "id": "shrub_sorrel_01",
+    "name": "Shrub Sorrel 01",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/shrub_sorrel_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "flower_empodium",
+    "name": "Flower Empodium",
+    "authors": [
+      "Jenelle van Heerden",
+      "Rico Cilliers"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/flower_empodium",
+    "resolution": "1k"
+  },
+  {
+    "id": "shrub_03",
+    "name": "Shrub 03",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/shrub_03",
+    "resolution": "1k"
+  },
+  {
+    "id": "food_lychee_01",
+    "name": "Food Lychee 01",
+    "authors": [
+      "Oliver Harries"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/food_lychee_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "food_pears_asian_01",
+    "name": "Pears Asian 01",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/food_pears_asian_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "hamburger_buns",
+    "name": "Hamburger Buns",
+    "authors": [
+      "Alexander Shulha"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/hamburger_buns",
+    "resolution": "1k"
+  },
+  {
+    "id": "strawberry_chocolate_cake",
+    "name": "Strawberry Chocolate Cake",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/strawberry_chocolate_cake",
+    "resolution": "1k"
+  },
+  {
+    "id": "fir_tree_01",
+    "name": "Fir Tree 01",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "pictures": true,
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/fir_tree_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "island_tree_01",
+    "name": "Island Tree 01",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "pictures": true,
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/island_tree_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "pine_tree_01",
+    "name": "Pine Tree 01",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "pictures": true,
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/pine_tree_01",
+    "resolution": "1k"
+  },
+  {
+    "id": "aerial_rocks_02",
+    "name": "Aerial Rocks 02",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "pictures": true,
+    "licence": "CC0-1.0",
+    "page": "https://polyhaven.com/a/aerial_rocks_02",
+    "resolution": "1k"
   }
 ]

@@ -1,8 +1,8 @@
 # Chelleberry Cottage
 
-![The porch, the garden, snow, the kitchen, the living room and a prompt](docs/look/rooms.jpg)
+![The garden, the house with its porch, the living room, the bed, the kitchen and the bathroom](docs/look/rooms.jpg)
 
-A small, private house you walk around in first person: a treehouse porch, a hall, one big room to live and sleep
+A small, private house you walk around in first person: a garden with a wooden porch, a hall, one big room to live and sleep
 in, a kitchen, a bathroom and a garden. It runs in a web browser, works offline, and keeps everything on the device.
 
 New to 3D? Read [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md). It explains how all of this works.
@@ -40,7 +40,7 @@ Anyone with the address can open it, it works only while both windows are runnin
 they were written at, so choose the final address before it is used. To move, save a backup in Settings and
 restore it at the new address.
 
-On first launch, choose Automatic, Low or Lightest before the house loads. During loading you can restart on Lightest. Change quality later under Settings → Graphics.
+The title is there at once and the house is built behind it. On first launch, pick a level from the Graphics list or leave it on Automatic. While it loads you can restart on Lightest. Change quality later under Settings → Graphics.
 
 Full backups merge diaries by ID and modification time and keep unrelated diaries. They replace included house, garden, goal, focus task and preference records. Older version-one backups still import. The device key and temporary writing on the window or in the worry bowl stay out of the file.
 
@@ -55,7 +55,7 @@ and drag to look.
 
 | Room | Some of what is there |
 |---|---|
-| Porch | A ladder up to a lookout and one down to a clearing in the woods |
+| Porch | A swing you can push off on, the bird cage, the washing machine, the only door in |
 | Everywhere | A kitten, a rabbit or a puppy, one at a time or together: pick up, stroke, feed, name, play with a ribbon, balls or wool, call to bed or to the bowl, dress up, throw things for the puppy. Budgies or a parrot in the garden cage. All can be switched off |
 | Hall | Keys, a drawer with a note, a clock |
 | Living room | Fire, television with eleven quiet views, knitting in the window, clothes to wear and wash, books, a window to write on, worry bowl, one handheld with six games, a desk with diaries, and a bed to jump on, with a blanket and pillows you can move |

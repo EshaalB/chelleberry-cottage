@@ -13,15 +13,6 @@ import { HOB } from './kitchen'
 
 const it = (room, id, stand, rest) => ({ id, room, stand, ...rest })
 export const THINGS = [
-  // the treehouse. `level`: 0 the deck, 1 the lookout above it, -1 the clearing below
-  it('porch', 'climb-up', [1.55, -2.05], { run: 'climb-up', label: 'Climb to the lookout', at: 'ladderUp', level: 0, go: 1 }),
-  it('porch', 'climb-back', [2.42, -2.05], { run: 'climb-up', label: 'Climb down to the deck', at: 'ladderUp', level: 1, go: 1, now: true }),
-  it('porch', 'climb-down', [-1.2, -2.4], { run: 'climb-down', label: 'Climb down to the clearing', at: 'ladderDown', level: 0, go: 1 }),
-  it('porch', 'climb-home', [-2.1, -2.4], { run: 'climb-home', label: 'Climb up to the deck', at: 'ladderDown', level: -1, go: 1, now: true }),
-  it('porch', 'porchseat', [-0.9, -0.95], { scene: 'porchseat', label: 'Sit on the porch bench', box: [[-1.55, 0.1, -0.62], [-0.25, 0.95, -0.06]], go: 1 }),
-  it('porch', 'lookout', [3.7, -2.1], { scene: 'lookout', label: 'Sit in the lookout', box: [[3.94, 2.6, -2.85], [4.3, 3.0, -1.3]], level: 1 }),
-  it('porch', 'glade', [-3.0, -4.9], { scene: 'glade', label: 'Sit on the log', box: [[-4.6, -2.75, -6.3], [-2.8, -2.25, -4.9]], level: -1 }),
-
   // the hall
   it('hall', 'hall-light', [0.62, 0.85], { part: 'hall-light', say: ['Turn on the light', 'Turn off the light'], box: [[0.36, 1.1, 0], [0.48, 1.22, 0.03]] }),
   it('hall', 'hall-drawer', [1.3, 1.45], { part: 'hall-drawer', say: ['Open the drawer', 'Close the drawer'], box: [[1.7, 0.68, 1.26], [1.78, 0.81, 1.69]] }),
@@ -114,7 +105,8 @@ export const THINGS = [
   it('kitchen', 'cleaning', [3.72, 0.95], { part: 'cleaning', say: ['Open the cleaning cupboard', 'Close the cleaning cupboard'], box: [[4.36, 0.08, 0.1], [4.4, 1.98, 0.98]], go: 1 }),
 
   // the garden
-  it('garden', 'garden-light', [-0.86, 0.96], { part: 'garden-light', say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.02, 1.2, 0.0], [-0.9, 1.34, 0.05]] }),
+  it('garden', 'swing', [0, 1.8], { scene: 'swing', label: 'Sit on the swing', box: [[-0.72, 0.36, 0.86], [0.72, 1.0, 1.38]], go: 1 }),
+  it('garden', 'garden-light', [-1.6, 1.0], { part: 'garden-light', say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.72, 1.2, 0.0], [-1.6, 1.34, 0.05]] }),
   it('garden', 'sow', [1.95, 2.7], { label: 'Choose seeds to plant', box: [[2.16, 0.4, 2.8], [2.6, 0.76, 3.14]] }),
   it('garden', 'bench', [-3.2, 5.25], { scene: 'bench', label: 'Sit on the bench', box: [[-4.2, 0.1, 4.1], [-3.0, 0.95, 5.0]], go: 1 }),
   it('garden', 'mat', [-3.5, 13.0], { scene: 'mat', label: 'Sit on the mat', box: [[-4.58, 0, 12.35], [-3.92, 0.08, 14.05]], go: 1 }),
@@ -126,7 +118,7 @@ export const THINGS = [
   ...['seed', 'middle', 'far'].map((n, i) => it('garden', `water-${i}`, [2.2, 3.6 + i * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[2.45, 0.1, 3.2 + i * 1.9], [4.1, 0.5, 4.0 + i * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
 ]
 /** Where "Go to" takes you in each room, and which way you end up facing. */
-export const PLACES = { porch: [[1.0, -1.7], [0.4, 0.6, -8]], hall: [[1.02, 2.8], [1.02, 1.3, 0]], living: [[0.75, 2.6], [8.3, 1.1, 3.0]], bath: [[1.9, 2.1], [1.4, 0.7, 0.3]], kitchen: [[2.0, 2.1], [1.5, 1.2, 0.2]], garden: [[0.2, 2.0], [-0.6, 1.0, 8]] }
+export const PLACES = { hall: [[1.02, 2.8], [1.02, 1.3, 0]], living: [[0.75, 2.6], [8.3, 1.1, 3.0]], bath: [[1.9, 2.1], [1.4, 0.7, 0.3]], kitchen: [[2.0, 2.1], [1.5, 1.2, 0.2]], garden: [[0.2, 2.0], [-0.6, 1.0, 8]] }
 export const DOOR_THINGS = Object.values(DOORS).map((d) => ({ id: `door-${d.id}`, door: d.id }))
 const ids = THINGS.map((t) => t.id)
 if (import.meta.env?.DEV && new Set(ids).size !== ids.length) throw new Error('Two things share an id')
