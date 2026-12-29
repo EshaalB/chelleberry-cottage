@@ -3,6 +3,8 @@
 // frame. Only the part of the screen the thing covers is touched, so it costs next to nothing.
 import * as THREE from 'three'
 
+/** Whether it can be seen: a towel is both folded and hanging, and only one of them shows. */
+const shown = (q) => { for (; q?.parent; q = q.parent) if (!q.visible) return false; return true }
 export class Outline {
   constructor() {
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false
@@ -46,7 +48,7 @@ export class Outline {
     if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h)
     const x0 = Math.max(0, Math.floor((rect[0] * 0.5 + 0.5) * W - pad)), y0 = Math.max(0, Math.floor((rect[1] * 0.5 + 0.5) * H - pad)), x1 = Math.min(W, Math.ceil((rect[2] * 0.5 + 0.5) * W + pad)), y1 = Math.min(H, Math.ceil((rect[3] * 0.5 + 0.5) * H + pad))
     if (x1 <= x0 || y1 <= y0) return
-    for (const [m, q] of this.pairs) { m.matrixWorld.copy(q.matrixWorld); if (q.isSkinnedMesh) m.bindMatrixInverse.copy(q.bindMatrixInverse); m.visible = q.visible }
+    for (const [m, q] of this.pairs) { m.matrixWorld.copy(q.matrixWorld); if (q.isSkinnedMesh) m.bindMatrixInverse.copy(q.bindMatrixInverse); m.visible = shown(q) }
     const auto = r.autoClear, ratio = r.getPixelRatio(); r.autoClear = false
     this.rt.scissorTest = true; const M = Math.ceil(px * 4) + 2 // the blur reads a little past the edge, so that much more is wiped clean
     this.rt.scissor.set((x0 >> 1) - M, (y0 >> 1) - M, ((x1 - x0) >> 1) + M * 2, ((y1 - y0) >> 1) + M * 2)

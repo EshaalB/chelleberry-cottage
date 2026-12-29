@@ -112,7 +112,7 @@ export function Goals({ onWay }) {
   )
 }
 
-const WHERE = { rail: ['On the rail', 'living', 'wardrobe'], hook: ['On the towel rail', 'bath', 'dry'], basket: ['In the basket', 'bath'], drum: ['In the washing machine', 'garden'], line: ['On the line', 'garden'] }
+const WHERE = { rail: ['On the rail', 'bath', 'wardrobe'], hook: ['On the towel rail', 'bath', 'dry'], basket: ['In the basket', 'bath'], drum: ['In the washing machine', 'garden'], line: ['On the line', 'garden'] }
 /** What you have on, and where the rest of it is. */
 function Clothes({ done }) {
   const { world } = useWorld(), l = world?.laundry
@@ -131,7 +131,7 @@ function Clothes({ done }) {
     <Card title="Clothes" also="wear jumper shirt laundry outfit">
       <ul className="clothes">{on !== null ? row(on) : <li><i className="swatch" style={{ background: '#b8af9f' }} aria-hidden="true" /><span>{l.bare ? 'Nothing yet' : 'A plain top'}<em>{l.bare ? 'The towel is on the rail in the bathroom' : 'You have it on'}</em></span></li>}</ul>
       <ul className="clothes">{CLOTHES.map((_, i) => i).filter((i) => i !== on).map(row)}</ul>
-      <p className="note">Open the wardrobe to take something out. With it in your hands, press the second key, or the second button on a phone, to put it on.</p>
+      <p className="note">Open the wardrobe in the bathroom to take something out. With it in your hands, press the second key, or the second button on a phone, to put it on.</p>
     </Card>
   )
 }

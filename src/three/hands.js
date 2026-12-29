@@ -22,7 +22,7 @@ import { single } from './plants'
 import { ONE as GROWN } from '../services/growth'
 import { flame, steam, time } from './fx'
 import { halo } from './cosy'
-import { USES } from '../content/uses'
+import { USES, GEL } from '../content/uses'
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0)
 const ONE = { ...GROWN, banana: 'banana', peel: 'banana peel', shell: 'eggshell' }
@@ -661,7 +661,7 @@ export class Hands {
   #never(room, x, y, z) {
     const w = this.w
     if (room === 'garden') { const [px, pz, a, b] = GARDEN.pond; return ((x - px) / (a * 1.1)) ** 2 + ((z - pz) / (b * 1.1)) ** 2 < 1 }
-    if (room === 'bath') return y > 0.1 && y < 0.6 && x > 0.6 && x < 2.55 && z < 1 && w.bathful > 0.02
+    if (room === 'bath') return y > 0.1 && y < 0.6 && x > 0.45 && x < 2.4 && z < 1 && w.bathful > 0.02
     if (room === 'kitchen') return (x < 0.62 && z > 1.05 && z < 1.65 && y > 0.88 && y < 1) || (y < 1.05 && y > 0.88 && Math.abs(x - RACK.x) < 0.19 && z < 0.44) // the hob, and the rack: those have places of their own
     if (room === 'living') return x > 8.35 && z > 3 && z < 4.1 && y < 0.95 && (w.fireK > 0.02 || x > 8.65)
     return false
@@ -674,7 +674,7 @@ export class Hands {
     const q = (this.spaces[id] = new Space(ROOMS[id].size, ROOMS[id].out ? 0.05 : 0.025)), leave = new Set([...this.items.values()].map((i) => i.g)), w = this.w
     for (const e of w.decor.values()) if (!P.DECOR[e.d?.preset]?.size) leave.add(e.g) // furniture is as solid as the rest
     for (const c of SHUT[id] ?? []) if (c[0] && w.parts[c[0]]) leave.add(w.parts[c[0]].g)
-    for (const p of ['chair', 'chair2', 'deskchair', 'dispenser', 'cutlery', 'hall-drawer', 'robe-drawer', 'bedside', 'shower-door']) if (w.parts[p]) leave.add(w.parts[p].g)
+    for (const p of ['chair', 'chair2', 'deskchair', 'dispenser', 'cutlery', 'hall-drawer', 'robe-drawer', 'robe-under', 'robe-socks', 'bedside', 'shower-door']) if (w.parts[p]) leave.add(w.parts[p].g)
     if (w.deskThings) leave.add(w.deskThings); if (w.meal) leave.add(w.meal)
     return q.read(o.root, (g) => leave.has(g) || g.userData.air, () => (this.held ? new Promise((ok) => setTimeout(ok)) : rest?.() ?? new Promise((ok) => setTimeout(ok)))).catch((e) => {
       console.error(e)
@@ -766,7 +766,9 @@ export class Hands {
     if (room === 'kitchen' && it.slice && !it.toasted && !it.done && !it.in?.length) out.push((this.toastT ??= { id: 'brown', room, act: 'brown', box: [[0.16, 0.9, 1.72], [0.34, 1.1, 2.02]], stand: [1.0, 1.85], label: 'Toast it' }))
     if (room === 'kitchen' && it.stove) HOB.forEach(([n, x, z], i) => !this.#on(i) && out.push(Object.assign(((this.ringT ??= [])[i] ??= { id: `on-${i}`, room, act: `on-${i}`, box: [[z - 0.12, 0.9, -x - 0.12], [z + 0.12, 0.96, -x + 0.12]], stand: [1.0, 1.4] }), { label: `Put the ${it.name} on the ${n} ring` })))
     }
-    if (it.pail && room === 'bath' && !(it.full > 0.95)) out.push({ ...(this.runT ??= { id: 'run', act: 'run', box: [[2.3, 0.72, 0.42], [2.62, 0.98, 0.7]], stand: [2.3, 1.3] }), room, label: `Fill the ${it.name}` })
+    if (it.pail && room === 'bath' && !(it.full > 0.95)) out.push({ ...(this.runT ??= { id: 'run', act: 'run', box: [[0.46, 0.6, 0.42], [1.0, 1.0, 0.7]], stand: [0.9, 1.3] }), room, label: `Fill the ${it.name}` })
+    if (it.id === 'bubblebath' && room === 'bath') out.push({ ...(this.foamT ??= { id: 'bubbles', act: 'bubbles', box: [[0.7, 0.15, 0.2], [2.25, 0.62, 0.95]], stand: [1.4, 1.3] }), room, label: 'Pour some into the bath' })
+    if (it.id === 'soapbox-2' && room === 'bath') out.push({ ...(this.soapT ??= { id: 'refill', act: 'refill', look: 'soap', box: [[0.05, 0.8, 2.08], [0.24, 1.0, 2.26]], stand: [0.78, 2.0] }), room, label: 'Fill the handwash' })
     if (it.pail && it.full > 0.02 && room === 'garden') out.push({ id: 'sip', now: true, extra: true, label: this.#overBed() >= 0 ? 'Pour it on the bed' : 'Pour it out', do: () => this.tip() })
     if (it.pail && it.full > 0.02 && room === 'bath') out.push({ ...(this.tipT ??= { id: 'tipin', act: 'tipin', box: [[0.7, 0.15, 0.2], [2.25, 0.62, 0.95]], stand: [1.4, 1.3] }), room, label: 'Tip it into the bath' })
     if (it.id === 'hose') out.push({ id: 'sip', act: 'spray', now: true, extra: true, label: w.spraying ? 'Turn the water off' : 'Turn the water on' })
@@ -834,7 +836,7 @@ export class Hands {
     if (/^into-/.test(act)) return this.#into(this.items.get(act.slice(5)))
     if (/^nest-/.test(act)) { const s = this.#inside(this.held.it, this.items.get(act.slice(5))); return s ? this.put(s) : this.w.hooks.say?.('It’s full') }
     if (/^on-/.test(act)) { const i = +act.at(-1), [, x, z] = HOB[i]; return this.#down('kitchen', V3(z, 0.9365, -x), new THREE.Quaternion().setFromAxisAngle(UP, this.held.it.id === 'pan' ? -Math.PI / 2 - (i % 2 ? 0.5 : 0.2) : Math.PI / 2), true) }
-    return { warm: () => this.warm(), brown: () => this.brown(), sip: () => this.sip(), spray: () => this.w.spray(), fill: () => this.fill(), wash: () => this.wash(), draw: () => this.draw(), run: () => this.run(), tipin: () => this.tip(), empty: () => this.empty(), pour: () => this.pour(), rack: () => {
+    return { warm: () => this.warm(), brown: () => this.brown(), sip: () => this.sip(), spray: () => this.w.spray(), fill: () => this.fill(), wash: () => this.wash(), draw: () => this.draw(), run: () => this.run(), tipin: () => this.tip(), bubbles: () => this.bubbles(), refill: () => this.refill(), empty: () => this.empty(), pour: () => this.pour(), rack: () => {
       const s = this.#slot(this.held.it)
       return s && this.#down('kitchen', s.p, s.q, true)
     }, back: () => this.back0(), place: () => this.put(this.spot) }[act]?.()
@@ -889,10 +891,10 @@ export class Hands {
   }
   back0() { const h = this.held?.it.home; if (h) return this.#down(h.room, h.p.clone(), h.q.clone(), false) }
   canHangTowel() {
-    return !this.busy && Boolean(this.held?.it.g.userData.towel) && ![...this.items.values()].some((it) => this.#onHook(it))
+    return !this.busy && Boolean(this.held?.it.g.userData.towel) && !this.#riders(this.held.it).length && ![...this.items.values()].some((it) => this.#onHook(it))
   }
   hangTowel() {
-    if (this.w.place === 'bath' && this.canHangTowel()) return this.#down('bath', V3(...TOWEL_HOOK), new THREE.Quaternion(), true)
+    if (this.w.place === 'bath' && this.canHangTowel()) return this.#down('bath', V3(...TOWEL_HOOK), new THREE.Quaternion(0, 1, 0, 0), true)
   }
   async #down(room, p, q, away) {
     const w = this.w, it = this.held.it, g = it.g; this.held = null; this.busy = true; this.ring(null); this.#lift(g, w.rooms[room].root)
@@ -996,7 +998,7 @@ export class Hands {
   }
   /** Under the bath tap. */
   async run() {
-    const w = this.w, { it } = this.held, T = BATH.tub, x = T.x + 0.6, f = it.full ?? 0, o = w.rooms.bath; this.busy = true; this.held = null; this.ring(null); this.#lift(it.g, o.root); w.emit()
+    const w = this.w, { it } = this.held, T = BATH.tub, x = T.x - 0.6, f = it.full ?? 0, o = w.rooms.bath; this.busy = true; this.held = null; this.ring(null); this.#lift(it.g, o.root); w.emit()
     const b = it.g.quaternion.clone(), flat = new THREE.Quaternion(); w.animate(0.5, (k) => it.g.quaternion.slerpQuaternions(b, flat, ease(k)), 'level')
     try {
       await this.#along(it.g, [[x, 0.64, 0.98], [x, 0.75 - it.tall, T.z]], [0.55, 0.45]); await w.toggle('bath-tap', true)
@@ -1095,6 +1097,23 @@ export class Hands {
   }
   /** Back where it lives, if that is within reach. */
   async #away(it) { const w = this.w, H = it.home, [x, z] = toWorld(H.room, H.p.x, H.p.z); if (H.room === w.place && Math.hypot(x - w.me.x, z - w.me.z) < 1.3) await this.back0() }
+  /** Some of what is in the bottle in your hand, into something in front of you. to: where it lands. */
+  async #tipOut(sec, look, to, each) {
+    const w = this.w, h = this.held, b = w.body; this.busy = true; w.emit(); w.glance(to)
+    try { await w.animate(sec, (k) => { h.over = ease(clamp(Math.min(k * 4, (1 - k) * 4), 0, 1)); const on = k > 0.2 && k < 0.82; b.stream = on ? { ...look, to } : null; each(clamp((k - 0.2) / 0.62, 0, 1), on); w.wake() }, 'over') } finally { h.over = 0; b.stream = null; this.busy = false; w.emit() }
+  }
+  /** Bubble bath, from the bottle in your hand. If it still stands on its shelf you fetch it first. */
+  async bubbles() {
+    const w = this.w; if (this.held?.it.id !== 'bubblebath') { if (this.held || this.busy) return; await this.take('bubblebath'); if (this.held?.it.id !== 'bubblebath') return }
+    if (w.bathful < 0.12) return w.hooks.say?.('Put the plug in and run some water first')
+    const a = w.foam, p = [1.5, w.tub.level, 0.62]; let n = 0; w.hooks.sound?.('pour', { dur: 1.8, gain: 0.5 })
+    await this.#tipOut(3.2, GEL.bubblebath, point('bath', p), (k, on) => { w.foam = Math.min(1, a + (1 - a) * k * 0.6 + 0.08 * k); w.tub.foam(w.foam); if (on && k * 12 > n) { n++; w.tub.bubbles.userData.burst([p[0] + Math.random() * 0.3 - 0.15, p[1] + 0.05, p[2]], 1, 0.1) } })
+    w.hooks.did?.('bubbles')
+  }
+  async refill() {
+    const w = this.w, a = w.soapful; if (this.busy) return; if (a > 0.95) return w.hooks.say?.('The handwash is full already')
+    w.hooks.sound?.('pour', { dur: 1.6, gain: 0.45 }); await this.#tipOut(3, GEL.soap, point('bath', [0.14, 0.92, 2.16]), (k) => w.setSoap(a + (1 - a) * k)); w.keep()
+  }
   /** A squeeze into your palm and the bottle goes back; or the sponge itself. Then you wash with it. */
   async #lather(it) {
     const w = this.w, b = w.body; if (!this.held) await this.take(it.id)
@@ -1111,15 +1130,32 @@ export class Hands {
     }
     if (how === 'dry') return w.run('dry', it)
     if (how === 'teeth') { await this.#away(it); return w.run('brush') }
+    if (how === 'bubbles') return w.place === 'bath' ? this.bubbles() : w.hooks.say?.('This goes in the bath')
+    if (how === 'mist') return this.#mist(it, h)
     if (!['sponge', 'soapbar'].includes(it.id)) {
       this.busy = true; const palm = b.act = { kind: 'palm', t: 0 }; w.emit()
-      try { await w.animate(0.5, (k) => { h.over = ease(k); w.wake() }, 'over'); w.hooks.sound?.('pump'); await w.animate(0.55, (k) => { b.gel = k; w.wake() }, 'gel')
+      try { await w.animate(0.5, (k) => { h.over = ease(k); w.wake() }, 'over'); b.gelOf = GEL[it.id] ?? GEL.soap; w.hooks.sound?.(b.gelOf.drops ? 'drip' : 'pump'); await w.animate(b.gelOf.drops ? 1.5 : 1, (k) => { b.gel = k; b.stream = k < 0.86 ? { ...b.gelOf, palm: true } : null; w.wake() }, 'gel')
       await w.animate(0.4, (k) => { h.over = 1 - ease(k); w.wake() }, 'over') }
-      finally { this.busy = false; if (b.act === palm) b.act = null; b.gel = 0; w.emit() }
+      finally { this.busy = false; if (b.act === palm) b.act = null; b.gel = 0; b.stream = null; w.emit() }
       await this.#away(it)
     }
     if (how === 'face') return w.run('face', true); if (how === 'cream') return w.groom('body', 3.2); if (how === 'oil') return w.groom('hair', 3.2)
-    await w.scrub(kind); w.emit()
+    await w.scrub(kind, it.id === 'conditioner'); w.emit() // conditioner does not lather
+  }
+  /** Perfume on the inside of your wrist, three small clouds of it; or the deodorant, a few strokes under your arm. */
+  async #mist(it, h) {
+    const w = this.w, b = w.body, roll = it.id === 'deodorant', act = b.act = { kind: roll ? 'armup' : 'palm', t: 0 }; let n = 0; this.busy = true; h.upright = !roll; w.emit()
+    try {
+      const on = (k, a, b) => ease(clamp((k - a) / (b - a), 0, 1))
+      await w.animate(roll ? 6 : 2.4, (k) => {
+        if (roll) { // under one arm, over into the other hand, under the other arm, and back again
+          const a = on(k, 0.04, 0.14) * (1 - on(k, 0.36, 0.45)), b = on(k, 0.54, 0.64) * (1 - on(k, 0.84, 0.92))
+          act.other = k > 0.5 && k < 0.96; act.up = act.other ? b : a; h.under = act.other ? b : -a; h.mid = on(k, 0.36, 0.45) * (1 - on(k, 0.54, 0.64)) + on(k, 0.84, 0.92) * (1 - on(k, 0.96, 1))
+        } else h.over = ease(clamp(Math.min(k * 5, (1 - k) * 5), 0, 1)) * 0.8
+        if (roll ? k > [0.16, 0.25, 0.66, 0.75][n] : k > 0.25 + n * 0.22 && n < 3) { n++; w.hooks.sound?.(roll ? 'cloth' : 'puff', { gain: roll ? 0.25 : 0.5 }); if (!roll) b.puff() }
+        w.wake()
+      }, 'over'); w.hooks.did?.('scent')
+    } finally { this.busy = false; h.over = h.under = h.mid = 0; h.upright = false; if (b.act === act) b.act = null; w.emit() }
   }
 
   // made ready to be bitten, showing what has gone so far
@@ -1253,7 +1289,9 @@ export class Hands {
       const fingerFood = it.cut && !it.dish
       t.lerp((this.m ??= V3()).set(fingerFood ? 0.065 : 0, -0.09 - it.tall * 0.42, -0.27 - it.r), h.lift)
     }
-    if (h.over) t.lerp((this.m ??= V3()).set(0.02, -0.045, -0.4), h.over) // over your other palm
+    if (h.over) t.lerp((this.m ??= V3()).set(h.upright ? 0.09 : 0.03, h.upright ? -0.07 : 0.025, -0.42), h.over) // over your other palm
+    if (h.mid) t.lerp((this.m ??= V3()).set(0, -0.15, -0.4), h.mid) // from one hand to the other
+    if (h.under) t.lerp((this.m ??= V3()).set(0.2 * Math.sign(h.under), -0.14 + Math.sin(time.value * 9) * 0.03, -0.32), Math.abs(h.under)) // under the left arm, or under the right
     // near a wall your arm comes in, so nothing goes through it
     const s = this.spaces[w.place]
     if (s?.ready && !can) {
@@ -1269,7 +1307,7 @@ export class Hands {
       t.sub((this.o ??= V3()).copy(it.c).applyQuaternion(q))
     } else if (can) q.setFromEuler((this.e ??= new THREE.Euler()).set(0, yaw, -0.62 * h.pour + idle + step, 'YXZ'))
     else {
-      y.setFromEuler((this.e ??= new THREE.Euler()).set(idle - h.lift * (it.g.userData.eat || it.in?.length ? 0 : it.milk ? 0.75 : it.full > 0.02 || it.id === 'cup' ? 0.5 + 0.45 * (1 - (it.full || it.left || 0)) : 0.3), yaw, step * 0.7 - (h.over ?? 0) * 2.1, 'YXZ')) // the rim comes down towards you
+      y.setFromEuler((this.e ??= new THREE.Euler()).set(idle - h.lift * (it.g.userData.eat || it.in?.length ? 0 : it.milk ? 0.75 : it.full > 0.02 || it.id === 'cup' ? 0.5 + 0.45 * (1 - (it.full || it.left || 0)) : 0.3), yaw, step * 0.7 - (h.upright ? 0 : h.over ?? 0) * 2.1 + (h.under ?? 0) * -0.9, 'YXZ')) // the rim comes down towards you
       q.copy(y)
       q.multiply(it.stand && !it.tip ? it.stand : this.#base(it))
       t.sub((this.o ??= V3()).copy(it.c).applyQuaternion(y))

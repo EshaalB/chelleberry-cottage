@@ -19,7 +19,7 @@ export const SHOTS = {
   'see-floor': { room: 'living', eye: [1.9, 1.7, 4.4], look: [3.5, 0, 2.0], fov: 60 },
   'see-fire': { room: 'living', eye: [6.6, 1.45, 3.45], look: [8.8, 1.15, 3.5], fov: 56 },
   'see-kitchen': { room: 'kitchen', eye: [2.5, 1.65, 3.1], look: [1.9, 0.85, 0.2], fov: 58 },
-  'see-bath': { room: 'bath', eye: [3.3, 1.65, 2.5], look: [1.3, 0.9, 0.3], fov: 62 },
+  'see-bath': { room: 'bath', eye: [4.7, 1.65, 3.0], look: [1.5, 0.9, 0.6], fov: 62 },
   'see-garden': { room: 'garden', eye: [-1.4, 1.5, 2.6], look: [-2.9, 0.3, 8.6], fov: 58 },
   home: { room: 'garden', eye: [-1.5, 1.95, 11.6], look: [0.35, 1.75, 0], fov: 50, mid: true },
   alarm: { room: 'living', zone: 'bed', c: [0.4, 0.66, 1.72], r: 0.13, dir: [1, 0.42, 0.14], panel: true },
@@ -41,8 +41,8 @@ export const SEATS = {
   deskchair: { room: 'living', top: 0.53, eye: [7.28, 1.14, 4.36], look: [7.5, 1.08, 5.5], pull: 'deskchair' },
   windowseat: { room: 'living', top: 0.49, eye: [3.3, 1.14, OUT + 0.33], look: [4.1, 1.3, -0.62], lap: [4.4, 1, OUT + 0.31], along: true },
   bed: { room: 'living', eye: [0.1, 0.96, 0.74], look: [8.7, 1.55, 3.45], watch: 34 },
-  tub: { room: 'bath', eye: [0.98, 0.95, 0.56], look: [2.3, 0.72, 0.5], lap: [2.4, 1, 0.56], along: true },
-  toilet: { room: 'bath', top: 0.442, eye: [3.3, 1.08, 2.12], look: [1.5, 0.98, 2.0] },
+  tub: { room: 'bath', eye: [2.02, 0.95, 0.56], look: [0.7, 0.72, 0.5], lap: [0.6, 1, 0.56], along: true },
+  toilet: { room: 'bath', top: 0.442, eye: [5.9, 1.08, 2.12], look: [4.1, 0.98, 2.0] },
   table: { room: 'kitchen', top: 0.49, eye: [3.6, 1.13, 4.15], look: [3.67, 0.78, 3.35], chair: 'chair', side: 1 },
   table2: { room: 'kitchen', top: 0.49, eye: [3.6, 1.13, 2.85], look: [3.53, 0.78, 3.65], chair: 'chair2', side: -1 },
   swing: { room: 'garden', top: SWING.seat, eye: [SWING.x, SWING.seat + 0.66, SWING.z + 0.02], look: [-0.6, 0.85, 8] },
@@ -67,8 +67,8 @@ export const DECOR_DEFAULT = [
 export const TOPS = {
   hall: [[0, 0.1, 1.94, 0.05, 5.3], [0.833, 1.76, 2.0, 1.0, 1.95]],
   living: [[0, X0 + 0.1, L - 0.1, 0.05, D - 0.1], [win.y0, 2.95, 4.55, -0.12, 0.16], [0.51, 3.0, 4.5, OUT + 0.1, OUT + 0.52], [2.094, L - 0.32, L - 0.02, 1.25, 2.25], [T.y, T.x - 0.4, T.x + 0.4, T.z - 0.4, T.z + 0.4], [0.647, 0.57, 2.07, D - 0.4, D - 0.05],
-    [0.613, -0.2, 0.24, 1.52, 1.92], [0.62, 0.35, 1.75, 0.1, 1.33], [0.75, 6.52, 8.04, D - 0.75, D - 0.05], [1.631, 0.4, 0.87, D - 0.15, D - 0.02], [2.062, X0 + 0.06, 0.14, 3.78, 4.58]],
-  bath: [[0, 0.1, 3.7, 0.05, 2.9], [1.32, 0.98, 2.02, -0.14, 0.02]],
+    [0.613, -0.2, 0.24, 1.52, 1.92], [0.62, 0.35, 1.75, 0.1, 1.33], [0.75, 6.52, 8.04, D - 0.75, D - 0.05], [1.631, 0.4, 0.87, D - 0.15, D - 0.02]],
+  bath: [[0, 0.1, 6.3, 0.05, 3.74], [1.32, 0.98, 2.02, -0.14, 0.02]],
   kitchen: [[0, 0.1, KW - 0.1, 0.05, KD - 0.1], [0.9, 1.8, 2.72, 0.05, 0.58], [0.9, 0.05, 1.1, 0.08, 0.58], [0.745, 3.28, 3.92, 3.18, 3.82], [0.89, 0.28, 1.12, KD - 0.4, KD - 0.06], [1.14, 0.95, 1.95, -0.12, 0.08]],
 }
 export const FACE = { n: 0, e: -Math.PI / 2, s: Math.PI, w: Math.PI / 2 }

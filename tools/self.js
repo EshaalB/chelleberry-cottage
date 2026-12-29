@@ -21,3 +21,13 @@ export async function closer(list, { cols = 2 } = {}) {
   }
   w.paused = false; document.body.append(c)
 }
+/** What happens too quickly for the others: each picture is taken the moment its step is over. [[name, async (step) => {…}], …] */
+export async function reel(list, cols = 2) {
+  const w = window.world, cw = (1500 / cols) | 0, ch = (cw * 0.6) | 0, c = document.createElement('canvas'), x = c.getContext('2d'); document.getElementById('shots')?.remove(); c.id = 'shots'; c.width = 1500; c.height = ch * Math.ceil(list.length / cols); c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;z-index:9999'; w.paused = true
+  const step = async (s) => { for (let i = 0; i < s * 30; i++) { w.step(1 / 30); if (i % 5 === 4) await new Promise((r) => setTimeout(r, 1)) } }
+  for (const [i, [name, pre]] of list.entries()) {
+    await pre(step); w.draw(); const W = w.canvas.width, H = w.canvas.height, sh = Math.min(H, W * 0.6), sw = sh / 0.6
+    x.drawImage(w.canvas, (W - sw) / 2, (H - sh) / 2, sw, sh, (i % cols) * cw, ((i / cols) | 0) * ch, cw - 2, ch - 2); x.fillStyle = '#fff'; x.font = '18px sans-serif'; x.fillText(name, (i % cols) * cw + 6, ((i / cols) | 0) * ch + 18)
+  }
+  w.paused = false; document.body.append(c)
+}

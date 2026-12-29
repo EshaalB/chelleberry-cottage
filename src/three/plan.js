@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 
 export const KITCHEN_TABLE = { x: 3.6, z: 3.5, y: 0.745, seat: 4.12 }
-export const BATH_BASKET = [0.31, 1.26]
+export const BATH_BASKET = [5.17, 0.26]
 export const T = 0.16 // wall thickness
 /** The living room grew at the fire end: everything past the window moved over by this much. */
 export const MORE = 1.1, far = (x) => (x > 4.15 ? x + MORE : x)
@@ -33,10 +33,10 @@ export const ROOMS = {
   // one long room: the bed at one end, the fire and the television at the other
   living: { name: 'The living room', p: [-1.16, 5.4], r: PI, size: [-0.4, 0, 7.9 + MORE, 5.4], h: 3.6, floor: 'stone',
     solids: [[2.92, 0, 4.58, OUT + 0.56], [2.5, OUT + 0.12, 2.88, OUT + 0.5], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.76, 0.98, 0.17, 0.17, 'o'], [0.57, 4.96, 2.07, 5.4], [4.51, 2.6, 5.35, 4.4], [6.13, 3.5, 0.4, 0.4, 'o'],
-      [-0.4, 0, 1.86, 1.42], [2.07, 0, 2.21, 1.29], [2.07, 5.26, 2.21, 5.4], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.4, 7.52, 4.65], [8.38, 4.4, 0.18, 0.18, 'o'], [-0.4, 3.72, 0.2, 4.66]] },
-  bath: { name: 'The bathroom', p: [-7.36, -3.16], r: 0, size: [0, 0, 3.8, 3.0], h: 2.7, floor: 'tile',
-    gate: [2.86, 0.9, 3.8, 0.97], // the shower door, while it is shut
-    solids: [[0.6, 0.1, 2.55, 1.0], [0, 1.55, 0.44, 2.56], [0.68, 2.68, 1.32, 3.0], [3.16, 1.86, 3.8, 2.34], [2.8, 0, 2.86, 0.94], [0.15, 1.10, 0.47, 1.42]] },
+      [-0.4, 0, 1.86, 1.42], [2.07, 0, 2.21, 1.29], [2.07, 5.26, 2.21, 5.4], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.4, 7.52, 4.65], [8.38, 4.4, 0.18, 0.18, 'o']] },
+  bath: { name: 'The bathroom', p: [-7.36, -4.0], r: 0, size: [0, 0, 6.4, 3.84], h: 2.7, floor: 'tile',
+    gate: [5.46, 0.9, 6.4, 0.97], // the shower door, while it is shut
+    solids: [[0.45, 0.1, 2.4, 1.0], [0, 1.41, 0.44, 2.43], [2.8, 0, 4.48, 0.58], [5.76, 1.86, 6.4, 2.34], [5.4, 0, 5.46, 0.94], [5.01, 0.1, 5.33, 0.42]] },
   kitchen: { name: 'The kitchen', p: [6.42, 5.4], r: PI, size: [0, 0, 4.82, 4.8], h: 2.72, floor: 'stone',
     solids: [[0, 0, 2.75, 0.64], [0, 0, 0.64, 3.01], [0.25, 4.36, 1.15, 4.8], [3.6, 3.5, 0.46, 0.46, 'o'], [3.38, 2.7, 3.82, 3.11], [3.38, 3.9, 3.82, 4.31], [0, 3.02, 0.36, 3.38], [4.4, 0.08, 4.82, 1.0], [2.76, 4.61, 0.15, 0.15, 'o']] },
   garden: { name: 'The garden', p: [2.92, 5.56], r: 0, size: [-5.72, 0, 5.72, 15.5], h: 9, floor: 'grass', out: true,
@@ -105,5 +105,5 @@ export const doorBox = (d) => {
 export const side = (d, x, z) => (x - d.mid[0]) * d.n[0] + (z - d.mid[1]) * d.n[1]
 
 // here, because the list of things needs them before any room is drawn
-export const TOWEL_HOOK = [2.771, 1.46, 0.73]
+export const TOWEL_HOOK = [4.55, 1.36, 3.765]
 export const HOB = [['front left', -1.49, 0.42, 0.046], ['back left', -1.49, 0.17, 0.062], ['back right', -1.21, 0.17, 0.05], ['front right', -1.21, 0.42, 0.058]]

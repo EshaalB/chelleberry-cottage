@@ -49,8 +49,8 @@ const House = vm.runInNewContext(navSource.replace(/^import .*$/gm, '').replace(
 const house = new House(() => 0)
 let showerShut = true
 const showerHouse = new House(() => 0, () => showerShut)
-const showerEntry = plan.toWorld('bath', 3.17, 1.38)
-const showerTray = plan.toWorld('bath', 3.21, 0.66)
+const showerEntry = plan.toWorld('bath', 5.77, 1.38)
+const showerTray = plan.toWorld('bath', 5.81, 0.66)
 assert.equal(showerHouse.path(showerEntry, showerTray).length, 0)
 showerShut = false
 assert(showerHouse.path(showerEntry, showerTray).length > 0, 'Opening the shower makes its tray reachable')

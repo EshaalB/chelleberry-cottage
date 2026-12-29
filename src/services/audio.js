@@ -322,6 +322,8 @@ class AudioEngine {
       case 'lever': T(1400, 0.16, 0.03); S(0.16, { from: 900, to: 500, gain: 0.05, attack: 0.02 }); H(240, 0.2, 0.06, 0.16); break
       case 'pop': T(1700, 0.24, 0.02); H(320, 0.3, 0.07); T(2600, 0.06, 0.05, 0.04); break
       case 'tap': S(0.2, { from: 1500, to: 2100, q: 2, gain: 0.03, attack: 0.03 }); T(1700, 0.06, 0.02); break
+      case 'drip': for (let i = 0; i < 3; i++) T(620 - i * 40, 0.07, 0.05, 0.3 + i * 0.4, 3); break
+      case 'spit': S(0.16, { from: 2600, to: 900, q: 0.8, gain: 0.16, kind: 'white', attack: 0.01 }); S(0.5, { from: 1500, to: 600, q: 0.6, gain: 0.09, when: 0.3 }); break
       case 'pump': S(0.22, { from: 700, to: 1100, q: 1.5, gain: 0.07, attack: 0.03 }); T(1000, 0.08, 0.02, 0.24); break
       case 'lather': for (let i = 0; i < (d ?? 2) * 3; i++) S(0.24, { from: r(1500, 2300), to: r(1200, 2600), q: 0.6, gain: r(0.02, 0.05), when: i * 0.31 + r(0, 0.07), kind: 'white', attack: 0.08 }); break
       case 'brush': for (let i = 0; i < 13; i++) S(0.12, { from: 3200, to: 4300, q: 0.7, gain: r(0.02, 0.04), when: 1.4 + i * 0.13 + r(0, 0.02), kind: 'white', attack: 0.03 }); break

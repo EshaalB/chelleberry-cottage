@@ -50,12 +50,12 @@ export class Figure {
     const rim = keep ? this.#clip(g, keep) : []; g.computeVertexNormals(); this.#seams(g, inn); if (bound) this.#bind(g, rim)
     return hang(new THREE.SkinnedMesh(g, mat), this.bones)
   }
-  /** A forearm turns along its whole length, so the sleeve does too: at the elbow not at all, at the wrist all the way. */
+  /** A forearm turns along its whole length, so the sleeve does too, and by as much as the arm inside it: where cloth turned further than skin it drew in, and the arm came through. */
   #sleeves(g) {
     const p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, el = you.joints.elbow, d = you.joints.wrist.clone().sub(el), L = d.length(); d.divideScalar(L)
     for (let i = 0; i < p.count; i++) {
       A.fromBufferAttribute(p, i); if (Math.abs(A.x) < 0.22 || A.y < 0.17) continue; const m = A.x > 0 ? 9 : 0, t = B.set(-Math.abs(A.x), A.y, A.z).sub(el).dot(d) / L; if (t < 0.2) continue
-      const k = smooth(0.2, 0.9, t) * 2, l = [Math.max(0, 1 - k), 1 - Math.abs(1 - k), Math.max(0, k - 1), 0]; for (let j = 0; j < 4; j++) { si.setComponent(i, j, j < 3 ? 5 + j + m : 0); sw.setComponent(i, j, l[j]) }
+      const k = 0.64 * smooth(0.15, 0.95, t), l = [1 - k, k, 0, 0]; for (let j = 0; j < 4; j++) { si.setComponent(i, j, j < 3 ? 5 + j + m : 0); sw.setComponent(i, j, l[j]) }
     }
   }
   /** Cuts cloth along a line, through the triangles and not round them. f: how far inside a place is. Answers the new edge, as pairs of points. */
@@ -128,5 +128,7 @@ function paint(g, q) {
 /** A right hand with its arm: { g all of it, cuffed only as far as a sleeve hides, bones, joints, rest }. */
 export function handOf() {
   const h = you.hand, g = Figure.prototype.cut('arm'), cuffed = new THREE.BufferGeometry(), a = V(0, 0, -1); for (const [k, v] of Object.entries(g.attributes)) cuffed.setAttribute(k, v); cuffed.setIndex(g.index); cuffed.setDrawRange(0, h.near)
-  const low = rest(V(0, 0, h.lo), a, h.pl); return { g, cuffed, bones: h.bones, joints: h.joints, roll: h.roll, rest: [low, low, low, rest(V(0, 0, h.lo + h.hi), a, h.pu)], lo: h.lo, hi: h.hi }
+  // sleeves turned up: the arm as far as a little way under the fold at the elbow. More of it would come through the cloth
+  const rolled = new THREE.BufferGeometry(), z = g.attributes.position, ix = []; for (const [k, v] of Object.entries(g.attributes)) rolled.setAttribute(k, v); for (let i = 0; i < g.index.count; i += 3) { const t = [0, 1, 2].map((j) => g.index.getX(i + j)); if (Math.min(...t.map((j) => z.getZ(j))) < h.lo * 0.9 + 0.025) ix.push(...t) } rolled.setIndex(ix)
+  const low = rest(V(0, 0, h.lo), a, h.pl); return { g, cuffed, rolled, bones: h.bones, joints: h.joints, roll: h.roll, rest: [low, low, low, rest(V(0, 0, h.lo + h.hi), a, h.pu)], lo: h.lo, hi: h.hi }
 }

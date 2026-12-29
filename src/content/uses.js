@@ -13,3 +13,9 @@ export const USES = {
   towel: { use: 'Dry your hands with it', how: 'dry' }, pillar: { use: 'Light it', how: 'light' }, handcream: { use: 'Rub some in', how: 'cream' }, specs: { use: 'Look through them', how: 'read', lines: ['Everything a little bigger, and a little softer'] },
   soapbox: { use: 'Smell the soap', how: 'smell' }, 'tea-tin': { use: 'Smell the tea', how: 'smell' }, basil: { use: 'Smell the leaves', how: 'smell' }, posy: { use: 'Smell the flowers', how: 'smell' }, vase: { use: 'Smell the flowers', how: 'smell' },
 }
+
+/** What comes out of each bottle. c: its colour. a: how much you see through it, 1 is not at all. w, h: how wide it runs and how high it stands on your palm. drops: it falls a drop at a time. */
+export const GEL = {
+  shampoo: { c: '#6fc4ab', a: 0.5, w: 1.35, h: 0.5 }, conditioner: { c: '#f7f1e6', a: 1, w: 1.05, h: 1.25, thick: true }, bodywash: { c: '#eda93a', a: 0.6, w: 1.3, h: 0.55 }, facewash: { c: '#bfe4ec', a: 0.38, w: 1.25, h: 0.55 },
+  lotion: { c: '#fbf6ec', a: 0.95, w: 1.35, h: 0.62 }, cream: { c: '#fffaf0', a: 1, w: 0.9, h: 1.2, thick: true }, 'oil-1': { c: '#d79a2b', a: 0.55, w: 1.1, h: 0.3, drops: true }, soap: { c: '#8fcaa6', a: 0.55, w: 1.1, h: 0.6 }, bubblebath: { c: '#f08f9c', a: 0.6, w: 1.2, h: 0.5 },
+}

@@ -58,9 +58,9 @@ export function swing(M) {
   })
   g.position.set(SWING.x, SWING.y, SWING.z); g.traverse((m) => (m.userData.moves = true)); return g
 }
-/** The bathroom from outside, where it stands out behind the house: what the back windows see beside them. */
+/** The bathroom from outside, where it stands out behind the house: what the back windows see beside them. It ends behind the living room's wall: on the same plane the two flickered through each other in the big window. */
 function annex(K) {
-  const [px, pz] = ROOMS.garden.p, x0 = -7.52 - px, x1 = -3.4 - px, z0 = -3.32 - pz, z1 = -pz, w = x1 - x0, d = z1 - z0, m = (x0 + x1) / 2
+  const [px, pz] = ROOMS.garden.p, x0 = -7.52 - px, x1 = -0.8 - px, z0 = -4.16 - pz, z1 = -0.17 - pz, w = x1 - x0, d = z1 - z0, m = (x0 + x1) / 2
   K.add(box(w, 3.2, d, { r: 0.01 }), 'pine', '#c2997a', { p: [m, 1.2, (z0 + z1) / 2] }).add(box(w + 0.1, 1.2, d + 0.1, { r: 0.02 }), 'drystone', '#fff', { p: [m, -0.3, (z0 + z1) / 2] })
   K.add(box(w + 0.5, 0.1, d + 0.5, { r: 0.02 }), 'slab', '#59616b', { p: [m, 2.98, (z0 + z1) / 2], r: [-0.13, 0, 0] })
 }

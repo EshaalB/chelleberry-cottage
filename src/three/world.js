@@ -76,7 +76,7 @@ const turned = (a, b, e) => {
   return [Math.sin(yaw) * Math.cos(up) * l, Math.sin(up) * l, Math.cos(yaw) * Math.cos(up) * l]
 }
 /** Getting into the bath: when, where your eyes are, and which way they look. Beside it, one leg over, standing in it; before that where you stood, after it lying down. */
-const INTO = [[0.22, [1.24, 1.5, 1.24], [0.3, -0.75, -0.55]], [0.5, [1.18, 1.55, 0.9], [0.6, -0.75, -0.2]], [0.7, [1.12, 1.5, 0.58], [1, -0.85, 0]]]
+const INTO = [[0.22, [1.76, 1.5, 1.24], [-0.3, -0.75, -0.55]], [0.5, [1.82, 1.55, 0.9], [-0.6, -0.75, -0.2]], [0.7, [1.88, 1.5, 0.58], [-1, -0.85, 0]]]
 /** One smooth line through all of that, k of the way along from view a to view b (Hermite: the speed at each point is the slope between its neighbours, so it never stops on the way). */
 const over = (a, b, k) => {
   const at = (t, p, d) => [t, ...p, Math.atan2(d[0], d[2]), Math.asin(d[1] / Math.hypot(...d))], view = (t, v) => at(t, v.pos, v.tgt.map((q, i) => q - v.pos[i]))
@@ -102,7 +102,7 @@ const ORDER = ['garden', 'hall', 'living', 'kitchen', 'bath'].filter((id, i) => 
 /** Strings of lights: what each colour is called, and the colour of the bulbs, one after the other. */
 const TONES = [['warm gold', [1, 0.6, 0.27]], ['soft pink', [1, 0.42, 0.5]], ['sea blue', [0.3, 0.62, 1]], ['leaf green', [0.42, 0.95, 0.4]], ['many colours', [1, 0.6, 0.27], [1, 0.3, 0.34], [0.32, 0.62, 1], [0.45, 0.95, 0.42]]]
 const WICK = V(0.34, 1.16, 2.33), EMBER = new THREE.Color(1, 0.62, 0.3) // the candle by the basin: a little out from the wall, or it burns a white spot on the tiles
-const KEEP = [...LAMPS, 'curtains', 'fire', 'tv', 'wardrobe', 'robe-drawer', 'bedside', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door']
+const KEEP = [...LAMPS, 'curtains', 'fire', 'tv', 'wardrobe', 'robe-drawer', 'robe-under', 'robe-socks', 'bedside', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door']
 
 /** No graphics chip at all, or one the browser has been told not to use: the processor draws everything. */
 const chipless = (r) => {
@@ -206,7 +206,7 @@ export class World {
     this.input = { f: 0, s: 0, t: 0 }
     this.dim = this.dimTo = 1
     this.bowlGlow = 0; this.lastMove = 0; this.went = 0; this.touched = 0; this.onTouch = () => { this.touched = performance.now() }; for (const k of INPUT) addEventListener(k, this.onTouch, { passive: true, capture: true }); this.cost = 0 // lastMove: when anything last moved. went: when you did
-    this.bathful = 0; this.foam = 0; this.mist = 0; this.boost = 0
+    this.bathful = 0; this.soapful = 1; this.foam = 0; this.mist = 0; this.boost = 0
     this.vel = 0; this.stride = 0; this.soles = 0; this.lean = { now: V(0, 0, 0), to: V(0, 0, 0), t: 0 }
     this.sky = new Weather(); this.hands = new Hands(this); this.recipe = new Recipe(this); this.aim = new Aim(this)
     this.eye = EYE; this.up = 0; this.vy = 0; this.dip = 0; this.low = false // eye height, how far off the ground, how fast, the give in your knees
@@ -442,9 +442,9 @@ export class World {
   }
   _bath() { return [[B.bathroom]] }
   _bath2(o) {
-    const w = WINDOWS.bath, p = (this.tub = B.bathProps(o.M)); o.root.add(p.g); this.#parts(o, p.parts); this.shattaf = this.parts.shattaf.head; this.parts.shattaf.home = point('bath', [3.2, 0, 2.2])
+    const w = WINDOWS.bath, p = (this.tub = B.bathProps(o.M)); o.root.add(p.g); p.pump(this.soapful); this.#parts(o, p.parts); this.shattaf = this.parts.shattaf.head; this.parts.shattaf.home = point('bath', [5.8, 0, 2.2])
     const g = wetGlass(this.view, w.x1 - w.x0 - 0.08, w.y1 - w.y0 - 0.08); g.position.set((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, -0.115); g.userData.frost = 0.86; this.glass.push(g); o.root.add(g)
-    this.#lamp(o, [1.9, 2.52, 1.6], 0.09, 'bath-light')
+    this.#lamp(o, [2.6, 2.52, 1.5], 0.09, 'bath-light')
   }
   _garden() { return [[G.gardenSet]] }
   async _garden2(o, rest) {
@@ -587,7 +587,7 @@ export class World {
     const hearth = LV.zoned('fire', [S.HEARTH.cx, 0.42, 0.5]).toArray()
     const at = {
       hall: { main: [1.02, 2.2, 2.75], fill: [1.82, 1.12, 1.115], sky: [[1.02, 2.9, -2.4], [1.02, 0.2, 1.5]] },
-      bath: { main: [1.9, 2.36, 1.6], fill: [0.24, 2.04, 1.92], sky: [[1.5, 3.0, -1.7], [1.6, 0.3, 1.6]] },
+      bath: { main: [3.1, 2.36, 1.8], fill: [0.36, 2.16, 1.92], sky: [[1.5, 3.0, -1.7], [1.6, 0.3, 1.6]] },
       kitchen: { main: [KT.DINE.x, 1.71, KT.DINE.z], fill: [2.2, 2.1, 1.7], sky: [[1.4, 3.2, -1.9], [1.7, 0.3, 1.9]] },
       living: { main: hearth, fill: [4.6, 2.8, 2.9], sky: [[3.4, 3.35, -2.3], [3.7, 0.3, 1.9]], a: [0.95, 2.0, 0.45], b: [8.35, TV.y - 0.1, TV.z], lamp: [[LV.LAMP.x, 1.46, LV.LAMP.z], [7.1, 0, 2]], desk: [[7.63, 1.2, 5.0], [7.53, 0.75, 4.9]], sun: [[0.4, 5.4, -6.4], [3.75, 1.6, 0]] },
     }[id]
@@ -613,7 +613,7 @@ export class World {
   }
   /** Every window as a sheet of daylight, there only while a room's reflection is taken: so the light in it comes from where the window is, and shiny things have a window to catch. */
   #panes(id) {
-    const c = this.cur, k = 0.12 + c.amb * { bath: 1.7, hall: 4, kitchen: 0.8, living: 2.6 }[id], g = new THREE.Group(), m = (this.sheet_ ??= new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false })), q = (this.quad_ ??= new THREE.PlaneGeometry())
+    const c = this.cur, k = 0.12 + c.amb * { bath: 2.5, hall: 4, kitchen: 0.8, living: 2.6 }[id], g = new THREE.Group(), m = (this.sheet_ ??= new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false })), q = (this.quad_ ??= new THREE.PlaneGeometry())
     m.color.setRGB(c.sky[0] * k, c.sky[1] * k, c.sky[2] * k)
     for (const n of { living: ['living', 'desk'], kitchen: ['kitchen', 'table'] }[id] ?? [id]) { const w = WINDOWS[n], p = new THREE.Mesh(q, m); p.position.copy(point(id, [(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, n === 'desk' ? 5.45 : -0.05])); p.scale.set(w.x1 - w.x0, w.y1 - w.y0, 1); g.add(p) }
     return g
@@ -686,7 +686,7 @@ export class World {
         if (q.userData.string) this.#tone(q, this.on_[`tone:${q.userData.sw}`] ?? 0)
       })
       const L = o.L
-      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 1.7, bath: 0.75, kitchen: 1.6 }[o.id] ?? 1) * (o.id === 'living' ? 1 - 0.7 * (this.parts.curtains?.k ?? 0) : 1) }
+      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 1.7, bath: 1.15, kitchen: 1.6 }[o.id] ?? 1) * (o.id === 'living' ? 1 - 0.7 * (this.parts.curtains?.k ?? 0) : 1) }
       if (L.sun && !ROOMS[o.id].out) { L.sun.intensity = c.sun; if (this.time === 'sunset') L.sun.color.setRGB(1, 0.42, 0.18); else L.sun.color.setRGB(1, 0.86, 0.66) }
       if (o.weather) {
         const q = c.out, u = o.weather.sky.material.uniforms
@@ -722,7 +722,7 @@ export class World {
     if (o.id === 'hall') { const k = on('hall-light'); L.main.intensity = c.hall * (this.bright ? 0.32 : 0.6) * k * d; L.fill.intensity = (c.fill * 0.4 * soft + c.hall * 0.13 * k) * d }
     if (o.id === 'bath') { // the lamp over the basin and the candle beside it are one light, that moves down to the flame when it is lit
       const k = on('bath-light'), q = this.wickK = damp(this.wickK ?? 0, on('bath-candle'), 4, this.dt ?? 0.016), F = L.fill; F.userData.home ??= [F.position.clone(), F.color.clone()]
-      L.main.intensity = c.bath * (this.bright ? 0.1 : 0.46) * k * d
+      L.main.intensity = c.bath * (this.bright ? 0.35 : 1.4) * k * d
       F.position.lerpVectors(F.userData.home[0], WICK, q); F.color.copy(F.userData.home[1]).lerp(EMBER, q * 0.8)
       F.intensity = ((c.fill * 0.1 * soft + (this.bright ? 0.25 : 0.45) * k) * (1 - q) + q * (this.bright ? 0.9 : 1.7) * n(4, 3.6, 0.13) * n(6, 0.8, 0.06)) * d; this.tub?.candle(q)
     }
@@ -1203,10 +1203,6 @@ export class World {
       m.x += vx * dt * Math.min(1, Math.hypot(this.vx, this.vz) / Math.max(0.2, Math.hypot(vx, vz)))
       m.z += vz * dt * Math.min(1, Math.hypot(this.vx, this.vz) / Math.max(0.2, Math.hypot(vx, vz)))
     } else f.move(m, this.vx * dt, this.vz * dt, this.up > 0 || this.onBed || this.perched ? (x, z) => this.#over(x, z) || (this.place === 'living' && this.#mattress(x, z)) : (x, z) => f.free(x, z) && !bump(this, x, z).length)
-    if (this.exposed) { // you don’t walk out of the bathroom with nothing on
-      const [x, z] = toLocal('bath', m.x, m.z), [x0, z0, x1, z1] = ROOMS.bath.size, out = x < x0 || x > x1 || z < z0 || z > z1 - 0.12
-      if (out && this.laundry.stays && this.place === 'bath') { m.x = was[0]; m.z = was[1]; this.path = null; if (performance.now() - (this.toldOff ?? -1e5) > 6000) { this.toldOff = performance.now(); this.hooks.say?.('Put a towel round you first, or something to wear') } } else if (out) { this.laundry.bare = false; this.emit() }
-    }
     const real = dt ? Math.hypot(m.x - was[0], m.z - was[1]) / dt : 0
     this.vel = damp(this.vel, real, 10, dt)
     if (this.vel > 0.05 || this.path) this.wake()
@@ -1329,7 +1325,7 @@ export class World {
     this.me.yaw = Math.atan2(d.x, d.z)
     this.me.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z))
     if (id === 'toilet') this.toggle('lid', true)
-    if (id === 'tub') this.#undress()
+    if (id === 'tub') this.#undress(true)
     if (s.pull) this.toggle(s.pull, true)
     if (id === 'bed') { this.#tuckIn(1); if (this.blend) this.blend.bed = 1 } // you sit down on the edge, bring your legs up, and lie back
     if (s.chair) { this.toggle(s.chair, false); this.setServed(this.want.served) }
@@ -1340,7 +1336,7 @@ export class World {
   stand() {
     if (!this.seat) return
     if (this.seat === SEATS.tub) { // out over the side you came in by, and on to the mat
-      const a = this.#first(), p = point('bath', [1.25, 0, 1.3]), l = point('bath', [2, 0, 0.75]); this.#dip(-1, a); this.seat = null
+      const a = this.#first(), p = point('bath', [1.75, 0, 1.3]), l = point('bath', [1, 0, 0.75]); this.#dip(-1, a); this.seat = null
       if (this.house.free(p.x, p.z)) Object.assign(this.me, { x: p.x, z: p.z }); Object.assign(this.me, { yaw: Math.atan2(l.x - p.x, l.z - p.z), pitch: -0.12 }); return this.emit()
     }
     this.#cut()
@@ -1475,15 +1471,19 @@ export class World {
   #moved(p) { this.wake(); if (p.live !== false && this.tier === 2 && (this.castN = ((this.castN ?? 0) + 1) % 6) === 0) this.dirty.add(p.room) }
   keep() { this.#keep() }
   #keep() {
-    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 9, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => /^(out|at|tone):|^decor-/.test(k))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
+    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 12, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => /^(out|at|tone):|^decor-/.test(k))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
   }
   /** Put the house back the way it was left. */
   restore(s) {
     if (!s) return
+    if (!(s.plan >= 12)) { // the bathroom grew twice, and the wardrobe moved into it: what stood in or on what is no longer there goes back to where it lives
+      const lost = ([room, x, y, z]) => (room === 'bath' && (x > 2.5 || z > 2.4 || (x < 0.35 && y > 1.1))) || (!(s.plan >= 10) && room === 'living' && x < 0.3 && y > 0.05 && z > 3.65 && z < 4.7), c = s.clothes
+      s = { ...s, loose: Object.fromEntries(Object.entries(s.loose ?? {}).filter(([, a]) => !(Array.isArray(a) && lost(a)))), clothes: c && { ...c, loose: (Array.isArray(c.loose) ? c.loose : []).filter((l) => !(Array.isArray(l?.[2]) && lost([l[1], ...l[2]]))) } }
+    }
     if (s.plan < 7) { s = { ...s, loose: Object.fromEntries(Object.entries(s.loose ?? {}).filter(([, a]) => !(Array.isArray(a) && a[0] === 'kitchen' && a[1] < 0.68 && a[2] < 1.8 && a[3] > 2.05 && a[3] < 3.02))) }; if (s.plan === 6) s.plan = 7 } // the fridge has new shelves
     if (s.plan === 7) s = { ...s, plan: 8, loose: Object.fromEntries(Object.entries(s.loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...flush(a[0], a.slice(1, 4)), ...a.slice(4)] : a])) }
     { const i = VIEWS.findIndex((v) => v.id === s.view); if (i >= 0) { this.want.view = i; if (this.telly) this.telly.view = i } }
-    Object.assign(this.on_, s.on ?? {}, { 'shower-heat': false, 'bath-heat': false, 'basin-heat': false }); /* water starts cold, whatever was saved */ this.sky.restore(s.air); const loose = s.plan >= 8 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).filter(([id, a]) => s.plan === 5 || id !== 'cushion-3' || !Array.isArray(a) || a[0] !== 'living' || a[3] > 0.6).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...inward(a[0], s.plan === 5 ? a.slice(1, 4) : outward(a[0], s.plan === 4 ? a.slice(1, 4) : swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4)))))), ...a.slice(4)] : a])); this.hands.restore(s.plan >= 9 ? loose : Object.fromEntries(Object.entries(loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...seated(a[0], a.slice(1, 4)), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
+    this.soapful = s.on?.['at:soap'] ?? 1; this.tub?.pump(this.soapful); Object.assign(this.on_, s.on ?? {}, { 'shower-heat': false, 'bath-heat': false, 'basin-heat': false }); /* water starts cold, whatever was saved */ this.sky.restore(s.air); const loose = s.plan >= 8 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).filter(([id, a]) => s.plan === 5 || id !== 'cushion-3' || !Array.isArray(a) || a[0] !== 'living' || a[3] > 0.6).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...inward(a[0], s.plan === 5 ? a.slice(1, 4) : outward(a[0], s.plan === 4 ? a.slice(1, 4) : swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4)))))), ...a.slice(4)] : a])); this.hands.restore(s.plan >= 9 ? loose : Object.fromEntries(Object.entries(loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...seated(a[0], a.slice(1, 4)), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
     for (const [id, p] of Object.entries(this.parts)) if (KEEP.includes(id) && id in (s.on ?? {})) { p.k = s.on[id] ? 1 : 0; p.set(p.k) }
     if (this.parts.curtains && this.on_['at:curtains'] !== undefined) this.parts.curtains.set((this.parts.curtains.k = this.on_['at:curtains'])); this.#apply()
     for (const k in this.on_) if (k.startsWith('out:') && this.on_[k]) this.flames0(k.slice(4))
@@ -1527,11 +1527,6 @@ export class World {
     await this.animate(0.45, (k) => { v.fade = k; v.set(v.k); this.wake() }, 'tv-fade')
     v.warm((to + 1) % VIEWS.length)
   }
-  async run_foam() {
-    const it = this.hands.items.get('bubblebath'), g = it?.room === 'bath' && !it.fly && it.g, p = g?.position.clone(), q = g?.quaternion.clone(), T = B.BATH.tub, tip = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -2.1))
-    if (g) this.animate(2.8, (k) => { const e = ease(clamp(Math.min(k * 4, (1 - k) * 4), 0, 1)), s = ease(clamp(Math.min((k - 0.2) * 6, (0.8 - k) * 6), 0, 1)); g.position.lerpVectors(p, V(T.x + 0.1, 0.86, T.z), e); g.quaternion.slerpQuaternions(q, tip, s); this.wake() }, 'bottle').then(() => { g.position.copy(p); g.quaternion.copy(q); this.dirty.add('bath') })
-    this.hooks.sound?.('pour', { dur: 1.2, gain: 0.5 }); await this.animate(2.6, (k) => { this.foam = k; this.tub.foam(k) }, 'foam')
-  }
   /** You turn to it. */
   glance(p) { const m = this.me, c = this.cam.position, a = [m.yaw, m.pitch], to = [Math.atan2(p.x - c.x, p.z - c.z), clamp(Math.atan2(p.y - c.y, Math.hypot(p.x - c.x, p.z - c.z)), -1.1, 1)], d = Math.atan2(Math.sin(to[0] - a[0]), Math.cos(to[0] - a[0])); return this.animate(0.45, (k) => { const e = ease(k); m.yaw = a[0] + d * e; m.pitch = a[1] + (to[1] - a[1]) * e; this.wake() }, 'face') }
   /** Something you do with your own hands for a while. It stops if you walk off. False if you did not finish. */
@@ -1540,38 +1535,42 @@ export class World {
     await this.animate(sec, (k) => { if (left) return; if (Math.hypot(m.x - s[0], m.z - s[1]) > 0.35 || b.act !== A) { left = true; this.animate(0.01, () => {}, 'groom'); return } each?.(k * sec, A); this.wake() }, 'groom')
     if (b.act === A) b.act = null; if (kind === 'plaster' && !left) b.plaster = !b.plaster; if (!left && ['comb', 'smell'].includes(kind)) this.hooks.did?.(kind); this.emit(); return !left
   }
+  setSoap(k) { this.soapful = this.on_['at:soap'] = clamp(k, 0, 1); this.tub?.pump(this.soapful); this.dirty.add('bath'); this.wake() }
   get basin() { return point('bath', [0.158, 0.933, 1.92]) }
-  /** Soap, both hands over and under each other, and the water takes it off. */
+  /** Soap, both hands over and under each other until it lathers, and the water takes it off. */
   async run_wash() {
-    const b = this.body, to = this.basin; this.glance(to); this.toggle('basin-tap', true); await this.toggle('soap'); this.hooks.sound?.('lather', { dur: 2.2 }); let n = 0
-    const done = await this.groom('rinse', 4.6, (t) => { b.foam = t < 2.6 ? Math.min(0.42, t * 0.3) : Math.max(0, 0.42 - (t - 2.6) * 0.26); if (t > n * 0.5) { n++; this.tub.suds.userData.burst([0.2, 0.92, 1.92], 5, '#f6faf8', 0.2); if (t < 1.8) this.tub.bubbles.userData.burst([0.14, 0.94, 1.92], 1, 0.06) } }, { to })
-    b.foam = 0; b.damp = 1; this.toggle('basin-tap', false); if (done) this.#towel()
+    if (this.soapful < 0.04) return this.hooks.say?.('The handwash has run out. The refill is in the cupboard under the basin')
+    const b = this.body, to = this.basin; this.glance(to); this.toggle('basin-tap', true); await this.toggle('soap'); this.setSoap(this.soapful - 0.07); this.hooks.sound?.('lather', { dur: 3 }); let n = 0
+    const done = await this.groom('rinse', 6, (t) => { b.foam = t < 3.4 ? ease(clamp(t / 3.2, 0, 1)) : Math.max(0, 1 - (t - 3.6) / 1.7); if (t > n * 0.5) { n++; this.tub.suds.userData.burst([0.2, 0.92, 1.92], 4, '#f6faf8', 0.2); if (t > 1 && t < 3) this.tub.bubbles.userData.burst([0.14, 0.94, 1.92], 1, 0.06) } }, { to })
+    b.foam = 0; b.damp = 1; this.toggle('basin-tap', false); this.keep(); if (done) this.#towel()
   }
   /** Cupped hands under the tap, up to your face, three times over. */
   async run_face(soap) {
-    const b = this.body, to = this.basin; this.glance(to); await this.toggle('basin-tap', true); let n = 0; if (soap) b.foam = 0.35
-    const done = await this.groom('face', 5.4, (t) => { if (soap) b.foam = Math.max(0, 0.35 - t * 0.08); if (t > 1.0 + n * 1.8) { n++; this.hooks.sound?.('splash', { gain: 0.28 }); const c = this.cam.localToWorld(V(0, -0.09, -0.24)), [x, z] = toLocal('bath', c.x, c.z); this.tub.suds.userData.burst([x, c.y, z], 14, '#dff0f3', 0.5) } }, { to })
+    const b = this.body, to = this.basin; this.glance(to); await this.toggle('basin-tap', true); let n = 0
+    const done = await this.groom('face', 5.4, (t) => { if (soap) b.foam = 0.7 * Math.min(ease(clamp(t / 1.3, 0, 1)), Math.max(0, 1 - (t - 1.8) / 2.6)); if (t > 1.0 + n * 1.8) { n++; this.hooks.sound?.('splash', { gain: 0.28 }); const c = this.cam.localToWorld(V(0, -0.09, -0.24)), [x, z] = toLocal('bath', c.x, c.z); this.tub.suds.userData.burst([x, c.y, z], 14, '#dff0f3', 0.5) } }, { to })
     b.foam = 0; b.damp = 1; this.toggle('basin-tap', false); if (done) { this.hooks.did?.('face'); this.#towel() }
+  }
+  /** You bend over the basin and let it go. */
+  async #spit(col, k = 90) {
+    const from = this.cam.localToWorld(V(0, -0.1, -0.07)), to = point('bath', [0.25, 0.84, 1.92]), sec = 0.36, [x, z] = toLocal('bath', from.x, from.z), [a, b] = toLocal('bath', to.x, to.z), v = [(a - x) / sec, (to.y - from.y) / sec + 4.9 * sec, (b - z) / sec]; let n = 0
+    this.hooks.sound?.('spit'); await this.animate(0.34, (q) => { while (n < k * q) { n++; this.tub.spit.userData.squirt([x, from.y, z], v, 1, col, 0.836, 0.2) } this.wake() }, 'spit'); await this.wait(0.4)
   }
   #towel() { if (!this.towelTold) { this.towelTold = true; this.hooks.say?.('The towels are on the rail by the door') } }
   /** Out of the mug, a while at your teeth, a rinse, and back. */
   async run_brush() {
-    const q = this.tub.brush, was = [q.position.clone(), q.quaternion.clone()], par = q.parent, p = V(), r = new THREE.Quaternion(), B = new THREE.Matrix4(), inv = new THREE.Quaternion(); this.touch(q.getWorldPosition(V()).toArray()); await this.wait(0.3); this.hooks.sound?.('brush')
-    const done = await this.groom('teeth', 5, (t, A) => {
-      const e = ease(clamp(Math.min(t / 0.7, (5 - t) / 0.7), 0, 1)), c = this.cam, z = V(0.94, -0.3, 0.12).applyQuaternion(c.quaternion).normalize(), y = V(0, 0.25, 1).applyQuaternion(c.quaternion); y.addScaledVector(z, -y.dot(z)).normalize()
-      par.worldToLocal(c.localToWorld(p.set(0.01 + Math.sin(t * 14) * 0.022 * Math.max(0, (e - 0.5) * 2), -0.088 + Math.cos(t * 14) * 0.008 * Math.max(0, (e - 0.5) * 2), -0.185))); par.getWorldQuaternion(inv).invert(); r.setFromRotationMatrix(B.makeBasis(V().crossVectors(y, z), y, z)).premultiply(inv)
-      q.position.lerpVectors(was[0], p, e); q.quaternion.slerpQuaternions(was[1], r, e); A.prop = q
-    })
-    q.position.copy(was[0]); q.quaternion.copy(was[1]); if (!done) return; this.hooks.did?.('brush'); this.glance(this.basin); await this.toggle('basin-tap', true); await this.groom('face', 1.8, null, { to: this.basin }); this.body.damp = 1; await this.toggle('basin-tap', false)
+    const q = this.tub.brush, was = [q.position.clone(), q.quaternion.clone()]; this.glance(this.basin); let on = false
+    const done = await this.groom('teeth', 6.4, (t) => { if (!on && t > 1.1) { on = true; this.hooks.sound?.('brush') } }, { prop: q, was, cup: q.getWorldPosition(V()) }) // the hand moves and the brush goes with it: see #tooth in body.js
+    q.position.copy(was[0]); q.quaternion.copy(was[1]); if (!done) return; this.hooks.did?.('brush')
+    await this.glance(this.basin); await this.#spit('#eaf4ef'); await this.toggle('basin-tap', true); if (await this.groom('face', 1.7, null, { to: this.basin })) { this.hooks.sound?.('lather', { dur: 0.7 }); await this.wait(0.7); await this.#spit('#cfe3e8', 130) } this.body.damp = 1; await this.wait(0.5); await this.toggle('basin-tap', false)
   }
   /** Reach for a rail towel, or dry with the one already in your hands. */
   async run_dry(it) {
-    const L = this.laundry; if (!it && L.held) return L.give('hook', 'bath', [1, 1.2, 2.8])
+    const L = this.laundry; if (!it && L.held) return L.give('hook', 'bath', [3.97, 1.2, 3.72])
     const wrap = !it && this.exposed
     const own = it?.g, hands = Boolean(own) || it === 1
     const hung = this.tub.towels[hands ? 1 : 0], towel = own ?? hung, b = this.body
     if (!own) {
-      this.touch(hung.getWorldPosition(V()).setY(hands ? 0.85 : 1.3).toArray())
+      this.touch(hung.getWorldPosition(V()).setY(1.2).toArray())
       await this.wait(0.35)
     }
     towel.visible = false
@@ -1610,7 +1609,7 @@ export class World {
   }
   /** A few sheets off the roll, folded over, used, and let go into the bowl. It lies there until you flush. */
   async run_paper() {
-    const to = point('bath', [3.725, 0.72, B.BATH.loo - 0.47]), bowl = this.seat ? null : this.parts.shattaf.bowl(V(), true); let n = 0; this.rinsing = 0; if (this.isOn('shattaf')) this.toggle('shattaf', false); this.toggle('lid', true); if (!this.seat) await this.glance(to)
+    const to = point('bath', [B.BATH.W - 0.075, 0.72, B.BATH.loo - 0.47]), bowl = this.seat ? null : this.parts.shattaf.bowl(V(), true); let n = 0; this.rinsing = 0; if (this.isOn('shattaf')) this.toggle('shattaf', false); this.toggle('lid', true); if (!this.seat) await this.glance(to)
     if (await this.groom('paper', 6.2, (t) => { if (n === 0 && t > 0.75) { n++; this.toggle('paper') } if (n === 1 && t > 1.5) { n++; this.hooks.sound?.('paper', { gain: 0.8 }) } if (n === 2 && t > 5.1) { n++; if (bowl) this.glance(bowl) } if (n === 3 && t > 5.9) { n++; this.tub.paper(1); this.hooks.sound?.('soft', { gain: 0.5 }) } }, { to, bowl })) this.hooks.did?.('paper'); this.dirty.add('bath')
   }
   /** Suds from whatever is in your hand; under the shower they run off you as well. */
@@ -1619,24 +1618,25 @@ export class World {
     o.bubbles.userData.burst([x, w.y, z], 3, 0.12); o.suds.userData.burst([x, w.y - 0.02, z], 9, '#f6faf8', 0.18)
   }
   /** Rubs it in, with both hands or the sponge. Rinse it off under the shower. */
-  async scrub(kind = this.scrubbed ?? 'body') {
+  async scrub(kind = this.scrubbed ?? 'body', flat = false) {
     if (this.busyWith('scrub')) return; this.scrubbed = kind; const b = this.body, a = b.foam, sec = kind === 'hair' ? 4.2 : this.hands.full ? 3.4 : 4.5; this.busyIds.add('scrub'); b.act = { kind, t: 0 }; b.gel = 0; this.emit()
     this.hooks.sound?.('lather', { dur: sec - 0.4 }); let n = 0
-    await this.animate(sec, (k) => { b.foam = Math.max(a, Math.min(1, k * 1.5) * (kind === 'hair' ? 0.45 : 1)); if (k * sec > n * 0.42 + 0.5) { n++; this.lather(kind === 'hair' ? [(n % 2 ? 1 : -1) * 0.09, 0.115, -0.24] : [0.02, -0.08, -0.42]) } this.wake() }, 'scrub')
+    await this.animate(sec, (k) => { if (!flat) b.foam = Math.max(a, ease(Math.min(1, k * 1.1)) * (kind === 'hair' ? 0.6 : 1)); if (!flat && k * sec > n * 0.42 + 0.5) { n++; this.lather(kind === 'hair' ? [(n % 2 ? 1 : -1) * 0.09, 0.115, -0.24] : [0.02, -0.08, -0.42]) } this.wake() }, 'scrub')
     if (this.inShower && this.on_.shower && !this.calm && !this.hands.full) { b.act = { kind: 'sluice', t: 0 }; await this.animate(3, () => this.wake(), 'sluice') }
     b.act = null; this.busyIds.delete('scrub'); this.emit()
   }
-  get inShower() { if (this.place !== 'bath') return false; const [x, z] = toLocal('bath', this.me.x, this.me.z); return x > 2.86 && z < 0.95 }
+  get inShower() { if (this.place !== 'bath') return false; const [x, z] = toLocal('bath', this.me.x, this.me.z); return x > B.BATH.shower.x0 + 0.03 && z < 0.95 }
   /** Out of the bath, and nothing round you yet. */
   get exposed() { return this.laundry.bare && this.laundry.worn === null }
-  async #undress() {
-    if (this.changing || this.exposed || this.hands.full || this.hands.busy) return
+  /** into: you are getting into the bath, so it happens whatever you are holding and however the water is. */
+  async #undress(into) {
+    if (this.changing || this.exposed || (!into && (this.hands.full || this.hands.busy))) return
     if (this.laundry.worn === null) { this.laundry.bare = true; return this.emit() } // only the plain things you wear underneath
     this.changing = true
     try {
       this.hooks.sound?.('cloth')
-      if (!await this.groom('change', 0.82)) return
-      const at = this.seat === SEATS.tub ? [1.5, 0.03, 1.35] : [2.57, 0.012, 1.24]
+      if (!into && !await this.groom('change', 0.82)) return
+      const at = this.seat === SEATS.tub ? [2.0, 0.03, 1.36] : [5.1, 0.012, 1.25]
       const from = this.cam.localToWorld(V(0.09, -0.29, -0.34)), [x, z] = toLocal('bath', from.x, from.z)
       const it = this.laundry.drop('bath', at); this.laundry.bare = true
       if (!it) return
@@ -1696,22 +1696,35 @@ export class World {
     if (Math.abs(this.mist - (this.shownMist ?? 0)) > 0.004) { this.shownMist = this.mist; if ((was > 0.25) !== (this.mist > 0.25)) this.emit() }
     this.tub.steam(this.overTray, this.overTub, Math.min(1, this.mist * 1.15 + this.vapour * 0.5))
     if (this.place === 'bath' && (this.vapour > 0.045 || this.mist > 0.04)) this.wake()
+    this.#dryOff(dt, fan); this.tub.sure(this.opt.build)
     if (fan) { this.tub.parts.fan.rotor.rotation.z += dt * 11; if (this.place === 'bath') this.wake() }
     if (this.on_.shower || this.on_['basin-tap'] || this.on_['shattaf-spray']) this.wake()
     if (this.inShower && this.parts.shower.k > 0.5) this.soles = 1
     if (this.on_.shower) { for (const c of this.hands.cups('bath')) if (Math.hypot(c.x - B.BATH.shower.x, c.z - B.BATH.shower.z) < 0.36) this.hands.catch(c.it, dt / 9); const c = this.inShower ? this.hands.held?.it : null; if (c?.g.userData.level && !c.in?.length && !c.brew) this.hands.catch(c, dt / 8) }
     this.#duck(dt)
-    if (this.tub.bubbles.userData.step(dt) | this.tub.suds.userData.step(dt)) this.wake()
+    if (this.tub.bubbles.userData.step(dt) | this.tub.suds.userData.step(dt) | this.tub.spit.userData.step(dt)) this.wake()
+  }
+  /** Water stands about for a minute or so after the shower or the bath, bead by bead less of it. The fan halves that. */
+  #dryOff(dt, fan) {
+    const on = this.on_.shower, full = this.bathful > 0.05, was = [this.wetTray ?? 0, this.wetTub ?? 0], less = (s) => dt * (fan ? 2 : 1) / s
+    this.wetTray = on ? 1 : Math.max(0, was[0] - less(80)); this.wetTub = full ? 1 : Math.max(0, was[1] - less(110))
+    const now = [on, full, Math.ceil(this.wetTray * 160), Math.ceil(this.wetTub * 160)].join(); if (now === this.dryAt) return; this.dryAt = now
+    this.tub.leftover(this.wetTray, on, full ? 0 : this.wetTub); if (this.place === 'bath') this.wake()
   }
   /** On the water it turns and drifts a little; when the bath has run out it is left lying on the bottom. */
   #duck(dt) {
     const d = this.tub.duck; if (!d.on || this.busyIds.has('duck')) return; const y = Math.max(0.186, this.tub.level - 0.013), on = this.bathful > 0.12 && !this.calm; if (on) this.duckT = (this.duckT ?? 0) + dt; const t = this.duckT ?? 0, T = B.BATH.tub
-    d.position.set(T.x + 0.3 + Math.sin(t * 0.21) * 0.13, y + (on ? Math.sin(t * 1.7) * 0.004 : 0), T.z - 0.1 + Math.sin(t * 0.33) * 0.07); d.rotation.set(on ? Math.sin(t * 1.3) * 0.05 : 0, t * 0.17 + 2.6, on ? Math.sin(t * 1.9) * 0.05 : 0); if (this.place === 'bath') this.wake()
+    d.position.set(T.x - 0.3 + Math.sin(t * 0.21) * 0.13, y + (on ? Math.sin(t * 1.7) * 0.004 : 0), T.z - 0.1 + Math.sin(t * 0.33) * 0.07); d.rotation.set(on ? Math.sin(t * 1.3) * 0.05 : 0, t * 0.17 + 2.6, on ? Math.sin(t * 1.9) * 0.05 : 0); if (this.place === 'bath') this.wake()
+  }
+  /** Too shallow to get into: the plug goes in and the tap on, and you are told what it waits for. */
+  run_more() {
+    if (!this.on_['bath-plug']) this.toggle('bath-plug', true); if (!this.on_['bath-tap']) this.toggle('bath-tap', true)
+    this.hooks.say?.('It’s too shallow to lie in yet. Let it run until it’s past halfway')
   }
   async run_duck() {
     const d = this.tub.duck, T = B.BATH.tub
     const from = d.position.clone(), go = (to, h) => this.animate(0.8, (k) => { const e = ease(k); d.position.lerpVectors(from, to, e); d.position.y += Math.sin(k * Math.PI) * h; this.wake() }, 'duck')
-    if (!d.on && this.bathful > 0.25) { this.hooks.sound?.('pick'); await go(V(T.x + 0.3, this.tub.level, T.z - 0.1), 0.1); d.on = true; this.duckT = 0; this.hooks.sound?.('splash', { gain: 0.3 }); ripple(...this.#flat('bath', T.x + 0.3, T.z - 0.1), 0.6) }
+    if (!d.on && this.bathful > 0.25) { this.hooks.sound?.('pick'); await go(V(T.x - 0.3, this.tub.level, T.z - 0.1), 0.1); d.on = true; this.duckT = 0; this.hooks.sound?.('splash', { gain: 0.3 }); ripple(...this.#flat('bath', T.x - 0.3, T.z - 0.1), 0.6) }
     else if (d.on && this.bathful < 0.1) { await go(V(...d.home), 0.12); d.on = false; d.rotation.set(0, -1.2, 0); this.hooks.sound?.('set-down') }
     else { this.hooks.sound?.('squeak'); await this.animate(0.45, (k) => { const q = Math.sin(k * Math.PI); d.scale.set(1 + q * 0.14, 1 - q * 0.3, 1 + q * 0.14); this.wake() }, 'duck'); d.scale.setScalar(1); if (d.on) ripple(...this.#flat('bath', d.position.x, d.position.z), 0.4); this.hooks.did?.('duck') }
     this.dirty.add('bath'); this.emit()
@@ -1722,10 +1735,10 @@ export class World {
     const splash = (x, z, w) => { ripple(...this.#flat('bath', x, z), w); this.slop = Math.min(1, (this.slop ?? 0) + w * 0.35); if (w > 0.7) { this.tub.suds.userData.burst([x, this.tub.level, z], Math.round(w * 12), '#e4f1f2', 0.32); this.hooks.sound?.('splash', { gain: 0.16 * w }) } }
     const past = (at) => k !== null && was !== null && (was - at) * (k - at) < 0
     if (wet) {
-      if (past(0.5)) splash(B0.x - 0.2, B0.z - 0.1, 1.1); if (past(0.7)) splash(B0.x - 0.24, B0.z + 0.1, 1.1); if (past(0.86)) splash(B0.x - 0.6, B0.z, 1.6)
+      if (past(0.5)) splash(B0.x + 0.2, B0.z - 0.1, 1.1); if (past(0.7)) splash(B0.x + 0.24, B0.z + 0.1, 1.1); if (past(0.86)) splash(B0.x + 0.6, B0.z, 1.6)
       if (k === 1 && !this.calm) { // your breath, and every move of your head
         const turn = Math.abs(this.me.yaw - (this.lay ?? this.me.yaw)); this.lay = this.me.yaw; this.breath = (this.breath ?? 0) + dt + turn * 4
-        if (this.breath > 2.1) { this.breath = 0; this.side2 = -(this.side2 ?? 1); splash(B0.x - 0.36 + Math.random() * 0.2, B0.z + this.side2 * 0.16, 0.3 + Math.min(0.3, turn * 6)) }
+        if (this.breath > 2.1) { this.breath = 0; this.side2 = -(this.side2 ?? 1); splash(B0.x + 0.36 - Math.random() * 0.2, B0.z + this.side2 * 0.16, 0.3 + Math.min(0.3, turn * 6)) }
       }
     }
     this.risen = damp(old, wet && k !== null ? ease(clamp((k - 0.45) / 0.5, 0, 1)) * 0.036 * Math.min(1, this.bathful * 1.6) : 0, 6, dt)
@@ -1755,7 +1768,7 @@ export class World {
     if ((tap || run) && (this.lv = (this.lv ?? 0) + dt) > 0.5) { this.lv = 0; this.emit() }
     if ((this.rt = (this.rt ?? 0) + dt) > 0.4) {
       this.rt = 0
-      if (tap && this.bathful > 0.06) ripple(...this.#flat('bath', B.BATH.tub.x + 0.72, B.BATH.tub.z), 0.5)
+      if (tap && this.bathful > 0.06) ripple(...this.#flat('bath', B.BATH.tub.x - 0.6, B.BATH.tub.z), 0.5)
       if (bt && this.sinkful > 0.1) ripple(...this.#flat('bath', 0.16, 1.92), 0.3)
     }
   }
@@ -2078,7 +2091,7 @@ export class World {
     const curtain = this.pointed?.id === 'curtains' && !this.hands.full ? [['Close them a little more', 0.2], ['Open them a little more', -0.2]].map(([label, d]) => ({ id: 'sip', now: true, extra: true, label, do: () => this.draw_(d) })) : [], tone = this.pointed?.tone ? [this.recolour(this.pointed.part)] : []
     const heat = mixer ? [{
       id: mixer, room: 'bath', now: true, extra: true,
-      label: this.isOn(mixer) ? 'Turn right for cold water' : 'Turn left for hot water',
+      label: this.isOn(mixer) ? 'Turn it to cold' : 'Turn it to warm',
       do: () => this.toggle(mixer),
     }] : []
     if (this.seat === SEATS.tub) return [...THINGS.filter((t) => ['duck', 'bath-plug', 'bath-tap'].includes(t.id)), ...heat]
@@ -2087,9 +2100,9 @@ export class World {
     const pet = this.pets.mine() ?? this.birds.mine(); if (pet) return pet
     return [...THINGS.filter((t) => t.room === id && (!t.when || t.when(this))), ...this.sets.seats(id), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(), ...heat, ...curtain, ...tone,
       ...(id === 'bath' && this.body.foam > 0.08 && !this.hands.full && !this.hands.busy && !this.busyWith('scrub') ? [{ id: 'sip', now: true, extra: true, label: this.scrubbed === 'hair' ? 'Rub your hair again' : 'Wash some more', do: () => this.scrub() }] : []),
-      ...(this.prompt === 'tub' ? [this.#also('bath-plug')] : []), ...(this.prompt === 'basin-tap' ? [this.#also('basin-plug')] : []),
+      ...(this.prompt?.startsWith('tub') ? [...(this.foam < 0.5 && !this.hands.full && this.hands.items.get('bubblebath')?.room === 'bath' ? [{ id: 'sip', now: true, extra: true, label: 'Pour in some bubble bath', do: () => this.hands.bubbles() }] : []), this.#also('bath-plug')] : []), ...(this.prompt === 'basin-tap' ? [this.#also('basin-plug')] : []),
       ...(this.prompt === 'toilet' && !this.hands.full ? [this.#also('flush'), { id: 'sip', now: true, extra: true, label: this.isOn('lid') ? 'Close the lid' : 'Lift the lid', do: () => this.toggle('lid') }, this.#also('shattaf')] : []),
-      ...(this.prompt === 'face' && !this.hands.full ? [this.#also('wash'), this.#also('basin-tap'), this.#also('basin-plug')] : []),
+      ...(['wash', 'pump'].includes(this.prompt) && !this.hands.full ? [this.#also('face'), this.#also('basin-tap'), this.#also('basin-plug')] : []),
       ...(this.prompt === 'microwave' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: 'Warm some food', do: () => this.hooks.say?.('Pick up any food, plate or bowl, bring it here and press E. The fridge has dinner in it') }] : []),
       ...(this.prompt === 'skip' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: 'Let it hop for you', do: () => this.yard.skip(true) }] : []),
       ...(this.prompt === 'bed' && !this.hands.full ? [{ id: 'sip', now: true, extra: true, label: this.isOn('covers') ? 'Spread the blanket' : 'Throw back the blanket', do: () => this.toggle('covers') }] : []),
@@ -2146,6 +2159,7 @@ export class World {
       const d = this.doors[t.door], to = d.other(this.place)
       return `${d.open ? 'Close' : 'Open'} the ${t.door === 'back' ? DOORS[t.door].name : `door to ${ROOMS[to].name.toLowerCase()}`}`
     }
+    if (t.run === 'more') return this.on_['bath-tap'] && this.on_['bath-plug'] ? 'Too shallow yet. It’s still filling' : this.bathful > 0.02 ? 'Too shallow. Run some more water' : 'Run a bath to get in'
     if (t.run === 'duck') { const on = this.tub?.duck.on; return on ? (this.bathful < 0.1 ? 'Put the duck back on the sill' : 'Squeeze the duck') : this.bathful > 0.25 ? 'Float the duck in the bath' : 'Squeeze the duck' }
     if (t.say) return t.say[t.say.length > 1 && this.isOn(t.part) ? 1 : 0]
     if (t.id === 'dry') return this.laundry.rail ?? t.label

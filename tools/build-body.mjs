@@ -61,10 +61,11 @@ const along = (p, a, b) => { const d = b.clone().sub(a), L = d.length(); return 
   const mean = (f, k) => f.reduce((t, i) => t + P[i][k], 0) / f.length, sleeve = (f) => !f.some((i) => isArm({ w: W[i] }) && armS(P[i], left(P[i])) > 0.93)
   const uvTorso = (q) => { const a = Math.atan2(q.p.z - 0.01, q.p.x), R = 0.15; return [a * R, 0.6 - q.p.y, Math.PI * 2 * R] }
   const uvLimb = (A, B, R) => (q) => { const L = left(q.p), p = L ? V(-q.p.x, q.p.y, q.p.z) : q.p, d = B.clone().sub(A).normalize(), o = p.clone().sub(A), s = o.dot(d); o.addScaledVector(d, -s); const x = V(0, 0, 1).cross(d).normalize(), y = d.clone().cross(x); return [Math.atan2(o.dot(y), o.dot(x)) * R, s, Math.PI * 2 * R] }
-  const uvArm = uvLimb(S.shoulder, S.wrist, 0.05), uvLeg = uvLimb(S.hip, S.ankle, 0.07)
+  // a sleeve is laid out round the arm as it bends: round one straight line from shoulder to wrist the weave folded back on itself. Its width is a whole number of repeats, so it meets at the seam
+  const AR = 0.0382, up1 = uvLimb(S.shoulder, S.elbow, 1), up2 = uvLimb(S.elbow, S.wrist, 1), bis = S.wrist.clone().sub(S.elbow).normalize().add(S.elbow.clone().sub(S.shoulder).normalize()).normalize(), uvArm = (q) => { const p = left(q.p) ? V(-q.p.x, q.p.y, q.p.z) : q.p, k = smooth(-0.07, 0.07, p.clone().sub(S.elbow).dot(bis)), [a, s] = up1(q), [b, t] = up2(q); return [Math.atan2(Math.sin(a) * (1 - k) + Math.sin(b) * k, Math.cos(a) * (1 - k) + Math.cos(b) * k) * AR, s * (1 - k) + (t + S.shoulder.distanceTo(S.elbow)) * k, Math.PI * 2 * AR] }, uvLeg = uvLimb(S.hip, S.ankle, 0.07)
   const build = (keep) => { const m = cut('helper-tights', keep); relax(m, 8, (q) => 0.5 * (1 - 0.7 * clamp(share(q, ARM) + share(q, /^(lowerleg|foot|toe)/)))); return round(m) }
   { // from the collar to below the hip, and both sleeves
-    const m = build((f) => mean(f, 'y') < NECK && (all(f, ARM, 0.3) || mean(f, 'y') > HEM) && sleeve(f)), end = (q) => isArm(q) && armS(q.p, left(q.p)) > 0.8
+    const m = build((f) => mean(f, 'y') < NECK && (all(f, ARM, 0.3) || mean(f, 'y') > HEM) && sleeve(f)), end = (q) => isArm(q) && armS(q.p, left(q.p)) > 0.6 // the whole edge: with less, part of it stayed a hand's breadth short of the wrist
     for (const L of [false, true]) { const w = L ? V(-S.wrist.x, S.wrist.y, S.wrist.z) : S.wrist, d = w.clone().sub(L ? V(-S.elbow.x, S.elbow.y, S.elbow.z) : S.elbow).normalize(); hem(m, (q) => end(q) && left(q.p) === L, (p) => p.addScaledVector(d, -p.clone().sub(w).dot(d) - 0.012), () => d.clone().multiplyScalar(-0.03)) }
     hem(m, (q) => !isArm(q) && q.p.y < 0.2, (p) => p.setY(HEM), () => V(0, 0.03, 0)); hem(m, (q) => !isArm(q) && q.p.y > 0.4, () => {}, () => V(0, -0.02, 0)); normals2(m)
     // arms and body are laid out apart, so the weave runs along each

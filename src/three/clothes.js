@@ -4,8 +4,7 @@ import * as THREE from 'three'
 import { V, sheet, noise, box, cyl, lathe, tube, folded, mesh, ell, cap, sm, clamp } from './geo'
 import { kit, garment, hinged, part } from './fittings'
 import { BATH_BASKET as BASKET, point, worldBox, toLocal } from './plan'
-import { ROBE } from './bedroom'
-import { SETS, stood, boxed } from './sets'
+import { ROBE, inRobe } from './closet'
 import { SHOES, shoes, coat } from './hall'
 import { wx } from './weather'
 import { time } from './fx'
@@ -13,11 +12,12 @@ import { KNITS, options } from '../services/options'
 
 const PI = Math.PI
 export const CLOTHES = [['grey jumper', '#8d8894', 'knit', 0.74], ['green shirt', '#5d6b5a', 'linen', 1.0], ['oat shirt', '#c4b698', 'linen', 0.7], ['rust jumper', '#7a4b40', 'knit', 1.05], ['blue shirt', '#54616b', 'linen', 0.72], ['white shirt', '#b8af9f', 'linen', 0.72], ['bath towel', '#cfc2a6', 'rug', 0.8]], HOME = 5, TOWEL = 6 // what you have on when you first arrive, and what you wrap round you after a bath
+const PEG = (i) => -0.7 + i * 0.13 // where each one hangs along the rail
 const home = (i) => (i === TOWEL ? 'hook' : 'rail')
 const MACHINE = [-3.45, 0.36], DRUM = [-3.45, 0.47, 0.42], CYCLE = 45, DRY = 75 // seconds
 const A = V(-4.95, 1.92, 5.9), B = V(-4.95, 1.9, 3.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
 /** What you can put on your feet: where it stands, and how it looks once it is on. The last pair is by the bed. */
-export const FEET = [...SHOES.map(([name, c, x]) => ({ name, c, room: 'hall', p: [0.165, 0.14, 1.1 - x], ry: PI / 2 })), { name: 'slippers', c: '#b98f86', room: 'living', p: [1.15, 0, 1.68], ry: 0.1, soft: true }]
+export const FEET = [...SHOES.map(([name, c, x, boot]) => ({ name, c, boot, room: 'hall', p: [0.165, 0.14, 1.1 - x], ry: PI / 2 })), { name: 'slippers', c: '#b98f86', room: 'living', p: [1.15, 0, 1.68], ry: 0.1, soft: true }]
 const PLACES = ['rail', 'hook', 'worn', 'basket', 'drum', 'line', 'loose']
 const say = (list) => (list.length > 1 ? 'washing' : CLOTHES[list[0]][0])
 
@@ -49,11 +49,10 @@ export class Laundry {
       const g = ((this.pairs ??= [])[i] = kit(M, (K) => (f.soft ? [-1, 1].forEach((s) => K.add(slipper(), 'fur', f.c, { p: [s * 0.075, 0, 0], r: [0, s * -0.12, 0] })) : shoes(K, SHOES[i])))); g.position.set(...f.p); g.rotation.y = f.ry; g.userData.air = true; o.root.add(g)
     })
     if (room === 'hall') { this.peg = kit(M, coat); this.peg.position.set(0, 0, 1.31); this.peg.rotation.y = PI / 2; this.peg.userData.air = true; o.root.add(this.peg) }
-    if (room === 'living') {
-      const g = new THREE.Group(); g.position.set(ROBE.x, 0, ROBE.z); g.rotation.y = PI / 2; o.root.add(g)
-      S.rail = CLOTHES.map((_, i) => { const m = hang(i); m.position.set(-0.3 + i * 0.11, 1.6, ROBE.d / 2 - 0.02); g.add(m); return m })
-    }
-    if (room === 'bath') { S.pile = new THREE.Group(); S.pile.position.set(BASKET[0], 0.3, BASKET[1]); S.pile.scale.set(0.6, 1, 0.68); o.root.add(S.pile) }
+    if (room === 'bath') {
+      const g = new THREE.Group(); g.position.set(ROBE.x, 0, ROBE.z); o.root.add(g)
+      S.rail = CLOTHES.map((_, i) => { const m = hang(i); m.position.set(PEG(i), ROBE.rail, 0.27); g.add(m); return m })
+      S.pile = new THREE.Group(); S.pile.position.set(BASKET[0], 0.3, BASKET[1]); S.pile.scale.set(0.6, 1, 0.68); o.root.add(S.pile) }
     if (room === 'garden') this.#machine(o, S, hang)
     this.#look()
   }
@@ -95,14 +94,14 @@ export class Laundry {
   }
   /** Puts what is seen in step with what is so. */
   #look() {
-    const { living, bath, garden } = this.show, w = this.w, fill = (g, list, M) => { const k = list.join(); if (g.had === k) return; g.had = k; g.clear(); if (list.length) g.add(heap(M, list)) } // thrown in, not folded: it takes the shape of what it is in
+    const { bath, garden } = this.show, w = this.w, fill = (g, list, M) => { const k = list.join(); if (g.had === k) return; g.had = k; g.clear(); if (list.length) g.add(heap(M, list)) } // thrown in, not folded: it takes the shape of what it is in
     this.pairs?.forEach((g, i) => (g.visible = this.feet !== i)); if (this.peg) this.peg.visible = !this.coat; for (const r of ['hall', 'living']) w.dirty.add(r)
-    living?.rail.forEach((m, i) => (m.visible = this.at[i] === 'rail'))
+    bath?.rail.forEach((m, i) => (m.visible = this.at[i] === 'rail'))
     garden?.line.forEach((m, i) => (m.visible = this.at[i] === 'line'))
     if (w.tub?.towels) w.tub.towels[0].visible = this.at[TOWEL] === 'hook'
     if (bath) fill(bath.pile, this.in('basket'), w.rooms.bath.M)
     if (garden) { fill(garden.load, this.in('drum'), w.rooms.garden.M); garden.lamp.material.color.set(this.left > 0 ? '#ffd89a' : '#39423a') }
-    for (const r of ['living', 'bath', 'garden']) if (this.show[r]) w.dirty.add(r)
+    for (const r of ['bath', 'garden']) if (this.show[r]) w.dirty.add(r)
     w.wake()
   }
   #set(list, place) { for (const i of list) this.at[i] = place === 'rail' || place === 'hook' ? home(i) : place; this.#look(); this.w.keep(); this.w.emit() }
@@ -142,8 +141,7 @@ export class Laundry {
   /** What the rail by the door is for just now. */
   get rail() { const h = this.held; return h?.list.includes(TOWEL) ? (h.list.length > 1 ? 'Hang up the towel' : this.wet[TOWEL] > 0.15 ? 'Hang up the towel to dry' : 'Hang up the towel') : this.at[TOWEL] !== 'hook' ? null : this.bare && this.worn === null ? 'Dry off and wrap the towel round you' : 'Dry your face and hands' }
   /** Nothing on, and something to put on in here: then you don’t walk out like that. */
-  get stays() { return this.at[TOWEL] === 'hook' || this.in('basket').length > 0 || Boolean(this.held) || [...this.w.hands.items.values()].some((q) => q.list && q.room === 'bath') }
-  strip() { const i = this.worn; if (this.bare && this.w.place !== 'bath') return this.w.hooks.say?.('Put something on first'); if (i !== null) return this.take([i], this.w.place, this.#front()) }
+  strip() { const i = this.worn; if (i !== null) return this.take([i], this.w.place, this.#front()) }
   start() {
     const w = this.w; if (this.left > 0 || !this.in('drum').length) return
     if (w.isOn('washer-door')) return w.toggle('washer-door', false).then(() => this.start())
@@ -156,16 +154,16 @@ export class Laundry {
     if (!full) FEET.forEach((f, i) => { if (f.room === room) { const b = f.p, near = f.soft ? [b[0], b[2] + 0.75] : [1.0, b[2]]; it(`feet-${i}`, `${this.feet === i ? 'Take off' : 'Put on'} the ${f.name}`, () => this.shoe(this.feet === i ? null : i), [[b[0] - 0.15, b[1], b[2] - 0.12], [b[0] + 0.15, b[1] + 0.2, b[2] + 0.12]], near) } })
     if (!full && room === 'hall') it('coat', this.coat ? 'Hang up the coat' : 'Put on the coat', () => { this.coat = !this.coat; w.hooks.sound?.('cloth'); this.#look(); w.keep(); w.emit() }, [[0, 0.75, 1.12], [0.24, 1.72, 1.5]], [1.0, 1.31])
     if (h && h.list.length === 1 && this.wet[h.list[0]] <= 0.15 && (h.list[0] !== TOWEL || (this.bare && worn === null))) key(h.list[0] === TOWEL ? 'Wrap it round you' : 'Put it on', () => this.wear())
-    if (room === 'living' && w.isOn('wardrobe')) {
-      const R = (p) => stood('robe', p), B = (b) => boxed('robe', b, SETS.robe.now), S = R([0.92, 0, 4.2]), feet = [S[0], S[2]]; if (this.robe !== SETS.robe.now) { this.robe = SETS.robe.now; for (const k in this.boxes) if (/^(rail-|robe-hang)/.test(k)) delete this.boxes[k] }
-      if (h) h.list[0] !== TOWEL && it('robe-hang', this.wet[h.list[0]] > 0.15 ? 'It’s too wet to put away' : `Hang up the ${h.name}`, () => (this.wet[h.list[0]] > 0.15 ? w.hooks.say?.('Hang it on the line in the garden first') : this.give('rail', room, R([-0.05, 1.2, ROBE.z]))), B([[-0.3, 0.6, 3.78], [0.1, 1.7, 4.6]]), feet)
+    if (room === 'bath' && w.isOn('wardrobe')) {
+      const feet = [3.32, 1.05]
+      if (h) h.list[0] !== TOWEL && it('robe-hang', this.wet[h.list[0]] > 0.15 ? 'It’s too wet to put away' : `Hang up the ${h.name}`, () => (this.wet[h.list[0]] > 0.15 ? w.hooks.say?.('Hang it on the line in the garden first') : this.give('rail', room, inRobe(-0.32, 1.3, 0.3))), [[2.86, 0.6, 0.1], [3.78, 1.84, 0.54]], feet)
       else if (!full) {
-        for (const i of this.in('rail')) { const z = ROBE.z + 0.3 - i * 0.11; it(`rail-${i}`, `Take out the ${CLOTHES[i][0]}`, () => this.take([i], room, R([-0.1, 1.15, z])), B([[-0.36, 1.55 - CLOTHES[i][3], z - 0.05], [0.12, 1.6, z + 0.05]]), feet) }
+        for (const i of this.in('rail')) { const [x] = inRobe(PEG(i), 0, 0); it(`rail-${i}`, `Take out the ${CLOTHES[i][0]}`, () => this.take([i], room, [x, 1.35, 0.3]), [[x - 0.055, 1.75 - CLOTHES[i][3], 0.06], [x + 0.055, 1.8, 0.5]], feet) }
         if (worn !== null && !this.bare && /^(rail-|wardrobe)/.test(w.prompt ?? '')) key(`Take off the ${CLOTHES[worn][0]}`, () => this.strip())
       }
     }
     if (room === 'bath') {
-      const b = [[BASKET[0] - 0.17, 0, BASKET[1] - 0.17], [BASKET[0] + 0.17, 0.5, BASKET[1] + 0.17]], s = [0.85, 1.3], list = this.in('basket')
+      const b = [[BASKET[0] - 0.17, 0, BASKET[1] - 0.17], [BASKET[0] + 0.17, 0.5, BASKET[1] + 0.17]], s = [4.9, 0.85], list = this.in('basket')
       if (h) it('basket', `Put the ${h.name} in the basket`, () => this.give('basket', room, [BASKET[0], 0.42, BASKET[1]]), b, s)
       else if (!full && worn !== null) { it('basket', `Drop the ${CLOTHES[worn][0]} in the basket`, async () => { await this.strip(); await this.give('basket', room, [BASKET[0], 0.42, BASKET[1]]) }, b, s); if (list.length && w.prompt === 'basket') key('Take out the washing', () => this.take(list, room, [BASKET[0], 0.4, BASKET[1]])) }
       else if (!full && list.length) it('basket', 'Take out the washing', () => this.take(list, room, [BASKET[0], 0.4, BASKET[1]]), b, s)

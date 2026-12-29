@@ -54,12 +54,12 @@ export function wallSwitch(M, p, ry = 0) {
   return part(g, (k) => (rock.rotation.x = 0.2 - 0.4 * k), { sec: 0.12, on: 'switch', off: 'switch', live: false })
 }
 /** A plug on its chain. in: where it goes; out: where it lies; from: where the chain is fixed. All in one frame. */
-export function plug(M, inn, out, from, size = 0.021) {
+export function plug(M, inn, out, from, size = 0.021, keep) { // keep: moves a point of the chain that would run into the side
   const g = new THREE.Group(), cork = kit(M, (K) => {
     K.add(lathe([[0, 0], [size * 0.86, 0], [size, 0.004], [size * 1.12, 0.011], [size * 1.1, 0.015], [0, 0.016]], { seg: 28 }), 'iron', '#2a2725')
-    K.add(tube([[-0.006, 0.015, 0], [-0.005, 0.025, 0], [0.005, 0.025, 0], [0.006, 0.015, 0]], 0.0013, { seg: 10, rs: 6 }), 'brass', '#a98652')
+    K.add(tube([[-0.006, 0.015, 0], [-0.005, 0.025, 0], [0.005, 0.025, 0], [0.006, 0.015, 0]], 0.0013, { seg: 10, rs: 6 }), 'chrome', '#d5dad9')
   })
-  const mat = new THREE.MeshStandardMaterial({ color: '#b9a06c', metalness: 0.9, roughness: 0.35 }), chain = new THREE.Mesh(new THREE.BufferGeometry(), mat)
+  const mat = new THREE.MeshStandardMaterial({ color: '#c6cbca', metalness: 0.9, roughness: 0.35 }), chain = new THREE.Mesh(new THREE.BufferGeometry(), mat)
   chain.castShadow = true
   g.add(cork, chain)
   const A = V(...out), B = V(...inn), F = V(...from)
@@ -67,16 +67,17 @@ export function plug(M, inn, out, from, size = 0.021) {
   return part(g, (k) => {
     cork.position.lerpVectors(A, B, k)
     cork.position.y += Math.sin(k * PI) * 0.05
-    cork.rotation.x = (1 - k) * 0.5 * (k > 0 ? 1 : 1)
+    cork.rotation.x = Math.sin(k * PI) * 0.5 // it turns in your fingers on the way and lies flat at both ends
     const e = cork.position.clone().add(V(0, 0.024, 0)), mid = F.clone().lerp(e, 0.55)
     mid.y = Math.min(mid.y, Math.max(e.y, Math.min(F.y, e.y) - 0.002))
     chain.geometry.dispose()
-    chain.geometry = tube([F.toArray(), mid.toArray(), e.toArray()], 0.0019, { seg: 90, rs: 5, taper: (t) => 0.62 + 0.38 * Math.sin(t * 90 * PI * 0.5) })
+    const line = new THREE.QuadraticBezierCurve3(F, mid.multiplyScalar(2).addScaledVector(F, -0.5).addScaledVector(e, -0.5), e).getPoints(14); if (keep) line.forEach(keep)
+    chain.geometry = tube(line.map((p) => p.toArray()), 0.0019, { seg: 90, rs: 5, taper: (t) => 0.62 + 0.38 * Math.sin(t * 90 * PI * 0.5) })
   }, { sec: 0.5, on: 'knock', off: 'knock', live: false })
 }
 /** Brass waste with its grate. */
-export const drain = (K, p, r = 0.022) => K.at({ p }, () => {
-  K.add(lathe([[0, -0.002], [r * 0.72, -0.002], [r * 0.8, 0.0018], [r, 0.002], [r * 1.12, 0]], { seg: 32 }), 'brass', '#a98652')
+export const drain = (K, p, r = 0.022, mat = 'brass', c = '#a98652') => K.at({ p }, () => {
+  K.add(lathe([[0, -0.002], [r * 0.72, -0.002], [r * 0.8, 0.0018], [r, 0.002], [r * 1.12, 0]], { seg: 32 }), mat, c)
   K.add(cyl(r * 0.7, r * 0.7, 0.001, 24), 'iron', '#141210', { p: [0, 0.0004, 0] })
   for (const a of [0, PI / 2]) K.add(box(r * 1.45, 0.002, r * 0.16, { r: 0 }), 'brass', '#a98652', { p: [0, 0.0014, 0], r: [0, a, 0] })
 })
@@ -164,13 +165,13 @@ export function spray(n, r0, r1, h, size = 0.05, nozzles) {
 export function spill(n = 90, foamy) {
   const mat = foamy ? film(0.3) : new THREE.MeshStandardMaterial({ roughness: 0.25 }); mat.color ??= new THREE.Color()
   const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, foamy ? 12 : 6, foamy ? 9 : 5), mat, n), a = Array.from({ length: n }, () => ({ p: V(0, 0, 0), v: V(0, 0, 0), y: 0, s: 1, on: false })), x = new THREE.Matrix4()
-  let next = 0
+  let next = 0; const UP = V(0, 1, 0), dir = V(0, 0, 0), size = V(0, 0, 0), turn = new THREE.Quaternion()
   m.frustumCulled = false; m.visible = false; m.userData.air = true
   m.userData.burst = (p, k, col, up, floor = p[1] - 0.03) => {
     m.material.color.set(col)
     for (let i = 0; i < k; i++) {
       const d = a[next++ % n], t = Math.random() * 6.283, q = Math.random()
-      d.on = true
+      d.on = true; d.long = 0
       d.y = floor
       d.s = 0.008 * (0.4 + Math.random() * 1.1)
       d.p.set(p[0] + Math.cos(t) * q * 0.1 * up, p[1] + 0.01, p[2] + Math.sin(t) * q * 0.1 * up)
@@ -178,13 +179,17 @@ export function spill(n = 90, foamy) {
     }
     m.visible = true
   }
+  /** One way: a mouthful, or a squirt. v: how fast, metres a second. */
+  m.userData.squirt = (p, v, k, col, floor, wide = 0.12) => { m.material.color.set(col); for (let i = 0; i < k; i++) { const d = a[next++ % n], q = () => (Math.random() - 0.5) * wide; Object.assign(d, { on: true, y: floor, s: 0.0024 * (0.4 + Math.random()), long: 1.4 }); d.p.set(...p); d.v.set(v[0] + q(), v[1] + q(), v[2] + q()) } m.visible = true }
   /** Moves them on; true while there is anything to see. */
   m.userData.step = (dt) => {
     if (!m.visible) return false
     let live = false
     a.forEach((d, i) => {
       if (d.on) { live = true; d.v.y -= 9.8 * dt; d.p.addScaledVector(d.v, dt); if (d.p.y < d.y) d.on = false }
-      m.setMatrixAt(i, d.on ? x.makeScale(d.s, d.s, d.s).setPosition(d.p) : x.makeScale(0, 0, 0))
+      if (d.on && d.long) x.compose(d.p, turn.setFromUnitVectors(UP, dir.copy(d.v).normalize()), size.set(d.s, d.s * (1 + d.long * d.v.length()), d.s)) // thrown water is drawn out along its way
+      else x.makeScale(d.on ? d.s : 0, d.on ? d.s : 0, d.on ? d.s : 0).setPosition(d.p)
+      m.setMatrixAt(i, x)
     })
     m.instanceMatrix.needsUpdate = true
     m.visible = live
@@ -204,13 +209,31 @@ export function tapHead(M, p, { up = true, col = '#a98652', cross = true } = {})
   return part(h, (k) => (g.rotation.y = 0.2 + k * 1.9), { sec: 0.35, on: 'tap', off: 'tap', live: false })
 }
 /** Lift-out bottle. */
-export function bottle(K, [x, y, z], h, r, c, cap = '#e4dccb', { square, label = '#e6dcc9', ry = 0 } = {}) {
+/** A bottle's skin: rings of [height, half its width, half its depth, how square]. 2 is round, 5 is a box with soft corners. */
+export const flask = (rings, { wide = 0.1, seg = 48 } = {}) => {
+  const n = (rings.length - 1) * 5, at = (v) => { const i = Math.min(rings.length - 2, Math.floor(v * (rings.length - 1))), t = v * (rings.length - 1) - i; return rings[i].map((q, j) => q + (rings[i + 1][j] - q) * t) }
+  return sheet(seg, n, (u, v) => { const [y, a, b, p] = at(v), t = u * PI * 2, c = Math.cos(t), s = Math.sin(t), k = Math.pow(Math.abs(c) ** p + Math.abs(s) ** p, -1 / p); return V(c * k * a, y, s * k * b) }, { lu: wide * 3, lv: wide * 2 })
+}
+/** Firm plastic: a foot, straight sides, a shoulder, a neck with a collar, and a cap with a lid that flips. */
+export function bottle(K, [x, y, z], h, r, c, cap = '#e4dccb', { square, label = '#e6dcc9', ry = 0, ink = '#5d5148' } = {}) {
   K.at({ p: [x, y, z], r: [0, ry, 0] }, () => {
-    if (square) K.add(box(r * 2, h * 0.82, r * 1.5, { r: r * 0.35, seg: 3 }), 'enamel', c, { p: [0, h * 0.41, 0] })
-    else K.add(lathe([[0, 0], [r * 0.94, 0], [r, 0.004], [r, h * 0.72], [r * 0.5, h * 0.82], [0, h * 0.82]], { seg: 24 }), 'enamel', c)
-    K.add(cyl(r * 0.42, r * 0.42, h * 0.18, 16), 'enamel', cap, { p: [0, h * 0.9, 0] })
-    if (label) K.add(square ? box(r * 1.5, h * 0.34, 0.001, { r: 0 }) : new THREE.CylinderGeometry(r + 0.0006, r + 0.0006, h * 0.32, 20, 1, true, -0.9, 1.8), 'paper', label, { p: [0, h * 0.38, square ? r * 0.752 : 0] })
+    const d = square ? 0.7 : 1, p = square ? 4.6 : 2, neck = r * 0.44, body = h * 0.8, ring = (u, k, q = p) => [u * body, r * k, r * k * d, q]
+    K.add(flask([ring(0, 0.001), ring(0, 0.86), ring(0.012, 0.95), ring(0.035, 1), ring(0.76, 1), ring(0.83, 0.975), ring(0.89, 0.88), ring(0.94, 0.7), [body * 0.975, neck * 1.08, neck * 1.08, 2], [body, neck, neck, 2]], { wide: r * 2 }), 'plastic', c)
+    K.add(lathe([[0, 0], [neck * 1.22, 0], [neck * 1.26, 0.0012], [neck * 1.26, h * 0.105], [neck * 1.2, h * 0.112], [neck * 1.2, h * 0.118], [neck * 1.26, h * 0.125], [neck * 1.24, h * 0.185], [neck * 1.1, h * 0.198], [0, h * 0.2]], { seg: 32 }), 'plastic', cap, { p: [0, body - 0.001, 0] })
+    if (!label) return
+    // the label is printed: a panel, a name and two lines too small to read
+    const strip = (at, tall, wide, col, lift) => K.add(square ? box(r * 2 * wide, tall, 0.0006, { r: 0 }) : new THREE.CylinderGeometry(r + lift, r + lift, tall, 24, 1, true, -wide * 1.25, wide * 2.5), 'paper', col, { p: [0, at, square ? r * d + lift : 0] })
+    strip(h * 0.36, h * 0.36, 0.72, label, 0.0006); strip(h * 0.44, h * 0.034, 0.44, ink, 0.0012); strip(h * 0.35, h * 0.018, 0.5, ink, 0.0012)
   })
+}
+/** Water left behind: beads that lie where they fell. list: position and which way is out of what they lie on. */
+export function beads(list) {
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 5, 0, PI * 2, 0, PI / 2), new THREE.MeshStandardMaterial({ color: '#b7c4c1', roughness: 0.03, transparent: true, opacity: 0.5, depthWrite: false, envMapIntensity: 2.2 }), list.length), o = new THREE.Object3D(), up = V(0, 1, 0)
+  list.forEach(([p, n, s], i) => { o.position.set(...p); o.quaternion.setFromUnitVectors(up, V(...n)); o.scale.set(s, Math.min(s * 0.32, 0.0028), s * (0.8 + (i % 5) * 0.12)); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
+  m.visible = false; m.frustumCulled = false; m.userData.air = true; m.castShadow = false
+  /** k: how wet it still is. They go one by one. */
+  m.userData.set = (k) => { m.visible = k > 0.01; m.count = Math.round(list.length * Math.min(1, k * 1.15)); m.material.opacity = 0.5 * Math.min(1, k * 3) }
+  return m
 }
 /** Cloth hanging over a bar or a hook; origin at the top, falls to −y. */
 export const hanging = (w, h, seed, fold = 13, depth = 0.012) => sheet(30, 34, (u, v) => V((u - 0.5) * w * (1 - v * 0.05), -v * h, Math.sin(u * fold + seed) * depth * (0.5 + v) + fbm(u * 3, v * 2, seed, 2) * 0.015), { lu: w, lv: h })
