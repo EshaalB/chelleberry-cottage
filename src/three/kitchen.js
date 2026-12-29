@@ -4,7 +4,7 @@ import { rng, box, cyl, lathe, round, tube, leaf } from './geo'
 import { plantPot } from './set'
 import { shellOf, floorPlane, casement, beams } from './shell'
 import { tasty } from './materials'
-import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, tapHead, wallSwitch, hanging } from './fittings'
+import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, tapHead, wallSwitch } from './fittings'
 import { KITCHEN_TABLE, ROOMS, WINDOWS, COLD, HOB } from './plan'
 import { gas, steam } from './fx'
 import { rack, glassShelf, soil, holds } from './dishes'
@@ -41,8 +41,8 @@ function room(K) {
   casement(K, WINDOWS.kitchen, { sill: 0.2, mullions: 1 }); casement(K, WINDOWS.table, { sill: 0.2 })
   const w = WINDOWS.kitchen
   // splashback, stopping at the window
-  K.add(box(w.x0 - 0.06, 0.4, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [(w.x0 - 0.06) / 2, Y + 0.2, 0.02] })
-  K.add(box(0.72, 0.6, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [2.43, Y + 0.3, 0.02] }); K.add(box(1.24, 0.16, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [1.45, Y + 0.08, 0.02] })
+  K.add(box(w.x0 - 0.06, 0.4, 0.012, { r: 0 }), 'glaze', '#e7e1d3', { p: [(w.x0 - 0.06) / 2, Y + 0.2, 0.02] })
+  K.add(box(0.72, 0.6, 0.012, { r: 0 }), 'glaze', '#e7e1d3', { p: [2.43, Y + 0.3, 0.02] }); K.add(box(1.24, 0.16, 0.012, { r: 0 }), 'glaze', '#e7e1d3', { p: [1.45, Y + 0.08, 0.02] })
 }
 /** A pot of basil for the window sill, its foot at the origin. */
 export function basil(M) { return kit(M, (K) => { plantPot(K, [0, 0, 0], 0.045, 0.075, '#a8674a'); herbs(K, 0, 0, 0) }) }
@@ -84,7 +84,7 @@ const west = (K, fn) => K.at({ p: [0, 0, 0], r: [0, PI / 2, 0] }, fn)
 function stoveWall(K) {
   west(K, () => {
     base(K, -1.05, -0.62); base(K, -2.07, -1.65); top(K, -1.05, 0, 0, 0.62); top(K, -2.07, -1.65, 0, 0.62)
-    K.add(box(2.06, 0.6, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [-1.04, Y + 0.3, 0.02] })
+    K.add(box(2.06, 0.6, 0.012, { r: 0 }), 'glaze', '#e7e1d3', { p: [-1.04, Y + 0.3, 0.02] })
     // cooker: body, hob, rail; the oven door is a part
     K.at({ p: [-1.35, 0.09, 0] }, () => {
       carcass(K, 0.592, 0.66, 0.55, '#3b3733', [0.3], { mat: 'enamel' })
@@ -194,9 +194,8 @@ export function kitchenParts(M, mwave) {
     for (const s of [-1, 1]) K.add(box(0.07, 0.62, 0.03, { r: 0.004 }), 'enamel', '#e8dec6', { p: [s * 0.255, 0.32, 0] })
     K.add(tube([[-0.22, 0.575, 0.05], [0, 0.575, 0.055], [0.22, 0.575, 0.05]], 0.009, { seg: 14, rs: 10 }), 'brass', '#a98652')
     for (const s of [-1, 1]) K.add(cyl(0.007, 0.007, 0.05, 10), 'brass', '#a98652', { p: [s * 0.2, 0.575, 0.03], r: [PI / 2, 0, 0] })
-    K.add(hanging(0.2, 0.34, 5, 13, 0.006), 'linen', '#c97a58', { p: [0.08, 0.585, 0.066] })
   }))
-  { const p = glassy(0.45, 0.46); p.position.set(0, 0.27, 0.004); ov.add(p) }
+  { const p = glassy(0.45, 0.46, '#1a1714', 0.5); p.geometry.dispose(); p.geometry = new THREE.BoxGeometry(0.45, 0.46, 0.008); p.position.y = 0.27; ov.add(p) } // a slab, so it is there from the inside too
   ov.position.set(-1.35, 0.1, 0.565); P.oven = part(onWest(ov), (k) => (ov.rotation.x = 1.45 * k), { sec: 0.8, on: 'oven', off: 'oven-shut' })
   // a ring of small blue flames, and the knob that turns with it
   // four rings, each with its own knob, front left to front right; the fifth knob is the oven's
@@ -217,17 +216,12 @@ export function kitchenParts(M, mwave) {
     P[`hob-${i}`] = part(onWest(g), (k) => { knob.rotation.z = -1.5 * k; fire.userData.set(Math.max(0, k - 0.4) / 0.6) }, { sec: 0.55, on: 'hob', off: 'switch', loop: 'gas', limit: 240, live: false })
   })
   {
-    const g = new THREE.Group(), knob = dial(4), heat = glow(0.5, 0.56, [1, 0.34, 0.08], 0.55), bar = glow(0.44, 0.012, [1, 0.3, 0.06], 3)
-    heat.position.set(-1.35, 0.42, 0.062)
-    bar.position.set(-1.35, 0.7, 0.3)
-    bar.rotation.x = PI / 2
-    bar.material.side = THREE.DoubleSide
-    g.add(knob, heat, bar)
-    P['oven-heat'] = part(onWest(g), (k) => {
-      knob.rotation.z = -1.5 * k
-      heat.material.opacity = bar.material.opacity = k
-      heat.visible = bar.visible = k > 0.01
-    }, { sec: 0.9, on: 'switch', off: 'switch', limit: 600, live: false })
+    const g = new THREE.Group(), knob = dial(4), hot = new THREE.MeshStandardMaterial({ color: '#2b2826', roughness: 0.7, emissive: '#ff4a12', emissiveIntensity: 0 })
+    // two elements, over the rack and under it: a bent rod each, dark until there is heat in it
+    for (const y of [0.7, 0.135]) g.add(new THREE.Mesh(tube([-0.21, -0.21, -0.07, -0.07, 0.07, 0.07, 0.21, 0.21].map((x, i) => [-1.35 + x, y, [0.1, 0.46, 0.46, 0.14, 0.14, 0.46, 0.46, 0.1][i]]), 0.0055, { seg: 90, rs: 8 }), hot))
+    g.add(knob)
+    P['oven-heat'] = part(onWest(g), (k) => { knob.rotation.z = -1.5 * k }, { sec: 0.3, on: 'switch', off: 'switch', limit: 600, live: false })
+    P['oven-heat'].glow = (k) => { hot.emissiveIntensity = 2.4 * k * k } // iron only shows its heat near the top
   }
   // the hood: a strip of light and a fan
   {

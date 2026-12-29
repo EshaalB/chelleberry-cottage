@@ -104,15 +104,15 @@ void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
     res: 2048,
     glsl: /* glsl */ `
 void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
-  vec2 n = vec2(7.), p = uv * n + vec2(fbm(uv, vec2(24.), 2), fbm(uv + .3, vec2(24.), 2)) * .07, i = floor(p), f = fract(p), mr, mg; float d = 9., e = 9.;
+  vec2 n = vec2(5.), p = uv * n + vec2(fbm(uv, vec2(24.), 2), fbm(uv + .3, vec2(24.), 2)) * .045, i = floor(p), f = fract(p), mr, mg; float d = 9., e = 9.;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = .08 + .84 * h22(mod(i + g, n) + 5.3), q = g + o - f; float l = dot(q, q); if (l < d) { d = l; mr = q; mg = g; } }
   for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 g = mg + vec2(x, y), o = .08 + .84 * h22(mod(i + g, n) + 5.3), q = g + o - f; if (dot(mr - q, mr - q) > 1e-4) e = min(e, dot(.5 * (mr + q), normalize(q - mr))); }
-  vec2 cell = mod(i + mg, n); float a = h21(cell + 1.), b = h21(cell + 8.), k = h21(cell + 15.), m = e * 2.4 / 7.;
+  vec2 cell = mod(i + mg, n); float a = h21(cell + 1.), b = h21(cell + 8.), k = h21(cell + 15.), m = e * 2.4 / 5.;
   float cleft = fbm(uv + a, vec2(5., 7.), 5), layer = smoothstep(.02, .06, abs(fract(cleft * 3. + a) - .5)), grit = fbm(uv, vec2(150.), 2);
   vec3 s = mix(srgb(134., 139., 141.), srgb(168., 170., 166.), a); s = mix(s, srgb(160., 153., 141.), step(.72, b) * .6); s = mix(s, srgb(120., 125., 131.), step(b, .22) * .8);
-  s = mix(s, srgb(168., 132., 98.), smoothstep(.15, .5, cleft) * step(.55, k) * .5); s *= 1. + cleft * .3 + grit * .16; s *= .88 + .12 * layer;
+  s = mix(s, srgb(168., 132., 98.), smoothstep(.15, .5, cleft) * step(.55, k) * .5); s = mix(s, srgb(152., 151., 146.), .4); s *= 1. + cleft * .2 + grit * .12; s *= .95 + .05 * layer;
   float j = 1. - smoothstep(.0045, .0075, m), edge = 1. - smoothstep(.006, .02, m);
-  s *= 1. - edge * .2; c = mix(s, srgb(104., 101., 96.) * (1. + grit * .5), j);
+  s *= 1. - edge * .1; c = mix(s, srgb(126., 121., 112.) * (1. + grit * .4), j);
   h = cleft * .006 - j * .007; r = .6; cav = 1. - j * .5;
 }`,
   },
@@ -173,11 +173,12 @@ void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
   wood: {
     size: [1.2, 0.6],
     res: 1024,
-    glsl: GRAIN + /* glsl */ `
+    glsl: GRAIN.replace('* .06', '* .02') + // sawn and planed: the rings run nearly straight
+      /* glsl */ `
 void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
   float t, p; oak(uv, vec2(0.), h, t, p);
-  c = mix(srgb(166., 150., 134.), srgb(246., 236., 222.), clamp(t, 0., 1.));
-  c *= 1. - p * .35;
+  c = mix(srgb(166., 150., 134.), srgb(246., 236., 222.), clamp(.62 + (t - .5) * .55, 0., 1.));
+  c *= 1. - p * .16;
   r = .52 + p * .25 - t * .08 + fbm(uv, vec2(5., 3.), 3) * .16;
   cav = 1. - p * .3;
 }`,

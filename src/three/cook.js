@@ -43,8 +43,11 @@ export function broth(list, wet) {
   const veg = list.filter(([k]) => !dry.has(k) && !COOK[k].dish && k !== 'sugar'); if (!veg.length) return null
   const mix = c('#c9782e'); veg.forEach(([k]) => mix.lerp(c(COOK[k].col[1]), 0.3)); return { name: 'soup', col: to(`#${mix.getHexString()}`) }
 }
+/** What the oven will take: how long it needs once it is hot in there, and what it is called afterwards if that is something else. */
+const BAKE = { potato: [30, 'baked potato'], carrots: [22, 'roast carrot'], tomatoes: [16, 'roast tomato'], peppers: [18, 'roast pepper'], pizza: [16], roti: [8], burger: [16], samosa: [13], tender: [13], strip: [13], drumstick: [16], bun: [9], croissant: [9], loaf: [14], slice: [9] }
+export const bakes = (it) => (it.gone || it.keep || it.open ? null : it.dish ? (['plate', 'bowl'].includes(it.dish) && it.in?.length && it.in.every(([k]) => !COOK[k].cold) ? [16] : null) : BAKE[(it.crop ?? it.id).replace(/^burger-.*|-\d+$/, (m) => (m[0] === 'b' ? 'burger' : ''))] ?? null)
 /** What a loose thing would be in a pan, or nothing. */
-export const cooks = (it) => { const k = it.cook ?? it.crop ?? it.id.replace(/-\d+$/, ''); return !it.gone && COOK[k] && (it.keep ? (it.done ?? 0) < it.keep : !it.done) ? k : null }
+export const cooks = (it) => { const k = it.cook ?? it.crop ?? it.id.replace(/-\d+$/, ''); return !it.gone && !it.baked && COOK[k] && (it.keep ? (it.done ?? 0) < it.keep : !it.done) ? k : null }
 export const ready = (list) => Boolean(list?.length) && list.every(([, d]) => d >= 0.75)
 /** "Fried egg, onion and pepper" */
 export const named = (list, wet) => { const cold = list.every(([k]) => COOK[k].cold); const n = [...new Set(list.filter(([k]) => !COOK[k].brew || list.length === 1).map(([k]) => COOK[k].name))], s = n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]; if (list.some(([k]) => COOK[k].dish)) return s[0].toUpperCase() + s.slice(1); if (wet === 'soup') { const t = s.replace(/,? ?(and )?spices/, ''); return `${t[0].toUpperCase()}${t.slice(1)} soup` } return cold ? s[0].toUpperCase() + s.slice(1) : `${wet ? 'Boiled' : 'Fried'} ${s}` }

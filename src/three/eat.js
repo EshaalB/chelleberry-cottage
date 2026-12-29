@@ -16,6 +16,7 @@ const EAT = {
   pomegranate: { n: 5, crumb: '#a3203a', verb: 'Eat some pomegranate' }, bananas: { n: 5, bunch: true, verb: 'Take a banana' }, banana: { n: 5, crumb: '#f1e4b4', verb: 'Eat the banana' },
   // these are for the pan; once cooked they are gone until tomorrow
   ...Object.fromEntries([...[1, 2, 3, 4].map((i) => `onion-${i}`), ...[1, 2, 3].map((i) => `potato-${i}`), ...[1, 2, 3, 4, 5, 6].map((i) => `egg-${i}`)].map((k) => [k, { n: 1 }])),
+  'baked-potato': { n: 4, crumb: '#f6e6b4', verb: 'Eat the baked potato', with: 'Baked potato: crisp outside, soft in the middle' },
   'orange-1': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'orange-2': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'pear-1': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'pear-2': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'peach-1': { n: 4, crumb: '#f2b45e', verb: 'Eat the peach' },
   // bread; and things you take from what they are kept in: pick is the colour of a mouthful
   slice: { airy: true, n: 4, crumb: '#efdcb2', verb: 'Eat the bread' }, loaf: { airy: true, n: 6, crumb: '#efdcb2', verb: 'Tear off some bread', with: 'White bread: flour, water, yeast, salt' }, tin: { n: 1 }, rice: { n: 6 }, lentils: { n: 6 }, pasta: { n: 6 }, oats: { n: 6 }, peas: { n: 5 },

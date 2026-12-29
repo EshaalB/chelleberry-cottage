@@ -33,7 +33,7 @@ import { simply, around } from './simple'
 import { inkFor } from './petbody'
 import { beam } from './air'
 import { LOOKS, options } from '../services/options'
-import { COLD, ROOMS, DOORS, WINDOWS, PORCH, SWING, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side, seated } from './plan'
+import { COLD, HOB, ROOMS, DOORS, WINDOWS, PORCH, SWING, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side, seated } from './plan'
 import { arrive } from '../content/weather'
 import { light, mix, LAMPS, lampOn, graded, crisp, sunAt } from './modes'
 import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, inward, flush, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
@@ -127,7 +127,7 @@ function trial(r) {
   r.setRenderTarget(null); rt.dispose(); m.dispose(); q.geometry.dispose()
   return best
 }
-const MILK = new THREE.Color('#fdf8f4')
+const MILK = new THREE.Color('#fdf8f4'), NOON = new THREE.Color('#eef0f6')
 /** Where the furniture stands, from above, blurred: see `base` in materials.js. */
 function footOf(id, solids) {
   const N = 128, [x0, z0, x1, z1] = rectOf(id, ROOMS[id].size), w = x1 - x0, d = z1 - z0; let a = new Float32Array(N * N)
@@ -595,8 +595,8 @@ export class World {
     add('main', this.#shadow(new THREE.PointLight(big ? 0xff9654 : 0xffd2a0, 1, big ? 5.2 : 8, 2), id === 'kitchen' ? 0.02 : 0.06, 8, 256, 1, -0.0012, 0.03), at.main)
     add('fill', new THREE.PointLight(big ? 0xffd2a4 : 0xffcf9a, 1, big ? 11 : 9, 1.6), at.fill)
     add('sky', this.#shadow(Object.assign(new THREE.SpotLight(0xffffff, 1, 0, 0.72, 0.5, 2), { userData: { deep: 0.75 } }), 0.5, 11, hi, 7), ...at.sky)
-    if (this.tier === 0 && !big) add('spare', new THREE.SpotLight(0xffffff, 0), at.fill, at.main) // dark, but it lets every room share one set of shaders
-    if (this.tier > 0) add('key', full ? this.#shadow(new THREE.SpotLight(0xffd3a1, 0, 5, 0.42, 0.9, 2), 0.3, 4, hi, 3) : new THREE.SpotLight(0xffd3a1, 0, 5, 0.42, 0.9, 2), at.fill, at.main)
+    if (this.tier > 0 || !big) add('key', // dark most of the time: the light of the fridge, the hood, the oven or a close look, whichever is on. Every room has it, so they can share shaders
+      full ? this.#shadow(new THREE.SpotLight(0xffd3a1, 0, 5, 0.42, 0.9, 2), 0.3, 4, hi, 3) : new THREE.SpotLight(0xffd3a1, 0, 5, 0.42, 0.9, 2), at.fill, at.main)
     if (!big) return
     add('lamp', this.#shadow(new THREE.SpotLight(warm, 1, 5, 1.25, 0.85, 2), 0.04, 4, hi, 4), ...at.lamp)
     // a: the string of lights over the bed. b: the television, or the candle while you sit with it. desk: the lamp there
@@ -712,7 +712,7 @@ export class World {
   #tone(q, n) { if (q.userData.tone === n) return; q.userData.tone = n; const [, ...cs] = TONES[n], c = new THREE.Color(); for (let i = 0; i < q.count; i++) q.setColorAt(i, c.setRGB(...cs[i % cs.length])); q.instanceColor.needsUpdate = true }
   /** How much soft light a room has, 0 to 1: daylight through the window, and whatever is lit in it. All of it off at night leaves only the moon. */
   #soft(id) {
-    const on = (k) => (this.lit(k) ? 1 : 0), a = this.cur.amb
+    const on = (k) => (this.lit(k) ? 1 : 0), a = Math.max(0.24, this.cur.amb) // never pitch dark: after a moment your eyes find their way by the moon
     return a + (1 - a) * (id === 'living' ? Math.min(1, on('stand-light') * 0.4 + on('lamp-light') * 0.2 + on('string-light') * 0.15 + (this.fireK ?? 1) * 0.35 + (this.telly?.glow ?? 0) * 0.12) : on(`${id}-light`)) * 0.6
   }
   #levels(o, t) {
@@ -726,7 +726,7 @@ export class World {
       F.position.lerpVectors(F.userData.home[0], WICK, q); F.color.copy(F.userData.home[1]).lerp(EMBER, q * 0.8)
       F.intensity = ((c.fill * 0.1 * soft + (this.bright ? 0.25 : 0.45) * k) * (1 - q) + q * (this.bright ? 0.9 : 1.7) * n(4, 3.6, 0.13) * n(6, 0.8, 0.06)) * d; this.tub?.candle(q)
     }
-    if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d * (this.bright ? 0.6 : 1); L.fill.intensity = (c.fill * 0.5 * soft + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
+    if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d * (this.bright ? 0.6 : 1); L.fill.color.setHex(0xfdf3ea).lerp(NOON, soft * (1 - k * 0.7)); L.fill.intensity = (c.fill * 0.44 * soft + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
       L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 2.6 + this.draught * 4, 0.08 + this.draught * 0.3) * n(5, 0.9, 0.05) * (this.shot === 'bowl' ? 1 : d)
@@ -743,17 +743,26 @@ export class World {
     if (this.doll.on) { L.fill.intensity += { day: 4.5, night: 0.5 }[this.time] ?? 2 // with the roof off, light falls in from above
     }
     if (L.key) {
-      const s = this.shot && SHOTS[this.shot], key = s?.room === o.id && s.key, cold = !key && o.id === 'kitchen' && ['fridge', 'freezer'].find((k) => this.parts[k]?.k > 0.05)
-      const sig = key ? this.shot : cold || null
-      if (sig && o.keyFor !== sig) {
+      const s = this.shot && SHOTS[this.shot], key = s?.room === o.id && s.key, at = !key && o.id === 'kitchen' && this.#stove()
+      const sig = key ? this.shot : at?.[0] ?? null, move = sig && o.keyFor !== sig // it goes out before it is somewhere else
+      if (move && (o.keyI ?? 0) < 0.03) {
         o.keyFor = sig
-        if (key) { L.key.position.copy(this.#spot(s, key[0])); L.key.target.position.copy(this.#spot(s, s.c)) } else { L.key.position.set(1.0, 1.95, COLD[cold].z); L.key.target.position.set(0.2, 0.95, COLD[cold].z) }
+        if (key) { L.key.position.copy(this.#spot(s, key[0])); L.key.target.position.copy(this.#spot(s, s.c)) } else { L.key.position.set(...at[1]); L.key.target.position.set(...at[2]) }
+        L.key.userData.was ??= [L.key.color.clone(), L.key.angle]; if (at?.[4]) L.key.color.set(at[4]); else L.key.color.copy(L.key.userData.was[0]); L.key.angle = at?.[5] ?? L.key.userData.was[1]
         this.dirty.add(o.id)
       }
-      o.keyI = damp(o.keyI ?? 0, key ? key[1] * (this.bright ? 0.5 : 1) : cold ? 2.4 : 0, 3.5, this.dt ?? 0.016)
+      o.keyI = damp(o.keyI ?? 0, move && o.keyFor !== sig ? 0 : key ? key[1] * (this.bright ? 0.5 : 1) : at ? at[3] : 0, move ? 12 : 3.5, this.dt ?? 0.016)
       L.key.intensity = o.keyI
     }
     this.#env(o)
+  }
+  /** What in the kitchen has a light of its own on just now: [which, from, to, how strong, colour, how wide]. */
+  #stove() {
+    const cold = ['fridge', 'freezer'].find((k) => this.parts[k]?.k > 0.05); if (cold) return [cold, [1.0, 1.95, COLD[cold].z], [0.2, 0.95, COLD[cold].z], 2.4]
+    const hot = this.hands.oven > 60, ring = HOB.findIndex((_, i) => this.on_[`hob-${i}`])
+    if (hot && (this.parts.oven.k > 0.05 || !this.on_.hood)) return ['oven', [0.52, 0.7, 1.35], [0.2, 0.36, 1.35], 2.6 * Math.min(1, this.hands.oven / 180), '#ff9d5c', 1.0]
+    if (this.on_.hood) return ['hood', [0.3, 1.57, 1.35], [0.3, 0.9, 1.35], 4.5, '#ffe2b4', 1.15]
+    return ring < 0 ? null : [`gas-${ring}`, [HOB[ring][2] + 0.1, 0.96, -HOB[ring][1]], [0, 1.2, -HOB[ring][1]], 0.5, '#7fa8ff', 1.2]
   }
   // a shot's coordinates, out of its zone and into its room
   #spot(s, p) { return s.zone ? LV.zoned(s.zone, p) : V(...p) }

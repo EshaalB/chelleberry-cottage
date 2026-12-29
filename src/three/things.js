@@ -93,7 +93,7 @@ export const THINGS = [
   it('kitchen', 'cup-corner', [1.35, 0.95], { part: 'cup-corner', say: ['Open the corner cupboard', 'Close the corner cupboard'], box: [[0.56,0.1,0.62],[0.6,0.85,1.05]] }),
   it('kitchen', 'cup-bread', [1.35, 1.86], { part: 'cup-bread', say: ['Open the bread cupboard', 'Close the bread cupboard'], box: [[0.56,0.1,1.65],[0.6,0.85,2.07]] }),
   it('kitchen', 'dispenser', [0.95, 3.2], { run: 'water', look: 'dispenser', label: 'Pour a glass of water', box: [[0, 0, 3.04], [0.35, 1.36, 3.36]], when: (w) => !w.hands.full, go: 1 }),
-  it('kitchen', 'oven', [1.35, 1.35], { part: 'oven', say: ['Open the oven', 'Close the oven'], box: [[0.56, 0.12, 1.08], [0.62, 0.72, 1.62]] }),
+  it('kitchen', 'oven', [1.35, 1.35], { part: 'oven', say: ['Open the oven', 'Close the oven'], box: [[0.56, 0.12, 1.08], [0.62, 0.72, 1.62]], when: (w) => !w.hands.bakeable }),
   it('kitchen', 'toaster', [1.0, 1.85], { run: 'toast', label: 'Make some toast', box: [[0.16, 0.9, 1.72], [0.34, 1.1, 2.02]], when: (w) => !w.busyWith('toast') && !w.hands.full }),
   it('kitchen', 'microwave', [0.98, 0.98], { run: 'milk', look: 'microwave', label: 'Warm a mug of milk', box: [[0.14, 0.9, 0.14], [0.56, 1.18, 0.56]], when: (w) => !w.busyWith('milk') && !w.hands.full }),
   it('kitchen', 'cupboard', [2.4, 0.98], { part: 'cupboard', say: ['Open the cupboard', 'Close the cupboard'], box: [[2.11, 1.54, 0.3], [2.75, 2.24, 0.34]] }),

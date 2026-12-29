@@ -57,7 +57,7 @@ function coriander(s, c) {
 const sprigs = (r, n, lim, up = () => 0) => Array.from({ length: n }, (_, i) => { const a = r(6.283), d = Math.sqrt(r()) * lim, x = Math.cos(a) * d, z = Math.sin(a) * d; return xf(coriander(r(0.0085, 0.0125), ['#3f8f2c', '#57a83a', '#2f7a26'][i % 3]), { p: [x, up(x, z) + r(0.001, 0.003), z], r: [r(-0.35, 0.35), r(6.283), r(-0.35, 0.35)] }) })
 /** A lump of meat, its sides browned and its hollows darker. */
 function lump(r, [a, b, c], cols) {
-  const g = new THREE.IcosahedronGeometry(1, 6), p = g.attributes.position, s = r(90), col = new Float32Array(p.count * 3), x0 = new THREE.Color(cols[0]), x1 = new THREE.Color(cols[1]), t = new THREE.Color()
+  const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position, s = r(90), col = new Float32Array(p.count * 3), x0 = new THREE.Color(cols[0]), x1 = new THREE.Color(cols[1]), t = new THREE.Color()
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + fbm(x * 1.4 + s, y * 1.4, z * 1.4 + s, 2) * 0.42 + fbm(x * 6 + s, y * 6 + z * 5, s, 2) * 0.1; p.setXYZ(i, x * k * a, y * k * b, z * k * c); t.copy(x0).lerp(x1, Math.min(1, Math.max(0, 0.5 + fbm(x * 3 + s, y * 3, z * 3, 3) * 1.6))).toArray(col, i * 3) }
   g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g.index ? g : g.setIndex([...Array(p.count).keys()])
 }
@@ -72,7 +72,7 @@ const TOP = {
   daal: (r, R) => [[], [...lay(r, 11, R * 0.5, (x, z, i) => xf(curl(r, r(0.006, 0.01), ['#8a4a1c', '#b8743a', '#6b3412'][i % 3]), { p: [x, 0.0022, z], r: [r(-0.2, 0.2), r(6), 0] })), ...lay(r, 6, R * 0.42, (x, z) => xf(tint(new THREE.SphereGeometry(0.0036, 12, 8).scale(1.4, 0.45, 1), '#d9a04a'), { p: [z, 0.0026, x], r: [0, r(3), 0] })), xf(chilli(r, 0.044, '#a3241a'), { p: [R * 0.12, 0.003, R * 0.3], r: [0, 0.5, 0] })], sprigs(r, 7, R * 0.42, () => 0.0032)],
 }
 const BIRYANI = (R, r) => {
-  const g = new THREE.Group(), H = 0.022, up = (x, z) => H * (1 - (x * x + z * z) / R / R), n = 900, geo = new THREE.CapsuleGeometry(0.00105, 0.0076, 2, 6).rotateZ(PI / 2), p = geo.attributes.position, t = new THREE.Object3D(), c = new THREE.Color()
+  const g = new THREE.Group(), H = 0.022, up = (x, z) => H * (1 - (x * x + z * z) / R / R), n = 900, geo = new THREE.CapsuleGeometry(0.00105, 0.0076, 1, 5).rotateZ(PI / 2), p = geo.attributes.position, t = new THREE.Object3D(), c = new THREE.Color()
   for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - (p.getX(i) / 0.005) ** 2 * 0.0007) // basmati is a little bent
   geo.computeVertexNormals(); const list = []
   for (let i = 0; i < n; i++) { const a = r(6.283), d = Math.sqrt(r()) * R * 0.99, x = Math.cos(a) * d, z = Math.sin(a) * d, f = fbm(x * 46, z * 46, 3, 2); t.position.set(x, up(x, z) + r(0.0002, 0.0032), z); t.rotation.set(r(-0.3, 0.3), r(6.283), r(-0.4, 0.4)); t.updateMatrix(); c.set(f > 0.12 ? ['#ef8a24', '#f5a83a', '#f9d26a'][i % 3] : f > -0.06 ? ['#f7dc84', '#fbf1d4', '#f3c552'][i % 3] : ['#fffaf0', '#f6ead0', '#d9b07a'][i % 3]); list.push(tint(geo.clone().applyMatrix4(t.matrix), `#${c.getHexString()}`)) }

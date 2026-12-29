@@ -17,7 +17,7 @@ import { solidBox } from './aim'
 import { tasty } from './materials'
 import * as P from './props'
 import { edible, bitable, peeled } from './eat'
-import { COOK, MOST as FULL, becomes, broth, cooks, ready, named, pieces, eater, shell } from './cook'
+import { COOK, bakes, MOST as FULL, becomes, broth, cooks, ready, named, pieces, eater, shell } from './cook'
 import { single } from './plants'
 import { ONE as GROWN } from '../services/growth'
 import { flame, steam, time } from './fx'
@@ -31,6 +31,8 @@ const stuff = (it) => { const n = `${it.id} ${it.name}`; return it.soft || /towe
 const REACH = 1.85, MOST = 24, SETS = 6, NAME = { tea: 'cup', cocoa: 'cup', milk: 'cup', matcha: 'cup', ramen: 'bowl', soup: 'bowl', yogurt: 'bowl', salad: 'bowl', lemon: 'glass', toast: 'plate' }
 const STALK = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2 - 0.12)) // on end in your hand
 const VERB = { yogurt: 'Eat some yogurt', salad: 'Eat some salad', soup: 'Eat some soup', ramen: 'Eat some ramen', toast: 'Eat some toast' }, today = () => new Date().toLocaleDateString('en-CA')
+const OVEN = SHUT.kitchen.find((q) => q[0] === 'oven'), SHELF = [1.22, 1.48], TAN = ['#ffffff', '#f4dab0', '#4a3324'].map((c) => new THREE.Color(c)), GOLD = new THREE.Color(1.9, 1.75, 1.2) // the two places on the oven's rack, along the wall
+const inOven = (it) => it.oven && it.room === 'kitchen' && !it.gone && !it.fly // not in your hand, on the way out
 const within = ([, a, b], x, y, z) => x > a[0] && x < b[0] && y > a[1] && y < b[1] && z > a[2] && z < b[2]
 
 // arranged things and the cake are kept the right way up
@@ -53,7 +55,7 @@ export function near(g, w, on = true) {
 }
 const inHand = (it, g) => ({ it, k: 0, p: g.position.clone(), q: g.quaternion.clone(), pour: 0, sweep: 0, sway: 0, lift: 0, pull: 1 })
 export class Hands {
-  constructor(world) { this.w = world; this.items = new Map(); this.held = null; this.spaces = {}; this.saved = {}; this.eaten = {}; this.grime = {}; this.food = {}; this.told = new Set(); this.spot = null }
+  constructor(world) { this.w = world; this.items = new Map(); this.held = null; this.spaces = {}; this.saved = {}; this.eaten = {}; this.grime = {}; this.food = {}; this.told = new Set(); this.spot = null; this.tan = new THREE.Color() }
   get full() { return Boolean(this.held) }
   /** Something you could throw, turn or tip over. */
   get movable() { const it = this.held?.it; return Boolean(it && !this.busy && !it.aim && it.id !== 'can') }
@@ -336,7 +338,7 @@ export class Hands {
     if (towel) { towel.fold.visible = !hung; towel.drape.visible = hung }
   }
   #box(it) { this.#towelPose(it, this.#onHook(it)); it.g.updateWorldMatrix(true, true); it.box = solidBox(new THREE.Box3(), it.g); it.mid = it.box.getCenter(V3())
-    const p = it.g.position, c = it.room === 'kitchen' && SHUT.kitchen.find((q) => q[0] && q[0] !== 'oven' && within(q, p.x, p.y + 0.02, p.z)); it.shut = c ? c[0] : null; if (!c && !it.gone && !it.g.visible) it.g.visible = true }
+    const p = it.g.position, c = it.room === 'kitchen' && SHUT.kitchen.find((q) => q[0] && q[0] !== 'oven' && within(q, p.x, p.y + 0.02, p.z)); it.shut = c ? c[0] : null; it.oven = it.room === 'kitchen' && within(OVEN, p.x, p.y + 0.02, p.z); if (!c && !it.gone && !it.g.visible) it.g.visible = true }
   /** What is behind a shut door is not drawn at all. */
   #hide() { if (this.w.rooms.kitchen?.ready) for (const it of this.items.values()) if (it.shut && it.room === 'kitchen' && !it.fly) { const on = !it.gone && this.w.parts[it.shut]?.k > 0.002; if (it.g.visible !== on) it.g.visible = on } }
   /** Something else shifted it: remember where it is now. */
@@ -436,12 +438,49 @@ export class Hands {
   /** Everything drifts toward the air it is in: about three minutes for a hot plate to cool. */
   #drift(dt) {
     if ((this.dT = (this.dT ?? 0) + dt) < 0.5) return; const s = Math.min(60, this.dT); this.dT = 0
-    for (const it of this.items.values()) { if (it.stove || it.temp === undefined || it.fly) continue; const air = this.#air(it); if (Math.abs(it.temp - air) < 0.4) { it.temp = air; continue } it.temp += (air - it.temp) * (1 - Math.exp(-s / (air < 21 ? 70 : 170))); if (it.vapour && it.temp < 46) this.#clear(it) }
+    for (const it of this.items.values()) { if (it.stove || it.temp === undefined || it.fly || (inOven(it) && this.oven > 30)) continue; const air = this.#air(it); if (Math.abs(it.temp - air) < 0.4) { it.temp = air; continue } it.temp += (air - it.temp) * (1 - Math.exp(-s / (air < 21 ? 70 : 170))); if (it.vapour && it.temp < 46) this.#clear(it) }
   }
   #clear(it) { const s = it.vapour; it.vapour = null; if (!s) return; s.removeFromParent(); s.geometry?.dispose(); s.material?.dispose(); this.w.wake() }
+  /** Which place on the oven's rack is free, or -1. */
+  #shelf() { return SHELF.findIndex((z) => ![...this.items.values()].some((o) => inOven(o) && Math.abs(o.g.position.z - z) < 0.12)) }
+  /** What is in your hand could go in the oven. */
+  get bakeable() { const it = this.held?.it; return Boolean(it && !it.riders && it.r < 0.13 && it.tall < 0.28 && bakes(it) && this.#shelf() >= 0) }
+  async bake() {
+    const w = this.w, { it } = this.held; if (this.busy || !this.bakeable) return
+    if (!(w.parts.oven.k > 0.9)) await w.toggle('oven', true); if (this.held?.it !== it || this.busy) return
+    await this.put({ room: 'kitchen', x: 0.29, y: 0.405, z: SHELF[this.#shelf()] }); if (!this.told.has('oven')) { this.told.add('oven'); w.hooks.say?.(`Shut the door${w.on_['oven-heat'] ? '' : ' and turn the oven on'}. You’ll hear it when it’s ready`) }
+  }
+  /** Air warms toward the elements, food toward the air, each by a share of what is still between them; and the crust browns once both are hot. */
+  #bake(dt) {
+    const w = this.w, door = w.parts.oven, here = w.place === 'kitchen', on = w.on_['oven-heat']; if (!door) return; this.oven ??= 21
+    const was = this.oven, shut = 1 - door.k; if (!on && was < 21.5) { this.oven = 21; if (was !== 21) w.parts['oven-heat'].glow(0) } else {
+      this.oven += ((on ? 21 + 179 * (0.3 + 0.7 * shut) : 21) - was) * (1 - Math.exp(-dt / (on ? 7 : 12 + 40 * shut))); w.parts['oven-heat'].glow((this.oven - 21) / 179); if (here && Math.abs(this.oven - was) > 0.02) w.wake()
+    }
+    let low = null; if (this.oven > 30) for (const it of this.items.values()) {
+      if (!inOven(it)) continue
+      it.temp = this.warmth(it) + (Math.min(this.oven, 97) - this.warmth(it)) * (1 - Math.exp(-dt / 6)) // there is water in it: it never gets hotter than that boils
+      const b = bakes(it), k = it.baked ?? 0, top = here ? 2 : 1.2; if (!b) continue
+      if (this.oven > 110 && it.temp > 55 && k < top) {
+        it.baked = Math.min(top, k + (dt * (this.oven - 90)) / 100 / b[0] / (k > 1 ? 5 : 1)); this.#crust(it); w.wake()
+        if (k < 1 && it.baked >= 1) { if (b[1]) { it.name = b[1]; it.thing = null; if (/^potato/.test(it.id)) it.as = 'baked-potato' } this.#steam(it, it.temp); w.hooks.did?.('baked'); if (here) { w.hooks.say?.(`The ${it.name} is ready`, 'good'); w.hooks.sound?.('done') } w.emit() }
+        if (here && k < 1.5 && it.baked >= 1.5) w.hooks.say?.('It’s starting to burn. Take it out, or turn the oven off', 'bad')
+      }
+      if (on && (!low || (it.baked ?? 0) < low.baked)) low = { baked: it.baked ?? 0 }
+    }
+    if (low || this.clock) { const p = (this.clock ??= { mid: point('kitchen', [0.7, 0, 1.35]), room: 'kitchen', box: { max: { y: 0.62 } } }); if (low) w.recipe.dial(p, low.baked, low.baked); else p.dial.visible = false }
+  }
+  /** How the oven has coloured it. On a plate only the food takes colour, not the plate. */
+  #crust(it) {
+    const k = it.baked; if (it.dish) { for (const q of it.in) q[1] = Math.max(q[1], k); return this.#dish(it, it.in, it.portion) }
+    it.g.traverse((m) => {
+      if (!m.isMesh || !m.material.isMeshStandardMaterial) return
+      if (!m.userData.crust) { const a = m.material, q = a.clone(); q.onBeforeCompile = a.onBeforeCompile; q.customProgramCacheKey = a.customProgramCacheKey; m.userData.crust = q.color.clone(); m.material = q }
+      m.material.color.copy(m.userData.crust).multiply(this.tan.copy(TAN[0]).lerp(/^potato/.test(it.id) ? GOLD : TAN[1], Math.min(1, k)).lerp(TAN[2], clamp(k - 1, 0, 1)))
+    })
+  }
   /** The hob does its work, a little every frame. Nothing burns while you are out of the kitchen. */
   heat(dt) {
-    const w = this.w, here = w.place === 'kitchen'; this.#drift(dt)
+    const w = this.w, here = w.place === 'kitchen'; this.#drift(dt); this.#bake(dt)
     for (const it of this.items.values()) {
       if (!it.stove) continue
       const i = it.room === 'kitchen' ? HOB.findIndex((_, q) => this.#on(q) === it) : -1, lit = i >= 0 && w.on_[`hob-${i}`], was = it.hot ?? 0, wet = it.full > 0.02
@@ -763,6 +802,7 @@ export class Hands {
       const m = this.#mix(it, o); if (m) out.push(Object.assign((o.intoT ??= { id: `into-${o.id}` }), { act: `${m[0]}-${o.id}`, room, label: m[1], target: o.box }))
     }
     if (room === 'kitchen' && it.r < 0.125 && it.tall < 0.19 && !it.decor && !it.tool && !it.stove && (it.dish || food(it) || it.keep || it.id === 'cup')) out.push(Object.assign((this.waveT ??= { id: 'warm', room, act: 'warm', look: 'microwave', box: [[0.14, 0.9, 0.14], [0.56, 1.18, 0.56]], stand: [0.98, 0.98] }), { label: `Warm the ${it.name}, ${Math.round(this.warmth(it))}° now` }))
+    if (room === 'kitchen' && this.bakeable) out.push(Object.assign((this.bakeT ??= { id: 'bake', room, act: 'bake', look: 'oven', box: [[0.56, 0.12, 1.08], [0.62, 0.72, 1.62]], stand: [1.35, 1.35] }), { label: `Put the ${it.name} in the oven` }))
     if (room === 'kitchen' && it.slice && !it.toasted && !it.done && !it.in?.length) out.push((this.toastT ??= { id: 'brown', room, act: 'brown', box: [[0.16, 0.9, 1.72], [0.34, 1.1, 2.02]], stand: [1.0, 1.85], label: 'Toast it' }))
     if (room === 'kitchen' && it.stove) HOB.forEach(([n, x, z], i) => !this.#on(i) && out.push(Object.assign(((this.ringT ??= [])[i] ??= { id: `on-${i}`, room, act: `on-${i}`, box: [[z - 0.12, 0.9, -x - 0.12], [z + 0.12, 0.96, -x + 0.12]], stand: [1.0, 1.4] }), { label: `Put the ${it.name} on the ${n} ring` })))
     }
@@ -836,7 +876,7 @@ export class Hands {
     if (/^into-/.test(act)) return this.#into(this.items.get(act.slice(5)))
     if (/^nest-/.test(act)) { const s = this.#inside(this.held.it, this.items.get(act.slice(5))); return s ? this.put(s) : this.w.hooks.say?.('It’s full') }
     if (/^on-/.test(act)) { const i = +act.at(-1), [, x, z] = HOB[i]; return this.#down('kitchen', V3(z, 0.9365, -x), new THREE.Quaternion().setFromAxisAngle(UP, this.held.it.id === 'pan' ? -Math.PI / 2 - (i % 2 ? 0.5 : 0.2) : Math.PI / 2), true) }
-    return { warm: () => this.warm(), brown: () => this.brown(), sip: () => this.sip(), spray: () => this.w.spray(), fill: () => this.fill(), wash: () => this.wash(), draw: () => this.draw(), run: () => this.run(), tipin: () => this.tip(), bubbles: () => this.bubbles(), refill: () => this.refill(), empty: () => this.empty(), pour: () => this.pour(), rack: () => {
+    return { warm: () => this.warm(), bake: () => this.bake(), brown: () => this.brown(), sip: () => this.sip(), spray: () => this.w.spray(), fill: () => this.fill(), wash: () => this.wash(), draw: () => this.draw(), run: () => this.run(), tipin: () => this.tip(), bubbles: () => this.bubbles(), refill: () => this.refill(), empty: () => this.empty(), pour: () => this.pour(), rack: () => {
       const s = this.#slot(this.held.it)
       return s && this.#down('kitchen', s.p, s.q, true)
     }, back: () => this.back0(), place: () => this.put(this.spot) }[act]?.()
@@ -1399,7 +1439,7 @@ export class Hands {
     }
   }
 }
-const food = (it) => edible(it.crop ?? it.id)
+const food = (it) => edible(it.as ?? it.crop ?? it.id)
 /** The first bite of it: a crunch or a soft one; then you chew, and what is crumbly drops a few crumbs. */
 function chomp(w, e, crumbs = e?.crumb) {
   w.signs.pop('heart'); w.chew = 2.6 // as CHEW in world.js: your head dips to it, and your jaw goes on working for a while

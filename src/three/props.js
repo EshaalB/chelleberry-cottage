@@ -661,10 +661,9 @@ export function ingredient(M, kind, step) {
   }))
 }
 export function pendant(M) {
-  const g = kit(M, (K) => {
-    K.add(lathe([[0.012, 0.075], [0.02, 0.07], [0.024, 0.045], [0.05, 0.03], [0.11, 0], [0.135, -0.03], [0.133, -0.0305], [0.108, -0.004], [0.048, 0.024], [0.02, 0.036], [0, 0.04]], { seg: 56 }), 'enamel', '#4f5f55')
-    K.add(cyl(0.011, 0.012, 0.04, 20), 'brass', '#96764a', { p: [0, 0.092, 0] })
-  })
+  const g = kit(M, (K) => { K.add(lathe([[0, 0.05], [0.026, 0.046], [0.024, 0.066], [0.014, 0.078], [0, 0.08]], { seg: 40 }), 'brass', '#96764a'); K.add(cyl(0.011, 0.012, 0.03, 20), 'brass', '#96764a', { p: [0, 0.09, 0] }) })
+  // milk glass: it glows, and lets the light through all round. A metal one cut a hard line across the walls at the height of its rim
+  const s = new THREE.Mesh(lathe([[0.02, 0.05], [0.05, 0.034], [0.11, 0.003], [0.135, -0.03], [0.133, -0.0305], [0.108, 0], [0.048, 0.029], [0.02, 0.046]], { seg: 56 }), new THREE.MeshStandardMaterial({ color: '#efe6d3', roughness: 0.25, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.76, 0.5), emissiveIntensity: 0 })); s.name = 'shade'; g.add(s)
   const b = new THREE.Mesh(new THREE.SphereGeometry(0.028, 24, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.72, 0.42).multiplyScalar(7) }))
   b.position.y = 0.004
   b.name = 'bulb'
