@@ -22,5 +22,5 @@ export const STYLE_DEFAULT = {
   pattern: { bedding: 'plain', curtain: 'plain', sofa: 'plain' }, bedFrame: 'spindle', sofaStyle: 'loose',
 }
 /** Pigments for a room made by hand, used for whatever still has its original colour. */
-export const PIGMENT = { wood: '#a98862', bed: '#a27a57', bedding: '#dd8a78', throw: '#f0c768', curtain: '#9dc2cf', sofa: '#7ea7c6', rug: '#5d9089', wall: '#f1ecd8', boards: '#c3d2b0', cabinet: '#6fa088', tiles: '#b9d6c6', floor: '#ffffff' } // the floor's picture is dark, so white is as light as this can make it; materials.js lifts it further
+export const PIGMENT = { wood: '#c0946a', bed: '#a56c40', bedding: '#c98672', throw: '#dfb567', curtain: '#cdb878', sofa: '#8f9c86', rug: '#b3705a', wall: '#ecdfc6', boards: '#bcbd98', cabinet: '#858c58', tiles: '#648874', floor: '#ffffff' } // the floor's picture is dark, so white is as light as this can make it; materials.js lifts it further
 export const fullStyle = (s) => ({ ...STYLE_DEFAULT, ...s, color: { ...STYLE_DEFAULT.color, ...s?.color }, pattern: { ...STYLE_DEFAULT.pattern, ...s?.pattern } })

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, FlipHorizontal2, Menu, Pointer, RotateCw, Send } from 'lucide-react'
+import { Check, FlipHorizontal2, Menu, RotateCw, Send } from 'lucide-react'
 import { useWorld, Spot } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
 import { THINGS } from '../three/world'
@@ -210,12 +210,12 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
         })}
       </div>
       {opt.dot && !free && (held || coarse) && !still && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
-      {coarse && !still && <Stick world={world} onUse={() => setWalked(true)} />}
+      {coarse && world && !still && <Stick world={world} onUse={() => setWalked(true)} />}
       {fps !== null && <output className="fps" aria-hidden="true">{fps}</output>}
-      {coarse && !still && !free && world && panel !== 'style' && <Thumb world={world} near={near} use={use} />}
-      {(opt.hints || coarse) && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
-      {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Use the stick to walk, all the way out to run. Drag anywhere else to look.' : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
-      {!free && !still && panel !== 'style' && opt.hud !== 'off' && <Hud onPanel={onPanel} coarse={coarse} />}
+      {coarse && !still && !free && world && panel !== 'style' && <Thumb world={world} near={near} more={more} name={name} use={use} />}
+      {!coarse && opt.hints && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
+      {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
+      {!free && !still && panel !== 'style' && (coarse || opt.hud !== 'off') && <Hud onPanel={onPanel} coarse={coarse} />}
       {world?.yard?.skipping() && <SkipTimer yard={world.yard} />}
     </main>
   )
@@ -261,7 +261,7 @@ function Hud({ onPanel, coarse }) {
   return (
     <>
       <button type="button" className="round pausebtn" aria-label="Menu" onClick={() => { audio.ensure(); onPanel('menu') }}><Menu size={22} strokeWidth={2} />{!coarse && <kbd>Esc</kbd>}</button>
-      {recipe ? <Cooking recipe={recipe} coarse={coarse} /> : s.show && <button type="button" className="aims" onClick={() => onPanel('goals')} aria-label="Goals">
+      {recipe && world?.opt.hud !== 'off' ? <Cooking recipe={recipe} coarse={coarse} /> : s.show && world?.opt.hud !== 'off' && <button type="button" className="aims" onClick={() => onPanel('goals')} aria-label="Goals">
         {list.length ? <><span className="aims-head">Goals{coarse && <small>{list.filter((g) => g.done).length} of {list.length}</small>}{!coarse && <><kbd>{keys.name('goals')}</kbd><small><kbd>{keys.name('way')}</kbd>the way</small></>}</span>{(coarse ? list.filter((g) => !g.done).slice(0, 1) : list).map((g) => <span key={g.id} className={`aim ${g.done ? 'is-done' : ''}`}><i aria-hidden="true">{g.done ? <Check size={12} strokeWidth={4} /> : null}</i><span>{g.text}</span>{g.far && !g.done && <em>{g.far[0]} of {g.far[1]}</em>}</span>)}</> : <span className="aims-head">Set a goal{!coarse && <kbd>{keys.name('goals')}</kbd>}</span>}
       </button>}
     </>
@@ -271,15 +271,18 @@ function Hud({ onPanel, coarse }) {
 /** Small people, so it is plain which button does what. */
 const Body = ({ d, x, y }) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx={x} cy={y} r="2.1" fill="currentColor" stroke="none" /><path d={d} /></svg>
 /** Everything the right thumb does, always in the same place and only as pictures. What they would do is written on the thing itself (Actions). */
-function Thumb({ world, near, use }) {
+function Thumb({ world, near, more, name, use }) {
   return (
-    <div className="thumb">
+    <div className="thumb" role="group" aria-label="Touch actions">
+      {(near || more.length > 0) && <div className="thumb-context">
+        {near && <button type="button" className="btn primary" onClick={() => use(near)}>{name(near)}</button>}
+        {more.map(t => <button key={t.label} type="button" className="btn" onClick={() => use(t)}>{t.label}</button>)}
+      </div>}
       {world.hands.movable && <div className="thumb-row">{[['Throw', Send, () => world.hands.throw(0.4)], ['Turn', RotateCw, () => world.hands.nudge()], ['Tip over', FlipHorizontal2, () => world.hands.flip()]].map(([t, I, fn]) => <button key={t} type="button" className="tap" aria-label={t} onClick={fn}><I size={18} strokeWidth={2} /></button>)}</div>}
       <div className="thumb-row">
         <button type="button" className="tap" aria-label="Crouch" aria-pressed={world.low} onClick={() => world.crouch()}><Body x={8.6} y={8.2} d="M8.2 12.2c-2 1.6-2.4 3.6-1.4 5h4.6v4M6.8 17.2l-2 4M9 12.4l3.6 2.4M19 7v7m-2.6-2.4L19 14.2l2.6-2.6" /></button>
         <button type="button" className="tap" aria-label="Jump" onClick={() => world.jump()}><Body x={9} y={4.4} d="M9 8.2v5.4M9 8.8 4.6 6.6M9 8.8l4-2.6M9 13.6l-4 1.2.4 3.6M9 13.6l3 2.6-1.8 3M19.4 14V7m-2.6 2.6 2.6-2.6L22 9.6" /></button>
       </div>
-      <button type="button" className={`tap-with is-main ${near ? '' : 'is-off'}`} aria-label="Use" disabled={!near} onClick={() => near && use(near)}><i className="tap"><Pointer size={26} strokeWidth={2} /></i></button>
     </div>
   )
 }
@@ -297,11 +300,12 @@ function Stick({ world, onUse }) {
   useEffect(() => end, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={ref} className="stick" aria-hidden="true" onPointerDown={(e) => {
+      if (id.current !== null) return
       id.current = e.pointerId
       e.currentTarget.setPointerCapture(e.pointerId)
       set(e)
       onUse()
-    }} onPointerMove={(e) => id.current === e.pointerId && set(e)} onPointerUp={end} onPointerCancel={end}>
+    }} onPointerMove={(e) => id.current === e.pointerId && set(e)} onPointerUp={e => id.current === e.pointerId && end()} onPointerCancel={e => id.current === e.pointerId && end()} onLostPointerCapture={e => id.current === e.pointerId && end()}>
       <i ref={knob} />
     </div>
   )

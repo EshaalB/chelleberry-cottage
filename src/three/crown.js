@@ -13,14 +13,14 @@ function sprigs() {
   const g = c.getContext('2d'); g.fillStyle = 'rgb(128,0,0)'; g.fillRect(0, 0, S * 2, S)
   for (let v = 0; v < 2; v++) {
     const r = rng(41 + v * 7), list = []
-    for (let i = 0; i < 74; i++) { const q = Math.sqrt((i + 0.5) / 74), a = i * 2.39996 + r(-0.3, 0.3); list.push([Math.cos(a) * q * 0.37, Math.sin(a) * q * 0.37, a + r(-0.9, 0.9), r(0.13, 0.185) * (1.08 - q * 0.22), i]) }
-    list.sort((p, q) => q[4] + r(-26, 26) - (p[4] + r(-26, 26))) // the outer ones first, so the middle lies on top
+    for (let i = 0; i < 190; i++) { const q = Math.sqrt((i + 0.5) / 190), a = i * 2.39996 + r(-0.3, 0.3); list.push([Math.cos(a) * q * 0.37, Math.sin(a) * q * 0.37, a + r(-0.9, 0.9), r(0.075, 0.115) * (1.08 - q * 0.22), i]) }
+    list.sort((p, q) => q[4] + r(-60, 60) - (p[4] + r(-60, 60))) // the outer ones first, so the middle lies on top
     list.forEach(([x, y, a, l, ], n) => {
       const tone = 84 + (n / list.length) * 104 + r(-20, 20), w = l * r(0.24, 0.32)
       g.save(); g.translate((v + 0.5 + x) * S, (0.5 + y) * S); g.rotate(a); g.scale(S, S)
       const half = (s, t) => { g.fillStyle = `rgb(${Math.round(Math.max(0, Math.min(255, t)))},255,0)`; g.beginPath(); g.moveTo(-l * 0.4, 0); g.bezierCurveTo(-l * 0.2, s * w * 1.35, l * 0.25, s * w * 1.1, l * 0.6, 0); g.closePath(); g.fill() }
       half(1, tone - 13); half(-1, tone + 13)
-      g.strokeStyle = `rgb(${Math.round(Math.min(255, tone + 34))},255,0)`; g.lineWidth = 0.0035; g.beginPath(); g.moveTo(-l * 0.4, 0); g.lineTo(l * 0.5, 0); g.stroke()
+      g.strokeStyle = `rgb(${Math.round(Math.min(255, tone + 34))},255,0)`; g.lineWidth = 0.0022; g.beginPath(); g.moveTo(-l * 0.4, 0); g.lineTo(l * 0.5, 0); g.stroke()
       g.restore()
     })
   }

@@ -22,12 +22,17 @@ export class House {
     this.b = this.rooms.reduce((a, { b }) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [9, 9, -9, -9])
     this.w = Math.ceil((this.b[2] - this.b[0]) / C); this.h = Math.ceil((this.b[3] - this.b[1]) / C)
     this.g = new Uint8Array(this.w * this.h)
+    this.gateShut = this.shut()
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) this.g[j * this.w + i] = this.free(...this.at(i, j), true, R + 0.015) ? 0 : 1
   }
   /** Something that comes and goes: a rect in a room, or nothing to take it away. */
   put(key, room, q) {
     const m = this.rooms.find((r) => r.id === room), had = m.s.find((s) => s.key === key); if (!had && !q) return
-    if (had) m.s.splice(m.s.indexOf(had), 1); if (q) m.s.push(Object.assign(rect(room, q), { key })); const [x0, z0, x1, z1] = had ?? m.s.at(-1), c = (v, o) => Math.floor((v - o) / C)
+    if (had) m.s.splice(m.s.indexOf(had), 1); if (q) m.s.push(Object.assign(rect(room, q), { key }))
+    this.#rescan(had ?? m.s.at(-1))
+  }
+  #rescan([x0, z0, x1, z1]) {
+    const c = (v, o) => Math.floor((v - o) / C)
     for (let j = c(z0 - 1, this.b[1]); j <= c(z1 + 1, this.b[1]); j++) for (let i = c(x0 - 1, this.b[0]); i <= c(x1 + 1, this.b[0]); i++) if (i >= 0 && j >= 0 && i < this.w && j < this.h) this.g[j * this.w + i] = this.free(...this.at(i, j), true, R + 0.015) ? 0 : 1
   }
   at(i, j) { return [this.b[0] + (i + 0.5) * C, this.b[1] + (j + 0.5) * C] }
@@ -37,7 +42,7 @@ export class House {
     for (const m of this.rooms) {
       const b = m.b
       if (x < b[0] + r || x > b[2] - r || z < b[1] + r || z > b[3] - r) continue
-      if (m.s.some((s) => inside(s, x, z, r)) || (m.gate && (plan || this.shut()) && inside(m.gate, x, z, plan ? r : r * 0.3)) || (plan && m.soft.some((s) => inside(s, x, z, r)))) return false
+      if (m.s.some((s) => inside(s, x, z, r)) || (m.gate && this.shut() && inside(m.gate, x, z, plan ? r : r * 0.3)) || (plan && m.soft.some((s) => inside(s, x, z, r)))) return false
       return !this.leaf.some((l) => l.room === m.id && (plan || (this.open(l.id) > 0.5 && this.way(l.id) === l.way)) && inside(l.r, x, z, r * 0.8))
     }
     return false
@@ -82,6 +87,11 @@ export class House {
     return true
   }
   path(from, to) {
+    const shut = this.shut()
+    if (shut !== this.gateShut) {
+      this.gateShut = shut
+      for (const { gate } of this.rooms) if (gate) this.#rescan(gate)
+    }
     const s = this.near(...from), e = this.near(...to), W = this.w
     if (!s || !e) return []
     const id = (i, j) => j * W + i, G = new Float64Array(W * this.h).fill(1e9), P = new Int32Array(W * this.h).fill(-1)

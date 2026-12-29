@@ -98,10 +98,12 @@ function lounge(K) {
       const r = rng(77); for (let i = 0; i < 26; i++) { const a = i * 2.4, l = r(0.26, 0.46), o = r(0.05, 0.2), x = Math.cos(a), z = Math.sin(a) * 0.7, tip = V(x * o, 0.18 + l, z * o); K.add(tube([[x * 0.01, 0.15, z * 0.01], [x * o * 0.35, 0.18 + l * 0.55, z * o * 0.35], tip.toArray()], 0.0013, { seg: 8, rs: 4 }), 'leaf', '#b9924e'); const col = ['#e8c987', '#f0ddb0', '#d98f6a', '#c9a35a'][i % 4]; K.add(new THREE.SphereGeometry(1, 8, 6), 'leaf', col, { p: tip.toArray(), s: i % 4 === 2 ? [0.013, 0.013, 0.013] : [0.007, 0.034, 0.007], r: [z * o * 2, 0, -x * o * 2] }) }
     })
   })
+  // the stool the worry bowl stands on, by the fire
+  K.at({ p: [8.38, 0, 4.4] }, () => { K.add(round([[0, 0], [0.185, 0], [0.194, 0.008], [0.19, 0.03], [0, 0.026]], 48), 'wood', '@wood*0.9', { p: [0, 0.42, 0] }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; K.add(cyl(0.015, 0.011, 0.43, 14), 'wood', '@wood*0.8', { p: [Math.cos(a) * 0.135, 0.212, Math.sin(a) * 0.135], r: [Math.sin(a) * -0.13, 0, Math.cos(a) * 0.13] }) } })
   // floor lamp in the corner beside the bookcase, across the room from the desk
   K.at({ p: [LAMP.x, 0, LAMP.z] }, () => {
     K.add(lathe([[0, 0], [0.14, 0], [0.142, 0.012], [0.03, 0.028], [0, 0.03]], { seg: 40 }), 'iron', '#3a3632')
-    K.add(tube([[0, 0.02, 0], [0, 0.8, 0], [0, 1.36, 0]], 0.0095, { seg: 16, rs: 12 }), 'brass', '#8f7448')
+    K.add(tube([[0, 0.02, 0], [0, 0.8, 0], [0, 1.43, 0]], 0.0095, { seg: 16, rs: 12 }), 'brass', '#8f7448')
   })
 }
 /** Pleated shade that lights from inside. Origin at the bulb. */

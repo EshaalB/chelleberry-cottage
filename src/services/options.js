@@ -4,8 +4,8 @@ import { settings } from './storage'
 /** What a computer or phone is asked to draw. detail is read once, when the house is built; everything else changes as you watch. */
 const P = (detail, sharp, grass, shadows, ao, glow, edges, outside) => ({ detail, sharp, grass, shadows, ao, glow, edges, outside })
 export const PRESETS = {
-  lightest: { name: 'Lightest', note: 'For computers with no graphics card', ...P(0, 0.7, 0.25, false, false, false, false, true), simple: true },
-  low: { name: 'Low', note: 'Older laptops and phones', ...P(0, 0.85, 0.7, true, false, true, false, true) },
+  lightest: { name: 'Lightest', note: 'For computers with no graphics card', ...P(0, 0.9, 0.35, false, false, false, false, true), simple: true },
+  low: { name: 'Low', note: 'Older laptops and phones', ...P(0, 1, 0.8, true, false, true, true, true) },
   medium: { name: 'Medium', note: 'Most laptops and newer phones', ...P(1, 1, 1, true, false, true, true, true) },
   high: { name: 'High', note: 'A computer with its own graphics card', ...P(2, 1, 1, true, true, true, true, true) },
   best: { name: 'Best', note: 'A strong graphics card. Runs hot on a laptop', ...P(2, 1.3, 1.5, true, true, true, true, true) },
@@ -15,7 +15,7 @@ export const SKINS = ['#ecd0bf', '#d8b098', '#b6876a', '#875d47', '#54382b'], TO
 /** The accent of menus, keys and the name: [name, pastel, its shaded side]. Dark words must stay readable on the pastel. */
 export const THEMES = { green: ['Green', '#bcd9ab', '#7f9f6c'], pink: ['Pink', '#f2b8c2', '#c98292'], blue: ['Blue', '#b5d4ea', '#7599b6'], lavender: ['Lavender', '#d1c4ec', '#9785bb'], peach: ['Peach', '#f7c9a5', '#cc9468'], butter: ['Butter', '#f1dc9a', '#bfa355'] }
 /** Colour, as a film stock would do it: [saturation, warmth, contrast, black and white, grain]. */
-export const LOOKS = { house: ['The house', 1, 0, 1, 0, 1], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
+export const LOOKS = { house: ['The house', 0.92, 0.012, 0.96, 0, 0.72], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
 
 class Options {
   constructor() {

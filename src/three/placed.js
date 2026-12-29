@@ -129,7 +129,7 @@ export const PLACE = {
   kitchen: async (o, w) => {
     const c = hands(tasty(await prop('wall-clock', { split: true, s: 0.92 }), false, '0.'), [0, 0]); c.position.set(KW - 0.004, 1.86, 1.2); c.rotation.y = -PI / 2; w.clocks.push(c)
     // the fridge's own frame: x across, z out from the wall
-    const F = inCold('fridge'), T = [DINE.x, 0.746, DINE.z], on = (x, y, z) => [0.7 - x, y, KD - z] // T: the table. on: the dresser
+    const F = inCold('fridge'), T = [DINE.x, DINE.y + 0.0008, DINE.z], on = (x, y, z) => [0.7 - x, y, KD - z] // T: the table. on: the dresser
     const set = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry; g.userData.loose = loose; return g }, cake = set(carrotCake(o.M), [T[0] + 0.27, T[1], T[2] + 0.02], 0.8, { id: 'cake', name: 'carrot cake' })
     const box = eggBox(o.M), E = [2.02, 0.9, 0.165]; box.position.set(...E)
     const eggs = [0, 1, 2, 3, 4, 5].map((i) => { const g = egg(o.M); eggAt(i).forEach((v, k) => g.position.setComponent(k, E[k] + v)); g.userData.loose = { id: `egg-${i + 1}`, name: 'egg' }; return g })

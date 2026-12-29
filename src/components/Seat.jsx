@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useWorld } from '../app/WorldProvider'
+import { Spot, useWorld } from '../app/WorldProvider'
 import { audio } from '../services/audio'
 import { goals } from '../services/goals'
 import { Actions, drag, grab, steers } from './Room'
@@ -53,12 +53,11 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
   useEffect(() => () => clearTimeout(night.current), [])
   const sleep = ([what, , at]) => {
     const a = alarm.get(), ring = a.on && nextAt(a.at) <= at, till = ring ? nextAt(a.at) : at, from = +clock.now()
-    if (world.isOn('covers')) world.toggle('covers')
-    setNap(false); setShut(true); clearTimeout(night.current)
-    night.current = setTimeout(() => {
+    setNap(false); clearTimeout(night.current); world.doze(true)
+    night.current = setTimeout(() => { setShut(true); night.current = setTimeout(() => {
       sleepTo(till); if (!ring) goals.did('slept', what)
-      night.current = setTimeout(() => { setShut(false); const h = Math.round((till - from) / 36e5); toast(`It’s ${hhmm()}. You slept ${h < 1 ? 'a little while' : h === 1 ? 'an hour' : `${h} hours`}`) }, 3000)
-    }, 2200)
+      night.current = setTimeout(() => { setShut(false); world.doze(false); const h = Math.round((till - from) / 36e5); toast(`It’s ${hhmm()}. You slept ${h < 1 ? 'a little while' : h === 1 ? 'an hour' : `${h} hours`}`) }, 3000)
+    }, 2200) }, world.calm ? 0 : 4000) // the blanket up, your head down, and only then your eyes
   }
   const pal = world?.pets.about(), pet = useRef(null); pet.current = pal && !shut ? () => (pal.by ? world.pets.stroke(pal) : world.pets.call(pal)) : null
   const eyes = useRef(null); eyes.current = () => setShut((v) => !v)
@@ -113,6 +112,11 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
   return (
     <section className="closeup" role="dialog" aria-label={WORDS[id]}>
       <div className="look" ref={el} />
+      {!shut && ['toilet', 'tub'].includes(id) && list.filter((t) => !t.extra).map((t) => {
+        const target = world.target(t)
+        return target && <Spot key={t.id} id={`seated-${t.id}`} target={target} label={name(t)}
+          data-object={t.id} onClick={() => use.current(t)} className={t.id === prompt ? 'is-near' : ''} />
+      })}
       <div className={`lids ${shut ? 'is-shut' : ''}`} aria-hidden="true"><i /><i /></div>
       {world?.handy && !shut && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
       {world?.handy && !coarse && <Actions world={world} near={near} more={more} name={name} use={use.current} />}

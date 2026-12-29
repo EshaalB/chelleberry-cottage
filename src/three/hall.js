@@ -137,7 +137,10 @@ export function hallParts(M, note) {
     K.add(box(0.05, 0.02, 0.09, { r: 0.004 }), 'paper', '#7a4b40', { p: [0.12, -0.028, -0.1], r: [0, -0.3, 0] })
   })
   con.add(dr.g); parts['hall-drawer'] = { ...dr, g: con, move: dr.g }
-  // keys: a ring and three of them, picked up and let fall
+  return parts
+}
+/** Your keys: a ring and three of them, to pick up and put back in the tray. */
+export function hallKeys(M) {
   const keys = new THREE.Group()
   keys.add(kit(M, (K) => {
     K.add(new THREE.TorusGeometry(0.016, 0.0016, 8, 28), 'iron', '#8d8a84', { r: [PI / 2, 0, 0] })
@@ -148,10 +151,6 @@ export function hallParts(M, note) {
     })
   }))
   keys.position.set(W - 0.16, 0.846, 1.795)
-  parts.keys = part(keys, (k) => {
-    keys.position.y = 0.846 + Math.sin(k * PI) * 0.12
-    keys.rotation.y = 0.4 + k * 2.4
-    keys.rotation.z = Math.sin(k * PI * 5) * 0.3 * Math.sin(k * PI)
-  }, { sec: 0.8, on: 'keys', once: true })
-  return parts
+  keys.rotation.y = 0.4; keys.userData.loose = { id: 'keys', name: 'keys', up: 'keys', down: 'keys', level: true }
+  return keys
 }

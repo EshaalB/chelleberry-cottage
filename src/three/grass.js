@@ -100,7 +100,7 @@ export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
 #endif`)
   }
   mat.customProgramCacheKey = () => 'lawn'
-  let per = 0, geo = []; const dense = DENSE[tier] * 0.6 // painted: fewer, broader strokes
+  let per = 0, geo = []; const dense = DENSE[tier] * 0.9
   const tiles = [], nx = Math.ceil(W / TILE), nz = Math.ceil(D / TILE)
   /** much: 0 none, 1 as this level has it, up to 1.5. */
   const plant = (much) => {

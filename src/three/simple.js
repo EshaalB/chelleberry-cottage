@@ -27,16 +27,15 @@ void main() {
   diffuseColor.rgb *= uLift;
   if (uWear > .01) {
     #ifdef USE_MAP
-    diffuseColor.rgb *= uGrain > .2 ? mix(vCalm, texture2D(map, vMapUv).rgb, uGrain) : vCalm;
+    diffuseColor.rgb *= uGrain > .2 ? mix(vCalm, texture2D(map, vMapUv).rgb, uGrain * .8) : vCalm;
     #endif
     // boards and bricks as lines, cloth as its pattern, and the corners of the room in shade: the same picture as everywhere else, with less arithmetic
     if (uPat > 4.5 && uPat < 7.5) { vec2 s = uPat > 6.5 ? vec2(.225, .075) : uPat > 5.5 ? vec2(1.7, .135) : vec2(99., .094), c = (uPat > 5.5 && uPat < 6.5 ? vPat.yx : vPat) / s; float row = floor(c.y); c.x += uPat > 6.5 ? mod(row, 2.) * .5 : odd(vec2(row, 1.7));
       vec2 e = (.5 - abs(fract(c) - .5)) * s; float f = length(fwidth(vPat)); diffuseColor.rgb *= (1. + (odd(vec2(floor(c.x), row)) - .5) * .14 * (1. - smoothstep(.04, .16, f))) * (1. - .45 * (1. - smoothstep(0., .002 + f, min(e.x, e.y))) * min(1., .005 / f)); }
     else if (uPat > .5 && uPat < 4.5) { vec2 q = vPat; float k = uPat < 1.5 ? step(.3, abs(fract(q.x / .09) - .5)) : uPat < 2.5 ? (step(.5, fract(q.x / .07)) + step(.5, fract(q.y / .07))) * .5 : step(length(fract(q / .075) - .5), .18); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uPatC, k); }
     vec3 dx = dFdx(vWp), dy = dFdy(vWp), n = abs(cross(dx, dy)); vec2 q = n.y > max(n.x, n.z) ? vWp.xz : n.x > n.z ? vWp.zy : vWp.xy, qx = n.y > max(n.x, n.z) ? dx.xz : n.x > n.z ? dx.zy : dx.xy, qy = n.y > max(n.x, n.z) ? dy.xz : n.x > n.z ? dy.zy : dy.xy; if (uPat > 5.5 && uPat < 6.5 || uPat > 7.5) { q = (uPat > 7.5 ? vPat : vPat.yx) * vec2(1., 5.); qx = dFdx(q); qy = dFdy(q); }
-    vec3 b1 = textureGrad(uBrush, q / 1.5, qx / 1.5, qy / 1.5).rgb; float z = 1. - .8 * smoothstep(.3, .7, dot(diffuseColor.rgb, vec3(.3, .6, .1))); diffuseColor.rgb *= (1. + ((b1.r - .5) * .26 + (b1.g - .5) * .14) * z) * (1. + (b1.b + b1.r * .5 - .75) * z * vec3(.13, .03, -.13));
     vec3 d = vec3(min(vWp.x - uIn.x, uIn.z - vWp.x), vWp.y, min(vWp.z - uIn.y, uIn.w - vWp.z)); float a = min(d.x, d.z), b = max(d.x, d.z);
-    float deep = min(b, max(a, d.y)) + (b1.r - .5) * .2; diffuseColor.rgb *= mix(vec3(.74, .7, .78), vec3(1.), smoothstep(-.15, .4, deep) * .5 + smoothstep(0., 1.3, deep) * .5);
+    float deep = min(b, max(a, d.y)); diffuseColor.rgb *= mix(vec3(.74, .64, .56), vec3(1.), smoothstep(-.15, .4, deep) * .5 + smoothstep(0., 1.3, deep) * .5);
   } else {
   #include <map_fragment>
   }

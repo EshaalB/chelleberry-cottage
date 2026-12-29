@@ -14,13 +14,17 @@ const LOOPS = { rain: [rainUrl, 0.75], fire: [fireUrl, 0.9], birds: [birdsUrl, 0
 // what each sound is made of: [recording, how loud, when, how fast]. `true` at the end keeps the made sound under it, for weight or for what the recording lacks.
 const REC = {
   latch: [['shut', 0.55]], handle: [['latch', 0.4]], hinge: [['creak', 0.16, 0.05, 0.9], true], 'hinge-back': [['creak', 0.1, 0.05, 1.05], true],
-  cupboard: [['open', 0.28, 0, 1.25]], 'cupboard-shut': [['tapwood', 0.5, 0.5]], drawer: [['tapwood', 0.25, 0.46], true], cutlery: [['tapwood', 0.25, 0.46], true], 'drawer-shut': [['knock', 0.4, 0.36], true],
-  switch: [['click', 0.45, 0, 1.3]], lever: [['latch', 0.35], true], 'set-down': [['tapwood', 0.42]], knock: [['knock', 0.5]], pick: [['leather', 0.28, 0, 1.2]], clink: [['plate', 0.45, 0, 1.12]], plate: [['plate', 0.5]], glass: [['glass', 0.4]],
-  smash: [['smash', 0.6], ['glass', 0.3, 0.09, 0.9], ['plate', 0.25, 0.17, 1.3]], cloth: [['cloth', 0.42]], sit: [['cloth', 0.3], ['flop', 0.28, 0.1, 0.8]], springs: [['flop', 0.3, 0, 0.7], true], soft: [['soft', 0.22]], settle: [['cloth', 0.3], ['flop', 0.25, 0.2]],
+  cupboard: [['latch', 0.34, 0, 1.35], ['creak', 0.1, 0.06, 1.45]], 'cupboard-shut': [['tapwood', 0.42, 0.5, 0.9], ['latch', 0.1, 0.53, 1.5]], drawer: [['tapwood', 0.25, 0.46], true], cutlery: [['tapwood', 0.25, 0.46], ['tin', 0.09, 0.14, 1.7], ['tin', 0.07, 0.29, 1.95], ['metal', 0.05, 0.45, 1.6], true], 'drawer-shut': [['knock', 0.4, 0.36], true],
+  switch: [['click', 0.45, 0, 1.3]], lever: [['latch', 0.35], true], 'set-down': [['tapwood', 0.42]], knock: [['knock', 0.5]], pick: [['tapwood', 0.16, 0, 1.4], ['soft', 0.1, 0.02, 1.3]],
+  // taking a thing up and putting it down sound like what it is made of: lighter and higher on the way up, with the table under it on the way down
+  'pick:china': [['plate', 0.17, 0, 1.4]], 'set-down:china': [['plate', 0.26, 0, 1.08], ['tapwood', 0.22, 0.004, 0.85]], 'pick:glass': [['glass', 0.17, 0, 1.25]], 'set-down:glass': [['glass', 0.24], ['tapwood', 0.18, 0.004, 0.9]],
+  'pick:metal': [['tin', 0.16, 0, 1.2]], 'set-down:metal': [['metal', 0.2, 0, 0.92], ['tapwood', 0.2, 0.005, 0.8]], 'pick:cloth': [['cloth', 0.28, 0, 1.12]], 'set-down:cloth': [['soft', 0.28, 0, 0.82], ['cloth', 0.12, 0.03]],
+  'pick:paper': [['page', 0.26, 0, 1.1]], 'set-down:paper': [['book', 0.28, 0, 1.12]], 'pick:food': [['soft', 0.2, 0, 1.4]], 'set-down:food': [['soft', 0.26, 0, 1.05], ['tapwood', 0.1, 0.01, 0.8]], clink: [['plate', 0.45, 0, 1.12]], plate: [['plate', 0.5]], glass: [['glass', 0.4]],
+  smash: [['smash', 0.6], ['glass', 0.3, 0.09, 0.9], ['plate', 0.25, 0.17, 1.3]], cloth: [['cloth', 0.42]], sit: [['cloth', 0.3], ['flop', 0.28, 0.1, 0.8]], springs: [['flop', 0.3, 0, 0.7], true], soft: [['soft', 0.22]], settle: [['cloth', 0.3], ['flop', 0.25, 0.2]], pat: [['soft', 0.16, 0, 1.15]], stir: [['tin', 0.06, 0, 2], ['tin', 0.05, 0.24, 2.15], ['tin', 0.06, 0.46, 1.95], ['tin', 0.04, 0.72, 2.1]], rubbish: [['page', 0.16, 0, 0.9], ['flop', 0.2, 0.06, 1.2]],
   paper: [['page', 0.4]], book: [['bookopen', 0.5]], 'book-shut': [['bookshut', 0.5]], 'book-down': [['book', 0.5]], log: [['thump', 0.45, 0, 0.85], true], chair: [['creak', 0.12, 0.1, 1.2], true], keys: [['coins', 0.4, 0.2, 1.15]],
   can: [['tin', 0.3]], 'can-down': [['tin', 0.4, 0, 0.85]], lid: [['pot', 0.3, 0.6]], 'lid-down': [['pot', 0.3]], bin: [['tin', 0.18, 0, 1.2]], 'bin-shut': [['tin', 0.3, 0.1]], chop: [['chop', 0.5], ['chop', 0.45, 0.24], ['chop', 0.5, 0.47]], slice: [['slice', 0.35]],
   crack: [['plate', 0.3, 0, 1.7], true], sip: [['slurp', 0.4, 0.05]], bite: [['crunch', 0.5]], munch: [['crunch', 0.28], ['crunch', 0.28, 0.75], ['crunch', 0.24, 1.5]], 'munch-one': [['crunch', 0.2, 0, 1.2]], purr: [['purr', 0.55]], pencil: [['pencil', 0.35]], thunder: [['thunder', 0.7]], knocking: [['knock', 0.5], ['knock', 0.45, 0.2], ['knock', 0.5, 0.4]],
-  splash: [true], land: [['flop', 0.35, 0, 0.8], true], oven: [['open', 0.3, 0, 0.8], ['metal', 0.15, 0.7]], 'oven-shut': [['shut', 0.35, 0, 0.9], ['metal', 0.15, 0.05]], fridge: [['soft', 0.4, 0, 0.8]], 'fridge-shut': [['soft', 0.5, 0.7, 0.7], ['glass', 0.06, 0.74]], rustle: [['grass', 0.2, 0, 1.3], true], hit: [['tapwood', 0.4, 0, 1.2]],
+  splash: [true], land: [['flop', 0.35, 0, 0.8], true], oven: [['latch', 0.2, 0, 0.8], ['creak', 0.08, 0.08, 0.75], ['metal', 0.2, 0.7, 0.7]], 'oven-shut': [['metal', 0.28, 0.08, 0.65], ['thump', 0.22, 0.09, 1.15], ['tin', 0.05, 0.16, 0.8]], fridge: [['soft', 0.4, 0, 0.8]], 'fridge-shut': [['soft', 0.5, 0.7, 0.7], ['thump', 0.14, 0.7, 0.8], ['glass', 0.05, 0.74, 1.1], ['glass', 0.03, 0.81, 1.3]], rustle: [['grass', 0.2, 0, 1.3], true], hit: [['tapwood', 0.4, 0, 1.2]],
 }
 const STEPS = { wood: ['wood', 0.5], rug: ['carpet', 0.5], tile: ['stone', 0.34], stone: ['stone', 0.42], grass: ['grass', 0.4] }
 
@@ -52,12 +56,26 @@ class AudioEngine {
         g.gain.value = this.levels[n]
         g.connect(this.master)
       }
+      // every short sound goes through one small desk: a little more body, less hiss, never a sudden peak. Then the room answers it
+      const low = this.#filter('lowshelf', 190), high = this.#filter('highshelf', 4800), even = this.ctx.createDynamicsCompressor(); low.gain.value = 2.5; high.gain.value = -5
+      even.threshold.value = -22; even.ratio.value = 3; even.attack.value = 0.004; even.release.value = 0.18
+      this.desk = low; low.connect(high).connect(even).connect(this.master); this.rooms = {}
+      for (const [n, sec, dark] of [['room', 0.42, 2600], ['tiles', 1.1, 5200]]) { const c = this.ctx.createConvolver(), g = this.ctx.createGain(); c.buffer = this.#echo(sec, dark); g.gain.value = 0; even.connect(c).connect(g).connect(this.master); this.rooms[n] = g }
+      for (const n of ['sfx', 'steps']) { this.bus[n].disconnect(); this.bus[n].connect(this.desk) }
       this.#applyLevels()
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
     this.#load()
     return this.ctx
   }
+  /** What a room gives back: noise that dies away, duller as it goes. */
+  #echo(sec, dark) {
+    const { sampleRate: s } = this.ctx, n = Math.floor(sec * s), b = this.ctx.createBuffer(2, n, s)
+    for (const ch of [0, 1]) { const d = b.getChannelData(ch); let y = 0; for (let i = 0; i < n; i++) { const t = i / n, k = 1 - Math.exp((-6.283 * dark * (1 - 0.75 * t)) / s); y += k * (Math.random() * 2 - 1 - y); d[i] = i < 0.006 * s ? 0 : y * Math.pow(1 - t, 3) } }
+    return b
+  }
+  /** Where you stand: tiles ring, a furnished room hardly does, and outdoors nothing comes back. */
+  stand(place) { if (!this.rooms || this.place === place) return; this.place = place; const t = this.ctx.currentTime, wet = { bath: [0, 0.34], hall: [0.2, 0.05], kitchen: [0.16, 0.07], living: [0.14, 0] }[place] ?? [0, 0]; this.rooms.room.gain.setTargetAtTime(wet[0], t, 0.25); this.rooms.tiles.gain.setTargetAtTime(wet[1], t, 0.25) }
   #applyLevels() {
     if (!this.ctx) return
     const t = this.ctx.currentTime
@@ -83,8 +101,8 @@ class AudioEngine {
   }
   #clip(out, name, gain = 1, when = 0, rate = 1) {
     const list = CLIPS[name]; let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === this.last?.[name]) i = (i + 1) % list.length; (this.last ??= {})[name] = i // never the same one twice running
-    const [at, len] = list[i], s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.pack; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = gain * (0.85 + Math.random() * 0.3)
-    s.connect(g).connect(out); s.start(this.ctx.currentTime + when, this.mark + at, len); s.onended = () => { s.disconnect(); g.disconnect() }
+    const [at, len] = list[i], s = this.ctx.createBufferSource(), g = this.ctx.createGain(), f = this.#filter('lowpass', 5200 + Math.random() * 7000, 0.4); s.buffer = this.pack; s.playbackRate.value = rate * (0.91 + Math.random() * 0.18); g.gain.value = gain * (0.78 + Math.random() * 0.4) // no two alike: higher or lower, brighter or duller, nearer or further
+    s.connect(f).connect(g).connect(out); s.start(this.ctx.currentTime + when, this.mark + at, len); s.onended = () => [s, f, g].forEach((n) => n.disconnect())
   }
 
   /* ---------- building blocks ---------- */
@@ -104,7 +122,7 @@ class AudioEngine {
   #filter(type, freq, q = 0.7) { const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; return f }
   /** A click, tap, drop or crackle. */
   #tick(out, freq, peak, decay, when = 0, q = 1.2) {
-    const ctx = this.ctx, t = ctx.currentTime + when, src = ctx.createBufferSource(), bp = this.#filter('bandpass', freq, q), g = ctx.createGain()
+    const ctx = this.ctx, t = ctx.currentTime + when, src = ctx.createBufferSource(), bp = this.#filter('bandpass', freq * (0.93 + Math.random() * 0.14), q), g = ctx.createGain()
     src.buffer = this.#noise('white')
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + decay + 0.01)
     src.connect(bp).connect(g).connect(out); src.start(t, Math.random() * 2, decay + 0.05)
@@ -274,7 +292,7 @@ class AudioEngine {
     const T = (...a) => this.#tick(out, ...a), H = (...a) => this.#thud(out, ...a), S = (...a) => this.#swell(out, ...a), r = (a, b) => a + Math.random() * (b - a), d = o.dur
     if (this.pack) {
       const st = (name === 'step' || name === 'land') && (STEPS[o.on] ?? STEPS.wood); if (st) this.#clip(out, st[0], st[1] * (name === 'land' ? 1.5 : 1))
-      const rec = REC[name]; if (rec) { for (const c of rec) if (c !== true) this.#clip(out, ...c); if (rec.at(-1) !== true) return }
+      const rec = REC[`${name}:${o.of}`] ?? REC[name]; if (rec) { for (const c of rec) if (c !== true) this.#clip(out, ...c); if (rec.at(-1) !== true) return }
       if (st) g.gain.value *= 0.8
     }
     switch (name) {

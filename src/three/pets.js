@@ -214,7 +214,7 @@ export class Pets {
     for (const r of S === SEATS.bed ? [0.85, 1, 0.72] : [0.55, 0.62, 0.48, 0.75]) for (const a of S === SEATS.bed ? [-0.5, 0.5, -0.75, 0.75, 0.3, -0.3] : [1, -1, 0.7, -0.7, 1.5, -1.5, 0.4, -0.4, 1.9, -1.9]) {
       const f = Math.cos(a) * r, k = Math.sin(a) * r, x = ex + fx * f - fz * k, z = ez + fz * f + fx * k, y = this.#soft(s, x, z, 1.1); if (!(y > 0.25 && y < 0.95)) continue
       const at = toWorld(room, x, z); let off = null; for (let r = 0.3; r < 1.6 && !off; r += 0.15) for (let i = 0; i < 12 && !off; i++) { const a = at[0] + Math.cos(i * 0.524) * r, b = at[1] + Math.sin(i * 0.524) * r; if (w.house.room(a, b) === room && this.#ok(a, b)) off = [a, b] } // this side of the wall, or it wanders out of the house to get there
-      if (!off) continue; const h = Math.max(y, this.top(...at, y + 0.4)); if (h > y + 0.2) continue // the dear part, so it comes last
+      if (!off) continue; const h = this.top(...at, y + 0.12); if (Math.abs(h - y) > 0.1) continue // the dear part, so it comes last
       p.to = { at, h: h - 0.006, off, key: x + z, by: true }; if (Math.hypot(p.x - off[0], p.z - off[1]) < 0.3) { this.#arrive(p, 'perch'); return true } if (this.#go(p, off, 'perch')) { p.path.fast = 1.8; return true }
     }
     return false
@@ -310,10 +310,10 @@ export class Pets {
     const w = this.w, rc = (this.rc ??= new THREE.Raycaster()), sc = w.rooms[w.house.room(x, z)]?.scene; if (!sc) return -9; rc.camera = w.cam; rc.far = from + 0.3; let y = -9
     // only what is in sight and stands under this spot: asking the whole room takes a tenth of a second, and the pet asks often
     const near = [], box = (this.tb ??= new THREE.Box3()); sc.traverseVisible((o) => { if (!o.isMesh || o.isInstancedMesh || !this.#solid(o)) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.copy(g.boundingBox).applyMatrix4(o.matrixWorld); if (o.isSkinnedMesh || (box.min.x < x + 0.1 && box.max.x > x - 0.1 && box.min.z < z + 0.1 && box.max.z > z - 0.11 && box.min.y < from)) near.push(o) })
-    for (const [a, b] of [[0, 0], [0.09, 0.05], [-0.09, 0.05], [0, -0.1]]) { rc.set(V(x + a, from, z + b), V(0, -1, 0)); y = Math.max(y, rc.intersectObjects(near, false)[0]?.point.y ?? -9) }
+    rc.set(V(x, from, z), V(0, -1, 0)); y = rc.intersectObjects(near, false)[0]?.point.y ?? -9
     return y
   }
-  #solid(o) { if (o.isPoints || o.isSprite || o.material?.transparent) return false; for (; o; o = o.parent) if (!o.visible || this.all.some((q) => q.m?.g === o)) return false; return true }
+  #solid(o) { if (o.isPoints || o.isSprite || o.material?.transparent) return false; for (; o; o = o.parent) if (!o.visible || o === this.w.body.g || (o.userData.loose && !o.userData.loose.soft) || this.all.some((q) => q.m?.g === o)) return false; return true }
   #ok(x, z, p) { const w = this.w, h = w.house; if (!h.free(x, z, false, 0.11) || (this.#loose(x, z) && !(p && this.#loose(p.x, p.z)))) return false; const r = h.room(x, z); if (!(p ? this.rooms(p) : HOME).includes(r)) return false; return r !== 'garden' || w.earth(...toLocal('garden', x, z)) > -0.12 }
   #go(p, to, then, near = 0) { if (p.h > 0.02 || p === this.arms || p === this.game?.p) return false; const pts = this.w.house.path([p.x, p.z], to); if (!pts?.length || pts.length > 400) return false; p.path = { pts, i: 0, then, near, stuck: 0 }; p.state = 'walk'; return true }
   #toys(p) { return [...this.w.hands.items.values()].filter((i) => i.room === p.room && !i.gone && !i.fly && !i.decor && !i.tool && i.r < 0.075 && i.g.visible && i.g.position.y + i.low < (p.room === 'garden' ? 0.15 : 0.05) && !i.shut) }
@@ -323,7 +323,9 @@ export class Pets {
   #perch(p) {
     const w = this.w, s = w.hands.spaces.living; if (!s?.ready || w.seat || w.onBed || !this.shown(p)) return false
     const [x, z, fx, fz] = PERCH[Math.floor(Math.random() * PERCH.length)], h = Math.max(...[[0, 0], [0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08]].map(([a, b]) => s.under(x + a, z + b, 1.2) ?? 9)); if (!(h > 0.25 && h < 0.8) || this.all.some((q) => q !== p && q.on === x + z)) return false
-    p.to = { at: toWorld('living', x, z), h: Math.max(h, this.top(...toWorld('living', x, z), h + 0.45)) - 0.006, off: toWorld('living', fx, fz), key: x + z }; return this.#go(p, p.to.off, 'perch')
+    const at = toWorld('living', x, z), surface = this.top(...at, h + 0.12)
+    if (Math.abs(surface - h) > 0.1) return false
+    p.to = { at, h: surface - 0.006, off: toWorld('living', fx, fz), key: x + z }; return this.#go(p, p.to.off, 'perch')
   }
   /** What next. Most of the time, nothing much. */
   #think(p) {

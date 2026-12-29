@@ -7,11 +7,16 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
  *  The last step of every frame. The film curve washes colour out, so this puts it back, and shadows go warm instead of black. */
 export function graded(tier = 1) {
   const p = new OutputPass(), full = tier > 0
-  Object.assign(p.uniforms, { uSoft: { value: 0 }, uFocus: { value: new THREE.Vector4(1, 0.2, 0.05, 60) }, tDepth: { value: null }, uAspect: { value: 1.6 }, uLook: { value: new THREE.Vector4(1, 0, 1, 0) }, uPrint: { value: new THREE.Vector2(1, 1) } })
+  Object.assign(p.uniforms, { uSoft: { value: 0 }, uFocus: { value: new THREE.Vector4(1, 0.2, 0.05, 60) }, tDepth: { value: null }, uAspect: { value: 1.6 }, uLook: { value: new THREE.Vector4(1, 0, 1, 0) }, uPrint: { value: new THREE.Vector2(1, 1) }, uInk: { value: new THREE.Vector4(0, 0, 0, 12) } })
   p.material.uniforms = p.uniforms
   p.material.fragmentShader = p.material.fragmentShader.replace('void main() {', `
-    uniform float uSoft, uAspect; uniform vec2 uPrint; uniform vec4 uLook, uFocus; uniform highp sampler2D tDepth; // uFocus: how far off, how deep the sharp part is, near, far
+    uniform float uSoft, uAspect; uniform vec4 uInk; uniform vec2 uPrint; uniform vec4 uLook, uFocus; uniform highp sampler2D tDepth; // uFocus: how far off, how deep the sharp part is, near, far
     float metres(vec2 q){ return uFocus.z * uFocus.w / (uFocus.w - texture2D(tDepth, q).r * (uFocus.w - uFocus.z)); }
+    // one over the distance runs straight across anything flat, so wherever it bends there is an edge: strong round a shape, fine along a fold
+    float far1(vec2 q){ return (uFocus.w - texture2D(tDepth, q).r * (uFocus.w - uFocus.z)) / (uFocus.z * uFocus.w); }
+    float inkAt(vec2 q){ vec2 x = vec2(uInk.x, 0.), y = vec2(0., uInk.y); float c = far1(q), l = far1(q - x), r = far1(q + x), u = far1(q + y), d = far1(q - y), z = 1. / max(c, max(max(l, r), max(u, d))), h = l + r - 2. * c, v = u + d - 2. * c, e = max(max(-h, h * .4), max(-v, v * .4)) * z; // drawn on the nearer side; a gap too thin to draw would only come out as dashes
+     
+      return max(smoothstep(.012, .05, e), .5 * smoothstep(uInk.y * 1.1, uInk.y * 3., e)) * (1. - smoothstep(uInk.w * .3, uInk.w, z)) * uInk.z; }
     float blur(float z){ return uSoft * clamp((abs(z - uFocus.x) - uFocus.y) / z * 1.5, 0., 1.); }
     // // saturation, warmth, contrast, black and white; brightness, grain
     float speck(vec2 q){ vec3 a = fract(vec3(q.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -25,32 +30,41 @@ export function graded(tier = 1) {
     // tone mapping`)
   p.material.fragmentShader = p.material.fragmentShader.replace('// color space', `
     vec3 c = gl_FragColor.rgb; float l = dot(c, vec3(.2126, .7152, .0722));
-    { // painted, after The Garden of Words: greens that look wet and new, shade that is blue-violet and never black, light that spreads
+    { // painted, after the cottage kitchens on the pin board: olive greens, shade that borrows the blue of the sky and is never black, light the colour of butter
       float green = clamp((c.g - max(c.r, c.b)) / max(c.g, 1e-3) * 3.2, 0., 1.);
-      c *= mix(vec3(1.), vec3(1.02, 1.07, .92), green);
-      float dark = 1. - smoothstep(0., .2, l); c = mix(c, l * vec3(.86, .98, 1.42), dark * .3) + vec3(.004, .0055, .012) * dark;
-      l = dot(c, vec3(.2126, .7152, .0722)); c = max(vec3(0.), mix(vec3(l), c, 1.02 - .16 * green)); c = mix(c, c * vec3(1.03, 1.02, .94) + .01, smoothstep(.45, 1., l)); c = pow(max(c, 0.) / .45, vec3(1.05)) * .45; c = c * .98 + .02 * sqrt(c); // shade is air, not ink: the darks are lifted and keep their colour
+      c *= mix(vec3(1.), vec3(1.06, 1.02, .84), green);
+      float dark = 1. - smoothstep(0., .2, l); c = mix(c, l * vec3(.96, .97, 1.1), dark * .35) + vec3(.006, .006, .009) * dark;
+      l = dot(c, vec3(.2126, .7152, .0722)); c = max(vec3(0.), mix(vec3(l), c, .98 - .06 * green)); c = mix(c, c * vec3(1.02, 1.01, .95) + .006, smoothstep(.45, 1., l)); c = pow(max(c, 0.) / .45, vec3(1.18)) * .45; c = c * .98 + .02 * sqrt(c); // shade is air, not ink: the darks are lifted and keep their colour
     }
+    if (uInk.z > .01) c = mix(c, c * vec3(.26, .17, .15) + vec3(.012, .006, .005), inkAt(vUv)); // a line of brown ink, never black
     c *= uPrint.x; l = dot(c, vec3(.2126, .7152, .0722)); c = max(vec3(0.), mix(vec3(l), c, uLook.x)); c *= vec3(1. + uLook.y, 1., 1. - uLook.y * 1.4);
     c = pow(max(c, 0.) / .35, vec3(uLook.z)) * .35; if (uLook.w > .5) c = mix(c, c * c * (3. - 2. * min(c, 1.)), .5);
-    vec2 e = (vUv - .5) * vec2(min(uAspect, 1.4), 1.); c *= 1. - .1 * smoothstep(.3, 1.05, length(e));
+    vec2 e = (vUv - .5) * vec2(min(uAspect, 1.4), 1.); c *= 1. - .2 * smoothstep(.35, 1.05, length(e));
     gl_FragColor.rgb = max(vec3(0.), c + (speck(gl_FragCoord.xy) - .5) * .011 * uPrint.y * sqrt(max(l, .02)));`)
   return p
+}
+
+/** Smoothing edges softens everything a little, and so does a picture stretched to fit the screen. This puts the fine detail back in the same step:
+ *  each point is pushed away from its four neighbours, less where there is contrast already, and never past the brightest or darkest of them. */
+export function crisp(pass, k = 0.55) {
+  const m = pass.material; m.fragmentShader = m.fragmentShader.replace(/gl_FragColor = ([^;]+);(?=[^;]*$)/, (_, v) => `vec4 aa = ${v}; vec2 px = resolution; vec3 a = texture2D(tDiffuse, vUv + vec2(px.x, 0.)).rgb, b = texture2D(tDiffuse, vUv - vec2(px.x, 0.)).rgb, d = texture2D(tDiffuse, vUv + vec2(0., px.y)).rgb, e = texture2D(tDiffuse, vUv - vec2(0., px.y)).rgb, lo = min(aa.rgb, min(min(a, b), min(d, e))), hi = max(aa.rgb, max(max(a, b), max(d, e))), room = sqrt(clamp(min(lo, 1. - hi) / max(hi, vec3(.001)), 0., 1.));
+    gl_FragColor = vec4(clamp(aa.rgb + (aa.rgb * 4. - a - b - d - e) * .25 * room * ${k.toFixed(2)} * 2., lo, hi), aa.a);`)
+  return pass
 }
 
 // amb: how much of a room's soft light comes in from outside. The rest of it is lamplight coming back off the walls, so it goes when the lamps do.
 // How the light falls in each kind of weather. Every room reads from the same settings, so they always agree.
 export const MODES = {
-  rain: { amb: 0.7, wind: 0.95, lamp: 14, stand: 11, pendant: 9.5, hall: 9.5, bath: 12, porch: 6, under: 1.4, fire: 13, fairy: 2.6, sky: [0.72, 0.95, 0.92, 120], sun: 0, fill: 5.5, env: 1.05, exp: 1.2, fog: [0.3, 0.38, 0.36], fogD: 0.012, bulb: 1, rain: 1, snow: 0, mist: 0.4, leaf: [1, 1.16, 0.86, 0], soap: 0.7,
+  rain: { wb: -0.045, amb: 0.7, wind: 0.95, lamp: 14, stand: 11, pendant: 9.5, hall: 9.5, bath: 12, porch: 6, under: 1.4, fire: 13, fairy: 2.6, sky: [0.72, 0.95, 0.92, 120], sun: 0, fill: 5.5, env: 1.05, exp: 1.2, fog: [0.3, 0.38, 0.36], fogD: 0.012, bulb: 1, rain: 1, snow: 0, mist: 0.4, leaf: [1, 1.16, 0.86, 0], soap: 0.7,
     view: { top: [0.3, 0.45, 0.52], low: [0.72, 0.88, 0.82], trees: [0.09, 0.24, 0.17], mist: 1 },
     out: { top: [0.32, 0.48, 0.56], low: [0.74, 0.92, 0.8], stars: 0, cloud: 1, sunC: [0.1, 0.12, 0.08], dir: [0.92, 1, 0.8, 4.6], env: 1.25, lamp: 5, fogD: 0.022, fog: [0.5, 0.66, 0.55], fly: 0, dap: 0.45 } },
-  night: { amb: 0.05, wind: 0.42, lamp: 8, stand: 6, pendant: 6, hall: 6, bath: 7.5, porch: 6, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 2.6, env: 0.85, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.62, 0.95, 0.95, 0.08], soap: 0.45,
+  night: { wb: -0.02, amb: 0.05, wind: 0.42, lamp: 8, stand: 6, pendant: 6, hall: 6, bath: 7.5, porch: 6, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 2.6, env: 0.85, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.4, 0.58, 0.66, 0.2], soap: 0.45,
     view: { top: [0.016, 0.03, 0.09], low: [0.09, 0.12, 0.24], trees: [0.012, 0.028, 0.045], mist: 0.8 },
     out: { top: [0.02, 0.04, 0.12], low: [0.11, 0.17, 0.3], stars: 1, cloud: 0.15, sunC: [0.2, 0.25, 0.34], dir: [0.5, 0.68, 1, 1.9], env: 1.3, lamp: 7, fogD: 0.014, fog: [0.06, 0.1, 0.17], fly: 1, dap: 0.35 } },
-  day: { amb: 1, wind: 0.3, lamp: 5, stand: 3, pendant: 3, hall: 9, bath: 9, porch: 2, under: 0.6, fire: 3, fairy: 0, sky: [0.98, 1, 0.92, 120], sun: 44, fill: 10, env: 1.7, exp: 1.08, fog: [0.6, 0.66, 0.54], fogD: 0.006, bulb: 0.8, rain: 0, snow: 0, mist: 0.12, leaf: [1.04, 1.16, 0.74, 0], soap: 0.95,
+  day: { wb: -0.085, amb: 1, wind: 0.3, lamp: 5, stand: 3, pendant: 3, hall: 9, bath: 9, porch: 2, under: 0.6, fire: 3, fairy: 0, sky: [0.98, 1, 0.92, 120], sun: 44, fill: 10, env: 1.7, exp: 1.08, fog: [0.6, 0.66, 0.54], fogD: 0.006, bulb: 0.8, rain: 0, snow: 0, mist: 0.12, leaf: [1.04, 1.16, 0.74, 0], soap: 0.95,
     view: { top: [0.24, 0.52, 0.9], low: [1.05, 1.1, 0.86], trees: [0.08, 0.3, 0.07], mist: 0.85 },
     out: { top: [0.16, 0.42, 0.82], low: [0.86, 1, 0.78], stars: 0, cloud: 0.62, sunC: [1, 0.92, 0.62], dir: [1, 0.9, 0.62, 7.4], env: 1.95, lamp: 5, fogD: 0.012, fog: [0.7, 0.86, 0.62], fly: 0, dap: 1 } },
-  sunset: { amb: 0.55, wind: 0.35, lamp: 9, stand: 8, pendant: 6.5, hall: 8, bath: 10, porch: 5, under: 1, fire: 10, fairy: 2.2, sky: [1, 0.6, 0.4, 110], sun: 34, fill: 5, env: 1.1, exp: 1.14, fog: [0.5, 0.34, 0.32], fogD: 0.009, bulb: 0.95, rain: 0, snow: 0, mist: 0.16, leaf: [1.2, 1.02, 0.74, 0], soap: 0.8,
+  sunset: { wb: -0.02, amb: 0.55, wind: 0.35, lamp: 9, stand: 8, pendant: 6.5, hall: 8, bath: 10, porch: 5, under: 1, fire: 10, fairy: 2.2, sky: [1, 0.6, 0.4, 110], sun: 34, fill: 5, env: 1.1, exp: 1.14, fog: [0.5, 0.34, 0.32], fogD: 0.009, bulb: 0.95, rain: 0, snow: 0, mist: 0.16, leaf: [1.2, 1.02, 0.74, 0], soap: 0.8,
     view: { top: [0.3, 0.3, 0.58], low: [1.3, 0.62, 0.36], trees: [0.2, 0.2, 0.17], mist: 1 },
     out: { top: [0.26, 0.32, 0.66], low: [1.2, 0.62, 0.4], stars: 0.1, cloud: 0.72, sunC: [1.9, 0.82, 0.28], dir: [1, 0.56, 0.26, 7.6], env: 1.75, lamp: 6, fogD: 0.013, fog: [0.74, 0.44, 0.36], fly: 0.4, dap: 0.8 } },
 }

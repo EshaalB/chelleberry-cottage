@@ -616,3 +616,29 @@ body:has(.gset) .toasts { bottom: 20px; }
   button.aims .aims-head small { font-size: 14px; }
 }
 .btn.is-theme { gap: 10px; min-height: 48px; } .btn.is-theme i { width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px var(--page); }
+
+/* Touch browser controls sit outside the centre of the scene. */
+.thumb-context {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  width: min(190px, calc(100vw - 152px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: min(28dvh, 144px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+  pointer-events: auto;
+}
+.thumb-context .btn { min-height: 44px; width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .thumb { gap: 6px; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .thumb-row { gap: 6px; }
+  .stick { left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 94px; height: 94px; }
+  .prompt.is-hint { top: auto; bottom: calc(118px + env(safe-area-inset-bottom)); left: calc(12px + env(safe-area-inset-left)); max-width: min(140px, 38vw); margin: 0; transform: none; text-align: left; }
+  body:has(.thumb-context) .line { opacity: 0; }
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  .thumb { grid-template-columns: auto auto; align-items: end; }
+  .thumb-context { grid-row: span 2; align-self: end; max-height: 38dvh; }
+  .thumb-row { grid-column: 2; }
+}

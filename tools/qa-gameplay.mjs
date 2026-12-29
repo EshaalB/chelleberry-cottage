@@ -43,4 +43,27 @@ for (const Game of GAMES) {
     assert(Number.isFinite(game.n) && Number.isFinite(game.best), Game.title)
   }
 }
-console.log('Garden timing, hob outcomes and six handheld game loops passed')
+const plan = await import('../src/three/plan.js')
+const navSource = await readFile(new URL('../src/three/nav.js', import.meta.url), 'utf8')
+const House = vm.runInNewContext(navSource.replace(/^import .*$/gm, '').replace(/^export /gm, '') + '\nHouse', plan)
+const house = new House(() => 0)
+const clearing = house.on(plan.LEVELS[-1])
+const ladder = plan.LADDERS.down
+const foot = plan.toWorld('porch', ...ladder.foot)
+assert(clearing(...foot), 'The lower ladder can be approached')
+assert(!clearing(...plan.toWorld('porch', ladder.x, ladder.z)), 'The rungs block walking')
+const player = { x: foot[0], z: foot[1] }
+house.move(player, 1, 0, clearing)
+assert(player.x < plan.toWorld('porch', ladder.x, ladder.z)[0], 'Walking stops before the ladder')
+
+let showerShut = true
+const showerHouse = new House(() => 0, () => showerShut)
+const showerEntry = plan.toWorld('bath', 3.17, 1.38)
+const showerTray = plan.toWorld('bath', 3.21, 0.66)
+assert.equal(showerHouse.path(showerEntry, showerTray).length, 0)
+showerShut = false
+assert(showerHouse.path(showerEntry, showerTray).length > 0, 'Opening the shower makes its tray reachable')
+showerShut = true
+assert.equal(showerHouse.path(showerEntry, showerTray).length, 0)
+
+console.log('Gameplay regressions passed, including lower ladder collision and shower navigation')

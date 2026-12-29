@@ -7,8 +7,8 @@ import { tube, sheet, tint, merge, V } from './geo'
 // what is in each is said out loud the first time you have some
 export const EAT = {
   cake: { n: 8, wedge: true, crumb: '#c98a4e', cream: '#fdf1dc', verb: 'Eat a slice', with: 'Carrot cake: carrots, flour, eggs, sugar, walnuts, butter' },
-  'croissant-1': { n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
-  'croissant-2': { n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
+  'croissant-1': { airy: true, n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
+  'croissant-2': { airy: true, n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
   tomatoes: { n: 2, crumb: '#c43a22', verb: 'Eat the tomato' }, strawberries: { n: 1, crumb: '#e8837a', verb: 'Eat the strawberry' }, peppers: { n: 4, crisp: true, crumb: '#ecc25a', verb: 'Eat the pepper' },
   carrots: { n: 5, crisp: true, crumb: '#e58a3c', verb: 'Eat the carrot' }, lettuce: { n: 4, crisp: true, thin: true, crumb: '#b8cf86', verb: 'Eat some lettuce' }, apples: { n: 5, crisp: true, crumb: '#f3e8c4', verb: 'Eat the apple' },
   pomegranate: { n: 5, crumb: '#a3203a', verb: 'Eat some pomegranate' }, bananas: { n: 5, bunch: true, verb: 'Take a banana' }, banana: { n: 5, crumb: '#f1e4b4', verb: 'Eat the banana' },
@@ -16,9 +16,9 @@ export const EAT = {
   ...Object.fromEntries([...[1, 2, 3, 4].map((i) => `onion-${i}`), ...[1, 2, 3].map((i) => `potato-${i}`), ...[1, 2, 3, 4, 5, 6].map((i) => `egg-${i}`)].map((k) => [k, { n: 1 }])),
   'orange-1': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'orange-2': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'pear-1': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'pear-2': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'peach-1': { n: 4, crumb: '#f2b45e', verb: 'Eat the peach' },
   // bread; and things you take from what they are kept in: pick is the colour of a mouthful
-  slice: { n: 4, crumb: '#efdcb2', verb: 'Eat the bread' }, loaf: { n: 6, crumb: '#efdcb2', verb: 'Tear off some bread', with: 'White bread: flour, water, yeast, salt' }, tin: { n: 1 }, rice: { n: 6 }, lentils: { n: 6 }, pasta: { n: 6 }, oats: { n: 6 }, peas: { n: 5 },
+  slice: { airy: true, n: 4, crumb: '#efdcb2', verb: 'Eat the bread' }, loaf: { airy: true, n: 6, crumb: '#efdcb2', verb: 'Tear off some bread', with: 'White bread: flour, water, yeast, salt' }, tin: { n: 1 }, rice: { n: 6 }, lentils: { n: 6 }, pasta: { n: 6 }, oats: { n: 6 }, peas: { n: 5 },
   milk: { n: 6, sip: true, verb: 'Drink some milk' }, berries: { n: 6, pick: '#39406a', verb: 'Eat some berries' }, yogurt: { n: 3, pick: '#f4efe4', verb: 'Eat some yogurt' }, dates: { n: 6, pick: '#5a2d16', verb: 'Eat a date' }, walnuts: { n: 6, crisp: true, pick: '#b58a58', verb: 'Eat some walnuts' }, olives: { n: 6, pick: '#6a7430', verb: 'Eat an olive' }, cornflakes: { n: 5, crisp: true, pick: '#e0a03c', verb: 'Eat a handful' },
-  'burger-chicken': { n: 5, crumb: '#e8c48c', verb: 'Bite the burger', with: 'Chicken burger, halal: fried chicken, cheese, tomato, lettuce, a sesame bun' }, 'burger-beef': { n: 5, crumb: '#8a5234', verb: 'Bite the burger', with: 'Beef burger, halal: beef, cheese, tomato, lettuce, a sesame bun' },
+  'burger-chicken': { airy: true, n: 5, crumb: '#e8c48c', verb: 'Bite the burger', with: 'Chicken burger, halal: fried chicken, cheese, tomato, lettuce, a sesame bun' }, 'burger-beef': { airy: true, n: 5, crumb: '#8a5234', verb: 'Bite the burger', with: 'Beef burger, halal: beef, cheese, tomato, lettuce, a sesame bun' },
   pizza: { n: 8, wedge: true, crumb: '#edcf96', cream: '#f0b94a', verb: 'Eat a slice', with: 'Chicken pizza, halal: chicken, cheese, tomato, peppers, olives' }, roti: { n: 4, thin: true, crumb: '#ecc88c', verb: 'Tear off some roti', with: 'Roti: wholewheat flour, water' },
   tender: { n: 3, crumb: '#f6ead4', crisp: true, verb: 'Eat the tender', with: 'Chicken tenders, halal: chicken breast, flour, crumbs, spices' }, strip: { n: 3, crumb: '#f6ead4', crisp: true, verb: 'Eat the strip', with: 'Chicken strips, halal: chicken breast, flour, crumbs, chilli' },
   drumstick: { n: 4, crumb: '#f0dcbc', crisp: true, verb: 'Eat the fried chicken', with: 'Fried chicken, halal: chicken, flour, spices' }, samosa: { n: 3, crumb: '#e0b55e', crisp: true, verb: 'Eat the samosa', with: 'Samosa: potato, peas, cumin, pastry' },
@@ -72,23 +72,24 @@ export function peeled(M) {
   return g
 }
 /** Gives every part of `g` a copy of its material that can be bitten into. c: the middle, in the thing's own frame. */
-export function bitable(g, c, { crumb, wedge, thin, cream }) {
-  const u = { uC: { value: c }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uEnd: { value: 9 }, uBow: { value: 10 }, uFrom: { value: 0 }, uLo: { value: 0 }, uHi: { value: 7 }, uCore: { value: 0 }, uCrumb: { value: new THREE.Color(crumb) }, uCream: { value: new THREE.Color(cream ?? crumb) }, uWedge: { value: wedge ? 1 : 0 }, uRim: { value: new THREE.Vector2() }, uSolid: { value: thin ? 0 : 1 } }
+export function bitable(g, c, { crumb, wedge, thin, cream, airy }) {
+  const u = { uC: { value: c }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uEnd: { value: 9 }, uBow: { value: 10 }, uFrom: { value: 0 }, uLo: { value: 0 }, uHi: { value: 7 }, uCore: { value: 0 }, uCrumb: { value: new THREE.Color(crumb) }, uCream: { value: new THREE.Color(cream ?? crumb) }, uWedge: { value: wedge ? 1 : 0 }, uRim: { value: new THREE.Vector2() }, uSolid: { value: thin ? 0 : 1 }, uAiry: { value: airy ? 1 : 0 } }
   g.updateWorldMatrix(true, true)
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); g.matrixWorld.decompose(p, q, s)
   const frame = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)).invert(), made = []
-  if (wedge) { const b = new THREE.Box3(), at = new THREE.Vector3(); g.traverse((m) => { const a = m.isMesh && !m.userData.ink && m.geometry.attributes.position; if (a) for (let i = 0; i < a.count; i += 7) b.expandByPoint(at.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).applyMatrix4(frame)) }); u.uRim.value.set(Math.min(b.max.x - c.x, b.max.z - c.z) * 0.97, b.max.y - c.y) } // how far the cake itself reaches
+  if (wedge) { const b = new THREE.Box3(), at = new THREE.Vector3(); g.traverse((m) => { const a = m.isMesh && m.geometry.attributes.position; if (a) for (let i = 0; i < a.count; i += 7) b.expandByPoint(at.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).applyMatrix4(frame)) }); u.uRim.value.set(Math.min(b.max.x - c.x, b.max.z - c.z) * 0.97, b.max.y - c.y) } // how far the cake itself reaches
   const all = []; g.traverse((m) => all.push(m)); all.forEach((m) => {
     if (!m.isMesh) return
-    if (m.userData.ink) return void m.removeFromParent() // the line goes round the whole of it, and it is not whole any more
     const was = m.userData.uncut ?? m.material, mat = was.clone(), to = { value: new THREE.Matrix4().multiplyMatrices(frame, m.matrixWorld) }
     m.userData.uncut = was; mat.side = THREE.DoubleSide
     mat.onBeforeCompile = (sh, r) => {
       was.onBeforeCompile?.(sh, r); Object.assign(sh.uniforms, u, { uTo: to })
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBite, vEye, vAt; uniform mat4 uTo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBite = (uTo * vec4(position, 1.)).xyz; vEye = (uTo * inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = mvPosition.xyz;')
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vBite, vEye, vAt; uniform vec3 uC, uAx, uCrumb, uCream; uniform float uEnd, uBow, uFrom, uLo, uHi, uCore, uWedge, uSolid; uniform vec2 uRim; uniform highp mat4 projectionMatrix;
-        float crumbs(vec3 p){ p = fract(floor(p * 420.) * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
+        varying vec3 vBite, vEye, vAt; uniform vec3 uC, uAx, uCrumb, uCream; uniform float uEnd, uBow, uFrom, uLo, uHi, uCore, uWedge, uSolid, uAiry; uniform vec2 uRim; uniform highp mat4 projectionMatrix;
+        float crumbs(vec3 p){ p = fract(floor(p * 420.) * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+        // the holes the yeast left: how far it is to the middle of the nearest one
+        float holes(vec3 p){ vec3 c = floor(p), f = p - c; float m = 1.; for (int i = 0; i < 27; i++) { vec3 o = vec3(i % 3, (i / 3) % 3, i / 9) - 1., h = fract(sin(vec3(dot(c + o, vec3(12.7, 31.1, 7.4)), dot(c + o, vec3(26.9, 18.3, 24.6)), dot(c + o, vec3(11.3, 27.1, 12.4)))) * 4375.5); m = min(m, length(o + h - f)); } return m; }`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         bool flesh = !gl_FrontFacing && uWedge > .5; float along = 1.; gl_FragDepth = gl_FragCoord.z;
         { vec3 bq = vBite - uC;
@@ -104,8 +105,12 @@ export function bitable(g, c, { crumb, wedge, thin, cream }) {
               if (D > 0.) { float q = sqrt(D), t = B < 0. ? (-B + q) / (2. * A) : 2. * C / (-B - q);
                 if (t > 0. && t < 1.) { flesh = true; along = t; vec4 at = projectionMatrix * vec4(vAt * t, 1.); gl_FragDepth = gl_DepthRange.near + gl_DepthRange.diff * (at.z / at.w * .5 + .5); } } } } }
         vec3 inside = mix(vEye, vBite, along);`)
-        .replace('#include <color_fragment>', '#include <color_fragment>\nif (flesh) { diffuseColor.rgb = uCrumb * (.94 + .1 * step(.8, crumbs(inside * .4))); if (uWedge > .5) { vec3 q = inside - uC; float w = fwidth(q.y) + .0004; diffuseColor.rgb = mix(diffuseColor.rgb, uCream, max((1. - smoothstep(.0035, .0035 + w, abs(q.y + .016))), max(smoothstep(.086, .087, length(q.xz)), smoothstep(.0125, .0135, q.y)))); } }')
+        .replace('#include <color_fragment>', `#include <color_fragment>\nif (flesh) { diffuseColor.rgb = uCrumb * (.94 + .1 * step(.8, crumbs(inside * .4)));
+          if (uAiry > .5) { float h = holes((inside - uC) * 210.), w = fwidth(h) + .05; diffuseColor.rgb *= mix(vec3(.8, .66, .48), vec3(1.08), smoothstep(.22 - w, .42 + w, h)); }
+          if (uWedge < .5) diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .5, .3), uAiry * (1. - smoothstep(.0008, .0035, distance(vBite, vEye) * (1. - along))));
+           if (uWedge > .5) { vec3 q = inside - uC; float w = fwidth(q.y) + .0004; diffuseColor.rgb = mix(diffuseColor.rgb, uCream, max((1. - smoothstep(.0035, .0035 + w, abs(q.y + .016))), max(smoothstep(.086, .087, length(q.xz)), smoothstep(.0125, .0135, q.y)))); } }`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (flesh) { vec3 v = vAt * along; normal = uWedge > .5 ? normalize(-vAt) : normalize(cross(dFdx(v), dFdy(v))); }')
+      sh.fragmentShader = sh.fragmentShader.replaceAll('* uShine *', '* (flesh && uAiry > .5 ? 0. : uShine) *') // bread is dry inside
     }
     mat.customProgramCacheKey = () => `${was.customProgramCacheKey?.() ?? ''}|bite`
     m.material = mat; made.push([m, mat, was])

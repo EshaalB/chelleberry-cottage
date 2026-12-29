@@ -140,9 +140,14 @@ export function raft() {
   return m
 }
 /** Fine falling water: many short streaks between a small disc above and a larger one below. */
-export function spray(n, r0, r1, h, size = 0.05) {
+export function spray(n, r0, r1, h, size = 0.05, nozzles) {
   const g = new THREE.BufferGeometry(), a = new Float32Array(n * 6), s = new Float32Array(n * 8), r = rng(5)
-  for (let i = 0; i < n; i++) { const q = [r(6.283), Math.sqrt(r()), r(), r(0.8, 1.25)]; s.set([...q, ...q], i * 8); a[i * 6 + 4] = 1 }
+  for (let i = 0; i < n; i++) {
+    const [angle, radius] = nozzles?.[i % nozzles.length] ?? [r(6.283), Math.sqrt(r()) * r0]
+    const q = [angle, radius / r0, r(), r(0.8, 1.25)]
+    s.set([...q, ...q], i * 8)
+    a[i * 6 + 4] = 1
+  }
   g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('seed', new THREE.BufferAttribute(s, 4))
   const u = { uTime: time, uK: { value: 0 }, uL: { value: 0.4 } }
   const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,

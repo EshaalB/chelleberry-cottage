@@ -4,6 +4,7 @@ import { V, rng, box, cyl, lathe, tube, noise } from './geo'
 import { bowlGeo, mug } from './set'
 import { kit, part } from './fittings'
 import { jet, water } from './water'
+import { KITCHEN_TABLE } from './plan'
 
 const PI = Math.PI, HALF = PI / 2
 export const plate = (r) => lathe([[0, 0.004], [r * 0.6, 0.004], [r * 0.64, 0], [r * 0.7, 0.006], [r, 0.017], [r * 0.99, 0.02], [r * 0.68, 0.0105], [0, 0.009]], { seg: 44 })
@@ -155,7 +156,7 @@ export function dishes(M) {
   for (let i = 0; i < 2; i++) put(`plate-${i + 1}`, 'plate', 'plate', [x - 0.135 + i * 0.04, y + 0.121, z], ['#c8bca6', '#8f9a88'][i], { q: EDGE, rack: i })
   put('bowl-1', 'bowl', 'bowl', [x + 0.06, y + 0.074, z - 0.062], '#a9786a', { r: 0.065, h: 0.05, q: OVER, rack: 0 })
   // breakfast, not washed up yet
-  put('plate-3', 'plate', 'plate', [3.6, 0.7475, 3.23], '#d8ccb6', { mess: 1 }); put('plate-4', 'plate', 'plate', [1.4, 0.7125, 0.33], '#c8bca6', { mess: 1, r: 0.1 }); put('bowl-2', 'bowl', 'bowl', [1.6, 0.7095, 0.3], '#8f9a88', { r: 0.068, h: 0.05, mess: 1 })
+  put('plate-3', 'plate', 'plate', [KITCHEN_TABLE.x, KITCHEN_TABLE.y + 0.0008, KITCHEN_TABLE.z - 0.24], '#d8ccb6', { mess: 1 }); put('plate-4', 'plate', 'plate', [1.4, 0.7125, 0.33], '#c8bca6', { mess: 1, r: 0.1 }); put('bowl-2', 'bowl', 'bowl', [1.6, 0.7095, 0.3], '#8f9a88', { r: 0.068, h: 0.05, mess: 1 })
   // in the cupboard
   ;[['#8f9a88', 0, 0], ['#b99c8c', 1, 0], ['#4c5158', 0, 1], ['#d3c8b2', 1, 1]].forEach(([c, a, b], i) => put(`mug-${i + 1}`, 'mug', 'mug', [2.2 + a * 0.1, 1.539, 0.1 + b * 0.1], c, { ry: 0.6 }))
   put('bowl-3', 'bowl', 'bowl', [2.6, 1.59, 0.15], '#b08e7e', { r: 0.068, h: 0.045 }); put('plate-5', 'plate', 'plate', [2.6, 1.809, 0.16], '#d8ccb6', { r: 0.09 })

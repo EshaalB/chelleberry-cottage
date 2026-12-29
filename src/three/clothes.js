@@ -1,5 +1,5 @@
 // Five things to wear and the way they go round: the rail, you, the basket, the machine in the garden, the line, the rail.
-// What you wear is never shown on a body; it leaves the rail, comes up over your eyes, and wears and dirties as you go.
+// Outer layers can be worn, set aside or put in the laundry basket.
 import * as THREE from 'three'
 import { V, box, cyl, lathe, tube, folded, mesh, ell, cap, sm } from './geo'
 import { kit, garment, hinged, part } from './fittings'
@@ -111,7 +111,15 @@ export class Laundry {
   /** Out of your arms, to where it belongs. */
   async give(place, room, p) { const it = this.held; if (!it || this.w.hands.busy) return; await this.w.hands.away(room, p); this.#set(it.list, place); if (place === 'line') this.w.hooks.did?.('hung') }
   /** Drop whatever you are wearing onto the floor so it can be picked up. */
-  drop(room, p) { const old = this.worn; if (old === null) return; this.#loose(room, [old], p); this.#look(); this.w.keep(); this.w.emit() }
+  drop(room, p) {
+    const old = this.worn
+    if (old === null) return
+    const it = this.#loose(room, [old], p)
+    this.#look()
+    this.w.keep()
+    this.w.emit()
+    return it
+  }
   async wear() {
     const it = this.held, w = this.w; if (!it || w.hands.busy) return
     if (it.list.length > 1) return w.hooks.say?.('One thing at a time. Put the washing down first')

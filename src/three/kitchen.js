@@ -3,15 +3,16 @@ import * as THREE from 'three'
 import { rng, box, cyl, lathe, round, tube, leaf } from './geo'
 import { plantPot } from './set'
 import { shellOf, floorPlane, casement } from './shell'
-import { inked, tasty } from './materials'
+import { tasty } from './materials'
 import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, tapHead, wallSwitch, hanging } from './fittings'
-import { ROOMS, WINDOWS, COLD } from './plan'
+import { KITCHEN_TABLE, ROOMS, WINDOWS, COLD } from './plan'
 import { gas, steam } from './fx'
 import { rack, glassShelf, plate, soil, holds } from './dishes'
 import { cleaningCupboard } from './cleaning'
+import { pinned } from './cosy'
 
 const PI = Math.PI, C = '@cabinet', OAK = '@wood', Y = 0.9, [, , W, D] = ROOMS.kitchen.size
-export const SINK = { x: 1.45, z: 0.34 }, PREP = { cup: [2.18, Y, 0.4], extra: [1.95, Y, 0.4], kettle: [2.6, Y, 0.3] }, TIP = [-0.132, 0.15, 0], DINE = { x: 3.6, z: 3.5, y: 0.745, seat: 4.12 }
+export const SINK = { x: 1.45, z: 0.34 }, PREP = { cup: [2.18, Y, 0.4], extra: [1.95, Y, 0.4], kettle: [2.6, Y, 0.3] }, TIP = [-0.132, 0.15, 0], DINE = KITCHEN_TABLE
 const top = (K, x0, x1, z0, z1) => K.add(box(x1 - x0, 0.036, z1 - z0, { r: 0.006 }), 'wood', OAK, { p: [(x0 + x1) / 2, Y - 0.018, (z0 + z1) / 2] })
 // a cupboard under the worktop: the box is here, its door is a part (OPEN)
 const base = (K, x0, x1) => {
@@ -33,13 +34,13 @@ export function chair(K, col = '@wood*0.8') {
 }
 
 function room(K) {
-  floorPlane(K, ROOMS.kitchen.size, 'glaze', '#b3a78f', 0.55)
+  floorPlane(K, ROOMS.kitchen.size, 'glaze', '#c0ab90', 0.55)
   shellOf(K, 'kitchen')
   casement(K, WINDOWS.kitchen, { sill: 0.2, mullions: 1 })
   const w = WINDOWS.kitchen
   // splashback, stopping at the window
-  K.add(box(w.x0 - 0.06, 0.4, 0.012, { r: 0 }), 'glaze', '#a9b3a0', { p: [(w.x0 - 0.06) / 2, Y + 0.2, 0.02] })
-  K.add(box(0.72, 0.6, 0.012, { r: 0 }), 'glaze', '#a9b3a0', { p: [2.43, Y + 0.3, 0.02] }); K.add(box(1.24, 0.16, 0.012, { r: 0 }), 'glaze', '#a9b3a0', { p: [1.45, Y + 0.08, 0.02] })
+  K.add(box(w.x0 - 0.06, 0.4, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [(w.x0 - 0.06) / 2, Y + 0.2, 0.02] })
+  K.add(box(0.72, 0.6, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [2.43, Y + 0.3, 0.02] }); K.add(box(1.24, 0.16, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [1.45, Y + 0.08, 0.02] })
 }
 /** A pot of basil for the window sill, its foot at the origin. */
 export function basil(M) { return kit(M, (K) => { plantPot(K, [0, 0, 0], 0.045, 0.075, '#a8674a'); herbs(K, 0, 0, 0) }) }
@@ -81,16 +82,16 @@ const west = (K, fn) => K.at({ p: [0, 0, 0], r: [0, PI / 2, 0] }, fn)
 function stoveWall(K) {
   west(K, () => {
     base(K, -1.05, -0.62); base(K, -2.07, -1.65); top(K, -1.05, 0, 0, 0.62); top(K, -2.07, -1.65, 0, 0.62)
-    K.add(box(2.06, 0.6, 0.012, { r: 0 }), 'glaze', '#a9b3a0', { p: [-1.04, Y + 0.3, 0.02] })
+    K.add(box(2.06, 0.6, 0.012, { r: 0 }), 'glaze', '#e6d9bd', { p: [-1.04, Y + 0.3, 0.02] })
     // cooker: body, hob, rail; the oven door is a part
     K.at({ p: [-1.35, 0.09, 0] }, () => {
       carcass(K, 0.592, 0.66, 0.55, '#3b3733', [0.3], { mat: 'enamel' })
       for (let i = 0; i < 9; i++) K.add(cyl(0.003, 0.003, 0.5, 6), 'iron', '#8d8a84', { p: [-0.24 + i * 0.06, 0.312, 0.28], r: [PI / 2, 0, 0] })
     })
     K.add(box(0.592, 0.09, 0.02, { r: 0 }), 'iron', '#25211f', { p: [-1.35, 0.045, 0.5] })
-    K.add(box(0.592, 0.14, 0.58, { r: 0.006 }), 'enamel', '#4d584f', { p: [-1.35, 0.82, 0.3] }); K.add(box(0.592, 0.014, 0.6, { r: 0.005 }), 'enamel', '#2b2825', { p: [-1.35, 0.897, 0.3] })
+    K.add(box(0.592, 0.14, 0.58, { r: 0.006 }), 'enamel', '#e8dec6', { p: [-1.35, 0.82, 0.3] }); K.add(box(0.592, 0.014, 0.6, { r: 0.005 }), 'enamel', '#2b2825', { p: [-1.35, 0.897, 0.3] })
     // hood
-    K.add(box(0.62, 0.06, 0.46, { r: 0.008 }), 'painted', C, { p: [-1.35, 1.64, 0.23] }); K.add(box(0.5, 1.08, 0.3, { r: 0.008 }), 'plaster', '@wall', { p: [-1.35, 2.19, 0.15] })
+    K.add(box(0.62, 0.06, 0.46, { r: 0.008 }), 'painted', '#e8dec6', { p: [-1.35, 1.64, 0.23] }); K.add(box(0.5, 1.08, 0.3, { r: 0.008 }), 'plaster', '@wall', { p: [-1.35, 2.19, 0.15] })
     // shelf in the corner with jars and hanging mugs
     K.add(box(0.76, 0.026, 0.19, { r: 0.004 }), 'wood', '@wood*0.74', { p: [-0.56, 1.55, 0.1] })
     for (const x of [-0.86, -0.26]) K.add(tube([[x, 1.42, 0.03], [x, 1.45, 0.05], [x, 1.52, 0.12], [x, 1.536, 0.17]], 0.005, { seg: 18, rs: 6 }), 'iron', '#4a4540')
@@ -101,7 +102,7 @@ function stoveWall(K) {
     // the fridge and the freezer, side by side
     for (const { z, w, y } of Object.values(COLD)) K.at({ p: [-z, 0, 0] }, () => {
       K.add(box(w - 0.02, 0.06, 0.56, { r: 0 }), 'iron', '#25211f', { p: [0, 0.03, 0.29] })
-      K.at({ p: [0, 0.06, 0] }, () => carcass(K, w, 1.73, 0.58, '#d5d2c6', [], { mat: 'enamel', t: 0.03 }))
+      K.at({ p: [0, 0.06, 0] }, () => carcass(K, w, 1.73, 0.58, '#ece4d0', [], { mat: 'enamel', t: 0.03 }))
       for (const q of y.slice(1)) K.add(box(w - 0.062, 0.008, 0.48, { r: 0 }), 'glass', '#fff', { p: [0, q - 0.004, 0.28] })
     })
     // a rail along each shelf
@@ -188,12 +189,12 @@ export function kitchenParts(M, mwave) {
   // oven: the door comes down
   const ov = new THREE.Group()
   ov.add(kit(M, (K) => {
-    K.add(box(0.58, 0.05, 0.03, { r: 0.004 }), 'enamel', '#4d584f', { p: [0, 0.025, 0] })
-    K.add(box(0.58, 0.14, 0.03, { r: 0.004 }), 'enamel', '#4d584f', { p: [0, 0.57, 0] })
-    for (const s of [-1, 1]) K.add(box(0.07, 0.62, 0.03, { r: 0.004 }), 'enamel', '#4d584f', { p: [s * 0.255, 0.32, 0] })
+    K.add(box(0.58, 0.05, 0.03, { r: 0.004 }), 'enamel', '#e8dec6', { p: [0, 0.025, 0] })
+    K.add(box(0.58, 0.14, 0.03, { r: 0.004 }), 'enamel', '#e8dec6', { p: [0, 0.57, 0] })
+    for (const s of [-1, 1]) K.add(box(0.07, 0.62, 0.03, { r: 0.004 }), 'enamel', '#e8dec6', { p: [s * 0.255, 0.32, 0] })
     K.add(tube([[-0.22, 0.575, 0.05], [0, 0.575, 0.055], [0.22, 0.575, 0.05]], 0.009, { seg: 14, rs: 10 }), 'brass', '#a98652')
     for (const s of [-1, 1]) K.add(cyl(0.007, 0.007, 0.05, 10), 'brass', '#a98652', { p: [s * 0.2, 0.575, 0.03], r: [PI / 2, 0, 0] })
-    K.add(hanging(0.2, 0.34, 5, 13, 0.006), 'linen', '#c9bda6', { p: [0.08, 0.585, 0.066] })
+    K.add(hanging(0.2, 0.34, 5, 13, 0.006), 'linen', '#c97a58', { p: [0.08, 0.585, 0.066] })
   }))
   { const p = glassy(0.45, 0.46); p.position.set(0, 0.27, 0.004); ov.add(p) }
   ov.position.set(-1.35, 0.1, 0.565); P.oven = part(onWest(ov), (k) => (ov.rotation.x = 1.45 * k), { sec: 0.8, on: 'oven', off: 'oven-shut' })
@@ -251,7 +252,7 @@ export function kitchenParts(M, mwave) {
   // fridge and freezer doors
   for (const [id, dir, tint] of [['fridge', -1, [1, 0.93, 0.8]], ['freezer', 1, [0.8, 0.92, 1]]]) {
     const { z, w } = COLD[id], W = w - 0.006, h = 1.72, k0 = dir > 0 ? W - 0.05 : 0.05, D = hinged(M, [-z - (dir * w) / 2, 0.065, 0.585], dir, W, 1.65, (K) => {
-      K.add(box(W, h, 0.05, { r: 0.014, seg: 3 }), 'enamel', '#d5d2c6', { p: [W / 2, h / 2, 0.026] }); K.add(box(W - 0.07, h - 0.08, 0.006, { r: 0.002 }), 'enamel', '#e4e0d4', { p: [W / 2, h / 2, -0.001] })
+      K.add(box(W, h, 0.05, { r: 0.014, seg: 3 }), 'enamel', '#ece4d0', { p: [W / 2, h / 2, 0.026] }); K.add(box(W - 0.07, h - 0.08, 0.006, { r: 0.002 }), 'enamel', '#e4e0d4', { p: [W / 2, h / 2, -0.001] }); K.at({ p: [0, 0, 0.051] }, () => pinned(K, id, W))
       K.add(tube([[k0, 0.66, 0.05], [k0, 0.69, 0.085], [k0, 1.21, 0.085], [k0, 1.24, 0.05]], 0.009, { seg: 24, rs: 10 }), 'brass', '#a98652')
     }), inside = glow(w - 0.1, 1.62, tint, 0.5), g = new THREE.Group(); inside.position.set(-z, 0.93, 0.064); g.add(D.g, inside)
     P[id] = part(onWest(g), (k) => { D.set(k); inside.material.opacity = Math.min(1, k * 5); inside.visible = k > 0.01 }, { sec: 0.8, on: 'fridge', off: 'fridge-shut' })
@@ -270,7 +271,7 @@ export function kitchenParts(M, mwave) {
   const ml = glow(0.33, 0.196, [1, 0.8, 0.5], 0.5)
   ml.position.set(-0.05, 0.125, -0.14)
   mw.add(md.g, turn, ml)
-  inked(tasty(mw, false)); P.microwave = part(mw, (k) => md.set(k), { sec: 0.6, on: 'fridge', off: 'oven-shut' })
+  tasty(mw, false); P.microwave = part(mw, (k) => md.set(k), { sec: 0.6, on: 'fridge', off: 'oven-shut' })
   P.microwave.turn = turn
   P.microwave.light = (k) => { ml.material.opacity = k; ml.visible = k > 0 }
   P.microwave.light(0)
@@ -287,7 +288,7 @@ export function kitchenParts(M, mwave) {
   th.rotation.x = -PI / 2
   th.geometry.translate(0, 0.028, 0)
   { const o = new THREE.Mesh(th.geometry, th.material); o.position.y = -0.056; th.add(o) } // one line of heat in each slot
-  const tg = new THREE.Group(); tg.add(inked(tasty(body, false)), inked(tasty(lever, false)), inked(tasty(slices)), th); th.position.set(-1.87, Y + 0.181, 0.25); slices.visible = false
+  const tg = new THREE.Group(); tg.add(tasty(body, false), tasty(lever, false), tasty(slices), th); th.position.set(-1.87, Y + 0.181, 0.25); slices.visible = false
   P.toaster = part(onWest(tg), (k) => {
     lever.position.set(-1.87 + 0.142, Y + 0.14 - k * 0.075, 0.25)
     slices.position.set(-1.87, Y + 0.175 - k * 0.055, 0.25)

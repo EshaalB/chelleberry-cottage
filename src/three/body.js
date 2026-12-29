@@ -6,7 +6,8 @@ import { V, fbm, rng, box, lathe, sheet, tube } from './geo'
 import { kit } from './fittings'
 import { CLOTHES, FEET } from './clothes'
 import { COAT } from './hall'
-import { Drape, Swing, torso } from './drape'
+import { Drape, PIVOT, bendAt, torso } from './drape'
+import { Limb, skinned } from './rig'
 import { near } from './hands'
 import { point, ROOMS, toLocal } from './plan'
 import { SEATS } from './layout'
@@ -15,7 +16,7 @@ import { head, uppers } from './head'
 import { SKINS } from '../services/options'
 import { FLAT } from './materials'
 
-const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt)
+const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), glide = (v) => { const k = clamp(v); return k * k * k * (10 - 15 * k + 6 * k * k) }, damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt)
 const BUILD = { man: [1.05, 1.05, 1.03], woman: [0.95, 0.9, 0.93], none: [1, 1, 1] } // hand length, how broad, feet
 // knuckle, length, thickness, how far it points outwards. Palm down, fingers towards -z, thumb on the left: a right hand
 const FINGERS = [[-0.0305, 0.001, -0.093, 0.071, 0.0086, 0.07], [-0.0098, 0.0035, -0.0975, 0.079, 0.0089, 0.015], [0.0115, 0.002, -0.0945, 0.073, 0.0084, -0.04], [0.0308, -0.0025, -0.086, 0.057, 0.0073, -0.11]]
@@ -67,7 +68,7 @@ function hand(skin, right) {
   if (skin.userData.line) { const o = new THREE.SkinnedMesh(made.g, skin.userData.line); o.bind(m.skeleton, m.bindMatrix); o.boundingSphere = m.boundingSphere; o.scale.x = m.scale.x; g.add(o) } // the hair-thin line round everything you can touch
   const now = new Array(15).fill(0), to = new Array(15).fill(0), via = new Array(15).fill(0); let done = 1e9
   // under a sleeve the forearm draws in, so no skin shows through the cloth
-  g.userData.wrist = (q, bare, long) => { bones[16].quaternion.set(q.x, right ? q.y : -q.y, right ? q.z : -q.z, q.w); bare ? bones[16].scale.set(1, 1, long) : bones[16].scale.set(0.68, 0.68, 0.3) }
+  g.userData.wrist = (q, bare, long) => { bones[16].quaternion.set(q.x, right ? q.y : -q.y, right ? q.z : -q.z, q.w); bare ? bones[16].scale.set(1, 1, long) : bones[16].scale.set(0.68, 0.68, 0.17) }
   // angles: how far each of the fifteen joints is bent
   g.userData.pose = (angles, dt = 1, l = 14) => {
     // each starts gently and stops gently, the forefinger first and the little finger last
@@ -118,7 +119,7 @@ function skinOf() {
 function toes(g, s) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i), y = p.getY(i), k = clamp((-z - 0.165) * 30); if (k > 0 && y > 0.012) p.setY(i, y - k * 0.0035 * (0.5 - 0.5 * Math.cos(((x + s * 0.006) / 0.0155) * PI * 2 + PI))) } }
 const TH = 0.45, SH = 0.42 // thigh, shin
 const UP = 0.3, LOW = 0.45, ARM = 0.93 // upper arm, forearm, and the furthest a hand gets from the shoulder with both of them stretched
-const TROUSER = '#363b42', SOCK = '#8f877a', PLAIN = '#e4ded1', CARDIGAN = ['cardigan', '#7d9aa0', 'knit']
+const TROUSER = '#363b42', SOCK = '#8f877a', PLAIN = '#cdc3b1', CARDIGAN = ['cardigan', '#7d9aa0', 'knit']
 /** What is never drawn: where clothes would be, there are only squares of one plain colour, with nothing behind them. */
 const TILE = { uMid: { value: new THREE.Vector2() }, uPx: { value: 20 } }
 function mosaic() {
@@ -135,17 +136,16 @@ const dim = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString()
 
 export class Body {
   constructor(world) { this.w = world; this.damp = 0; this.g = null; this.reach = { k: 0, to: V(0, 0, 0), t: 0 }; this.k = { up: 0 }; this.a = V(); this.b = V(); this.c = V(); this.d = V(); this.q = new THREE.Quaternion(); this.m = new THREE.Matrix4(); this.pos = [V(), V()]; this.fits = new WeakMap(); this.act = null; this.foam = 0; this.gel = 0; this.rot = [new THREE.Quaternion(), new THREE.Quaternion()] }
-  /** A hand goes out to this, touches it, and comes back. */
-  touch(p) { this.reach.to.set(...p); this.reach.t = 1 }
+  /** A hand goes out to this, touches it, and comes back. knock: with the knuckles, three times. */
+  touch(p, knock = false) { Object.assign(this.reach, { t: 0, knock, on: true }).to.set(...p) }
   #make() {
     const M = this.w.rooms.living?.M ?? Object.values(this.w.rooms).find((o) => o.M)?.M; if (!M) return false
     this.M = M; this.g = new THREE.Group(); this.g.userData.air = true; this.g.name = 'you'
     this.skin = skinOf(); this.flesh = new THREE.MeshStandardMaterial({ color: SKINS[2], roughness: 0.6, envMapIntensity: 0.8 })
     this.arms = [1, -1].map((s) => { const g = new THREE.Group(), h = hand(this.skin, s > 0), sleeve = new THREE.Group(); g.add(h, sleeve); g.userData = { h, sleeve, suds: this.#suds(sleeve, h) }; this.g.add(g); return g })
-    const limb = (f, mat, c, knee) => kit(M, (K) => { K.add(f, mat, c); if (knee) K.add(new THREE.SphereGeometry(0.0625, 24, 16).scale(1, 1.04, 1), mat, c, { p: [0, 0, -TH] }) })
     this.blob = kit(M, (K) => K.add(new THREE.SphereGeometry(0.013, 20, 14).scale(1.3, 0.55, 1), 'liquid', '#dfe6d6', { p: [0, -0.021, -0.058] })); this.arms[1].add(this.blob)
     this.legs = [1, -1].map((s) => {
-      const thigh = limb(tubeOf(TH, 0.082, 0.062, { seed: s + 5, fold: 0.045 }), 'linen', TROUSER, true), shin = limb(tubeOf(SH, 0.063, 0.052, { seed: s + 9, fold: 0.06 }), 'linen', TROUSER)
+      const thigh = new THREE.Group(), shin = new THREE.Group(), leg = new Limb(M, 'linen', TROUSER, { name: s > 0 ? 'right-leg' : 'left-leg', a: TH, b: SH, seed: s + 5, prof: [[-0.03, 0.08], [0, 0.083], [0.16, 0.078], [0.34, 0.069], [TH, 0.0665], [0.58, 0.066], [0.72, 0.061], [0.84, 0.0575], [0.872, 0.059]] })
       const foot = new THREE.Group(), sock = kit(M, (K) => { // a knitted sock: heel, instep, toes; and its cuff up inside the trouser leg
         const p = [], ix = [], uv = [], n = 24, L = [[0.052, 0.03, 0.012, 0.012], [0.05, 0.036, 0.026, 0.03], [0.036, 0.044, 0.034, 0.044], [0.008, 0.048, 0.036, 0.049], [-0.03, 0.046, 0.037, 0.045], [-0.07, 0.038, 0.041, 0.037], [-0.115, 0.031, 0.0455, 0.03], [-0.155, 0.025, 0.0462, 0.0235], [-0.175, 0.0225, 0.0435, 0.0205], [-0.19, 0.021, 0.0365, 0.018], [-0.203, 0.02, 0.025, 0.0135], [-0.209, 0.019, 0.008, 0.005]]
         L.forEach(([z, y, rx, ry], i) => { for (let j = 0; j <= n; j++) { const a = (j / n) * PI * 2; p.push(Math.cos(a) * rx + (z < -0.1 ? -s * (z + 0.1) * -0.09 : 0), Math.max(0.002, y + Math.sin(a) * ry), z); uv.push(j / n, z * 4) } if (i) for (let j = 0; j < n; j++) { const a = (i - 1) * (n + 1) + j, b = a + n + 1; ix.push(a, a + 1, b, a + 1, b + 1, b) } })
@@ -154,13 +154,13 @@ export class Body {
       })
       const calf = new THREE.Group(); calf.add(new THREE.Mesh(lathe([[0, -0.05], [0.036, -0.036], [0.052, -0.01], [0.054, 0.02], [0.05, 0.07], [0.0535, 0.13], [0.052, 0.19], [0.044, 0.27], [0.036, 0.34], [0.034, 0.39], [0.037, SH]], { seg: 28, smooth: 60 }).rotateX(-PI / 2), this.flesh)) // a bare shin, from the knee
       const heap = kit(M, (K) => { for (const [y, r, q] of [[0.035, 0.066, 0.03], [0.07, 0.071, 0.028], [0.105, 0.064, 0.026], [0.135, 0.056, 0.02]]) K.add(new THREE.TorusGeometry(r, q, 14, 40).rotateX(PI / 2).scale(1, 0.75, 1), 'linen', TROUSER, { p: [Math.sin(y * 60) * 0.006, y, 0.02], r: [Math.sin(y * 90) * 0.12, 0, Math.cos(y * 70) * 0.1] }) }) // trousers, let down round the ankle
-      const cloth = []; sock.traverse((o) => o.isMesh && cloth.push([o, o.material])); foot.add(sock); this.g.add(thigh, shin, foot, calf, heap); return { s, thigh, shin, foot, sock, calf, heap, cloth, shoes: {}, at: V(), knee: V(), hip: V() }
+      const cloth = []; sock.traverse((o) => o.isMesh && cloth.push([o, o.material])); foot.add(sock); this.g.add(thigh, shin, foot, calf, heap, leg.mesh); return { s, leg, thigh, shin, foot, sock, calf, heap, cloth, shoes: {}, at: V(), knee: V(), hip: V() }
     })
     const tiles = mosaic(), quad = new THREE.PlaneGeometry(2.4, 2.4), vp = new THREE.Vector4(), mid = V(), size = V(); this.tiles = Array.from({ length: 13 }, () => { // they face whoever is looking, the mirror too
       const q = new THREE.Mesh(quad, tiles); q.frustumCulled = false; this.g.add(q)
       q.onBeforeRender = (r, s, c) => { r.getCurrentViewport(vp); mid.copy(this.tiles[0].position).project(c); TILE.uMid.value.set(vp.x + (mid.x + 1) / 2 * vp.z, vp.y + (mid.y + 1) / 2 * vp.w); TILE.uPx.value = Math.max(4, vp.w / 26); tiles.uniformsNeedUpdate = true; q.matrixWorld.compose(q.position, c.quaternion, size.setScalar(q.userData.r)) }; return q
     }); this.tiles.material = tiles
-    this.trunk = new THREE.Group(); this.g.add(this.trunk); this.hem = limb(tubeOf(0.24, 0.158, 0.15, { seed: 3, fold: 0.03, flat: 0.66 }), 'linen', TROUSER); this.trunk.add(this.hem)
+    this.trunk = new THREE.Group(); this.g.add(this.trunk); this.hem = kit(M, (K) => K.add(tubeOf(0.24, 0.158, 0.15, { seed: 3, fold: 0.03, flat: 0.66 }), 'linen', TROUSER)); this.trunk.add(this.hem)
     this.g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.moves = true } }); this.dressed = null; return true
   }
   /** For out of doors: a felt clog with a thick sole. */
@@ -178,22 +178,25 @@ export class Body {
   }
   /** Sleeves and front, in what you are wearing. */
   #dress(bare) {
-    const l = this.w.laundry, i = l.worn, key = bare ? 'bare' : l.coat ? 'coat' : `${i}`; if (this.dressed === key) return; this.dressed = key
+    const l = this.w.laundry, i = l.worn, key = bare ? 'bare' : `${i}:${l.coat}`; if (this.dressed === key) return; this.dressed = key
     // in layers, as you would put them on: a plain top, then what came off the rail, then a cardigan over a shirt or the coat over anything. Each shows a little past the next
-    const [, c, mat] = i === null ? [0, PLAIN, 'linen'] : CLOTHES[i], jumper = mat === 'knit', over = l.coat ? COAT : jumper ? null : CARDIGAN, [, oc, om] = over ?? [0, c, mat], thick = om === 'knit', clear = (g) => { for (const c of [...g.children]) if (!c.isInstancedMesh) { c.traverse((o) => o.geometry?.dispose()); c.removeFromParent() } }
+    const [, c, mat] = i === null ? [0, PLAIN, 'linen'] : CLOTHES[i], jumper = mat === 'knit', over = l.coat ? COAT : jumper || i === null ? null : CARDIGAN, [, oc, om] = over ?? [0, c, mat], thick = om === 'knit', clear = (g) => { for (const c of [...g.children]) if (!c.isInstancedMesh) { c.traverse((o) => o.geometry?.dispose()); c.removeFromParent() } }
     if (bare) { this.bust?.forEach((q) => q.traverse((o) => o.isMesh && (o.material = this.flesh))); return this.arms.forEach((a) => { const s = a.userData.sleeve; clear(s); near(a, this.w) }) }
-    this.arms.forEach((a, n) => { const s = a.userData.sleeve; clear(s); s.add(kit(this.M, (K) => { K.at({ p: [0, 0, 0.46] }, () => K.add(tubeOf(over ? 0.385 : 0.415, thick ? 0.063 : 0.058, thick ? 0.0445 : 0.043, { seed: n * 3 + 2, fold: thick ? 0.035 : 0.05, flat: 0.88 }), om, oc)); K.at({ p: [0, 0, 0.455] }, () => K.add(new THREE.SphereGeometry(1, 20, 12).scale(0.061, 0.054, 0.05), om, oc))
+    this.arms.forEach((a, n) => { const s = a.userData.sleeve; clear(s); s.add(kit(this.M, (K) => { 
       if (over) K.at({ p: [0, 0, 0.112] }, () => K.add(tubeOf(0.036, 0.0505, 0.049, { seed: 4, m: 6, fold: 0.012, flat: 0.88 }), om, oc)); else K.at({ p: [0, 0, 0.044] }, () => K.add(tubeOf(0.036, 0.0365, 0.0385, { seed: 5, m: 5, fold: 0.006, flat: 0.86 }), 'linen', PLAIN)) /* turned back; and a shirt cuff showing under a jumper */; if (over) K.at({ p: [0, 0, 0.1] }, () => K.add(tubeOf(0.05, 0.0405, 0.0385, { seed: 8, m: 5, fold: 0.03, flat: 0.87 }), mat, c)); K.at({ p: [0, 0, 0.062] }, () => K.add(tubeOf(0.046, jumper ? 0.0375 : 0.041, jumper ? 0.0355 : 0.0405, { seed: 8, m: 5, fold: jumper ? 0.012 : 0.006, flat: 0.86 }), mat, `${c}`)) })) })
-    this.front?.removeFromParent(); this.front = kit(this.M, (K) => { K.add(torso(), mat, c); if (jumper) K.add(new THREE.TorusGeometry(0.064, 0.0065, 8, 36), mat, dim(c, 0.86), { p: [0, 0, 0.046] }); else for (const s of [-1, 1]) K.add(sheet(8, 5, (u, v) => { const a = Math.PI / 2 + s * (0.12 + u * 2.6), R = 0.066 + v * 0.024 * (1 - u * 0.35); return V(Math.cos(a) * R, Math.sin(a) * R * 1.02, 0.056 - v * 0.03 - (1 - u) * 0.008) }, { lu: 0.2, lv: 0.03 }), mat, dim(c, 0.94)) }); this.trunk.add(this.front)
+    for (const q of this.sleeves ?? []) q.dispose() // one piece each, from the shoulder to the wrist
+    { const e = LOW - (over ? 0.074 : 0.046), r = thick ? 0.063 : 0.059; this.sleeves = [1, -1].map((s, n) => new Limb(this.M, om, oc, { name: s > 0 ? 'right-arm' : 'left-arm', a: UP, b: LOW, seed: n * 3 + 2, flat: 0.9, fold: thick ? 0.03 : 0.045, prof: [[-0.062, 0.004], [-0.055, 0.03], [-0.036, 0.05], [-0.008, 0.061], [0.03, 0.0645], [0.1, 0.063], [0.2, 0.06], [UP, r], [UP + 0.1, r - 0.003], [UP + e * 0.7, thick ? 0.05 : 0.049], [UP + e, thick ? 0.0445 : 0.043]] })); this.g.add(...this.sleeves.map((q) => q.mesh)) }
+    if (this.front) { this.front.traverse(o => o.geometry?.dispose()); this.front.removeFromParent() }
+    this.front = kit(this.M, (K) => { K.add(torso(), mat, c); if (jumper) K.add(new THREE.TorusGeometry(0.064, 0.0065, 8, 36), mat, dim(c, 0.86), { p: [0, 0, 0.046] }); else for (const s of [-1, 1]) K.add(sheet(8, 5, (u, v) => { const a = Math.PI / 2 + s * (0.12 + u * 2.6), R = 0.066 + v * 0.024 * (1 - u * 0.35); return V(Math.cos(a) * R, Math.sin(a) * R * 1.02, 0.056 - v * 0.03 - (1 - u) * 0.008) }, { lu: 0.2, lv: 0.03 }), mat, dim(c, 0.94)) }); { const all = []; this.front.traverse((m) => m.isMesh && all.push(m)); this.front = new THREE.Group(); this.spine = all.map((m) => { const q = skinned(m, ['chest', 'hips'], [0, 0], (x, y, z) => [[0, 1 - bendAt(-z)], [1, bendAt(-z)]]); this.front.add(q); return q.skeleton.bones }) } this.trunk.add(this.front) // the waist turns under the chest
     for (const q of this.drapes ?? []) { q.g.removeFromParent(); q.g.geometry.dispose() }
-    this.drapes = [new Drape(this.M[mat], c, { from: 0.38, to: jumper ? 0.57 : 0.63, off: 0.008, folds: 6 }), ...(jumper ? [new Drape(this.M.linen, PLAIN, { from: 0.45, to: 0.612, off: 0.002, folds: 6 })] : []), ...(over ? [new Drape(this.M[om], oc, { from: -0.036, to: l.coat ? 0.92 : 0.74, off: 0.018, gap: l.coat ? 0.7 : 1.15, folds: 8, thick: 0.006, trim: dim(oc, 0.72) })] : [])]; this.trunk.add(...this.drapes.map((q) => q.g))
-    this.bust?.forEach((q) => q.removeFromParent()); this.g.add(...(this.bust = uppers(this.M, om, oc)))
-    this.g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.moves = true } }); for (const a of [...this.arms, ...this.bust]) near(a, this.w); this.tucked = null
+    this.drapes = [new Drape(this.M[mat], c, { cloth: mat, from: 0.38, to: jumper ? 0.57 : 0.63, off: 0.008, folds: 6 }), ...(jumper ? [new Drape(this.M.linen, PLAIN, { from: 0.45, to: 0.612, off: 0.002, folds: 6 })] : []), ...(over ? [new Drape(this.M[om], oc, { cloth: l.coat ? 'painted' : om, from: -0.036, to: l.coat ? 0.92 : 0.74, off: 0.018, gap: l.coat ? 0.7 : 1.15, folds: 8, thick: 0.006, trim: dim(oc, 0.72) })] : [])]; this.trunk.add(...this.drapes.map((q) => q.g))
+    this.bust?.forEach(q => { q.traverse(o => o.geometry?.dispose()); q.removeFromParent() }); this.g.add(...(this.bust = uppers(this.M, om, oc)))
+    this.g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.moves = true } }); for (const a of [...this.arms, ...this.bust, ...this.sleeves.map((q) => q.mesh)]) near(a, this.w); this.tucked = null
   }
   /** Points a limb made along -z from a to b. */
   #along(o, a, b, up) { o.position.copy(a); this.m.lookAt(a, b, up); o.quaternion.setFromRotationMatrix(this.m) }
   step(dt) {
-    const w = this.w, seat = w.seat, bath = seat?.room === 'bath', bare = (bath && seat.eye[0] < 2.6) || w.inShower, on = w.opt.body !== false && !w.free && !w.shot && !w.climb && w.rooms[w.eyeRoom]?.scene
+    const w = this.w, seat = w.seat, bath = seat?.room === 'bath', bare = ((bath && seat.eye[0] < 2.6) || w.inShower) && w.laundry.worn === null, on = w.opt.body !== false && !w.free && !w.shot && !w.climb && w.rooms[w.eyeRoom]?.scene
     this.close = ['perch', 'cradle', 'stroke', 'tease'].includes(this.act?.kind) // round a small animal: there the fur has to cover what is behind it
     if (this.act) this.act.t += dt; this.foam = Math.max(0, this.foam - (w.inShower && w.on_.shower && !this.act ? dt / 7 : w.place === 'bath' ? 0 : dt / 5)); if (this.foam > 0.01 && w.inShower && w.on_.shower) w.wake()
     if (!on) { if (this.g) this.g.visible = false; return }
@@ -205,18 +208,23 @@ export class Body {
     }
     const m = w.me, cam = w.cam, eye = cam.position, hair = w.opt.hair ?? (w.opt.build === 'woman' ? 1 : 0), like = `${hair} ${w.opt.skin}`; if (this.like !== like) { this.like = like; this.head?.removeFromParent(); this.g.add(this.head = head(this.M, SKINS[w.opt.skin ?? 2], hair)) }
     { const h = this.head; h.position.copy(eye); h.rotation.set(m.pitch * 0.8, m.yaw + PI, 0, 'YXZ'); h.position.add(V(0, 0, 0.088).applyEuler(h.rotation)); h.visible = !bare }
-    const bed = seat ? seat === SEATS.bed : w.onBed, yaw = seat ? this.#facing(seat, dt) : (this.yaw = m.yaw), f = this.c.set(Math.sin(yaw), 0, Math.cos(yaw)).clone(), r = V(-Math.cos(yaw), 0, Math.sin(yaw))
+    const bed = seat ? seat === SEATS.bed : w.onBed, B = bed && seat ? w.bedding : 1, down = ease(clamp((B - 0.36) / 0.36)), back = ease(clamp((B - 0.6) / 0.4)), yaw = seat ? this.#facing(seat, down) : (this.yaw = m.yaw), f = this.c.set(Math.sin(yaw), 0, Math.cos(yaw)).clone(), r = V(-Math.cos(yaw), 0, Math.sin(yaw))
     const floor = seat ? point(seat.room, [seat.eye[0], seat.foot ?? 0, seat.eye[2]]).y : (w.foot ?? 0), lying = seat && bed, pond = seat === SEATS.pond
     // the trunk hangs a little behind your eyes, so looking down you see past it
     const neck = V(eye.x, eye.y - (w.bob ?? 0) * 0.6, eye.z).addScaledVector(f, -0.13 - clamp(-m.pitch) * 0.05), hip = neck.clone().addScaledVector(f, seat ? -0.02 : -0.05); hip.y = Math.max(neck.y - (seat ? 0.66 : w.low ? 0.6 : 0.68), floor + (seat?.cross ? 0.1 : 0.2)); if (seat?.top !== undefined) hip.y = Math.max(hip.y, point(seat.room, [0, seat.top, 0]).y + 0.085) // your legs lie on the seat; they used to run through it
-    if (lying) hip.copy(neck).addScaledVector(f, 0.56).setY(point(seat.room, [0, 0.67, 0]).y)
-    const legs = (!lying || w.isOn('covers')) && (pond || !w.wet) && !w.kneel; this.trunk.visible = !bare; if (this.tucked !== lying) near(this.trunk, w, !(this.tucked = lying)); for (const l of this.legs) { l.foot.visible = legs; l.thigh.visible = l.shin.visible = legs && !bare && !loo; l.calf.visible = legs && (bare || loo); l.heap.visible = legs && loo; for (const [o, m] of l.cloth) o.material = bare ? this.flesh : m } this.hem.visible = !loo
-    const top = neck.clone(); if (lying) top.addScaledVector(f, 0.07); top.y -= 0.2; this.trunk.position.copy(top); this.m.lookAt(top, hip, lying ? V(0, 1, 0) : f); this.trunk.quaternion.setFromRotationMatrix(this.m); this.hem.position.z = -0.43
-    if (this.trunk.visible) { const ph = (w.stride / 1.36) * PI * 2, s = (this.swing ??= new Swing()).step(dt, { vel: seat ? 0 : w.vel, yaw, ph, out: ROOMS[w.eyeRoom]?.out }); for (const q of this.drapes) q.lay(s, seat ? 0 : clamp(w.vel / 1.2), ph, seat) }
+    if (lying) hip.lerp(neck.clone().addScaledVector(f, 0.56), back).setY(point(seat.room, [0, 0.67, 0]).y)
+    const legs = (!lying || back < 0.5 || w.isOn('covers')) && (pond || !w.wet) && !w.kneel; this.trunk.visible = !bare; if (this.tucked !== lying) near(this.trunk, w, !(this.tucked = lying)); for (const l of this.legs) { l.foot.visible = legs; l.leg.mesh.visible = legs && !bare && !loo; l.calf.visible = legs && (bare || loo); l.heap.visible = legs && loo; for (const [o, m] of l.cloth) o.material = bare ? this.flesh : m } this.hem.visible = !loo
+    const top = neck.clone(); if (lying) top.addScaledVector(f, 0.07 * back); top.y -= 0.2; this.trunk.position.copy(top); this.m.lookAt(top, hip, lying ? f.clone().lerp(V(0, 1, 0), back).normalize() : f); this.trunk.quaternion.setFromRotationMatrix(this.m); this.hem.position.z = -0.43
+    if (this.trunk.visible) { const ph = (w.stride / 1.36) * PI * 2, go = seat ? 0 : clamp(w.vel / 1.2), out = ROOMS[w.eyeRoom]?.out, turn = Math.atan2(Math.sin(yaw - (this.hipYaw ?? yaw)), Math.cos(yaw - (this.hipYaw ?? yaw))); this.hipYaw = yaw - clamp(turn, -0.5, 0.5) * Math.exp(-7 * dt)
+      // the hips turn with the leg that goes forward and come round a moment after the chest; the chest rises as you breathe
+      const hips = this.q.setFromEuler(new THREE.Euler(0, Math.sin(ph) * 0.045 * go, Math.sin(ph) * 0.1 * go - clamp(turn, -0.5, 0.5) * 0.7)).clone(), breath = w.calm ? 0 : Math.sin(performance.now() / 1000 * 1.5) * 0.0022
+      for (const [chest, hip] of this.spine) { chest.position.y = breath; hip.quaternion.copy(hips); hip.position.copy(PIVOT).negate().applyQuaternion(hips).add(PIVOT) } this.hem.quaternion.copy(hips); this.hem.position.set(0, 0, -0.43).sub(PIVOT).applyQuaternion(hips).add(PIVOT)
+      this.trunk.updateMatrixWorld(); const inv = this.m.copy(this.trunk.matrixWorld).invert(), thighs = legs && this.legs[0].at.lengthSq() ? this.legs.map((l) => [l.hip.clone().applyMatrix4(inv), l.knee.clone().applyMatrix4(inv)]) : null
+      for (const q of this.drapes) q.lay(q.swing.step(dt, { vel: seat ? 0 : w.vel, yaw, ph, out }), go, ph, seat, hips, thighs) }
     if (legs) {
       const go = clamp(w.vel / 1.2), ph = (w.stride / 1.36) * PI * 2, run = clamp((w.vel - 1.6) / 1.4), side = w.side0 ?? 0
       for (const l of this.legs) {
-        const h = l.hip.copy(hip).addScaledVector(r, l.s * 0.085); if (lying || seat?.along) { this.#recline(l, h, f, r); continue }
+        const h = l.hip.copy(hip).addScaledVector(r, l.s * 0.085); if (lying || seat?.along) { this.#recline(l, h, f, r, down, dt); continue }
         const a = ph + (l.s > 0 ? 0 : PI), sw = Math.sin(a), lift = Math.max(0, Math.cos(a)), to = this.a.copy(hip).addScaledVector(r, l.s * (0.095 + (seat ? 0.02 : 0)))
         if (seat?.cross) { to.copy(hip).addScaledVector(f, l.s > 0 ? 0.4 : 0.27).addScaledVector(r, -l.s * 0.1); to.y = hip.y - 0.045 } // legs crossed
         else if (seat) { to.addScaledVector(f, 0.5); to.y = floor + 0.02 }
@@ -226,7 +234,7 @@ export class Body {
         const ank = this.b.copy(l.at).addScaledVector(f, -0.045); ank.y += 0.075
         const d = this.d.subVectors(ank, h), D = Math.min(d.length(), TH + SH - 0.004), x = clamp((TH * TH - SH * SH + D * D) / (2 * D), 0, TH), y = Math.sqrt(Math.max(0, TH * TH - x * x)); d.normalize()
         const bend = f.clone().multiplyScalar(seat?.cross ? 0.35 : 1).addScaledVector(r, l.s * (seat?.cross ? 1 : 0.1)); bend.addScaledVector(d, -bend.dot(d)).normalize(); l.knee.copy(h).addScaledVector(d, x).addScaledVector(bend, y)
-        this.#along(l.thigh, h, l.knee, f); const e = l.knee.clone().lerp(h, 0.02); this.#along(l.shin, e, ank, f)
+        this.#along(l.thigh, h, l.knee, f); const e = l.knee.clone().lerp(h, 0.02); this.#along(l.shin, e, ank, f); l.leg.pose(h, l.knee, ank, bend, dt, { out: ROOMS[w.eyeRoom]?.out })
         { const f = FEET[w.laundry.feet], c = pond ? null : f?.c ?? (ROOMS[w.place]?.out ? '#5b6157' : null); if (c && !bare && !l.shoes[c]) { const g = (l.shoes[c] = this.#clog(this.M, l.s, c)); g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.moves = true } }); l.foot.add(g) } for (const [k, g] of Object.entries(l.shoes)) g.visible = k === c && !bare && !loo }
         l.foot.position.copy(l.at).addScaledVector(f, -0.045 + 0.012); if (seat?.cross) { l.foot.position.copy(ank); l.foot.rotation.set(0.1, yaw + PI + l.s * 1.25, l.s * 0.9, 'YXZ') } else l.foot.rotation.set(w.up > 0 ? -0.5 : (-lift * 0.45 + Math.max(0, -sw) * 0.3) * go, yaw + PI + l.s * -0.12, 0, 'YXZ')
       }
@@ -241,14 +249,14 @@ export class Body {
     for (; n < this.tiles.length; n++) this.tiles[n].visible = false
   }
   /** Lying down with the blanket off: legs out along the bed, knees a little up, toes to the ceiling. */
-  #recline(l, h, f, r) {
-    const ank = this.b.copy(h).addScaledVector(f, 0.81).addScaledVector(r, l.s * 0.035); ank.y = h.y - 0.03
+  #recline(l, h, f, r, k = 1, dt = 0.016) { // k: 0 sat on the edge with both feet on the floor, 1 with your legs up on the bed
+    const ank = this.b.copy(h).addScaledVector(f, 0.42 + 0.39 * k).addScaledVector(r, l.s * 0.035); ank.y = h.y - 0.03 - (h.y - 0.11) * (1 - k) ** 1.5 + Math.sin(k * PI) * 0.06
     const d = this.d.subVectors(ank, h), D = Math.min(d.length(), TH + SH - 0.004), x = (TH * TH - SH * SH + D * D) / (2 * D); d.normalize(); l.at.copy(ank)
-    l.knee.copy(h).addScaledVector(d, x).addScaledVector(V(0, 1, 0).addScaledVector(d, -d.y).normalize(), Math.sqrt(Math.max(0, TH * TH - x * x))); this.#along(l.thigh, h, l.knee, V(0, 1, 0)); this.#along(l.shin, l.knee.clone().lerp(h, 0.02), ank, V(0, 1, 0))
-    l.foot.position.copy(ank).addScaledVector(f, 0.075); l.foot.rotation.set(1.35, Math.atan2(f.x, f.z) + PI + l.s * -0.2, 0, 'YXZ'); for (const g of Object.values(l.shoes)) g.visible = false; l.foot.position.y += 0.005
+    l.knee.copy(h).addScaledVector(d, x).addScaledVector(V(0, 1, 0).addScaledVector(d, -d.y).normalize(), Math.sqrt(Math.max(0, TH * TH - x * x))); this.#along(l.thigh, h, l.knee, V(0, 1, 0)); this.#along(l.shin, l.knee.clone().lerp(h, 0.02), ank, V(0, 1, 0)); l.leg.pose(h, l.knee, ank, V(0, 1, 0).addScaledVector(f, 0.4).normalize(), dt)
+    l.foot.position.copy(ank).addScaledVector(f, 0.012 + 0.063 * k); l.foot.position.y -= 0.075 * (1 - k); l.foot.rotation.set(1.35 * k, Math.atan2(f.x, f.z) + PI + l.s * -0.2, 0, 'YXZ'); for (const g of Object.values(l.shoes)) g.visible = false; l.foot.position.y += 0.005
   }
   /** Sitting down, your lap stays where the chair is while you look about. */
-  #facing(s, dt) { const a = point(s.room, s.eye), b = point(s.room, s === SEATS.bed ? [s.eye[0] + 1, 0, s.eye[2]] : s.lap ?? s.look); return (this.yaw = Math.atan2(b.x - a.x, b.z - a.z)) }
+  #facing(s, down) { const a = point(s.room, s.eye), b = point(s.room, s === SEATS.bed ? [s.eye[0] + Math.sin(down * PI / 2), 0, s.eye[2] + Math.cos(down * PI / 2)] : s.lap ?? s.look); return (this.yaw = Math.atan2(b.x - a.x, b.z - a.z)) }
   /** The end of your pointing finger, where a bird can sit. */
   perchAt() { const w = this.w; return this.g?.visible && this.act?.kind === 'perch' ? this.arms[0].localToWorld(V(-0.03, 0.0135, -0.135)) : w.cam.localToWorld(V(-0.03, -0.1, -0.52)) }
   /** Rubbing your hair, your arms, your shoulders; a palm held out: where a hand is in the middle of that. Everything as you see it. */
@@ -271,11 +279,24 @@ export class Body {
       const d0 = L(0, -0.45, 0.9, 1), p0 = L(0, -0.9, -0.4, 1), d1 = L(-s * 0.1, 0.9 * k - 0.2, 1 - k * 0.95, 1), p1 = L(0, 1 - k, -k - 0.1, 1), d = d0.lerp(d1, e).normalize(), p = p0.lerp(p1, e).normalize(), at = q.clone().addScaledVector(d, -0.078).addScaledVector(p, -0.03)
       return [at.lerp(L(s * (0.25 - k * 0.04), -0.6 + k * 0.36, 0.32 + Math.sin(k * PI) * 0.09), e), d, p, 0.88, 0.8, 0]
     }
+    if (kind === 'change') {
+      const lift = Math.sin(PI * clamp(t / 0.72))
+      const open = ease(clamp((t - 0.5) / 0.32))
+      return [C(s * (0.105 + open * 0.11), -0.52 + lift * 0.58, -0.3 + lift * 0.07),
+        D(-s * 0.3, 0.52 + lift * 0.33, -0.65), D(-s * 0.65, -0.3, 0.85), 0.72 - open * 0.55, 0.6, 0]
+    }
+    if (kind === 'blanket') { // both hands take the hem and draw it up over you
+      const L = this.level, e = glide((t - 0.55) / 1.25), on = glide(t / 0.5), off = 1 - glide((t - 2.1) / 0.5); return [this.restAt(s).lerp(L(s * 0.17, -0.2 - 0.05 * e, 0.62 - 0.36 * e), on * off), L(-s * 0.2, 0.1, 1, 1), V(0, -1, 0), 0.2 + 0.62 * glide((t - 0.35) / 0.25) * off, 0.65 * on * off, 0]
+    }
+    if (kind === 'sluice') { // the lather comes off: palms from your hair, down your face and neck, and away
+      const u = (t % 1.5) / 1.5, e = ease(clamp(u / 0.72)), away_ = Math.sin(clamp((u - 0.72) / 0.28) * PI); return [C(s * (0.1 - 0.035 * e), 0.09 - 0.36 * e, -0.21 - 0.05 * e - 0.07 * away_), D(-s * (0.3 + 0.2 * e), 0.9 - 0.5 * e, -0.1), D(-s * 0.3, 0.05, 1), 0.2, 0.2, 0]
+    }
     if (kind === 'palm') return n ? [C(-0.1, -0.2, -0.4), D(0.72, 0.06, -0.55), D(0.05, 1, 0.12), 0.24, 0.2, 0] : null
     if (kind === 'hair') { const p = t * 6.4 + n * 2.1; return [C(s * (0.132 + Math.sin(p) * 0.017), 0.062 + Math.cos(p) * 0.02, -0.235 + Math.sin(p * 0.5) * 0.014), D(-s * (0.42 + Math.sin(p) * 0.12), 0.86, 0.2), D(-s * 0.45, 0.05, 0.9), 0.42 + Math.sin(p * 1.0) * 0.17, 0.3, 0] }
     if (kind === 'rinse' || kind === 'face') { // under the tap, one hand over the other; or a cupful, up to your face
+      const phase = kind === 'rinse' ? ease(clamp((t - 2.45) / 0.55)) : 0
       const B = this.act.to, u = (t % 1.8) / 1.8, e = kind === 'rinse' ? 0 : u < 0.36 ? 0 : u < 0.52 ? ease((u - 0.36) / 0.16) : u < 0.84 ? 1 : 1 - ease((u - 0.84) / 0.16), rub = kind === 'rinse' ? Math.sin(t * 7.5 + n * PI) * 0.032 : Math.sin(t * 13) * 0.013 * e, rubZ = kind === 'rinse' ? Math.cos(t * 7.5 + n * PI) * 0.02 : 0, rubY = kind === 'rinse' ? Math.sin(t * 3.8 + n * PI) * 0.016 : 0
-      const cup = kind === 'rinse' ? [B.clone().addScaledVector(D(1, 0, 0), s * (0.048 + rub)).add(V(0, (n ? -0.014 : 0.014) + rubY, 0)).addScaledVector(D(0, 0, 1), 0.075 + rubZ), D(-s * 0.72, -0.12, -0.7), V(0, n ? 1 : -1, 0), 0.32 + rub * 3.5, 0.3] : [B.clone().addScaledVector(D(1, 0, 0), s * 0.052).add(V(0, -0.03, 0)).addScaledVector(D(0, 0, 1), 0.1), D(-s * 0.22, -0.1, -1), V(-s * 0.45, 1, 0).normalize(), 0.34, 0.3]
+      const cup = kind === 'rinse' ? [B.clone().addScaledVector(D(1, 0, 0), s * (0.048 + rub)).add(V(0, (n ? -0.014 : 0.014) + rubY, 0)).addScaledVector(D(0, 0, 1), 0.12 * (1 - phase) + rubZ * (1 - phase * 0.65)), D(-s * (0.72 - phase * 0.35), -0.12, -0.7), V(0, n ? 1 : -1 + phase * 2, phase * 0.35), 0.32 + rub * 3.5, 0.3] : [B.clone().addScaledVector(D(1, 0, 0), s * 0.052).add(V(0, -0.03, 0)).addScaledVector(D(0, 0, 1), 0.1), D(-s * 0.22, -0.1, -1), V(-s * 0.45, 1, 0).normalize(), 0.34, 0.3]
       const up = [C(s * 0.06, -0.145 + rub, -0.2), D(-s * 0.14, 0.96, -0.12), D(-s * 0.2, 0.1, 1)]
       return [this.reachable(n, cup[0].lerp(up[0], e), 0.72), cup[1].lerp(up[1], e).normalize(), cup[2].lerp(up[2], e).normalize(), cup[3] * (1 - e * 0.5), cup[4], 0]
     }
@@ -355,22 +376,23 @@ export class Body {
   #wash = null
   /** Lays a hand on what you carry and closes it; the answer is kept, so afterwards hand and thing move as one. */
   #hold(n, it, P, dir, palm, put, o = {}) {
-    const g = it.g, hold = this.w.hands.held, k = hold?.it === it ? hold.k : 1, list = this.fits.get(it) ?? this.fits.set(it, []).get(it), key = `${(it.hold ?? 0).toFixed(2)}${it.tip ? 1 : 0}${it.open ? 1 : 0}${it.in?.length ?? 0}${it.done ?? 0}`, was = list[n]
+    const g = it.g, hold = this.w.hands.held, k = hold?.it === it ? hold.k : 1, list = this.fits.get(it) ?? this.fits.set(it, []).get(it), key = `${(it.hold ?? 0).toFixed(2)}${it.tip ? 1 : 0}${it.open ? 1 : 0}${it.in?.length ?? 0}`, was = list[n]
     if (was?.key === key && was.angles) {
       this.m.compose(was.p, was.q, V(1, 1, 1)).premultiply(g.matrixWorld); const z = V().setFromMatrixColumn(this.m, 2), y = V().setFromMatrixColumn(this.m, 1)
       const at = V().setFromMatrixPosition(this.m)
-      return put(n, k < 1 ? this.reachable(n, at) : at, z.negate(), y.negate(), 0, 0, 0, k < 1 ? 26 : 70, was.angles, clamp(k * 3))
+      return put(n, k < 1 ? this.reachable(n, at, 0.84) : at, z.negate(), y.negate(), 0, 0, 0, k < 1 ? 26 : 70, was.angles, clamp(k * 3))
     }
-    if (was?.key === key && ++was.n > 0 && !hold?.lift && !hold?.over && Math.abs(hold?.sweep ?? 0) < 0.01) {
+    if (was?.key === key && ++was.n > 0 && !hold?.over && Math.abs(hold?.sweep ?? 0) < 0.01) {
       const z = dir.clone().normalize().negate(), y = palm.clone().negate(); y.addScaledVector(z, -y.dot(z)).normalize(); const H = new THREE.Matrix4().makeBasis(V().crossVectors(y, z), y, z).setPosition(P), fit = grasp(g, H, n === 1, made.joints, { ...o, size: this.arms[n].userData.h.scale })
       H.setPosition(P.clone().addScaledVector(y, fit.push)).premultiply(new THREE.Matrix4().copy(g.matrixWorld).invert()); was.p = V(); was.q = new THREE.Quaternion(); H.decompose(was.p, was.q, V()); was.angles = fit.angles
     } else if (was?.key !== key) list[n] = { key, n: 0 }
-    if (k < 1) P = this.reachable(n, P)
+    if (k < 1) P = this.reachable(n, P, 0.84)
     put(n, P, dir, palm, k < 0.3 ? 0.08 : o.curl ?? 0.4, k < 0.3 ? 0.05 : 0.3, 0, k < 1 ? 15 : 60)
   }
   #hands(dt, neck, f, r, seat, bare, legs) {
     const w = this.w, cam = w.cam, eye = cam.position, hands = w.hands, held = hands.held?.it ?? (hands.busy && hands.lifted?.g.parent && hands.lifted.g.getWorldPosition(this.a).distanceTo(neck) < 1.3 ? hands.lifted : null), R = this.reach, calm = w.calm, [Hr, Hl] = this.arms
-    R.t = Math.max(0, R.t - dt / 0.62); const go = R.t > 0 ? Math.sin(Math.min(1, (1 - R.t) * 1.15) * PI) ** 0.8 : 0, C = (x, y, z) => cam.localToWorld(V(x, y, z)), sway = calm ? 0 : Math.sin((w.stride / 1.36) * PI * 2) * clamp(w.vel / 1.4), idle = calm ? 0 : Math.sin(performance.now() / 900) * 0.002
+    R.t += dt; if (R.t > (R.knock ? 1.5 : 0.8)) R.on = false // out fast and smooth, slow into the touch, a small press, and home without hurry
+    const go = !R.on ? 0 : R.knock ? glide(R.t / 0.4) * (1 - glide((R.t - 1.0) / 0.5)) : (glide(R.t / 0.3) + Math.sin(clamp((R.t - 0.26) / 0.14) * PI) * 0.03) * (1 - glide((R.t - 0.38) / 0.42)), C = (x, y, z) => cam.localToWorld(V(x, y, z)), sway = calm ? 0 : Math.sin((w.stride / 1.36) * PI * 2) * clamp(w.vel / 1.4), idle = calm ? 0 : Math.sin(performance.now() / 900) * 0.002
     // by your sides
     const rest = (s) => { if (lying) { const p = neck.clone().addScaledVector(r, s * 0.29).addScaledVector(f, 0.5); p.y = point('living', [0, 0.655, 0]).y + (w.isOn('covers') ? 0 : 0.03); return p } if (seat && legs) { const l = this.legs.find((q) => q.s === s); return l.knee.clone().lerp(l.hip, seat.cross ? 0.12 : 0.36).addScaledVector(r, -s * (seat.cross ? 0 : 0.01)).add(V(0, 0.098 + idle, 0)) } const p = neck.clone().addScaledVector(r, s * 0.235).addScaledVector(f, (seat ? 0.36 : 0.13) - s * sway * 0.2); p.y -= (seat ? 0.56 : 0.82) - Math.abs(sway) * 0.03 + idle; return p }, dRest = (s) => (lying ? f.clone().addScaledVector(r, -s * 0.15) : seat ? f.clone().addScaledVector(r, -s * (seat.cross ? -0.25 : 0.12)).add(V(0, seat.cross ? -0.35 : -0.04, 0)) : V(0, -1, 0).addScaledVector(f, 0.32 - s * sway * 0.5)).normalize()
     const D = (x, y, z) => V(x, y, z).applyQuaternion(cam.quaternion).normalize(), elbow = (s) => { const el = neck.clone().addScaledVector(r, s * 0.27).addScaledVector(f, 0.02); el.y -= 0.42; return el }
@@ -382,7 +404,7 @@ export class Body {
       const s = n ? -1 : 1, wd = a.userData.wide ?? 1, sh = shoulder(n), way = this.pos[n].clone().sub(sh), D = Math.max(0.05, way.length()), k = clamp(D / (UP + LOW - 0.012), 1, ARM / (UP + LOW)), u = UP * k, q = LOW * k; way.divideScalar(D)
       const at = clamp((u * u - q * q + D * D) / (2 * D), -u, u), pole = r.clone().multiplyScalar(s * (lying ? 0.4 : 0.07)).addScaledVector(f, lying ? 0 : -0.14); pole.y -= lying ? 0.05 : 0.18; pole.addScaledVector(way, -pole.dot(way)).normalize()
       const el = sh.clone().addScaledVector(way, at).addScaledVector(pole, Math.sqrt(Math.max(0, u * u - at * at))), up_ = this.bust?.[n], back = el.clone().sub(this.pos[n]), long = back.length() / 0.45, sl = a.userData.sleeve; back.normalize(); sl.scale.set(wd, wd, long)
-      if (up_) { up_.visible = true; this.#along(up_, sh, el, f); up_.scale.set(wd, wd, sh.distanceTo(el)) }
+      this.sleeves?.[n] && (this.sleeves[n].mesh.visible = !bare); if (!bare && this.sleeves) this.sleeves[n].pose(sh, el, this.pos[n], pole, dt, { up: y, wide: wd, out: ROOMS[w.eyeRoom]?.out }); if (up_) { up_.visible = bare; this.#along(up_, sh, el, f); up_.scale.set(wd, wd, sh.distanceTo(el)) }
       this.m.lookAt(back, V(0, 0, 0), y); sl.quaternion.setFromRotationMatrix(this.m).premultiply(this.q.copy(a.quaternion).invert()); a.userData.h.userData.wrist(sl.quaternion, bare, long)
     }
     this.put = put; this.elbowAt = elbow; this.restAt = rest
@@ -399,7 +421,7 @@ export class Body {
     // the hand shower by the lavatory
     const head = !held && w.place === 'bath' && w.isOn('shattaf') && w.shattaf, spray = head && head.getWorldPosition(V()); if (spray && Math.hypot(w.me.x - w.parts.shattaf.home.x, w.me.z - w.parts.shattaf.home.z) > 1.7) w.toggle('shattaf', false) // you have walked off with nothing in your hand: it goes back on its hook
     else if (spray) {
-      const S = w.parts.shattaf, L = this.level, sitting = seat === SEATS.toilet, at = sitting ? L(0.26, -0.44, 0.24) : L(0.24, -0.28 + clamp(-w.me.pitch) * 0.05, 0.42), to = V(); let bowl = sitting, cup = null
+      const S = w.parts.shattaf, L = this.level, sitting = seat === SEATS.toilet, at = sitting ? L(0.30, -0.30, 0.40) : L(0.24, -0.28 + clamp(-w.me.pitch) * 0.05, 0.42), to = V(); let bowl = sitting, cup = null
       if (sitting) to.copy(S.bowl(at, true)); else { // where you look: in the bowl, into a bucket, or on the floor
         const g = cam.getWorldDirection(V()), hit = (y) => eye.clone().addScaledVector(g, g.y < -0.05 ? Math.min(2.2, (y - eye.y) / g.y) : 1.6), rim = hit(0.33); cup = hands.under(rim.x, rim.z, 0.1); bowl = !cup && S.bowl(rim)
         if (cup) cup.g.getWorldPosition(to).setY(cup.g.getWorldPosition(V()).y + cup.tall * 0.4); else if (bowl) to.copy(S.bowl(rim, true)); else { to.copy(hit(0.01)); const [x, z] = toLocal('bath', to.x, to.z), q = point('bath', [clamp(x, 0.05, 3.75), to.y, clamp(z, 0.05, 2.95)]); to.x = q.x; to.z = q.z }
@@ -448,8 +470,13 @@ export class Body {
     }
     // empty: one goes out to what you use
     if (go > 0.02 && !this.act) {
+      if (R.knock) { // a loose fist, swung from the wrist: the knuckles meet the wood three times
+        const hit = [0, 0.2, 0.4].reduce((m, t) => Math.max(m, Math.exp(-(((R.t - 0.42 - t) / 0.05) ** 2))), 0), on = R.to.clone().sub(neck).setY(0).normalize(), P = R.to.clone().addScaledVector(on, -0.125 - 0.05 * (1 - hit)); P.y += 0.01 - 0.035 * hit
+        const d = on.clone().multiplyScalar(0.45 + 0.4 * hit).add(V(0, 0.95 - 0.75 * hit, 0)).normalize(), from = rest(1)
+        put(0, from.lerp(P, go), dRest(1).lerp(d, go).normalize(), r.clone().multiplyScalar(-1).lerp(on.clone().multiplyScalar(0.8).add(V(0, -0.35, 0)), go).normalize(), 0.36 + 0.56 * go, 0.3 + 0.45 * go, 0, 60); return free(1)
+      }
       const from = rest(1), to = R.to.clone(), sh = neck.clone().addScaledVector(r, 0.17); sh.y -= 0.22; const d = to.clone().sub(sh), L = d.length(); d.normalize(); to.copy(sh).addScaledVector(d, Math.min(L - 0.16, 0.7)); const mid = from.clone().lerp(to, go); mid.y += Math.sin(go * PI) * 0.03
-      put(0, mid, dRest(1).lerp(d, Math.min(1, go * 1.6)), r.clone().multiplyScalar(-1).lerp(V(0, -1, 0), 0.75 * go), 0.36 + 0.3 * go, 0.3, go, 40)
+      put(0, mid, dRest(1).lerp(d, Math.min(1, go * 1.6)), r.clone().multiplyScalar(-1).lerp(V(0, -1, 0), 0.75 * go), 0.36 - 0.22 * Math.sin(Math.min(1, go) * PI) + 0.3 * go, 0.3, clamp(go), 40) // the hand opens on its way and closes as it arrives
     } else free(0)
     free(1)
   }

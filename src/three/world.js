@@ -9,7 +9,7 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js'
 import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { surfaces } from './textures'
-import { craft, craftIn, base, keep, makeMaterials, Slots, lite, alike, kinds, lineRes, inked } from './materials'
+import { craft, craftIn, base, keep, makeMaterials, Slots, lite, alike, kinds } from './materials'
 import { Kit, box, cyl, lathe, noise, detail, V, sheet, fbm, tint } from './geo'
 import * as S from './set'
 import * as LV from './living'
@@ -33,7 +33,7 @@ import { beam, mist } from './air'
 import { LOOKS, options } from '../services/options'
 import { COLD, ROOMS, DOORS, LEVELS, LADDERS, WINDOWS, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side, seated } from './plan'
 import { arrive } from '../content/weather'
-import { light, mix, LAMPS, lampOn, graded, sunAt } from './modes'
+import { light, mix, LAMPS, lampOn, graded, crisp, sunAt } from './modes'
 import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, inward, flush, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
 import { Knitting } from './knit'
 import { Laundry } from './clothes'
@@ -60,7 +60,7 @@ import { View, wetGlass, canvasTex, sparks, time } from './fx'
 import { Weather, wx, foot, ripple } from './weather'
 
 /** How far to carry the eye so that the big window looks out of its copy in the garden's wall, and what of the garden to fold away. */
-const backView = () => { const e = rectOf('garden', ROOMS.garden.size), [a] = toWorld('living', (WINDOWS.living.x0 + WINDOWS.living.x1) / 2, 0); return { dx: toWorld('garden', (WINDOWS.back.x0 + WINDOWS.back.x1) / 2, 0)[0] - a, clip: [e[0], e[1] + 0.8, e[2], e[3]] } }
+const backView = () => { const e = rectOf('garden', ROOMS.garden.size), [a] = toWorld('living', (WINDOWS.living.x0 + WINDOWS.living.x1) / 2, 0); return { dx: toWorld('garden', (WINDOWS.back.x0 + WINDOWS.back.x1) / 2, 0)[0] - a, clip: [e[0], e[1] + 1.3, e[2], e[3]] } } // past the tool cupboard, or it is cut in half
 export { THINGS, PLACES, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor }
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -75,7 +75,7 @@ const FINGER = 30, FULL = [-1, -1, 1, 1], TB = LV.TABLE
 const only = import.meta.env?.DEV && new URLSearchParams(location.search).get('only') // the test page can build just the rooms it needs
 const ORDER = ['porch', 'hall', 'living', 'kitchen', 'bath', 'garden'].filter((id, i) => i < 2 || !only || only.includes(id))
 // what the house keeps as you left it (water, flames and appliances are not left running)
-const KEEP = [...LAMPS, 'fire', 'tv', 'wardrobe', 'robe-drawer', 'bedside', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'shower-heat', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door']
+const KEEP = [...LAMPS, 'fire', 'tv', 'wardrobe', 'robe-drawer', 'bedside', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'shower-heat', 'bath-heat', 'basin-heat', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door']
 
 /** No graphics chip at all, or one the browser has been told not to use: the processor draws everything. */
 const chipless = (r) => {
@@ -115,7 +115,7 @@ const MADE = ['porch', 'hall', 'living', 'bath', 'kitchen', 'garden'] // rooms d
 const SOFT = ['knit', 'knit-bed', 'knit-sofa', 'bowl', 'alarm', 'focus'] // close looks at one thing, with nothing to read around it
 const INPUT = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'wheel', 'touchmove'] // any of these: somebody is playing
 const SLOW = 10 // ms for the trial above which only the lightest picture will do
-const PIXELS = [0.8e6, 1.25e6, 2.6e6] // the most each level will draw, however big the screen is
+const PIXELS = [1.5e6, 2e6, 3e6] // the most each level will draw, however big the screen is
 function pickTier(r) {
   const q = new URLSearchParams(location.search).get('quality')
   if (import.meta.env.DEV && q) return Number(q)
@@ -161,7 +161,7 @@ export class World {
     r.debug.checkShaderErrors = import.meta.env.DEV && /[?&]shaders/.test(location.search)
     this.auto = pickTier(r); this.tier = Math.max(0, this.auto); if (import.meta.env.DEV) this.trial = () => trial(r)
     this.opt = options.all(this.auto); this.simple = Boolean(this.opt.simple); this.off = options.on(() => this.setOptions()); this.bare = !this.opt.outside; this.way = leavesOnTheWind()
-    detail.k = this.simple ? 0.3 : [0.5, this.coarse ? 0.55 : 0.72, 1][this.tier]; lite.on = this.tier === 0; if (!this.coarse && this.tier < 2) this.fine = 2
+    detail.k = this.simple ? 0.42 : [0.7, this.coarse ? 0.7 : 0.85, 1][this.tier]; lite.on = this.tier === 0; if (!this.coarse && this.tier < 2) this.fine = 2
     r.toneMapping = THREE.NeutralToneMapping // painted colours should come out as they were mixed
     r.shadowMap.enabled = !this.simple
     r.shadowMap.type = THREE.VSMShadowMap
@@ -259,8 +259,8 @@ export class World {
     if (this.simple) simply(o.scene)
     this.#bulbs(o); this.#apply()
     // compile in the background, so nothing stutters when the door opens
-    const blank = (this.blank ??= (() => { const s = new THREE.Scene(); s.background = new THREE.Color(0.05, 0.05, 0.05); return this.pm.fromScene(s, 0, 0.1, 10, { size: this.envSize }) })())
-    o.scene.environment = blank.texture
+    this.blank ??= (() => { const s = new THREE.Scene(); s.background = new THREE.Color(0.05, 0.05, 0.05); return this.pm.fromScene(s, 0, 0.1, 10, { size: this.envSize }) })()
+    o.scene.environment = this.blank.texture
     await this.#ready(o.scene)
     kinds().removeFromParent()
     await rest?.()
@@ -313,7 +313,7 @@ export class World {
     this.#lamp(o, [1.02, 2.3, 2.75], 0.09, 'hall-light')
     const s = LV.shade(o.M, 0.07, 0.115, 0.15); s.position.set(1.89, 1.09, 1.115); this.#sw(s, 'hall-light'); o.root.add(s)
     this.clock3 = HL.clock(o.M, 0.15); this.clock3.position.set(0.004, 1.72, 3.65); this.clock3.rotation.y = Math.PI / 2; o.root.add(this.clock3)
-    this.#parts(o, HL.hallParts(o.M)); this.keys = this.parts.keys.g
+    this.#parts(o, HL.hallParts(o.M)); o.root.add(HL.hallKeys(o.M))
   }
   _living(o) { for (const [k, z] of Object.entries(LV.ZONE)) if (k !== 'n') { const g = (o.zone[k] = new THREE.Group()); g.position.set(...z.p); g.rotation.y = z.r; o.root.add(g) } return LV.jobs }
   async _living2(o, rest) {
@@ -326,20 +326,20 @@ export class World {
     const { x0, x1, y0, y1 } = WINDOWS.living, w = x1 - x0, cx = (x0 + x1) / 2
     this.curtains = new THREE.Group(); this.curtains.userData.curtains = true
     const ironMat = new THREE.MeshStandardMaterial({ color: '#56504a', roughness: 0.46, metalness: 0.1 })
-    const curtainMat = new THREE.MeshStandardMaterial({ color: '#f0ebe1', roughness: 0.92, side: THREE.DoubleSide, vertexColors: true })
-    const poleGeo = cyl(0.011, 0.011, w + 0.95, 14); tint(poleGeo, '#56504a'); poleGeo.applyMatrix4(new THREE.Matrix4().compose(V(cx, y1 + 0.17, 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), V(1, 1, 1)))
+    const curtainMat = o.M.slot('linen', 'curtain') // the colour and pattern you picked
+    const poleGeo = cyl(0.011, 0.011, w + 0.95, 14); poleGeo.applyMatrix4(new THREE.Matrix4().compose(V(cx, y1 + 0.17, 0.09), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), V(1, 1, 1)))
     this.curtains.add(new THREE.Mesh(poleGeo, ironMat))
     for (const s of [-1, 1]) {
       const end = new THREE.Mesh(new THREE.SphereGeometry(0.022, 18, 14), ironMat); end.position.set(cx + s * (w / 2 + 0.485), y1 + 0.17, 0.09); this.curtains.add(end)
       const edge = cx + s * (w / 2 + 0.42), inner = cx + s * (w / 2 - 0.02)
       const g = new THREE.Group()
-      const sheetGeo = sheet(150, 44, (u, v) => {
+      const sheetGeo = tint(sheet(150, 44, (u, v) => {
         const open = 1 - 0.16 * Math.sin(v * Math.PI) * u
         const x = edge + (inner - edge) * u * open
         const ph = u * 46 + fbm(u * 5, v * 0.7, s * 4, 2) * 2.4
         const amp = 0.022 + v * 0.016
         return V(x + Math.cos(ph) * 0.006, y1 + 0.155 - v * 1.84, 0.095 + Math.sin(ph) * amp + fbm(u * 3, v * 2, s, 3) * 0.02)
-      }, { lu: 1.3, lv: 1.84 }); tint(sheetGeo, '#fff')
+      }, { lu: 1.3, lv: 1.84 }), '#fff') // tint hands back a new piece; without its colours the cloth is drawn black
       const sheetMesh = new THREE.Mesh(sheetGeo, curtainMat); sheetMesh.userData.curtainSheet = true; sheetMesh.userData.side = s; g.add(sheetMesh)
       for (let i = 0; i < 8; i++) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0025, 8, 18), ironMat); ring.position.set(edge + ((inner - edge) * i) / 7.4, y1 + 0.163, 0.09); ring.rotation.set(0, Math.PI / 2 + 0.2, 0); g.add(ring)
@@ -356,7 +356,7 @@ export class World {
     put('booklets', P.guides(M, GUIDES), [0, 0, 0], 0, 'books')
     put('sparks', sparks(this.tier ? 90 : 40), [11.83, 0.49, 0.62], 0, 'fire')
     put('standLamp', LV.shade(M), [LV.LAMP.x, 1.46, LV.LAMP.z]); this.#sw(this.standLamp, 'stand-light')
-    const lights = CZ.string(Array.from({ length: 2 }, (_, i) => [[-0.34 + i * 1.86, 2.5, 0.05], [1.52 + i * 1.86, 2.5, 0.05]])); this.#sw(lights, 'string-light'); const glow = CZ.halo(2.6, 1.5); glow.name = 'fireglow'; glow.position.set(...LV.zoned('fire', [S.HEARTH.cx, 0.45, 0.42]).toArray()); o.root.add(lights, glow)
+    const lights = CZ.string(Array.from({ length: 2 }, (_, i) => [[-0.34 + i * 1.86, 2.5, 0.05], [1.52 + i * 1.86, 2.5, 0.05]])); for (const x of [-0.34, 1.52, 3.38]) { const n = new THREE.Mesh(cyl(0.0035, 0.0035, 0.06, 10).rotateX(Math.PI / 2), M.brass); n.position.set(x, 2.503, 0.028); const b = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 14, 10), M.brass); b.position.set(x, 2.503, 0.058); lights.add(n, b) } this.#sw(lights, 'string-light'); const glow = CZ.halo(2.6, 1.5); glow.name = 'fireglow'; glow.position.set(...LV.zoned('fire', [S.HEARTH.cx, 0.45, 0.42]).toArray()); o.root.add(lights, glow)
     const flames = this.fireplace.children.at(-1), hy = flames.scale.y, hx = flames.scale.x
     this.flames = (k) => { flames.visible = k > 0.04; glow.visible = k > 0.04; glow.material.opacity = k * (1 + this.boost * 0.3); flames.scale.y = hy * k * (1 + this.boost * 0.35); flames.scale.x = hx * (0.6 + 0.4 * k) }
     this.#parts(o, { fire: part(new THREE.Group(), (k) => {
@@ -594,7 +594,7 @@ export class World {
     r.shadowMap.needsUpdate = true
     const last = ROOMS[id].out ? 0 : 1
     for (const i of half === undefined ? (last ? [0, 1] : [0]) : [half]) { s.environmentIntensity = i // start from the lamps alone each time, or light feeds on itself
-      if (i && o.half) s.environment = o.half.texture
+      s.environment = (i && o.half ? o.half : this.blank).texture // from nothing, never from its own last picture: one bad dot in there would come back for good
       const n = this.pm.fromScene(s, 0.02, 0.1, 60, { size: this.envSize, position: at }); o.half?.dispose(); o.half = null
       if (i === last) { o.env?.dispose(); o.env = n; s.environment = n.texture } else o.half = n }
     for (const m of small) m.visible = true
@@ -616,7 +616,7 @@ export class World {
   #env(o) {
     const c = this.cur, out = ROOMS[o.id].out, q = out ? c.out : c
     o.scene.fog.color.setRGB(...q.fog); o.scene.fog.density = q.fogD
-    o.scene.environmentIntensity = q.env * (out ? 1 : 0.35 + 0.65 * this.dim) * (o.id === 'kitchen' && !this.simple ? 1.35 + 0.75 * Math.min(1, c.sun / 30) : 1) // dark cupboards swallow the light; the lightest setting has none of that
+    o.scene.environmentIntensity = q.env * (out ? 1 : 0.35 + 0.65 * this.dim) * (o.id === 'kitchen' && !this.simple ? 1.2 + 0.2 * Math.min(1, c.sun / 30) : 1) // dark cupboards swallow the light; the lightest setting has none of that
   }
   lit(id) { return lampOn(this.on_, id, this.bright) }
   #bulbs(o) {
@@ -643,8 +643,8 @@ export class World {
         if (q.name === 'shade') q.material.emissiveIntensity = on ? 0.4 * c.bulb : 0; else q.material.color.copy(q.userData.base).multiplyScalar(k)
       })
       const L = o.L
-      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 1.05, bath: 0.8, kitchen: 0.9 }[o.id] ?? 1) }
-      if (L.sun && !ROOMS[o.id].out) { L.sun.intensity = c.sun; if (this.time === 'sunset') L.sun.color.setRGB(1, 0.42, 0.18); else L.sun.color.setRGB(1, 0.716, 0.423) }
+      if (L.sky) { L.sky.color.setRGB(c.sky[0], c.sky[1], c.sky[2]); L.sky.intensity = c.sky[3] * ({ hall: 1.05, bath: 0.8, kitchen: 1.7 }[o.id] ?? 1) }
+      if (L.sun && !ROOMS[o.id].out) { L.sun.intensity = c.sun; if (this.time === 'sunset') L.sun.color.setRGB(1, 0.42, 0.18); else L.sun.color.setRGB(1, 0.86, 0.66) }
       if (o.weather) {
         const q = c.out, u = o.weather.sky.material.uniforms
         u.uTop.value.setRGB(...q.top)
@@ -728,11 +728,11 @@ export class World {
       this.plain = new RoomsPass(this); this.plain.enabled = false; c.addPass(this.plain) // stands in for the corner shading if that proves too much
     } else c.addPass(new RoomsPass(this))
     this.film = graded(this.tier)
-    if (this.simple) { c.addPass(this.film); c.addPass(new FXAAPass()); return this.setOptions(true) }
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.75, 1.1); const sized = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => sized(w / 2, h / 2) // a glow has no detail in it: a quarter of the dots look the same
+    if (this.simple) { c.addPass(this.film); c.addPass(crisp(new FXAAPass())); return this.setOptions(true) }
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.7, 1.35); const sized = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => sized(w / 2, h / 2) // a glow has no detail in it: a quarter of the dots look the same
     if (this.coarse) { const b = this.bloom, size = b.setSize; b.setSize = (w, h) => size.call(b, w / 2, h / 2) } // glow is a blur anyway
     c.addPass(this.bloom); c.addPass(this.film)
-    c.addPass(new FXAAPass()) // edges are smoothed again once the light has its final brightness
+    c.addPass(crisp(new FXAAPass())) // edges are smoothed again once the light has its final brightness
     this.setOptions(true)
   }
   /** What was chosen in the settings, at once, without building anything again. */
@@ -770,8 +770,8 @@ export class World {
   snap() { this.draw(); return new Promise((ok, no) => this.canvas.toBlob((b) => (b ? ok(b) : no(new Error('no picture'))), 'image/png')) }
   resize = () => {
     const el = this.canvas.parentElement, w = (this.w = el.clientWidth || 1), h = (this.h = el.clientHeight || 1)
-    const pr = Math.min(devicePixelRatio || 1, [1, 1.4, 1.75][this.tier], Math.sqrt(PIXELS[this.tier] / (w * h))) * this.scale * this.opt.sharp
-    lineRes.value.set(w, h); this.r.setPixelRatio(pr); this.r.setSize(w, h, false)
+    const pr = Math.min(devicePixelRatio || 1, [1.35, 1.6, 2][this.tier], Math.sqrt(PIXELS[this.tier] / (w * h))) * this.scale * this.opt.sharp
+    this.r.setPixelRatio(pr); this.r.setSize(w, h, false)
     this.composer?.setPixelRatio(pr); this.composer?.setSize(w, h); this.crisp?.setSize(this.canvas.width, this.canvas.height)
     this.cam.aspect = w / h; this.portrait = w / h < 0.85
     this.px = h * pr; wx.uPix.value = 1.2 / this.px
@@ -883,8 +883,10 @@ export class World {
   #lens() {
     const u = this.film?.material.uniforms, s = SOFT.includes(this.shot) && SHOTS[this.shot]; if (!u?.uSoft) return
     const k = damp(u.uSoft.value, s ? 1 : 0, 3, this.dt ?? 0.016); u.uSoft.value = k < 0.004 ? 0 : k; u.uAspect.value = this.w / this.h
-    const on = Boolean(s) || u.uSoft.value > 0
-    // the picture only keeps how far away everything is while something needs to know
+    const on = !this.ao?.enabled || Boolean(s) || u.uSoft.value > 0, t = this.composer.renderTarget1, px = Math.max(1, t.height / 850), out = ROOMS[this.eyeRoom]?.out
+    u.uInk.value.set(px / t.width, px / t.height, out ? 0 : 0.16, 9); u.uFocus.value.z = this.cam.near; u.uFocus.value.w = this.cam.far // leaves are all edges, so the line is thinner out there
+    u.uLook.value.y = (LOOKS[this.opt.look] ?? LOOKS.house)[2] + (ROOMS[this.eyeRoom]?.out ? 0 : this.cur.wb ?? 0) // your eyes get used to lamplight: by day white is white, and only the evening stays gold
+    // how far away everything is: the ink needs it, and so does the soft lens. Corner shading keeps its own
     if (on !== Boolean(this.composer.renderTarget1.depthTexture)) for (const t of [this.crisp, this.composer.renderTarget1, this.composer.renderTarget2]) { t.resolveDepthBuffer = on; t.depthTexture?.dispose(); t.depthTexture = on ? new THREE.DepthTexture(t.width, t.height) : null; t.dispose() }
     if (s) { const q = this.#spot(s, s.c), p = point(s.room, [q.x, q.y, q.z]).applyMatrix4(this.cam.matrixWorldInverse); u.uFocus.value.set(-p.z, s.r * 1.15, this.cam.near, this.cam.far) }
   }
@@ -902,6 +904,8 @@ export class World {
     if (t.item) return [this.hands.items.get(t.item)?.g].filter(Boolean)
     if (t.pet) return [t.pet]
     if (t.id === 'pendant') return [this.pendant.children[0]]
+    if (t.id === 'shattaf-trigger') return [this.shattaf]
+    if (t.id === 'bath-plug' || (t.id === 'shattaf' && this.isOn('shattaf'))) return null
     if (t.door) { const c = this.doors[t.door].copies.find((q) => q.room === this.eyeRoom) ?? this.doors[t.door].copies[0]; return c.set.map((s) => s.g) }
     if (t.look) return [this.parts[t.look]?.g].filter(Boolean)
     if (t.at) return [this[t.at] ?? this.parts[t.at]?.g].filter(Boolean)
@@ -956,6 +960,9 @@ export class World {
     const p = e ? e.toArray() : [m.x, this.eyeAt + (this.bob ?? 0) + this.dip, m.z], l = this.lean.now
     p[0] += l.x; p[1] += l.y; p[2] += l.z
     let yaw = m.yaw, pitch = m.pitch; const A = this.body.act; if (s?.cross && A?.kind === 'stretch') { const k = A.k, d = point(s.room, s.look).sub(e).setY(0).normalize(); if (A.pose === 'fold') { p[0] += d.x * 0.26 * k; p[2] += d.z * 0.26 * k; p[1] -= 0.2 * k; pitch -= 0.5 * k } else if (A.pose === 'up') { p[1] += 0.03 * k; pitch += 0.55 * k } else if (A.pose === 'still') p[1] += 0.016 * k; else { yaw += (A.pose === 'left' ? 0.8 : -0.8) * k; pitch -= 0.3 * k } }
+    if (s === SEATS.bed && this.dozing) { const k = this.dozing; p[1] -= 0.17 * k; pitch += (1.02 - pitch) * k; yaw += 0.14 * k } // head on the pillow
+    if (this.chew > 0 && !this.calm) p[1] += Math.sin(this.chew * 13) * 0.0016
+    if (A?.kind === 'sluice') pitch += 0.42 * Math.sin(Math.min(1, A.t / 3) * Math.PI)
     const c = Math.cos(pitch)
     if (this.perched || this.up > 0) p[1] = Math.min(p[1], this.#head(p)) // your head stays under the ceiling
     return { pos: p, tgt: [p[0] + Math.sin(yaw) * c, p[1] + Math.sin(pitch), p[2] + Math.cos(yaw) * c], fov: ((f) => f - (s?.watch ? (f - s.watch) * (this.zoom ?? 0) : 0))(this.lens ?? this.opt.fov + (this.portrait ? 12 : 0)), sx: 0, sy: 0, near: 0.05 }
@@ -988,6 +995,14 @@ export class World {
     const to = name ?? this.was, from = this.eyeRoom; if (name) this.was = this.was === undefined ? this.shot ?? null : this.was; else this.was = undefined
     this.side = side; this.go(to); if ((SHOTS[to]?.room ?? this.place) !== from) this.blend = null // another room: there at once, not through the wall
   }
+  /** How far you are into lying down: 0 on your feet, 1 with your head on the pillow. */
+  get bedding() { return this.blend?.bed ? Math.min(1, this.blend.t) : 1 }
+  /** Off to sleep: the blanket comes up, your head goes down, and you are looking at the ceiling. Or awake again. */
+  async doze(on) {
+    if (this.seat !== SEATS.bed) return; const from = this.dozing ?? 0, to = on ? 1 : 0; this.doze1 = to
+    if (on) { const b = this.body, A = b.act ? null : (b.act = { kind: 'blanket', t: 0 }); setTimeout(() => { if (this.doze1 && this.isOn('covers')) this.toggle('covers') }, this.calm ? 0 : 600); await this.animate(this.calm ? 0.01 : 2.4, () => this.wake(), 'blanket'); if (A && b.act === A) b.act = null }
+    if (this.doze1 === to && this.seat === SEATS.bed) await this.animate(this.calm ? 0.01 : 1.9, (k) => { if (this.doze1 === to) this.dozing = from + (to - from) * ease(k); this.wake() }, 'doze')
+  }
   #cut() { this.blend = this.pose ? { a: structuredClone(this.pose), t: 0 } : null; this.wake() }
   setDim(v) { this.dimTo = v }
   wake() { this.lastMove = performance.now() }
@@ -995,9 +1010,10 @@ export class World {
     const g = this.shot ? this.#close(this.shot) : this.#first()
     let q = g
     if (this.blend) {
-      this.blend.t += dt / (this.calm ? 0.01 : 0.95)
+      const bed = this.blend.bed; this.blend.t += dt / (this.calm ? 0.01 : bed ? 2.5 : 0.95)
       const k = Math.min(1, this.blend.t), e = 1 - Math.pow(1 - k, 3), a = this.blend.a, m = (x, y) => x + (y - x) * e
       q = { pos: g.pos.map((v, i) => m(a.pos[i], v)), tgt: g.tgt.map((v, i) => m(a.tgt[i], v)), fov: m(a.fov, g.fov), sx: m(a.sx, g.sx), sy: m(a.sy, g.sy), near: m(a.near, g.near) }
+      if (bed) { const P = (p, d) => { const o = point('living', p); return { pos: o.toArray(), tgt: point('living', [p[0] + d[0], p[1] + d[1], p[2] + d[2]]).toArray() } }, way = [[0, a], [0.36, P([0.98, 1.12, 1.36], [0.12, -0.42, 0.9])], [0.66, P([0.5, 1.1, 0.84], [0.93, -0.36, 0.08])], [1, g]], i = Math.max(1, way.findIndex((w) => w[0] >= k)), [ka, A] = way[i - 1], [kb, B] = way[i], u = ease((k - ka) / (kb - ka)); q.pos = A.pos.map((v, j) => v + (B.pos[j] - v) * u); q.tgt = A.tgt.map((v, j) => v + (B.tgt[j] - v) * u) }
       this.wake()
       if (k === 1) this.blend = null
     }
@@ -1031,10 +1047,19 @@ export class World {
   crouch(v = !this.low) { if (this.shot || this.seat) return; this.low = v; this.wake(); this.emit() }
   /** To a point in the world, opening doors on the way. */
   walkTo(x, z, face, done) {
+    if (this.climb) return
     if (this.seat) this.stand()
     // from the lookout or the clearing, the way anywhere starts with the ladder
     const l = this.level && Object.values(LADDERS).find((q) => q.from === this.level || q.to === this.level), at = (p) => toWorld('porch', ...p)
-    const pts = !l ? this.house.path([this.me.x, this.me.z], [x, z]) : this.level === 1 ? [at(l.head), { climb: 'up' }, ...this.house.path(at(l.foot), [x, z])] : [...(toLocal('porch', this.me.x, this.me.z)[1] < -3.6 ? [at([-2.1, -3.9])] : []), at(l.foot), { climb: 'down' }, ...this.house.path(at(l.head), [x, z])]
+    let pts
+    if (!l) pts = this.house.path([this.me.x, this.me.z], [x, z])
+    else if (this.level === 1) pts = [at(l.head), { climb: 'up' }, ...this.house.path(at(l.foot), [x, z])]
+    else {
+      const [localX, localZ] = toLocal('porch', this.me.x, this.me.z)
+      const detour = localZ < -3.6 ? [at([l.foot[0], -3.9])]
+        : localX > l.x ? [at([Math.max(l.x + 0.28, Math.min(localX, 2.3)), l.z + 0.58]), at([l.foot[0], l.z + 0.58])] : []
+      pts = [...detour, at(l.foot), { climb: 'down' }, ...this.house.path(at(l.head), [x, z])]
+    }
     this.path = { pts, face, done, i: 0, t0: performance.now() }; this.low = false
     this.wake()
   }
@@ -1054,7 +1079,7 @@ export class World {
     return new Promise((ok) => { this.walkTo(x, z, c, () => ok(true)); if (this.path) this.path.off = () => ok(false) })
   }
   /** A small shift of weight toward what you reach for, and back. */
-  touch([x, y, z]) { this.body.touch([x, y, z]); this.wake(); if (this.calm) return; const d = V3(x - this.me.x, y - this.eyeAt, z - this.me.z); this.lean.to.copy(d.normalize().multiplyScalar(0.05)); this.lean.t = 0.16; this.wake() }
+  touch([x, y, z], knock) { this.body.touch([x, y, z], knock); this.wake(); if (this.calm) return; const d = V3(x - this.me.x, y - this.eyeAt, z - this.me.z); this.lean.to.copy(d.normalize().multiplyScalar(0.05)); this.lean.t = 0.16; this.wake() }
   room0(t) { return t.door ? this.place : t.room }
   stand0(t) {
     if (t.item) { const c = this.centre(t); return [c[0], c[2]] } // as near as the way there allows
@@ -1064,6 +1089,7 @@ export class World {
   }
   /** Go and stand in the middle of a room. */
   visit(id) {
+    if (this.climb) return Promise.resolve(false)
     const [p, l] = PLACES[id], [x, z] = toWorld(id, ...p), f = point(id, l)
     return new Promise((ok) => { this.path?.off?.(); this.walkTo(x, z, f.toArray(), () => ok(true)); this.path.off = () => ok(false) })
   }
@@ -1135,7 +1161,9 @@ export class World {
   }
   /** Onto a ladder. After that it is W and S, or simply wait and you go on the way you were going. */
   async climbOn(id) {
-    const l = LADDERS[id], down = this.level === l.to, m = this.me, [x, z] = toWorld('porch', ...(down ? l.head : l.foot)), a = { x: m.x, z: m.z, y: m.yaw, p: m.pitch }, y0 = this.ground0(m.x, m.z)
+    const l = LADDERS[id]
+    if (this.climb || (this.level !== l.from && this.level !== l.to)) return
+    const down = this.level === l.to, m = this.me, [x, z] = toWorld('porch', ...(down ? l.head : l.foot)), a = { x: m.x, z: m.z, y: m.yaw, p: m.pitch }, y0 = this.ground0(m.x, m.z)
     this.low = false; this.path = null; this.climb = { l, t: down ? 1 : 0, dir: down ? -1 : 1, y: y0, rung: 0, wait: true }; this.near = null; this.emit()
     await this.animate(this.calm ? 0.01 : 0.45, (k) => {
       const e = ease(k)
@@ -1144,8 +1172,7 @@ export class World {
       m.yaw = a.y + turn(a.y, Math.PI / 2) * e
       m.pitch = a.p + ((down ? -0.5 : 0.25) - a.p) * e
     }, 'climb')
-    this.climb.wait = false
-    await new Promise((ok) => { this.climb.done = ok })
+    await new Promise((ok) => { this.climb.done = ok; this.climb.wait = false })
   }
   #climbing(dt) {
     const c = this.climb, { l } = c, m = this.me, i = this.input; this.wake(); if (c.wait) return
@@ -1168,6 +1195,12 @@ export class World {
   }
   'run_climb-up'() { return this.climbOn('up') }
   'run_climb-down'() { return this.climbOn('down') }
+  'run_climb-home'() {
+    const l = LADDERS.down, [x, z] = toWorld('porch', ...l.foot)
+    const m = this.me
+    if (toLocal('porch', m.x, m.z)[0] < l.x && Math.hypot(x - m.x, z - m.z) < 0.6) return this.climbOn('down')
+    return this.visit('porch')
+  }
   /** What you walk through gives way: grass and leaves lean aside and rustle, water runs off in rings. */
   #brush(speed, step) {
     if (this.place !== 'garden' && this.level !== -1) { foot[0].w = foot[1].w = 0; return }
@@ -1277,7 +1310,7 @@ export class World {
     if (id === 'toilet') this.toggle('lid', true)
     if (id === 'tub') this.#undress()
     if (s.pull) this.toggle(s.pull, true)
-    if (id === 'bed') this.#tuckIn(1)
+    if (id === 'bed') { this.#tuckIn(1); if (this.blend) this.blend.bed = 1 } // you sit down on the edge, bring your legs up, and lie back
     if (s.chair) { this.toggle(s.chair, false); this.setServed(this.want.served) }
     this.emit()
   }
@@ -1286,7 +1319,7 @@ export class World {
   stand() {
     if (!this.seat) return
     this.#cut()
-    if (this.seat === SEATS.bed) this.#tuckIn(0)
+    if (this.seat === SEATS.bed) { this.#tuckIn(0); this.dozing = 0; this.doze1 = 0 }
     const at = this.meal && this.seat.chair; if (this.seat.pull) this.toggle(this.seat.pull, false)
     this.seat = null
     if (at) { this.hands.leave = this.mealHome.toArray(); this.setServed(this.want.served); this.keep() }
@@ -1490,7 +1523,7 @@ export class World {
     await this.animate(sec, (k) => { if (left) return; if (Math.hypot(m.x - s[0], m.z - s[1]) > 0.35 || b.act !== A) { left = true; this.animate(0.01, () => {}, 'groom'); return } each?.(k * sec, A); this.wake() }, 'groom')
     if (b.act === A) b.act = null; if (kind === 'plaster' && !left) b.plaster = !b.plaster; if (!left && ['comb', 'smell'].includes(kind)) this.hooks.did?.(kind); this.emit(); return !left
   }
-  get basin() { return point('bath', [0.165, 0.93, 1.92]) }
+  get basin() { return point('bath', [0.158, 0.933, 1.92]) }
   /** Soap, both hands over and under each other, and the water takes it off. */
   async run_wash() {
     const b = this.body, to = this.basin; this.glance(to); this.toggle('basin-tap', true); await this.toggle('soap'); this.hooks.sound?.('lather', { dur: 2.2 }); let n = 0
@@ -1514,11 +1547,26 @@ export class World {
     })
     q.position.copy(was[0]); q.quaternion.copy(was[1]); if (!done) return; this.hooks.did?.('brush'); this.glance(this.basin); await this.toggle('basin-tap', true); await this.groom('face', 1.8, null, { to: this.basin }); this.body.damp = 1; await this.toggle('basin-tap', false)
   }
-  /** A towel off the rail, or the one in your hands: over your face, then your hands, and back it goes. */
+  /** Reach for a rail towel, or dry with the one already in your hands. */
   async run_dry(it) {
-    const hung = this.tub.towels[it === 1 ? 1 : 0], own = it?.g, b = this.body; if (own) own.visible = false; else { this.touch(hung.getWorldPosition(V3()).setY(it === 1 ? 0.85 : 1.3).toArray()); await this.wait(0.35); hung.visible = false }
-    this.hooks.sound?.('cloth'); let n = 0; await this.groom('dry', it === 1 ? 2.4 : 4, (t) => { if (t > 0.9 + n * 0.7) { n++; this.hooks.sound?.('cloth', { gain: 0.6 }) } b.damp = Math.max(0, b.damp - 0.012) }, { colour: own ? null : hung.userData.colour, hands: it === 1 })
-    b.damp = 0; if (own) own.visible = true; else { hung.visible = true; this.hooks.sound?.('cloth', { gain: 0.7 }) } this.hooks.did?.('dry')
+    const own = it?.g, hands = Boolean(own) || it === 1
+    const hung = this.tub.towels[hands ? 1 : 0], towel = own ?? hung, b = this.body
+    if (!own) {
+      this.touch(hung.getWorldPosition(V3()).setY(hands ? 0.85 : 1.3).toArray())
+      await this.wait(0.35)
+    }
+    towel.visible = false
+    try {
+      this.hooks.sound?.('cloth')
+      let n = 0
+      if (await this.groom('dry', hands ? 2.4 : 4, (t) => {
+        if (t > 0.9 + n * 0.7) { n++; this.hooks.sound?.('cloth', { gain: 0.6 }) }
+        b.damp = Math.max(0, b.damp - 0.012)
+      }, { colour: towel.userData.colour, hands })) {
+        b.damp = 0
+        this.hooks.did?.('dry')
+      }
+    } finally { towel.visible = true }
   }
   run_dryhands() { return this.run_dry(1) }
   async run_mirror() { this.hooks.sound?.('wipe', { dur: 1.5 }); await this.animate(1.7, (k) => { this.tub.wipe(k); this.wake() }); this.mist = 0; this.tub.mist(0); this.tub.refog(); this.emit() }
@@ -1550,10 +1598,30 @@ export class World {
     if (this.busyWith('scrub')) return; this.scrubbed = kind; const b = this.body, a = b.foam, sec = kind === 'hair' ? 4.2 : this.hands.full ? 3.4 : 4.5; this.busyIds.add('scrub'); b.act = { kind, t: 0 }; b.gel = 0; this.emit()
     this.hooks.sound?.('lather', { dur: sec - 0.4 }); let n = 0
     await this.animate(sec, (k) => { b.foam = Math.max(a, Math.min(1, k * 1.5) * (kind === 'hair' ? 0.45 : 1)); if (k * sec > n * 0.42 + 0.5) { n++; this.lather(kind === 'hair' ? [(n % 2 ? 1 : -1) * 0.09, 0.115, -0.24] : [0.02, -0.08, -0.42]) } this.wake() }, 'scrub')
+    if (this.inShower && this.on_.shower && !this.calm && !this.hands.full) { b.act = { kind: 'sluice', t: 0 }; await this.animate(3, () => this.wake(), 'sluice') }
     b.act = null; this.busyIds.delete('scrub'); this.emit()
   }
   get inShower() { if (this.place !== 'bath') return false; const [x, z] = toLocal('bath', this.me.x, this.me.z); return x > 2.86 && z < 0.95 }
-  #undress() { if (this.laundry.worn === null) return; this.hooks.sound?.('cloth'); this.laundry.drop('bath', [1.5, 0.03, 1.35]) }
+  async #undress() {
+    if (this.changing || this.laundry.worn === null || this.hands.full || this.hands.busy) return
+    this.changing = true
+    try {
+      this.hooks.sound?.('cloth')
+      if (!await this.groom('change', 0.82)) return
+      const at = this.seat === SEATS.tub ? [1.5, 0.03, 1.35] : [2.57, 0.012, 1.24]
+      const from = this.cam.localToWorld(V3(0.09, -0.29, -0.34)), [x, z] = toLocal('bath', from.x, from.z)
+      const it = this.laundry.drop('bath', at)
+      if (!it) return
+      it.g.position.set(x, from.y, z)
+      await this.animate(0.46, (k) => {
+        it.g.position.set(x + (at[0] - x) * k, from.y + (at[1] - from.y) * k * k, z + (at[2] - z) * k)
+        it.g.rotation.set(-1.1 * (1 - k), k * 0.4, 0.25 * (1 - k))
+      }, 'clothes-fall')
+      this.hands.moved(it)
+      this.keep()
+      this.hooks.sound?.('cloth', { gain: 0.6 })
+    } finally { this.changing = false; this.emit() }
+  }
   /** Takes the nearest clean glass to the dispenser and hands it to you full. */
   async run_water() {
     if (!this.hands.full) { const it = this.hands.clean(['glass', 'mug']); if (!it) return this.hooks.say?.('Every glass needs washing first'); await this.hands.take(it.id) }
@@ -1590,12 +1658,14 @@ export class World {
     if (this.fireK != null && this.rooms.living?.ready) this.flames(this.fireK)
     if (!this.tub) return
     this.#basins(dt)
-    if (this.inShower && this.laundry.worn !== null && !this.hands.busy && !this.hands.held) this.#undress()
+    if (this.inShower && this.laundry.worn !== null && !this.path && !this.hands.busy && !this.hands.held) this.#undress()
     const hot = (this.on_.shower && this.on_['shower-heat']) || (this.on_['bath-tap'] && this.on_['bath-heat']) ? 1 : this.on_['basin-tap'] && this.on_['basin-heat'] ? 0.35 : 0, fan = this.on_.fan ? 1 : 0, was = this.mist
-    this.vapour = damp(this.vapour ?? 0, Math.max(hot, this.bathful > 0.5 ? 0.25 : 0) * (fan ? 0.4 : 1), hot ? 0.35 : 0.5, dt)
+    const warmBath = (this.bathWarmth ?? 0) * Math.min(1, this.bathful * 3)
+    this.vapour = damp(this.vapour ?? 0, Math.max(hot, warmBath * 0.32) * (fan ? 0.4 : 1), hot ? 0.35 : 0.5, dt)
     this.mist = clamp(this.mist + (this.vapour > 0.3 ? this.vapour * dt / 14 : -dt / (fan ? 14 : 60)), 0, 1)
     if (Math.abs(this.mist - (this.shownMist ?? 0)) > 0.004) { this.shownMist = this.mist; this.tub.mist(this.mist); if ((was > 0.25) !== (this.mist > 0.25)) this.emit() }
-    this.tub.steam(this.vapour, Math.min(1, (this.mist ?? 0) * 1.15 + (this.vapour ?? 0) * 0.5))
+    this.tub.steam(this.on_.shower && this.on_['shower-heat'] ? this.vapour : 0, warmBath, Math.min(1, this.mist * 1.15 + this.vapour * 0.5))
+    if (this.place === 'bath' && (this.vapour > 0.045 || this.mist > 0.04 || warmBath > 0.045)) this.wake()
     if (fan) { this.tub.parts.fan.rotor.rotation.z += dt * 11; if (this.place === 'bath') this.wake() }
     if (this.on_.shower || this.on_['basin-tap'] || this.on_['shattaf-spray']) this.wake()
     if (this.inShower && this.parts.shower.k > 0.5) this.soles = 1
@@ -1612,7 +1682,7 @@ export class World {
     const d = this.tub.duck, T = B.BATH.tub
     const from = d.position.clone(), go = (to, h) => this.animate(0.8, (k) => { const e = ease(k); d.position.lerpVectors(from, to, e); d.position.y += Math.sin(k * Math.PI) * h; this.wake() }, 'duck')
     if (!d.on && this.bathful > 0.25) { this.hooks.sound?.('pick'); await go(V3(T.x + 0.3, 0.19 + this.bathful * 0.29, T.z - 0.1), 0.1); d.on = true; this.duckT = 0; this.hooks.sound?.('splash', { gain: 0.3 }); ripple(...this.#flat('bath', T.x + 0.3, T.z - 0.1), 0.6) }
-    else if (d.on && this.bathful < 0.1 && !this.seat) { await go(V3(...d.home), 0.12); d.on = false; d.rotation.set(0, -1.2, 0); this.hooks.sound?.('set-down') }
+    else if (d.on && this.bathful < 0.1) { await go(V3(...d.home), 0.12); d.on = false; d.rotation.set(0, -1.2, 0); this.hooks.sound?.('set-down') }
     else { this.hooks.sound?.('squeak'); await this.animate(0.45, (k) => { const q = Math.sin(k * Math.PI); d.scale.set(1 + q * 0.14, 1 - q * 0.3, 1 + q * 0.14); this.wake() }, 'duck'); d.scale.setScalar(1); if (d.on) ripple(...this.#flat('bath', d.position.x, d.position.z), 0.4); this.hooks.did?.('duck') }
     this.dirty.add('bath'); this.emit()
   }
@@ -1622,6 +1692,9 @@ export class World {
     // with the plug out, what runs in only just covers the bottom
     this.bathful = clamp(was + (tap ? dt / 14 : 0) - (out && was > (tap ? 0.05 : 0) ? dt * (0.07 + 0.09 * was) + (tap ? dt / 14 : 0) : 0), 0, 1)
     this.sinkful = clamp(bw + (bt ? dt / 9 : 0) - (bo && bw > (bt ? 0.12 : 0) ? dt / 4 + (bt ? dt / 9 : 0) : 0), 0, 1)
+    const added = tap ? Math.min(dt / 14, this.bathful) : 0
+    const previousHeat = (this.bathWarmth ?? 0) * Math.min(was, Math.max(0, this.bathful - added))
+    this.bathWarmth = this.bathful > 0.004 ? (previousHeat + (o['bath-heat'] ? added : 0)) / this.bathful * Math.exp(-dt / 23) : 0
     const run = out && this.bathful > 0.004, sink = bo && this.sinkful > 0.004
     if (this.bathful !== was || run !== this.ran) {
       if (this.bathful < was) this.foam = Math.min(this.foam, this.bathful * 1.4)
@@ -1741,7 +1814,7 @@ export class World {
       this.cable.quaternion.setFromAxisAngle(u.x, -s.wind * (0.09 + 0.07 * Math.sin(t * 1.15) + 0.03 * Math.sin(t * 2.3 + 1)))
       this.cable.position.copy(u.a).sub(V3(0, 0, 0).copy(u.a).applyQuaternion(this.cable.quaternion))
     }
-    const l = this.lean; l.t -= dt; if (l.t < 0) l.to.set(0, 0, 0)
+    if (this.chew > 0) { this.chew -= dt; this.wake() } const l = this.lean; l.t -= dt; if (l.t < 0) l.to.set(0, 0, 0)
     if (l.now.distanceToSquared(l.to) > 1e-7) { l.now.lerp(l.to, 1 - Math.exp(-(l.t > 0 ? 14 : 7) * dt)); this.wake() }
   }
 
@@ -1949,14 +2022,32 @@ export class World {
   inReach(p) { return (p.isBox3 ? p.distanceToPoint(this.cam.position) : p.distanceTo(this.cam.position)) < 1.12 }
   here() {
     const id = this.place
-    if (this.climb || this.body.act?.groom || (this.hands.busy && !this.hands.held)) return [] // both hands are at something: nothing else jumps into the way of the key
-    if (this.level) return THINGS.filter((t) => t.room === id && t.level === this.level)
-    if (this.seat === SEATS.toilet) return [...THINGS.filter(t => ['shattaf', 'paper', 'flush'].includes(t.id) && (!t.when || t.when(this))), ...(this.isOn('shattaf') ? [{ id: 'sip', now: true, extra: true, label: this.isOn('shattaf-spray') ? 'Turn the water off' : 'Turn the water on', do: () => this.toggle('shattaf-spray') }] : [])]
-    if (this.seat === SEATS.tub) return THINGS.filter(t => ['duck', 'bath-plug', 'bath-tap'].includes(t.id))
+    if (this.climb || this.changing || this.body.act?.groom || (this.hands.busy && !this.hands.held)) return [] // both hands are at something: nothing else jumps into the way of the key
+    if (this.level) {
+      const nearby = THINGS.filter(t => t.room === id && t.level === this.level)
+      if (this.prompt === 'climb-home' || this.level !== -1) return nearby
+      const ladder = nearby.find(t => t.id === 'climb-home')
+      return ladder ? [...nearby, { ...ladder, id: 'climb-return', label: 'Return to the deck', extra: true }] : nearby
+    }
+    if (this.seat === SEATS.toilet || (id === 'bath' && this.isOn('shattaf') && !this.hands.held)) {
+      const fixtures = THINGS.filter((t) => ['shattaf', 'paper', 'flush'].includes(t.id) && (!t.when || t.when(this)))
+      if (this.isOn('shattaf')) fixtures.push({
+        id: 'shattaf-trigger', room: 'bath', now: true, aimed: true,
+        label: this.isOn('shattaf-spray') ? 'Stop the hand shower' : 'Spray with the hand shower',
+        do: () => this.toggle('shattaf-spray'),
+      })
+      return this.seat ? fixtures : [...fixtures, ...this.doorsHere()]
+    }
+    const mixer = this.pointed?.mixer
+    const heat = mixer ? [{
+      id: mixer, room: 'bath', now: true, extra: true,
+      label: this.isOn(mixer) ? 'Turn right for cold water' : 'Turn left for hot water',
+      do: () => this.toggle(mixer),
+    }] : []
+    if (this.seat === SEATS.tub) return [...THINGS.filter((t) => ['duck', 'bath-plug', 'bath-tap'].includes(t.id)), ...heat]
     if (this.seat) return this.handy ? this.hands.things().filter((t) => { if (t.now) return true; const g = this.target(t); return g?.isBox3 && this.inReach(g) }) : []
     const pet = this.pets.mine() ?? this.birds.mine(); if (pet) return pet
-    if (id === 'bath' && this.isOn('shattaf') && !this.hands.held) return [...THINGS.filter((t) => ['shattaf', 'lid', 'flush'].includes(t.id) && (!t.when || t.when(this))), { id: 'sip', now: true, extra: true, label: this.isOn('shattaf-spray') ? 'Turn the water off' : 'Turn the water on', do: () => this.toggle('shattaf-spray') }, ...this.doorsHere()]
-    return [...THINGS.filter((t) => t.room === id && !t.level && (!t.when || t.when(this))), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(),
+    return [...THINGS.filter((t) => t.room === id && !t.level && (!t.when || t.when(this))), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(), ...heat,
       ...(id === 'bath' && this.body.foam > 0.08 && !this.hands.full && !this.hands.busy && !this.busyWith('scrub') ? [{ id: 'sip', now: true, extra: true, label: this.scrubbed === 'hair' ? 'Rub your hair again' : 'Wash some more', do: () => this.scrub() }] : []),
       ...(this.prompt === 'tub' ? [this.#also('bath-plug')] : []),
       ...(this.prompt === 'face' && !this.hands.full ? [this.#also('wash'), this.#also('basin-tap'), this.#also('basin-plug')] : []),
@@ -1983,7 +2074,7 @@ export class World {
   /** Something made a noise here, 0 to 1. Whoever is about looks up. */
   heard(x, z, loud) { this.pets.hear(x, z, loud); this.birds.hear(x, z, loud) }
   /** Knuckles on a shut door. */
-  knock(t) { const d = this.doors[t.door], [x, z] = d.def.mid; this.touch([x, 1.35, z]); this.hooks.sound?.('knocking', { at: [x, z] }); setTimeout(() => this.heard(x, z, 0.45), 350) }
+  knock(t) { const d = this.doors[t.door], [x, z] = d.def.mid; this.touch([x, 1.35, z], true); setTimeout(() => this.hooks.sound?.('knocking', { at: [x, z] }), 420); setTimeout(() => this.heard(x, z, 0.45), 770) }
   /** A hand to the lamp over the table, and it swings. */
   nudge(v = 1.5) { this.swing = { a: this.swing?.a ?? 0, v: (this.swing?.v ?? 0) + v, up: this.me.yaw }; this.touch(point('kitchen', [KT.DINE.x, 1.78, KT.DINE.z]).toArray()); this.hooks.sound?.('hit', { gain: 0.4 }); this.wake() }
   #sway(dt) {
@@ -2007,6 +2098,8 @@ export class World {
   }
   target(t) {
     if (t.item) return this.hands.items.get(t.item)?.box ?? null
+    if (t.id === 'duck' && this.tub) return (this.duckBox ??= new THREE.Box3()).setFromObject(this.tub.duck)
+    if (t.id === 'shattaf-trigger') return this.shattaf
     if (t.target) return t.target
     if (t.door) { const d = this.doors[t.door], c = d.copies.find((q) => q.room === this.place) ?? d.copies[0]; return d.k < 0.02 ? d.box : c?.set[0].g }
     if (t.at) return this[t.at] ?? this.parts[t.at]?.g ?? null
@@ -2052,7 +2145,7 @@ export class World {
   get sightline() { const c = this.cam, p = this.pointer; return p && !this.coarse ? this.ray(...p).ray : (this.fore ??= new THREE.Ray()).set(c.position, c.getWorldDirection((this.foreD ??= V3()))) }
   /** What a tap or a click lands on, however far off. */
   pickAt(x, y) {
-    const t = this.here().filter((q) => !q.now), r = this.ray(x, y).ray, o = { far: 14, slack: this.coarse ? 0.05 : 0.02 }
+    const t = this.here().filter((q) => !q.now || q.aimed), r = this.ray(x, y).ray, o = { far: 14, slack: this.coarse ? 0.05 : 0.02 }
     return (this.hands.held && this.aim.pick(r, t.filter((q) => q.act), o)) || this.aim.pick(r, t, o)
   }
   /** You pressed: it answers at once, whatever it does next. The line round it flares and there is a small touch of sound. */
@@ -2062,7 +2155,7 @@ export class World {
     const off = this.shot || (this.seat && !this.handy) || this.path || this.free, now = performance.now()
     if (off) { this.pointed = null; this.lookT = 0 } else if (now - (this.lookT ?? 0) > (now - this.lastMove < 60 ? 45 : 180)) {
       this.lookT = now
-      const t = this.here().filter((q) => !q.now), r = this.sightline, o = { slack: this.coarse ? 0.07 : 0.034 }, was = this.pointed
+      const t = this.here().filter((q) => !q.now || q.aimed), r = this.sightline, o = { slack: this.coarse ? 0.07 : 0.034 }, was = this.pointed
       this.pointed = (this.hands.held && this.aim.pick(r, t.filter((q) => q.act), o)) || this.aim.pick(r, t, o)
       if (this.pointed) this.pointedAt = now; else if (was && now - this.pointedAt < 160) this.pointed = t.find((q) => q.id === was.id) ?? null // a shake of the hand doesn't lose it
     }
@@ -2128,12 +2221,12 @@ export class World {
         if (e) e.g.removeFromParent()
         const g = new THREE.Group()
         e = { g, sig, room: d.room }; this.decor.set(d.id, e); o.root.add(g); touched.add(d.room)
-        if (d.kind === 'preset') { if (P.DECOR[d.preset]) g.add(inked(P.DECOR[d.preset].build(o.M))) }
+        if (d.kind === 'preset') { if (P.DECOR[d.preset]) g.add(P.DECOR[d.preset].build(o.M)) }
         else loadPhoto?.(d.imageId).then((url) => url && new THREE.TextureLoader().loadAsync(url)).then((t) => {
           if (!t || this.decor.get(d.id) !== e) return
           t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
           const a = (d.h || 1) / (d.w || 1), w = a > 1 ? 0.3 / a : 0.3
-          g.add(P.photo(o.M, t, w, w * a, d.frame || 'polaroid')); inked(g); this.refresh(d.room)
+          g.add(P.photo(o.M, t, w, w * a, d.frame || 'polaroid')); this.refresh(d.room)
         }).catch(() => {})
       }
       const rad = ((d.rot || 0) * Math.PI) / 180, pos = `${d.x},${d.y},${d.z},${rad},${d.scale},${d.face}`
@@ -2194,7 +2287,7 @@ export class World {
   setCare(done) { this.want.care = done; if (this.things.care) this.things.care.userData.set(done); this.wake() }
   /** What you made last, and whether it is on the desk or the kitchen table. */
   setServed(s) {
-    const side = this.seat?.chair && this.seat.side, spot = [KT.DINE.x, KT.DINE.y + 0.004, KT.DINE.z + 0.27 * (side || 1)]
+    const side = this.seat?.chair && this.seat.side, spot = [KT.DINE.x, KT.DINE.y + 0.0008, KT.DINE.z + 0.27 * (side || 1)]
     if (!s && this.meal && side) this.hands.made(this.tableKind, 'kitchen', this.mealHome.toArray(), 1) // the empty dish stays on the table until somebody washes it
     if (s && !P.DRINKS[s.kind]) s = null
     this.want.served = s

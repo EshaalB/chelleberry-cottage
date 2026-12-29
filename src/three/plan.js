@@ -3,6 +3,7 @@
 // so a doorway in one room lines up with the same doorway in the next.
 import * as THREE from 'three'
 
+export const KITCHEN_TABLE = { x: 3.6, z: 3.5, y: 0.745, seat: 4.12 }
 export const BATH_BASKET = [0.31, 1.26]
 export const T = 0.16 // wall thickness
 /** The living room grew at the fire end: everything past the window moved over by this much. */
@@ -25,7 +26,7 @@ export const ROOMS = {
   // one long room: the bed at one end, the fire and the television at the other
   living: { name: 'The living room', p: [-1.16, 5.4], r: PI, size: [-0.4, 0, 7.9 + MORE, 5.4], h: 3.6, floor: 'wood',
     solids: [[2.92, 0, 4.58, OUT + 0.56], [2.5, OUT + 0.12, 2.88, OUT + 0.5], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.76, 0.98, 0.17, 0.17, 'o'], [0.57, 4.96, 2.07, 5.4], [4.51, 2.6, 5.35, 4.4], [6.13, 3.5, 0.4, 0.4, 'o'],
-      [-0.4, 0, 1.86, 1.42], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.4, 7.52, 4.65], [-0.4, 3.72, 0.2, 4.66]] },
+      [-0.4, 0, 1.86, 1.42], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.4, 7.52, 4.65], [8.38, 4.4, 0.18, 0.18, 'o'], [-0.4, 3.72, 0.2, 4.66]] },
   bath: { name: 'The bathroom', p: [-7.36, -3.16], r: 0, size: [0, 0, 3.8, 3.0], h: 2.7, floor: 'tile',
     gate: [2.86, 0.9, 3.8, 0.97], // the shower door, while it is shut
     solids: [[0.6, 0.1, 2.55, 1.0], [0, 1.55, 0.44, 2.56], [0.68, 2.68, 1.32, 3.0], [3.16, 1.86, 3.8, 2.34], [2.8, 0, 2.86, 0.94], [0.15, 1.10, 0.47, 1.42]] },
@@ -42,7 +43,7 @@ export const TRUNK = { x: 3.2, z: -2.05, r: 0.34 }
 /** Above and below the deck, in its own frame. You only get there by the ladders. */
 export const LEVELS = {
   1: { name: 'The lookout', y: 2.55, floor: 'wood', size: [2.05, -3.35, 4.45, -0.8], solids: [[3.2, -2.05, 0.3, 0.3, 'o'], [3.94, -2.85, 4.3, -1.3]], posts: [[2.07, -3.32], [4.4, -3.32], [2.07, -0.85], [4.4, -0.85]] },
-  '-1': { name: 'The clearing', y: -2.75, floor: 'grass', size: [-6.6, -10, 7.6, -0.1], log: [-3.7, -5.6, 0.7], solids: [[3.2, -2.05, 0.55, 0.55, 'o'], [-5, -3.6, 0.32, 0.32, 'o'], [-5.7, -7.6, 0.4, 0.4, 'o'], [-1.9, -9.6, 0.34, 0.34, 'o'], [2.6, -9.2, 0.42, 0.42, 'o'], [6, -5.4, 0.36, 0.36, 'o'], [6.9, -8.8, 0.32, 0.32, 'o'], [-3.7, -5.6, 0.85, 0.75, 'o'], [-1.5, -3.4, 0.09, 0.09, 'o'], [1.45, -3.4, 0.09, 0.09, 'o'], [4.4, -3.4, 0.09, 0.09, 'o']] },
+  '-1': { name: 'The clearing', y: -2.75, floor: 'grass', size: [-6.6, -10, 7.6, -0.1], log: [-3.7, -5.6, 0.7], solids: [[3.2, -2.05, 0.55, 0.55, 'o'], [-5, -3.6, 0.32, 0.32, 'o'], [-5.7, -7.6, 0.4, 0.4, 'o'], [-1.9, -9.6, 0.34, 0.34, 'o'], [2.6, -9.2, 0.42, 0.42, 'o'], [6, -5.4, 0.36, 0.36, 'o'], [6.9, -8.8, 0.32, 0.32, 'o'], [-3.7, -5.6, 0.85, 0.75, 'o'], [-1.72, -2.66, -1.64, -2.14], [-1.5, -3.4, 0.09, 0.09, 'o'], [1.45, -3.4, 0.09, 0.09, 'o'], [4.4, -3.4, 0.09, 0.09, 'o']] },
 }
 /** x, z: the rungs. at: where you hang while climbing. foot, head: where you stand below and above. You face +x. */
 export const LADDERS = {

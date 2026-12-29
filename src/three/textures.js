@@ -10,7 +10,7 @@ const url = (name, big) => URLS[`../assets/textures/${name}.map.${big ? 'l' : 's
 export async function surfaces(renderer, tier, tell = () => {}) {
   const aniso = Math.min(tier ? 8 : 4, renderer.capabilities.getMaxAnisotropy()), out = {}
   const one = async (name) => {
-    const img = new Image(); img.src = url(name, tier === 2)
+    const img = new Image(); img.src = url(name, tier > 0)
     await img.decode() // off the main thread, so nothing stutters when it is first used
     const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace
     return t

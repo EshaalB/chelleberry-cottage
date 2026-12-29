@@ -48,7 +48,7 @@ export function WorldProvider({ children }) {
         if (gone) return w.dispose()
         onSize() // the phone may have been turned while the house was being built
         w.hooks.sound = (name, o) => audio.play(name, o)
-        w.hooks.air = (mix) => audio.air(mix)
+        w.hooks.air = (mix) => { audio.air(mix); audio.stand(w.place) }
         w.sensitivity = settings.get('look-speed', 1); w.invert = settings.get('look-invert', false)
         w.on(() => bump((n) => n + 1))
         if (import.meta.env.DEV) window.world = w
