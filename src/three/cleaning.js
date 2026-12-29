@@ -9,7 +9,7 @@ import { holds } from './dishes'
 
 const PI = Math.PI, [, , W, D] = ROOMS.kitchen.size, C = '@cabinet', BACK = W - 0.02, MID = 0.54, WIDE = 0.88, DEEP = 0.4, TALL = 1.92 // against the wall beside the garden doors, facing across them
 /** Where the bin stands, in the kitchen's own metres. */
-export const BIN = { x: 2.76, z: D - 0.19, r: 0.14, h: 0.5 }
+const BIN = { x: 2.76, z: D - 0.19, r: 0.14, h: 0.5 }
 const FULL = 14
 
 export function cleaningCupboard(K) {

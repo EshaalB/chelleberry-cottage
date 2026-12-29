@@ -1,7 +1,7 @@
 // Desi dishes, made after photographs of the real ones: one glossy surface that reaches the brim, oil gathered at its edge,
 // big pieces half sunk in it, and fresh things on top. Each is a function of how wide the dish is inside.
 import * as THREE from 'three'
-import { V, rng, box, tube, tint, merge, xf, fbm } from './geo'
+import { rng, box, tube, tint, merge, xf, fbm } from './geo'
 import { canvasTex } from './fx'
 
 const PI = Math.PI, N = 512

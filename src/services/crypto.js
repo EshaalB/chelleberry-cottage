@@ -21,7 +21,7 @@ export const toB64 = (buf) => {
   return btoa(s)
 }
 export const fromB64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-export const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n))
+const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n))
 
 export function cryptoAvailable() {
   return Boolean(window.isSecureContext && crypto?.subtle)

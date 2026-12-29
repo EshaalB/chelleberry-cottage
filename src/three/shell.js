@@ -35,7 +35,7 @@ const spansOf = (len, holes, m) => {
 }
 const tiled = (K, len, h, holes, to = 1.2) => {
   wall(K, len, h, holes, { boards: false, col: '#f0e7d8' })
-  for (const [a, b] of spansOf(len, holes, 0.09)) K.add(sheet(1, 1, (u, v) => V(b - u * (b - a), v * to, 0.013), { lu: b - a, lv: to }), 'glaze', '@tiles').add(box(b - a, 0.022, 0.04, { r: 0.006 }), 'glaze', '@tiles*0.7', { p: [(a + b) / 2, to + 0.01, 0.005] })
+  for (const [a, b] of spansOf(len, holes, 0.09)) K.add(sheet(1, 1, (u, v) => V(b - u * (b - a), v * to, 0.013), { lu: b - a, lv: to }), 'tile', '@tiles').add(box(b - a, 0.022, 0.04, { r: 0.006 }), 'ceramic', '@tiles*0.8', { p: [(a + b) / 2, to + 0.01, 0.005] })
 }
 
 export function floorPlane(K, [x0, z0, x1, z1], mat, col, k = 1) {

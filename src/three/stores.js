@@ -2,8 +2,8 @@
 import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, tube, sheet, noise, fbm, baked } from './geo'
 import { kit, bottle } from './fittings'
-import { bowlGeo, mug } from './set'
-import { dish, holds, plate, soil } from './dishes'
+import { bowlGeo } from './set'
+import { dish, holds, soil } from './dishes'
 import { canvasTex } from './fx'
 import { meals } from './meals'
 import { COLD, inCold } from './plan'
@@ -45,7 +45,7 @@ function jar(M, k, h = 0.16, R = 0.047) {
 const packet = (M, k, w, h, d) => { const g = kit(M, (K) => K.add(box(w, h, d, { r: Math.min(0.012, d * 0.3), seg: 3 }), 'paper', LABEL[k][1], { p: [0, h / 2, 0] })), f = stick(new THREE.PlaneGeometry(w * 0.9, w * 0.62), k); f.position.set(0, h * 0.6, d / 2 + 0.0006); f.castShadow = false; g.add(f); return g }
 // a slice through a tin loaf, lying flat: straight sides, and the top that rose
 const SHAPE = (k) => { const s = new THREE.Shape(), a = 0.043 * k, b = 0.045 * k; s.moveTo(-a, -b); s.lineTo(a, -b); s.bezierCurveTo(a * 1.02, -b * 0.3, a * 0.98, b * 0.2, a * 1.08, b * 0.42); s.bezierCurveTo(a * 1.22, b * 1.0, a * 0.5, b * 1.18, 0, b * 1.16); s.bezierCurveTo(-a * 0.5, b * 1.18, -a * 1.22, b * 1.0, -a * 1.08, b * 0.42); s.bezierCurveTo(-a * 0.98, b * 0.2, -a * 1.02, -b * 0.3, -a, -b); return s }
-export const breadGeo = (k, t, bevel = 0.0018, steps = 1) => new THREE.ExtrudeGeometry(SHAPE(k), { steps, depth: t - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, bevel).rotateX(-HALF)
+const breadGeo = (k, t, bevel = 0.0018, steps = 1) => new THREE.ExtrudeGeometry(SHAPE(k), { steps, depth: t - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, bevel).rotateX(-HALF)
 /** A crust that rose unevenly and split along the top. Works on a loaf standing on its foot, its length along z. */
 const crust = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.max(0, (y - 0.045) / 0.05); p.setXYZ(i, x * (1 + fbm(z * 22, y * 30, 2, 2) * 0.07), y + k * (fbm(x * 30, z * 24, 6, 3) * 0.012 - 0.009 * Math.exp(-(((x - fbm(z * 20, 1, 1, 2) * 0.012) / 0.0055) ** 2))), z) } return g }
 const crumb = () => (labels.crumb ??= canvasTex(256, 256, (q) => { const r = rng(9); q.fillStyle = '#f3e4c2'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < 90; i++) { const a = r(0.5, 3.6) * 1.6; q.fillStyle = r() < 0.6 ? `rgba(176,132,76,${r(0.08, 0.32)})` : `rgba(255,250,232,${r(0.2, 0.6)})`; q.beginPath(); q.ellipse(r(256), r(256), a, a * r(0.5, 1), r(3), 0, 7); q.fill() } }))
@@ -107,7 +107,7 @@ export function croissant(M) {
       const step = Math.min(1, f / 0.16), r = fat * (0.86 + 0.17 * step - 0.09 * f) * (1 + 0.012 * Math.sin(a * 9 + w * 5)) * (q > 0.985 ? Math.sqrt(Math.max(0, (1 - q) / 0.015)) : 1), b = t * 1.22
       return { p: [Math.sin(b) * (R + Math.cos(a) * r), Math.max(0.0006, fat * 0.8 + Math.sin(a) * r * 0.9), R - Math.cos(b) * (R + Math.cos(a) * r) - 0.018], f, step, top: Math.sin(a) }
     }
-    const g = sheet(nu, nv, (u, v) => V(...at(u, v).p), { lu: 0.16, lv: 0.1 }), uv = g.attributes.uv, n = g.attributes.position.count, col = new Float32Array(n * 3), side = nu + 1
+    const g = sheet(nu, nv, (u, v) => V(...at(u, v).p), { lu: 0.16, lv: 0.1 }), n = g.attributes.position.count, col = new Float32Array(n * 3), side = nu + 1
     for (let i = 0; i < n; i++) {
       const o = at((i % side) / nu, Math.floor(i / side) / nv), stripe = 0.5 + 0.5 * Math.sin(o.f * 25), k = Math.min(2.99, Math.max(0, (o.step < 1 ? 0.1 + o.step * 1.2 : 2.35 - o.f * 1.75) + o.top * 0.62 + stripe * 0.16)), j = Math.floor(k)
       c.copy(cols[j]).lerp(cols[j + 1], k - j).toArray(col, i * 3)
@@ -154,7 +154,7 @@ export async function stores(M) {
   for (let i = 0; i < 4; i++) put(`slice-${i + 1}`, 'slice of bread', west([-1.81 - (i % 2) * 0.004, 0.4685 + i * 0.0135, 0.4]), slice(), { slice: true, inner: 0.03, floor: 0.0142, up: 'paper', on: i ? [`slice-${i}`] : [] })
   await breathe()
   // hanging mugs, and what stands on the shelf over them
-  ;['#8f9a88', '#c8bca6', '#a9786a'].forEach((c, i) => { const x = -0.76 + i * 0.18, g = new THREE.Group(), q = E(0, HALF, 0).multiply(E(0, 0.4 - i * 0.2, -HALF + 0.25)), o = new THREE.Vector3(-0.062, -0.052, 0).applyQuaternion(q); const p = west([x, 1.458, 0.14]); china(`mug-${i + 5}`, 'mug', [p[0] + o.x, p[1] + o.y, p[2] + o.z], c, { q }) })
+  ;['#8f9a88', '#c8bca6', '#a9786a'].forEach((c, i) => { const x = -0.76 + i * 0.18, q = E(0, HALF, 0).multiply(E(0, 0.4 - i * 0.2, -HALF + 0.25)), o = new THREE.Vector3(-0.062, -0.052, 0).applyQuaternion(q); const p = west([x, 1.458, 0.14]); china(`mug-${i + 5}`, 'mug', [p[0] + o.x, p[1] + o.y, p[2] + o.z], c, { q }) })
   put('olives', 'jar of olives', [2.44, 2.018, 0.15], jar(M, 'olives', 0.14), { cold: 'olives', keep: 6, was: 'empty jar', up: 'clink' })
   // the shelf by the hob is for cooking: spices, sugar, rice, lentils, tea, in a row
   ;[['spice', 'jar of garam masala', -0.86, 0.037], ['cardamom', 'jar of cardamom', -0.77, 0.035], ['sugar', 'jar of sugar', -0.68, 0.039]].forEach(([k, n, x, R]) => put(k, n, west([x, 1.564, 0.1]), jar(M, k, 0.1, R), { cook: k, way: 'Shake', keep: 12, was: 'empty jar', up: 'clink', ry: HALF }))

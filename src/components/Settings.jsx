@@ -80,7 +80,7 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
   const act = useRef(null); act.current = (e) => {
     if (e.defaultPrevented || page.current?.closest('.gset').querySelector('.is-waiting') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input:not([type=range]):not([type=checkbox]), textarea') && !e.target.closest('.seg')) return
     const k = e.key.toLowerCase(), l = rows(), stop = () => { e.preventDefault(); e.stopPropagation() }
-    if (k === 'escape') { stop(); return back() }
+    if (k === 'escape') { stop(); return q || !e.isTrusted ? back() : onClose() } // one press and you are back in the game; Back goes a step at a time, as B on a controller does
     if (k === 'q' || k === 'e') { stop(); return e.repeat ? null : turn(k === 'q' ? -1 : 1) }
     if (k === 'r' && !e.repeat && tab && !extra && !q && tab !== 'data') { stop(); return restore() }
     const at = document.activeElement, list = at?.matches?.('select'); if (list && CSS.supports('selector(:open)') && at.matches(':open')) return // it is open: the arrows are its own
@@ -97,7 +97,7 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
   return (
     <aside ref={ref} className={`gset ${open ? 'is-open' : ''} ${tab === 'controls' && !q ? 'is-solid' : ''} ${tab === 'graphics' && !q ? 'is-clear' : ''} ${calm ? 'is-calm' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
       <h2><span>{group ? group.name : title}</span>{here && <em>{here.name}</em>}</h2>
-      <label className="gset-find"><Search size={18} strokeWidth={2} aria-hidden="true" /><input type="text" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck="false" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); back() }} />{q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><X size={18} strokeWidth={2} /></button>}</label>
+      <label className="gset-find"><Search size={18} strokeWidth={2} aria-hidden="true" /><input type="text" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck="false" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); q ? setQ('') : onClose() }} />{q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><X size={18} strokeWidth={2} /></button>}</label>
       <nav className="gset-tabs" ref={nav} aria-label={group?.name ?? title} onPointerLeave={() => setTip(null)}>
         {LIST.map((t) => <button key={t.id} type="button" id={`tab-${t.id}`} aria-current={!q && top(tab) === t.id ? 'page' : undefined} onPointerEnter={() => setTip(t.id)} onFocus={() => setTip(t.id)} onClick={() => pick(t)}><span>{t.name}</span></button>)}
         {leave && !group && <button type="button" onClick={leave}><span>Exit to start screen</span></button>}
@@ -112,8 +112,8 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
         <p className="gset-tip">{!sure && !q && said?.hint}</p>
         {!Page || q ? null : sure ? <><span>Put every setting back?</span><button type="button" onClick={() => restore(true)}>Yes, all of it</button><button type="button" onClick={() => setSure(false)}>No</button></> : <button type="button" onClick={() => setSure(true)}>Reset everything</button>}
         {Page && tab !== 'data' && !q && <button type="button" onClick={() => restore()}>Reset {OWN.find((t) => t.id === tab)?.name.toLowerCase()}{!touch && <kbd>R</kbd>}</button>}
-        {(open || group) && leave && <button type="button" onClick={onClose}>Continue</button>}
-        <button type="button" onClick={back}>{open || group || !leave ? 'Back' : 'Continue'}{!touch && <kbd>Esc</kbd>}</button>
+        {(open || group) && leave && <button type="button" onClick={onClose}>Continue{!touch && <kbd>Esc</kbd>}</button>}
+        <button type="button" onClick={back}>{open || group || !leave ? 'Back' : 'Continue'}{!touch && !((open || group) && leave) && <kbd>Esc</kbd>}</button>
       </footer>
     </aside>
   )

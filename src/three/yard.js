@@ -3,13 +3,13 @@ import * as THREE from 'three'
 import { AUTO, Rope, coins } from '../services/rope'
 import { purse } from '../services/purse'
 import { settings } from '../services/storage'
-import { V, box, cyl, lathe, tube, sheet } from './geo'
+import { V, box, cyl, lathe, tube, sheet, clamp, ease } from './geo'
 import { kit } from './fittings'
 import { canvasTex } from './fx'
 import { point } from './plan'
 
-const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k)
-export const CHARPAI = { x: 3.0, z: 10.25, w: 1.95, d: 0.98, y: 0.43 }
+const PI = Math.PI
+const CHARPAI = { x: 3.0, z: 10.25, w: 1.95, d: 0.98, y: 0.43 }
 export const GYM = { x0: -4.7, x1: -1.5, z0: 12.35, z1: 14.75, bar: [-3.65, 2.06, 14.1], bells: [[-2.22, 0.545, 14.42], [-1.94, 0.545, 14.42]], rope: [-2.92, 1.42, 14.02] }
 
 /** A strung bed: turned and painted legs, four poles, and rope woven across them, tightened at the foot end. */

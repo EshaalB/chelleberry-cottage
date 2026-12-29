@@ -2,10 +2,10 @@
 // What you finish is a thing in the house, to carry about and put where you like.
 import { OUT } from './plan'
 import * as THREE from 'three'
-import { cyl, tube, folded, merge, box } from './geo'
+import { cyl, tube, folded, merge, box, V, ease } from './geo'
 import { kit } from './fittings'
 
-const PI = Math.PI, W = 0.0118, H = 0.0092, SHOW = 26, WIDE = 24, V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (k) => k * k * (3 - 2 * k)
+const PI = Math.PI, W = 0.0118, H = 0.0092, SHOW = 26, WIDE = 24
 export const YARN = { Sage: '#75846f', Rose: '#b98f80', Cream: '#d9ccb2', Rust: '#a3603a', Navy: '#3f4c66', Grey: '#8b8a84', Plum: '#6b4a5e', Ochre: '#b98f45' }
 /** what: stitches across, rows when it is as long as it should be, how it lies once folded. */
 export const MAKES = { cloth: { name: 'Dishcloth', n: 14, rows: 16, size: [0.16, 0.16, 0.02] }, scarf: { name: 'Scarf', n: 16, rows: 34, size: [0.19, 0.24, 0.065] }, blanket: { name: 'Blanket', n: 24, rows: 60, size: [0.3, 0.36, 0.11] } }

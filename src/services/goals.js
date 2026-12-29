@@ -4,7 +4,7 @@ import { secureGet, savePersonal } from './storage'
 import { purse } from './purse'
 
 const WARM = ['tea', 'matcha', 'cocoa', 'milk']
-export const CROPS = ['tomatoes', 'lettuce', 'carrots', 'apples', 'mangoes', 'strawberries', 'peppers', 'marigolds']
+const CROPS = ['tomatoes', 'lettuce', 'carrots', 'apples', 'mangoes', 'strawberries', 'peppers', 'marigolds']
 /** on: the event that counts. n: how many times. of: every one of these once. ok: only when this is true of it. */
 export const READY = [
   { id: 'drink', text: 'Make something warm to drink', on: 'made', ok: (k) => WARM.includes(k), where: 'kitchen', at: 'cook' },
@@ -69,7 +69,7 @@ export function deal(day, not = []) {
 }
 
 class Goals {
-  constructor() { this.s = START; this.key = null; this.listeners = new Set(); this.news = null }
+  constructor() { this.s = START; this.key = null; this.listeners = new Set() }
   /** What has been written is as private as a diary, so it is kept the same way: encrypted, in this browser. */
   async load(key) {
     this.key = key; this.s = START

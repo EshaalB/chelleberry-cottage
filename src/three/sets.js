@@ -91,11 +91,11 @@ export class Sets {
     const w = this.w, was = P.at, k = (to.k - was.k + 4) % 4, q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (k * Math.PI) / 2), go = (p) => { const [a, b] = spun(k, p.x - was.x, p.z - was.z); p.x = to.x + a; p.z = to.z + b }
     if (P.set) { const S = SETS[P.set], [a, b] = spun(to.k, S.at[0], S.at[1]); P.g.position.set(to.x - a, 0, to.z - b); P.g.rotation.y = (to.k * Math.PI) / 2; S.now = to } else { P.g.position.set(to.x, 0, to.z); P.g.rotation.set(0, (to.k * Math.PI) / 2, 0); const e = w.decor.get(P.id); if (e) e.pose = to }
     for (const i of list) { go(i.g.position); i.g.quaternion.premultiply(q) }
-    P.at = to; P.turned = q; w.dirty.add(P.room); w.wake()
+    P.at = to; w.dirty.add(P.room); w.wake()
   }
   /** The house's own pieces, as they were left. What had been carried off is already where it was put, so only what belongs on them comes along. */
   place(d) {
-    const P = this.piece(d.id), w = this.w; if (!P?.g || !P.set) return; const to = { x: d.x, z: d.z, k: quarter(d.rot) }, S = SETS[P.set]
+    const P = this.piece(d.id); if (!P?.g || !P.set) return; const to = { x: d.x, z: d.z, k: quarter(d.rot) }, S = SETS[P.set]
     if (S.done && S.done.x === to.x && S.done.z === to.z && S.done.k === to.k && P.g.userData.stood) return
     const from = P.g.userData.stood ?? homeOf(S), list = this.riders({ ...P, at: S.now }).filter((i) => !i.away && !i.decor); this.shift(P, to, list); this.settle(P, from, list)
   }

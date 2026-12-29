@@ -1,6 +1,6 @@
 // The things you can touch. Each builder returns a Group with its own small controls.
 import * as THREE from 'three'
-import { V, rng, box, cyl, lathe, tube, sheet, pillow, fbm, leaf, xf, Kit } from './geo'
+import { V, rng, box, cyl, lathe, tube, sheet, pillow, fbm, leaf, xf, Kit, ease } from './geo'
 import { bowlGeo, mug, plantPot, trailing, log, HEARTH, SHELF, OAKD, WALNUT } from './set'
 import { TOOL, eater } from './cook'
 import { tasty } from './materials'
@@ -428,7 +428,6 @@ export const DRINKS = {
   milk: { cup: '#c8bca6', liquid: '#ece4d4' },
   toast: { cup: '#d8ccb6', liquid: null, dry: true },
 }
-const ease = (k) => k * k * (3 - 2 * k)
 /** The top of a finished drink, drawn once: froth, bubbles round the edge, and what was poured into it. */
 const skins = {}
 function skin(kind) {
@@ -702,7 +701,7 @@ export const DECOR = {
   quilt: { name: 'Hanging quilt', on: 'wall', build(M) { // squares cut from corner to corner, on a wooden rod
     const g = kit(M, (K) => { K.add(cyl(0.011, 0.011, 1.32, 12), 'wood', '#a9845e', { p: [0, 0.45, 0.022], r: [0, 0, Math.PI / 2] }); for (const s of [-1, 1]) { K.add(new THREE.SphereGeometry(0.018, 14, 10), 'wood', '#a9845e', { p: [s * 0.66, 0.45, 0.022] }); K.add(box(0.014, 0.05, 0.02, { r: 0.002 }), 'brass', '#96764a', { p: [s * 0.5, 0.455, 0.01] }) } })
     const C = ['#e98f78', '#f2c566', '#7ea7c6', '#8fb488', '#f6e7c8', '#c9798a'], m = print(M, 1.2, 0.9, canvasTex(960, 720, (q, w, h) => {
-      const s = 120, r = rng(6), tri = (x, y, a, c) => { q.save(); q.translate(x + s / 2, y + s / 2); q.rotate(a * Math.PI / 2); q.fillStyle = c; q.beginPath(); q.moveTo(-s / 2 - 1, -s / 2 - 1); q.lineTo(s / 2 + 1, -s / 2 - 1); q.lineTo(-s / 2 - 1, s / 2 + 1); q.fill(); q.restore() }
+      const s = 120, tri = (x, y, a, c) => { q.save(); q.translate(x + s / 2, y + s / 2); q.rotate(a * Math.PI / 2); q.fillStyle = c; q.beginPath(); q.moveTo(-s / 2 - 1, -s / 2 - 1); q.lineTo(s / 2 + 1, -s / 2 - 1); q.lineTo(-s / 2 - 1, s / 2 + 1); q.fill(); q.restore() }
       for (let j = 0; j < 6; j++) for (let i = 0; i < 8; i++) { const k = ((i >> 1) + (j >> 1) * 2) % 4, a = [0, 1, 3, 2][(i & 1) + (j & 1) * 2]; tri(i * s, j * s, a, '#f8edd6'); tri(i * s, j * s, a + 2, [C[0], C[2], C[1], C[3]][k])
         q.strokeStyle = 'rgba(255,250,235,.75)'; q.lineWidth = 2; q.setLineDash([9, 7]); q.strokeRect(i * s + 9, j * s + 9, s - 18, s - 18)
         const f = q.createLinearGradient(i * s, 0, i * s + s, 0); f.addColorStop(0, 'rgba(120,80,70,.16)'); f.addColorStop(0.12, 'rgba(120,80,70,0)'); f.addColorStop(0.88, 'rgba(120,80,70,0)'); f.addColorStop(1, 'rgba(120,80,70,.12)'); q.fillStyle = f; q.fillRect(i * s, j * s, s, s) }

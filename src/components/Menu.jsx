@@ -8,7 +8,7 @@ import { usePurse } from '../services/purse'
 import { useOptions } from '../hooks/useOptions'
 import { THEMES, options } from '../services/options'
 import { ROOMS } from '../three/plan'
-import { CLOTHES } from '../three/clothes'
+import { CLOTHES, TOWEL } from '../three/clothes'
 import { audio } from '../services/audio'
 import PetLook from './PetLook'
 import Settings, { Card, Line, Pick, Slide, Switch, You } from './Settings'
@@ -112,7 +112,7 @@ export function Goals({ onWay }) {
   )
 }
 
-const WHERE = { rail: ['On the rail', 'living', 'wardrobe'], basket: ['In the basket', 'bath'], drum: ['In the washing machine', 'garden'], line: ['On the line', 'garden'] }
+const WHERE = { rail: ['On the rail', 'living', 'wardrobe'], hook: ['On the towel rail', 'bath', 'dry'], basket: ['In the basket', 'bath'], drum: ['In the washing machine', 'garden'], line: ['On the line', 'garden'] }
 /** What you have on, and where the rest of it is. */
 function Clothes({ done }) {
   const { world } = useWorld(), l = world?.laundry
@@ -122,14 +122,14 @@ function Clothes({ done }) {
     const [n, c] = CLOTHES[i], p = l.at[i], mine = held?.list?.includes(i), it = p === 'loose' && [...world.hands.items.values()].find((q) => q.list?.includes(i)), [at, room, id] = mine ? ['In your hands'] : it ? [`Left in ${ROOMS[it.room]?.name.replace(/^The/, 'the') ?? 'the house'}`, it.room] : WHERE[p] ?? ['Put away']
     return (
       <li key={i}><i className="swatch" style={{ background: c }} aria-hidden="true" /><span>{n[0].toUpperCase() + n.slice(1)}<em>{i === on ? `You have it on, ${state(i)}` : `${at}, ${p === 'drum' && l.left > 0 ? 'being washed' : state(i)}`}</em></span>
-        {i === on ? <button type="button" className="btn" disabled={Boolean(held)} onClick={() => { done(); l.strip() }}>Take it off</button>
-          : mine ? <button type="button" className="btn" disabled={l.wet[i] > 0.15 || held.list.length > 1} onClick={() => { done(); l.wear() }}>Put it on</button>
+        {i === on ? <button type="button" className="btn" disabled={Boolean(held) || l.bare} onClick={() => { done(); l.strip() }}>Take it off</button>
+          : mine ? <button type="button" className="btn" disabled={l.wet[i] > 0.15 || held.list.length > 1 || (i === TOWEL && !l.bare)} onClick={() => { done(); l.wear() }}>Put it on</button>
             : <button type="button" className="btn" onClick={() => { done(); world.guide(room, id) }}>Show the way</button>}
       </li>)
   }
   return (
     <Card title="Clothes" also="wear jumper shirt laundry outfit">
-      <ul className="clothes"><li><i className="swatch" style={{ background: '#e9e4d8' }} aria-hidden="true" /><span>White top and dark trousers<em>{on === null ? 'Nothing over it' : 'Underneath'}</em></span></li>{on !== null && row(on)}</ul>
+      <ul className="clothes">{on !== null ? row(on) : <li><i className="swatch" style={{ background: '#b8af9f' }} aria-hidden="true" /><span>{l.bare ? 'Nothing yet' : 'A plain top'}<em>{l.bare ? 'The towel is on the rail in the bathroom' : 'You have it on'}</em></span></li>}</ul>
       <ul className="clothes">{CLOTHES.map((_, i) => i).filter((i) => i !== on).map(row)}</ul>
       <p className="note">Open the wardrobe to take something out. With it in your hands, press the second key, or the second button on a phone, to put it on.</p>
     </Card>

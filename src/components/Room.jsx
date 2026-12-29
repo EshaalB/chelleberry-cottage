@@ -11,7 +11,7 @@ import { useGoals } from '../hooks/useGoals'
 import { goals } from '../services/goals'
 import { isPage } from './Menu'
 import { useOptions } from '../hooks/useOptions'
-import { keys, options, pads } from '../services/options'
+import { keys, pads } from '../services/options'
 import { listen } from './listen'
 
 const WALK = { forward: [1, 0, 0], ArrowUp: [1, 0, 0], back: [-1, 0, 0], ArrowDown: [-1, 0, 0], left: [0, -1, 0], right: [0, 1, 0], ArrowLeft: [0, 0, -1], ArrowRight: [0, 0, 1] }
@@ -27,35 +27,8 @@ export const grab = async (el) => {
 export const drag = (world, e, x, y) => (e.pointerType === 'mouse' ? world.look(x, y) : world.look(-x, world.invert ? y : -y))
 export const steers = () => !matchMedia('(pointer: coarse)').matches && settings.get('mouse-look', true)
 
-/**
- * Being in the place. Look with the mouse or by dragging, walk with the keys or by clicking the
- * floor, click a thing to walk up and use it. `busy` means a close-up is open; `free` means walk and look, but leave
- * the things alone (decorating).
- */
-export default function Room({ onOpen, busy, free, onPanel, panel }) {
-  const { world, failed, place, prompt } = useWorld()
-  const { toast } = useApp(), opt = useOptions()
-  const [walked, setWalked] = useLocalState('walked', false)
-  const layer = useRef(null)
-  const paused = isPage(panel), still = busy || paused // the game has stopped for a menu or a close-up
-  useEffect(() => { if (world) { world.free = free; world.wake() } }, [world, free])
-  useEffect(() => { if (paused) world?.halt() }, [world, paused]) // or arriving would shut the menu
-  const coarse = matchMedia('(pointer: coarse)').matches
-  const [held, setHeld] = useState(false) // the mouse is steering
-  const [ask, setAsk] = useState(false) // it could be, but needs a click first
-
-  const list = world ? world.here() : []
-  const name = (t) => (world ? world.label(t) : t.label)
-  const use = async (t) => {
-    audio.ensure(); world.press()
-    if (!world.calm) for (const el of main.current?.querySelectorAll('.dot, .act.is-main, .tap-with.is-main .tap') ?? []) el.animate([{ scale: 1 }, { scale: 0.84, offset: 0.3, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }, { scale: 1 }], 240)
-    if (await world.approach(t)) { onOpen(t); setWalked(true) }
-  }
-
-  const latest = useRef(null); latest.current = use
-  const release = useRef(null), freed = useRef(-9e9)
-
-  // look and tap
+/** Look by dragging, tap a thing to use it, tap the floor to walk there. */
+function useTaps(world, layer, latest, still, free, setWalked) {
   useEffect(() => {
     if (!world || still) return
     const el = layer.current
@@ -86,14 +59,20 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
     const off = listen([window, { pointermove: point }], [el, { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up }], [el, { click }, true])
     return () => { world.pointer = null; off() }
   }, [world, still, free, setWalked])
-
-  // The mouse belongs to the camera for as long as you are walking about, so there is never a cursor in the way.
-  // A close-up or a menu gives it back, and it is taken again the moment that shuts. Esc is the browser's own way out, and stops the game.
+}
+// The mouse belongs to the camera for as long as you are walking about, so there is never a cursor in the way.
+// A close-up or a menu gives it back, and it is taken again the moment that shuts. Esc is the browser's own way out, and stops the game.
+function useMouse(world, layer, act, release, { still, free, panel, onPanel }) {
+  const freed = useRef(-9e9), [held, setHeld] = useState(false) // the mouse is steering
+  const [ask, setAsk] = useState(false) // it could be, but needs a click first
+  const esc = useRef(false)
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') esc.current = e.type === 'keydown' }; return listen([window, { keydown: k, keyup: k, blur: () => { esc.current = false } }, true]) }, [])
   useEffect(() => {
     if (!world || still || free || panel || !steers()) return
     const el = layer.current
-    let asking = false, able = true, gone = false, was = false, t = 0
+    let asking = false, able = true, gone = false, was = false, t = 0, since = 0
     const take = async (sure) => {
+      if (esc.current) return void setTimeout(() => take(sure), 60) // the Esc that shut the menu is still down: taking the mouse now would only lose it again, and open the menu a second time
       if (asking || !able || gone || document.pointerLockElement === el) return
       asking = true; const ok = await grab(el); asking = false
       if (gone) { if (ok) document.exitPointerLock(); return }
@@ -104,7 +83,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
     const on = () => {
       const h = document.pointerLockElement === el
       setHeld(h)
-      if (h) { was = true; setAsk(false); clearTimeout(t) } else { release.current?.(); if (was) { freed.current = performance.now(); onPanel('menu') } }
+      if (h) { was = true; since = performance.now(); setAsk(false); clearTimeout(t) } else { release.current?.(); if (was) { freed.current = performance.now(); if (freed.current - since > 400) onPanel('menu'); else setAsk(true) } }
     }
     take()
     const move = (e) => {
@@ -121,21 +100,14 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       if (document.pointerLockElement === el) document.exitPointerLock()
     }
   }, [world, still, free, panel, onPanel])
-
-  // walk with the keys
-  const act = useRef(null), sip = useRef(null), wish = useRef(-9e9)
-  sip.current = (n) => { const t = list.filter((q) => q.extra)[n]; if (t && !free) use(t) }
-  const lead = useRef(null)
-  lead.current = () => {
-    const s = world.recipe.now && world.recipe.next(); if (s?.at) { world.guide('kitchen', null, [s.at.x, s.at.z]); return toast(s.note ? `${s.text}. ${s.note}` : s.text) }
-    const g = goals.list().find((q) => !q.done && q.where)
-    if (!g) return toast('Choose a goal first, and the wind will show you the way')
-    if (world.guide(g.where, g.at)) toast(g.text)
-  }
-  act.current = () => { const t = list.find((q) => q.id === prompt); if (t && !free) { wish.current = 0; use(t) } else if (!free && world?.hands.busy) wish.current = performance.now() }
-  useEffect(() => { if (prompt && performance.now() - wish.current < 500) act.current() }, [prompt]) // pressed a moment too soon, while your hands were still at it: it counts
+  return { held, ask }
+}
+const SIPS = { turn: 1, tip: 2 } // with empty hands, these two keys are the second and third thing you can do
+/** Everything the keys do. release: lets go of them all. */
+function useKeys(world, { act, sip, lead, latest, release }, { still, free, onPanel, setWalked, toast }) {
   useEffect(() => {
     if (!world || still) return
+    const once = { tip: () => world.hands.flip(), call: () => world.pets.callAll(), way: () => lead.current(), doll: () => latest.current({ id: 'doll', now: true }), photo: () => latest.current({ id: 'photo', now: true }) }
     const held = new Set(); let run = false, wind = 0 // when you began to draw your arm back
     const sum = () => {
       const v = [0, 0, 0]
@@ -148,16 +120,12 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       const k = keys.of(e) ?? (e.key.length === 1 ? e.key.toLowerCase() : e.key)
       if (k === 'run') { run = true; return sum() }
       if (k === 'use') { if (!e.repeat) { world.using = true; act.current() } return }
-      if (k === 'alt' && !e.repeat) { sip.current(0); return }
-      if (!world.hands.held && !e.repeat && (k === 'turn' || k === 'tip')) return void sip.current(k === 'turn' ? 1 : 2)
+      if (k === 'alt' && !e.repeat) return void sip.current(0)
+      if (!world.hands.held && !e.repeat && SIPS[k]) return void sip.current(SIPS[k])
       if (k === 'more' && !e.repeat) return void sip.current(3)
       if (k === 'throw' && !free) { if (!e.repeat && world.hands.held) { wind = performance.now(); world.winding = true; world.wake() } return }
       if (k === 'turn' && !free) { if (!e.repeat) world.turning = world.hands.held ? 1 : 0; return }
-      if (k === 'tip' && !e.repeat && !free) return void world.hands.flip()
-      if (k === 'call' && !e.repeat && !free) { world.pets.callAll(); return }
-      if (k === 'way' && !e.repeat && !free) { lead.current(); return }
-      if (k === 'doll' && !e.repeat && !free) { latest.current({ id: 'doll', now: true }); return }
-      if (k === 'photo' && !e.repeat && !free) { latest.current({ id: 'photo', now: true }); return }
+      if (once[k] && !e.repeat && !free) return void once[k]()
       if (!free && !e.repeat && !e.defaultPrevented && !e.target.closest?.('.sheet') && (k === 'Escape' || k === 'Tab' || k === 'm' || k === 'goals')) {
         e.preventDefault()
         onPanel(k === 'goals' ? 'goals' : 'menu')
@@ -182,6 +150,47 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
     const off = listen([window, { keydown: down, keyup: up, blur: clear }])
     return () => { clear(); off() }
   }, [world, still, free, onPanel, setWalked, toast]) // nothing here may change while you walk: it would let go of the keys you hold
+}
+
+/**
+ * Being in the place. Look with the mouse or by dragging, walk with the keys or by clicking the
+ * floor, click a thing to walk up and use it. `busy` means a close-up is open; `free` means walk and look, but leave
+ * the things alone (decorating).
+ */
+export default function Room({ onOpen, busy, free, onPanel, panel }) {
+  const { world, failed, place, prompt } = useWorld()
+  const { toast } = useApp(), opt = useOptions()
+  const [walked, setWalked] = useLocalState('walked', false)
+  const layer = useRef(null)
+  const paused = isPage(panel), still = busy || paused // the game has stopped for a menu or a close-up
+  useEffect(() => { if (world) { world.free = free; world.wake() } }, [world, free])
+  useEffect(() => { if (paused) world?.halt() }, [world, paused]) // or arriving would shut the menu
+  const coarse = matchMedia('(pointer: coarse)').matches
+
+  const list = world ? world.here() : []
+  const name = (t) => (world ? world.label(t) : t.label)
+  const use = async (t) => {
+    audio.ensure(); world.press()
+    if (!world.calm) for (const el of main.current?.querySelectorAll('.dot, .act.is-main, .tap-with.is-main .tap') ?? []) el.animate([{ scale: 1 }, { scale: 0.84, offset: 0.3, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }, { scale: 1 }], 240)
+    if (await world.approach(t)) { onOpen(t); setWalked(true) }
+  }
+
+  const latest = useRef(null); latest.current = use
+  const release = useRef(null)
+  const act = useRef(null), sip = useRef(null), wish = useRef(-9e9)
+  sip.current = (n) => { const t = list.filter((q) => q.extra)[n]; if (t && !free) use(t) }
+  const lead = useRef(null)
+  lead.current = () => {
+    const s = world.recipe.now && world.recipe.next(); if (s?.at) { world.guide('kitchen', null, [s.at.x, s.at.z]); return toast(s.note ? `${s.text}. ${s.note}` : s.text) }
+    const g = goals.list().find((q) => !q.done && q.where)
+    if (!g) return toast('Choose a goal first, and the wind will show you the way')
+    if (world.guide(g.where, g.at)) toast(g.text)
+  }
+  act.current = () => { const t = list.find((q) => q.id === prompt); if (t && !free) { wish.current = 0; use(t) } else if (!free && world?.hands.busy) wish.current = performance.now() }
+  useEffect(() => { if (prompt && performance.now() - wish.current < 500) act.current() }, [prompt]) // pressed a moment too soon, while your hands were still at it: it counts
+  useTaps(world, layer, latest, still, free, setWalked)
+  const { held, ask } = useMouse(world, layer, act, release, { still, free, panel, onPanel })
+  useKeys(world, { act, sip, lead, latest, release }, { still, free, onPanel, setWalked, toast })
 
   // the menu button and your goals step back while you walk
   const main = useRef(null)

@@ -1,11 +1,11 @@
 // The worry bowl: folded notes you drop in, a box of matches on the stool, and a small fire that eats them.
 // Only plain paper exists here. What was written on it is gone before a note is ever made.
 import * as THREE from 'three'
-import { box, cyl, rng } from './geo'
+import { box, cyl, rng, V, ease } from './geo'
 import { kit } from './fittings'
 import { fire, flame, steam } from './fx'
 
-const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (k) => k * k * (3 - 2 * k)
+
 const PAPER = ['#efe4cd', '#e8d3b8', '#dfe0cf', '#ecd9c9'], ASH = new THREE.Color('#1b1714')
 export const MOST = 12
 
@@ -51,9 +51,9 @@ export class Worry {
     const w = this.w, r = this.r; if (this.count >= MOST || this.busy) return
     if (this.notes.some((n) => n.ash)) this.sweep()
     const i = this.notes.length, m = new THREE.Mesh(this.fold[i % 3], this.paper[i % 4].clone()), a = r(6.28), d = (0.35 + 0.65 * Math.sqrt(r())) * 0.05 * (i > 7 ? 0.7 : 1)
-    const to = V3(Math.cos(a) * d, 0.018 + Math.floor(i / 3) * 0.009 + d * 0.25, Math.sin(a) * d), turn = [r(-0.35, 0.35), r(6.28), r(-0.35, 0.35)]
+    const to = V(Math.cos(a) * d, 0.018 + Math.floor(i / 3) * 0.009 + d * 0.25, Math.sin(a) * d), turn = [r(-0.35, 0.35), r(6.28), r(-0.35, 0.35)]
     m.castShadow = true; this.notes.push(m); this.g.add(m); w.emit()
-    const from = this.g.worldToLocal(w.cam.localToWorld(V3(0.05, -0.12, -0.3)))
+    const from = this.g.worldToLocal(w.cam.localToWorld(V(0.05, -0.12, -0.3)))
     w.hooks.sound?.('paper')
     await w.animate(0.75, (k) => {
       const e = k * k * (2 - k)
@@ -68,7 +68,7 @@ export class Worry {
   async burn() {
     const w = this.w, m = this.match, live = this.notes.filter((n) => !n.ash); if (!live.length || this.busy) return false
     this.busy = true; w.emit()
-    const B = this.box, out = (x, y, z) => V3(x, y, z).applyAxisAngle(V3(0, 1, 0), B.rotation.y).add(B.position), yaw = B.rotation.y
+    const B = this.box, out = (x, y, z) => V(x, y, z).applyAxisAngle(V(0, 1, 0), B.rotation.y).add(B.position), yaw = B.rotation.y
     const go = (a, b, ra, rb, sec, up = 0) => w.animate(sec, (k) => {
       const e = ease(k)
       m.position.lerpVectors(a, b, e)
@@ -83,7 +83,7 @@ export class Worry {
       w.hooks.sound?.('match'); await go(start, end, R1, R1, 0.16)
       this.lit.visible = true; await w.animate(0.35, (k) => { this.lit.scale.setScalar(0.034 * (0.3 + 1.1 * Math.sin(Math.min(1, k * 1.1) * 2.2))); w.wake() }, 'flare')
       this.lit.scale.set(0.026, 0.034, 1)
-      const tip = V3(0.035, 0.05, 0.045); await go(end, tip, R1, [0.75, Math.PI + 0.6, 0], 0.8, 0.05)
+      const tip = V(0.035, 0.05, 0.045); await go(end, tip, R1, [0.75, Math.PI + 0.6, 0], 0.8, 0.05)
       w.sparks?.userData.burst(); w.hooks.sound?.('light-fire')
       const sec = 3.4 + live.length * 0.32, inks = live.map((n) => n.material.color.clone()), size = 0.62 + Math.min(1, live.length / 8) * 0.55
       let again = false

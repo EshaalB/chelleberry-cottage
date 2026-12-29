@@ -107,7 +107,7 @@ const volumes = async (x, y, z, n) => {
   return g
 }
 
-const [, , HW] = ROOMS.hall.size, [, , KW, KD] = ROOMS.kitchen.size, LD = ROOMS.living.size[3]
+const [, , HW] = ROOMS.hall.size, [, , KW, KD] = ROOMS.kitchen.size
 const cupful = (g) => { holds(g, [0.014, 0.058, 0.03, 0.046]); return g }
 export const PLACE = {
   hall: async (o) => Promise.all([umbrella(o.M),

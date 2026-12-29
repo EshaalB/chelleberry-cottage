@@ -1,5 +1,5 @@
 // The few things the house says. One at a time, when you come into a room, and never in a hurry.
-export const LINES = {
+const LINES = {
   hall: ['Come in. You don’t have to deal with the world right now.', 'It’s raining outside. You’re home.', 'Leave your keys wherever you like.'],
   living: ['It’s okay to just be here.', 'The fire looks after itself for a while.', 'You don’t have to make this moment productive.', 'You can leave everything for tomorrow.', 'Nothing needs your attention for a little while.'],
   bath: ['A little time to yourself.', 'Let the warm water do its thing.'],

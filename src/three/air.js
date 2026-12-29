@@ -1,7 +1,6 @@
 // What the air shows: sunbeams with dust in them.
 import * as THREE from 'three'
 import { N2, time } from './fx'
-import { wx } from './weather'
 
 const inv = new THREE.Matrix4(), at = new THREE.Vector3()
 

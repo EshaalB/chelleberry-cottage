@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { tube, sheet, tint, merge, V } from './geo'
 
 // what is in each is said out loud the first time you have some
-export const EAT = {
+const EAT = {
   cake: { n: 8, wedge: true, crumb: '#c98a4e', cream: '#fdf1dc', verb: 'Eat a slice', with: 'Carrot cake: carrots, flour, eggs, sugar, walnuts, butter' },
   'berry-cake': { n: 8, wedge: true, crumb: '#4a2614', cream: '#2f170d', verb: 'Eat a slice', with: 'Chocolate cake: cocoa, flour, eggs, sugar, butter, strawberries' }, bun: { airy: true, n: 4, crumb: '#efdcb2', verb: 'Eat the bun', with: 'Bread bun: flour, milk, butter, yeast, sesame' },
   lychee: { n: 1, crumb: '#f2ece2', verb: 'Peel and eat the lychee', with: 'Lychee: cool and sweet, with one big stone' },

@@ -97,7 +97,7 @@ docs/             Technical guide, directions, and test and speed reports
 
 ## Credits
 
-Models are from [Poly Haven](https://polyhaven.com) (CC0). Authors are listed in
+The body is made from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh (CC0). Models are from [Poly Haven](https://polyhaven.com) (CC0). Authors are listed in
 [assets-src/polyhaven/LICENCE.md](assets-src/polyhaven/LICENCE.md). Recorded sounds are CC0, from Kenney and Freesound,
 listed in [assets-src/sounds/SOURCES.md](assets-src/sounds/SOURCES.md). Built with three.js, postprocessing and N8AO.
 The rocks follow ideas from [GLSL Studies](https://github.com/gokayfem/glsl-studies) by Gökay Aydoğan (MIT).

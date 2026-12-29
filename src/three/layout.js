@@ -1,10 +1,11 @@
 // Where the camera goes for a close look, where you can sit, and where things stand until you move them.
 // All in a room's own coordinates; `zone` is for pieces drawn against another wall.
+import { clamp } from './geo'
 import { ROOMS, WINDOWS, far, SWAP, OUT, SWING, seated } from './plan'
 import { TABLE as T } from './living'
 import { DECOR } from './props'
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), X0 = ROOMS.living.size[0], [, , L, D] = ROOMS.living.size, [, , KW, KD] = ROOMS.kitchen.size, win = WINDOWS.living
+const X0 = ROOMS.living.size[0], [, , L, D] = ROOMS.living.size, [, , KW, KD] = ROOMS.kitchen.size, win = WINDOWS.living
 /* subject, size, the direction the camera looks from */
 export const SHOTS = {
   pet: { room: 'living', eye: [0, 0, 0], look: [0, 0, 0], fov: 34 }, // wherever the one you are dressing is: Pets.pose sets it

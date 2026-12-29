@@ -23,3 +23,7 @@ assets-src/**/*.mp3
 assets-src/**/*.flac
 src-tauri/target/
 .env*
+
+# the body model as it came (CC0). The game uses src/assets/models/you.bin
+assets-src/makehuman/*
+!assets-src/makehuman/LICENCE.md

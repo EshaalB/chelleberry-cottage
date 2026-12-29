@@ -50,7 +50,7 @@ export async function secureGet(cryptoKey, key, fallback = null) {
   if (!row?.enc) return fallback
   return decryptJSON(cryptoKey, row.enc)
 }
-export async function secureSet(cryptoKey, key, value) {
+async function secureSet(cryptoKey, key, value) {
   return db.put('kv', { key, enc: await encryptJSON(cryptoKey, value) })
 }
 

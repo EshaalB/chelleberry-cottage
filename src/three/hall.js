@@ -4,11 +4,11 @@ import { clock as house } from '../services/clock'
 import { V, rng, box, cyl, lathe, tube, sheet, knob } from './geo'
 import { runner, basket } from './set'
 import { shellOf, floorPlane, casement } from './shell'
-import { kit, part, drawer, tray, wallSwitch } from './fittings'
+import { kit, drawer, tray, wallSwitch } from './fittings'
 import { canvasTex } from './fx'
 import { ROOMS, WINDOWS } from './plan'
 
-const PI = Math.PI, [, , W, D] = ROOMS.hall.size
+const PI = Math.PI, [, , W] = ROOMS.hall.size
 /** The coat on the pegs, hung from its own hook. */
 export function coat(K) {
   const c = COAT[1], x = 0, w = 0.36, h = 0.88

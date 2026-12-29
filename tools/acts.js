@@ -13,8 +13,10 @@ export async function acts(room, { secs = 25, only, from = 0 } = {}) {
   const limbs = { stretch: [1, 1], jump: 0, jumps: [], frames: 0 }, last = new Map(), P3 = w.cam.position.constructor
   const joints = (hz) => {
     const b = w.body; if (!b?.g?.parent || !b.g.visible) return last.clear(); limbs.frames++; const inv = w.cam.matrixWorldInverse
-    for (const [n, L] of [...(b.sleeves ?? []).map((l, i) => ['arm' + i, l, b.pos[i]]), ...(b.legs ?? []).map((l, i) => ['leg' + i, l.leg, l.at])]) {
-      if (!L.mesh.visible) { last.delete(n); continue } const B = L.mesh.skeleton.bones, A = B[0].position, J = B[1].position, la = B[0].scale.z, lb = B[2].scale.z
+    // where a joint is in the resting body, sent through the two bones that meet there: [bone before, bone after, x, y, z]. If they disagree, the skin is torn
+    const at = (i, left, [x, y, z]) => new P3(left ? -x : x, y, z).applyMatrix4(b.fig.bones[i + (left ? 9 : 0)].matrixWorld), ELBOW = [-0.313, 0.349, 0.013], KNEE = [-0.158, -0.369, 0.032], SHOULDER = [-0.168, 0.525, 0.015], HIP = [-0.11, 0.0486, 0.012]
+    for (const i of [0, 1]) for (const [n, on, up, low, J0, A0, long] of [['arm' + i, b.arms[i].visible, 4, 5, ELBOW, SHOULDER, 0.291], ['leg' + i, b.legs[i].foot.visible, 8, 9, KNEE, HIP, 0.425]]) {
+      if (!on) { last.delete(n); continue } const J = at(up, i, J0), A = at(up, i, A0), la = A.distanceTo(J) / long, lb = 1, tear = J.distanceTo(at(low, i, J0)); if (tear > (limbs.tear ?? 0)) { limbs.tear = +tear.toFixed(3); limbs.torn = `${now} ${n}` }
       if (![A, J].every((p) => p.toArray().every(Number.isFinite))) { wrong.add(`${now}: ${n} is nowhere`); continue }
       for (const v of [la, lb]) { if (v < limbs.stretch[0]) { limbs.stretch[0] = +v.toFixed(3); limbs.shortest = `${now} ${n}` } if (v > limbs.stretch[1]) { limbs.stretch[1] = +v.toFixed(3); limbs.longest = `${now} ${n}` } }
       const s = (n[0] === 'a' ? new P3().copy(J).applyMatrix4(inv) : new P3().copy(J).sub(w.cam.position)), was = last.get(n); last.set(n, s); if (was && hz >= 60) { const d = was.distanceTo(s); if (d > limbs.jump) { limbs.jump = +d.toFixed(3); limbs.at = `${now} ${n}` } if (d > 0.12) limbs.jumps.push(`${now} ${n} ${d.toFixed(2)}`) }

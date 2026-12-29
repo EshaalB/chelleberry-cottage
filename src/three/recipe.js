@@ -19,7 +19,7 @@ export const RECIPES = {
   soup: { name: 'Carrot and lentil soup', into: 'pot', wet: true, on: 'bowl', need: [['lentils', 1, 'Shake in some lentils', 'In a jar on the shelf by the hob'], ['carrots', 1, 'Slice in a carrot', 'In the fridge'], ['onion', 1, 'Slice in an onion', 'In the crate on the pantry']] },
   rice: { name: 'Rice and chickpeas', into: 'pot', wet: true, on: 'bowl', need: [['rice', 1, 'Shake in some rice', 'In a jar on the shelf by the hob'], ['chickpeas', 1, 'Empty in a tin of chickpeas', 'On the shelf by the hob']] },
 }
-const V = (x, y, z) => new THREE.Vector3(x, y, z), box = (id) => { const t = THINGS.find((q) => q.room === 'kitchen' && q.id === id); return t?.box ? point('kitchen', t.box[0].map((v, i) => (v + t.box[1][i]) / 2)) : null }
+const box = (id) => { const t = THINGS.find((q) => q.room === 'kitchen' && q.id === id); return t?.box ? point('kitchen', t.box[0].map((v, i) => (v + t.box[1][i]) / 2)) : null }
 const canvas = (n) => { const c = Object.assign(document.createElement('canvas'), { width: n, height: n }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); s.userData.air = s.userData.moves = true; s.raycast = () => {}; s.renderOrder = 20; s.visible = false; s.q = c.getContext('2d'); return s }
 
 export class Recipe {
@@ -73,7 +73,7 @@ export class Recipe {
   dial(it, low, high, text) {
     const D = (it.dial ??= canvas(96)), k = Math.round((high > 1 ? 1 + Math.min(1, high - 1) : low) * 50) / 50, sc = this.w.rooms.kitchen.scene; if (D.parent !== sc) sc.add(D)
     D.visible = this.w.place === 'kitchen' && !this.w.shot && it.room === 'kitchen'; D.position.set(it.mid.x, it.box.max.y + 0.13, it.mid.z); D.scale.setScalar(text ? 0.13 : 0.075); if (D.k === (text ?? k)) return
-    D.k = text ?? k; const q = D.q, late = k > 1; q.clearRect(0, 0, 96, 96); q.lineWidth = 13; q.lineCap = 'round'; q.beginPath(); q.arc(48, 48, 44, 0, 7); q.fillStyle = 'rgba(38,28,24,.82)'; q.fill(); q.strokeStyle = 'rgba(255,244,226,.2)'; q.beginPath(); q.arc(48, 48, 29, 0, 7); q.stroke()
+    D.k = text ?? k; const q = D.q; q.clearRect(0, 0, 96, 96); q.lineWidth = 13; q.lineCap = 'round'; q.beginPath(); q.arc(48, 48, 44, 0, 7); q.fillStyle = 'rgba(38,28,24,.82)'; q.fill(); q.strokeStyle = 'rgba(255,244,226,.2)'; q.beginPath(); q.arc(48, 48, 29, 0, 7); q.stroke()
     q.strokeStyle = k > 1.5 ? '#d8472f' : k > 1.2 ? '#e79a35' : k >= 0.98 ? '#8fbf6a' : '#f2cf8d'; q.beginPath(); q.arc(48, 48, 29, -Math.PI / 2, -Math.PI / 2 + Math.max(0.02, Math.min(1, k)) * Math.PI * 1.999); q.stroke()
     if (text) { q.fillStyle = '#fff4e2'; q.font = '700 21px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, 50, 50) } else if (k >= 0.98) { q.lineWidth = 8; q.strokeStyle = '#fff4e2'; q.beginPath(); if (k > 1.3) { q.moveTo(48, 36); q.lineTo(48, 51); q.moveTo(48, 61); q.lineTo(48, 61.5) } else { q.moveTo(38, 49); q.lineTo(45, 56); q.lineTo(58, 41) } q.stroke() }
     D.material.map.needsUpdate = true

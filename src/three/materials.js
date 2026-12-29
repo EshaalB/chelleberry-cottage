@@ -36,17 +36,20 @@ C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/shadow = \(\s*tex
 				shadow = ${[-1, 0, 1].map((y) => `wy[ ${y + 1} ] * ( ${[-1, 0, 1].map((x) => `wx[ ${x + 1} ] * texture2DCompare( shadowMap, ( mid + vec2( ${x}., ${y}. ) ) * texelSize, dp )`).join(' + ')} )`).join(' + ')};`)
 export const lite = { on: false } // weak graphics: leave out the layered noise, which every pixel would otherwise pay for
 const BOARDS = { kind: { value: 5 }, color: { value: new THREE.Color(0.62, 0.6, 0.58) } } // tongue and groove
-const drawn = (kind) => ({ kind: { value: kind }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }), PLANKS = drawn(6), BRICKS = drawn(7), STROKES = drawn(8)
-const PLAIN = { kind: { value: 0 }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }
+const drawn = (kind) => ({ kind: { value: kind }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }), PLAIN = drawn(0)
 /** How an anime background is painted: true material and true light, simply put. The colour of a surface is one calm colour carrying the grain of
  *  the real thing, planks and bricks are drawn as shapes, light turns warm where it ends, and shade is filled by the sky above and the floor below. */
 export const FLAT = {
-  head: `uniform sampler2D uBrush, uTread; uniform vec4 uFootAt; uniform float uFootK; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust; uniform vec4 uPort[2]; uniform float uPortK, uPlaster; float crease = 1.;\n#define ROOMY\n`, tail: `float N(vec2 p){ return vn(vec3(p, 2.)); }
+  head: `uniform sampler2D uBrush, uTread; uniform vec4 uFootAt; uniform float uFootK; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust; uniform vec4 uPort[2]; uniform float uPortK, uPlaster; float crease = 1.;\n#define ROOMY\n`, tail: `// tiles set by hand: each a touch off level and rounded at its edge. Plaster: the sweeps of the trowel. Both in metres
+    float tileH(vec2 uv){ vec2 g = uv * 6., f = fract(g) - .5, id = floor(g); return dot(f, vec2(vh(vec3(id, 1.)), vh(vec3(id, 2.))) - .5) * .0042 + .0013 * smoothstep(0., .014, (.5 - max(abs(f.x), abs(f.y))) * .1); }
+    float wallH(vec3 p){ return vn(p * vec3(4.4, 5.6, 4.4)) * .0062 + vn(p * vec3(19., 15., 19.)) * .0009; }
+    float N(vec2 p){ return vn(vec3(p, 2.)); }
     // brush marks lie flat on whichever way a surface faces; along the grain where there is grain
     vec3 strokes(vec3 p, vec3 n, float s){ vec3 a = abs(n), dx = dFdx(p), dy = dFdy(p); s = 1. / s; return a.y > max(a.x, a.z) ? textureGrad(uBrush, p.xz * s, dx.xz * s, dy.xz * s).rgb : a.x > a.z ? textureGrad(uBrush, p.zy * s, dx.zy * s, dy.zy * s).rgb : textureGrad(uBrush, p.xy * s, dx.xy * s, dy.xy * s).rgb; }` + DAPPLE,
   map: `#ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D(map, vMapUv);
-    if (uWear > .01 && uPat < 8.5) { vec3 fine = texture2D(map, vMapUv, uNap > .001 ? .9 : -.2).rgb, soft = textureLod(map, vMapUv, 4.).rgb, calm = textureLod(map, vMapUv, 10.).rgb; // the grain without the blotches: only what is finer than a hand
+    if (uWear > .01 && uPat < 8.5) { vec3 fine = texture2D(map, vMapUv, uNap > .001 ? .9 : -.2).rgb, soft = textureLod(map, vMapUv, 4.).rgb, calm = textureLod(map, vMapUv, 10.).rgb; if (uNap > .001) fine = mix(fine, soft, smoothstep(.1, .34, max(length(dFdx(vMapUv)), length(dFdy(vMapUv))) * 40.)); // stitches too small for the screen become plain wool instead of beating against its squares
+      // the grain without the blotches: only what is finer than a hand
       sampledDiffuseColor.rgb = mix(calm, soft, .3) * mix(vec3(1.), clamp(fine / max(soft, vec3(.02)), .45, 1.7), uGrain); crease = dot(fine, vec3(1.)) / max(dot(soft, vec3(1.)), .06); }
     else if (uWear > .01 && uPat < 9.5) crease = dot(sampledDiffuseColor.rgb, vec3(1.)) / max(dot(textureLod(map, vMapUv, 4.).rgb, vec3(1.)), .06);
     crease = mix(1., clamp(crease, .35, 1.), uGrain); // how deep in the weave or the grain this is; far off it evens out by itself
@@ -65,12 +68,14 @@ export const FLAT = {
       vec3 Nw = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); diffuseColor.rgb *= mix(.95, 1.04, smoothstep(0., 2.4, vWp.y));
       { float wash = vn(vWp * 1.3) * .6 + vn(vWp * 3.7 + 7.) * .4 - .5; diffuseColor.rgb *= 1. + wash * vec3(.13, .1, .05) * uGrain; } // laid on by hand: never quite the same colour twice, warmer here and cooler there
       if (uNap > .001 && uPat < 8.5) { float f = length(fwidth(vPat)) * 150., k = 1. - smoothstep(.45, 1.5, f); if (k > .01) diffuseColor.rgb *= 1. + (vn(vec3(vPat * vec2(11., 150.), 1.)) + vn(vec3(vPat * vec2(150., 11.), 5.)) - 1.) * .2 * k; } // thick and thin yarn, both ways: what you see of a weave from across the room
-      if (uPlaster > .5) { vec3 q = vWp * vec3(2.2, 2.6, 2.2); float n = vn(q) * .6 + vn(q * 2.7 + 3.) * .4; diffuseColor.rgb *= 1. + (n - .5) * .085; } // laid on with a trowel, in sweeps about an arm long
+
+      #ifdef USE_MAP
+      if (uPlaster > 1.5) { vec2 g = vMapUv * 6., f = abs(fract(g) - .5), id = floor(g); float e = .5 - max(f.x, f.y); diffuseColor.rgb *= .9 + .17 * vh(vec3(id, 3.)); diffuseColor.rgb *= mix(vec3(1.03, 1., .95), vec3(.97, 1., 1.02), vh(vec3(id, 4.))) * mix(.8, 1., smoothstep(.02, .16, e)) * (.95 + .1 * vn(vec3(g * 2.3, 6.))); } // every tile fired a little differently, the glaze thicker and darker toward its edge
+      #endif
+      if (uPlaster > .5 && uPlaster < 1.5) { vec3 q = vWp * vec3(2.2, 2.6, 2.2); float n = vn(q) * .6 + vn(q * 2.7 + 3.) * .4; diffuseColor.rgb *= 1. + (n - .5) * .085; } // laid on with a trowel, in sweeps about an arm long
       if (uPat > 8.5) {} else if (uPat > 7.5) { vec2 q = vPat * vec2(1.6, 34.); float f = fwidth(q.y); diffuseColor.rgb *= 1. - .09 * smoothstep(.52, .66, vn(vec3(q, 3.))) * (1. - smoothstep(.3, .9, f)); }
       else if (uPat > 6.5) { vec2 c = vPat / vec2(.225, .075); c.x += mod(floor(c.y), 2.) * .5; vec2 e = (.5 - abs(fract(c) - .5)) * vec2(.225, .075); float f = max(length(fwidth(vPat)), .0004), j = (1. - smoothstep(.004 - f * .2, .004 + f, min(e.x, e.y))) * min(1., .009 / f);
         diffuseColor.rgb *= 1. + (vh(vec3(floor(c), 4.)) - .5) * .15 * (1. - smoothstep(.015, .05, f)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.4))) * 1.15 + .05, j * .6 * (1. - .75 * smoothstep(.004, .02, f))); }
-      else if (uPat > 5.5) { vec2 c = vPat.yx / vec2(1.7, .135); float row = floor(c.y); c.x += vh(vec3(row, 1.7, 5.)); vec2 e = (.5 - abs(fract(c) - .5)) * vec2(1.7, .135); float f = max(length(fwidth(vPat)), .0003), j = (1. - smoothstep(.0016 - f * .2, .0016 + f, min(e.x, e.y))) * min(1., .0034 / f);
-        diffuseColor.rgb *= 1. + (vh(vec3(floor(c.x), row, 2.)) - .5) * .17 * (1. - smoothstep(.04, .16, f)); diffuseColor.rgb *= 1. - .5 * j; }
       vec3 d = vec3(min(vWp.x - uIn.x, uIn.z - vWp.x), vWp.y, min(vWp.z - uIn.y, uIn.w - vWp.z)); float a = min(d.x, d.z), b = max(d.x, d.z); // how far into the corner this is
       float deep = min(b, max(a, d.y)); diffuseColor.rgb *= mix(vec3(.74, .64, .56), vec3(1.), smoothstep(-.15, .4, deep) * .5 + smoothstep(0., 1.3, deep) * .5);
       if (uFootK > .01) { float o = texture2D(uTread, (vWp.xz - uFootAt.xy) * uFootAt.zw).r * (1. - smoothstep(0., .55, vWp.y)) * step(-.3, vWp.y) * (1. - .6 * smoothstep(.02, .14, vWp.y));
@@ -111,7 +116,7 @@ export const FLAT = {
 export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
   mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...(mat.userData.lift ?? [1, 1, 1])) }; const grain = mat.userData.grain ?? 0, food = mat.userData.food; if (pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uCraft = craft; s.uniforms.uPort = ports.at; s.uniforms.uPlaster = { value: mat.userData.trowel ? 1 : 0 }; s.uniforms.uPortK = ports.k; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
+    s.uniforms.uCraft = craft; s.uniforms.uPort = ports.at; s.uniforms.uPlaster = { value: mat.userData.trowel ?? 0 }; s.uniforms.uPortK = ports.k; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
     // outdoors: how wet it is, and whether water stands on it
     const [wet, pool] = mat.userData.wet?.() ?? [DRY, 0]
     s.uniforms.uOut = { value: mat.userData.wet ? 1 : 0 }; s.uniforms.uWet = wet; s.uniforms.uPool = { value: pool }; s.uniforms.uFall = wx.uFall; s.uniforms.uSnow = mat.userData.wet ? wx.uSnow : DRY; s.uniforms.uTime ??= time
@@ -154,12 +159,21 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.58, .65, .78) * (.92 + .14 * n), smoothstep(.42, .72, up + (n - .5) * .5) * smoothstep(0., .55, uSnow * 1.5 - (1. - n) * .9)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(mix(roughnessFactor, uPool < -.5 ? roughnessFactor * .8 : roughnessFactor * .42 + .06, wetK * .85), .035, max(0., poolK));
+        #ifdef USE_MAP
+        if (uPlaster > 1.5) { vec2 g = vMapUv * 6., f = abs(fract(g) - .5); roughnessFactor = mix(.92, .2 + .2 * vh(vec3(floor(g), 5.)), smoothstep(.012, .04, .5 - max(f.x, f.y))); }
+        #endif
         if (uWear > .01 && roughnessFactor > .1) roughnessFactor = clamp(roughnessFactor + (vn(vLp * vec3(9., 5., 9.)) - .5) * .22 + (vn(vLp * vec3(150., 14., 150.)) - .5) * .16 * (1. - smoothstep(.8, 2.6, length(vViewPosition))), .08, 1.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (poolK > .01) { vec2 g = rings(vWp.xz, uTime) * uFall * .3; normal = normalize(mix(normal, normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz), poolK)); }
+        if (uPlaster > .5) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1), hx, hy;
+          #ifdef USE_MAP
+          if (uPlaster > 1.5) { float h = tileH(vMapUv); hx = tileH(vMapUv + dFdx(vMapUv)) - h; hy = tileH(vMapUv + dFdy(vMapUv)) - h; } else
+          #endif
+          { float h = wallH(vWp); hx = wallH(vWp + dFdx(vWp)) - h; hy = wallH(vWp + dFdy(vWp)) - h; }
+          vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * (1. - smoothstep(.003, .012, max(length(px), length(py)))); if (dot(q, q) > 1e-20) normal = normalize(q); }
         #if defined(USE_MAP) && !defined(USE_NORMALMAP)
         if (uGrain > .01 && uWear > .01) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv); float b = uNap > .001 ? .9 : .35, h = dot(texture2D(map, vMapUv, b).rgb, vec3(.33)), p = max(length(px), length(py)), hx = dot(texture2D(map, vMapUv + ux, b).rgb, vec3(.33)) - h, hy = dot(texture2D(map, vMapUv + uy, b).rgb, vec3(.33)) - h; // the grain stands up: light catches threads, brick and wood
-          vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * (uPat > 8.5 && uPat < 9.5 ? .017 : uPat > 7.5 && uPat < 8.5 ? .008 : .0045) * uGrain * (1. - smoothstep(.006, .022, p)); if (dot(q, q) > 1e-20) normal = normalize(q); }
+          vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * (uPat > 8.5 && uPat < 9.5 ? .017 : uPat > 7.5 && uPat < 8.5 ? .008 : .0045) * uGrain * (1. - (uNap > .001 ? smoothstep(.0007, .0024, p) : smoothstep(.006, .022, p))); if (dot(q, q) > 1e-20) normal = normalize(q); }
         #endif`)
       // the soft pale edge that wool and linen have where they turn away from you
       .replace('#include <opaque_fragment>', `outgoingLight += reflectedLight.indirectDiffuse * (.3 + uNap * (1. + uCraft)) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6);
@@ -242,6 +256,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
     rug: std('rug', { grain: 0.8, sheen: 0.3 }),
     brick: std('brick', { drawn: 7, lift: out ? [1.75, 1.6, 1.7] : undefined, shadowSide: THREE.DoubleSide }),
     glaze: std('glaze', { envMapIntensity: 1.7, grain: 0.5, flat: 0.13 }),
+    tile: std('glaze', { envMapIntensity: 1.15, grain: 0.5, flat: 0.3 }), // on the walls of the bathroom
     polished: std('stone', { envMapIntensity: 1.5, grain: 0.6, flat: 0.2 }), // stone rubbed smooth, for a floor that gets wet
     ceramic: std('ceramic', { flat: 0.48 }),
     iron: std('metal', { metalness: 0.25, flat: 0.52 }),
@@ -264,7 +279,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
   }
   // painted glass: hardly there in the middle, drawn at its edges, so you can find it on a white sink
   M.glass.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float e = 1. - abs(dot(normal, normalize(vViewPosition))); e = smoothstep(.35, .95, e); diffuseColor.a = mix(.2, .72, e); outgoingLight = mix(outgoingLight, outgoingLight * vec3(.5, .68, .7), e); }\n#include <opaque_fragment>`) }; M.glass.customProgramCacheKey = () => 'glass-flat'
-  M.plaster.userData.trowel = true; vary(M.plaster)
+  M.plaster.userData.trowel = 1; vary(M.plaster); M.tile.userData.trowel = 2; vary(M.tile)
   vary(M.boarded, 1, BOARDS); M.boarded.userData.boards = true
   // userData is copied as plain text when a material is cloned, so this is handed on by name
   const soak = (m, k) => { if (out) m.userData.wet = () => [k.startsWith('soil') ? wx.beds[k.slice(4) || 0] : wx.uWet, k === 'slab' || k === 'slate' ? 1 : k.startsWith('soil') || k === 'turf' || k === 'needles' ? -1 : 0]; return m }
@@ -285,7 +300,7 @@ export class Slots {
   shade(name, room) { const v = this.val[name] ?? '#fff'; return (this.own?.(name, v, room)) ?? v }
   adopt(name, base, room) {
     const m = base.clone(), cloth = ['bedding', 'curtain', 'sofa'].includes(name)
-    if (cloth) this.pat[name] ??= { kind: { value: 0 }, color: { value: new THREE.Color(0.5, 0.5, 0.5) } }
+    if (cloth) this.pat[name] ??= drawn(0)
     vary(m, base.userData.vary[0], cloth ? this.pat[name] : m.userData.boards ? BOARDS : undefined, base.userData.vary[1])
     m.userData.room = room; m.userData.adopted = true; m.color.set(this.shade(name, room))
     ;(this.by[name] ??= []).push(m)

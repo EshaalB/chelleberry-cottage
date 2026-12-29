@@ -5,7 +5,7 @@ import { doorLeaf } from './shell'
 import { R } from './nav'
 
 const glassM = () => new THREE.MeshStandardMaterial({ color: '#dfe8e6', roughness: 0.05, transparent: true, opacity: 0.08, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide })
-export class Door {
+class Door {
   constructor(def) { Object.assign(this, { def, id: def.id, k: 0, way: 1, open: false, copies: [], box: doorBox(def), moving: false }) }
   /** Hang the door in one room's scene. */
   hang(room, scene, M) {

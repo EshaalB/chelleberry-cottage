@@ -10,7 +10,7 @@ const PI = Math.PI, HALFPI = PI / 2
 const TALL = { tomatoes: 1.1, peppers: 0.5, marigolds: 0.3, carrots: 0.32, lettuce: 0.2, strawberries: 0.16 }, CELL = new THREE.Box3(), RAY = new THREE.Ray()
 export const plotAt = (id) => { const [b, n] = id.split('-').map(Number), bed = GARDEN.beds[b], x = bed[0] - 0.6 + (n % 4) * 0.4, z = bed[1] + (n < 4 ? -0.2 : 0.2); return [x, soilAt(x, z, bed), z] }
 /** The colour each one is known by: on its marker, and on its packet of seed. */
-export const PACKET = { strawberries: '#d3182a', tomatoes: '#c22a14', peppers: '#e0a012', carrots: '#dd6a16', lettuce: '#5d8a30', marigolds: '#f08a12' }
+const PACKET = { strawberries: '#d3182a', tomatoes: '#c22a14', peppers: '#e0a012', carrots: '#dd6a16', lettuce: '#5d8a30', marigolds: '#f08a12' }
 // leaf colour, dark at the stalk and light at the edge
 const green = (g, a, b, len) => {
   g = tint(g, '#fff')
@@ -77,7 +77,7 @@ const FRUIT = {
 }
 const calyx = (n, len, y, c = '#5f8636') => Array.from({ length: n }, (_, i) => xf(blade(len, len * 0.36, c, c, { droop: 0.7, nv: 3 }), { p: [0, y, 0], r: [-0.12, (i / n) * 6.283, 0] }))
 /** One of each, hanging from its origin (what stands on the ground stands on it). The colour is that of a ripe one. */
-export const FRUITS = {
+const FRUITS = {
   tomatoes: () => merge([tint(lathe([[0, -0.056], [0.02, -0.053], [0.031, -0.036], [0.031, -0.018], [0.02, -0.004], [0.006, -0.003], [0, -0.006]], { smooth: 16, seg: 20 }), '#ea4a30'), ...calyx(5, 0.021, -0.003), tint(cyl(0.0018, 0.0018, 0.014, 5).translate(0, 0.004, 0), '#5f8636')]),
   strawberries() {
     const g = tint(lathe([[0, -0.034], [0.006, -0.031], [0.014, -0.018], [0.0165, -0.008], [0.011, -0.001], [0, -0.001]], { smooth: 16, seg: 18 }), '#ea3b46'), p = g.attributes.position, c = g.attributes.color
@@ -135,7 +135,7 @@ export const fruit = (c) => (cache[c] ??= FRUITS[c]())
 /** One of them to carry about: the same shape as on the plant. */
 export function single(M, c, s = 1) { const m = new THREE.Mesh(fruit(c), M[MAT[c]]); m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); m.scale.setScalar(s); return g }
 
-export const SIGN = [2.38, 0, 2.98]
+const SIGN = [2.38, 0, 2.98]
 const X = new THREE.Object3D(), C = new THREE.Color(), hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s) }
 export class Plots {
   constructor(M) {

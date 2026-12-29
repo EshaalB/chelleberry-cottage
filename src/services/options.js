@@ -69,7 +69,7 @@ export const keys = {
 
 /** The buttons of a controller, by their number in the browser's standard layout. They sit where an Xbox one has them. */
 const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Press left stick', 'Press right stick', 'Up', 'Down', 'Left', 'Right']
-export const PADS = { use: 0, alt: 2, jump: 3, crouch: 1, run: 10, throw: 7, turn: 5, tip: 4, more: 15, call: 13, way: 12, goals: 8, photo: 14, view: 11, menu: 9 }
+const PADS = { use: 0, alt: 2, jump: 3, crouch: 1, run: 10, throw: 7, turn: 5, tip: 4, more: 15, call: 13, way: 12, goals: 8, photo: 14, view: 11, menu: 9 }
 export const pads = {
   on: false, // true while the controller is what you are using
   get map() { return { ...PADS, ...options.s.pad } },

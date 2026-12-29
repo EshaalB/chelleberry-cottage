@@ -5,10 +5,10 @@ import { THINGS } from './things'
 
 const HINGED = THINGS.filter((t) => t.part && /^Open the/.test(t.say?.[0] ?? '') && !/curtain/.test(t.id)), v = new THREE.Vector3()
 /** The solid pieces of a moving part, each as a box in its own frame. The light inside the fridge, and what a drawer holds, are not the door. */
-const pieces = (p) => {
+const pieces = (p, glass) => {
   const out = []; p.g.updateWorldMatrix(true, true)
   p.g.traverse((m) => {
-    if (!m.isMesh || !m.visible || m.material.transparent || m.material.blending === THREE.AdditiveBlending) return
+    if (!m.isMesh || !m.visible || (m.material.transparent && !glass) || m.material.blending === THREE.AdditiveBlending) return
     m.geometry.boundingBox ?? m.geometry.computeBoundingBox(); out.push({ b: m.geometry.boundingBox, to: m.matrixWorld.clone(), back: m.matrixWorld.clone().invert() })
   })
   return out
@@ -28,6 +28,15 @@ export function clash(w, id) {
   const p = w.parts[id], ids = HINGED.some((t) => t.part === id) ? open(w, id) : []; if (!ids.length) return ids
   const was = p.k, swept = [0.25, 0.5, 0.75, 1].map((k) => { p.set(k); return pieces(p) }); p.set(was)
   return ids.filter((o) => { const q = pieces(w.parts[o]), d = dots(q); return swept.some((s) => dots(s).some((a) => holds(q, a, -0.004)) || d.some((a) => holds(s, a, -0.004))) })
+}
+const solid = new WeakMap() // where an open door stands, as points on the floor, worked out again only when it has moved
+/** Which open doors would your body be standing in, here? */
+export function bump(w, x, z, r = 0.19) {
+  return open(w).filter((id) => {
+    const p = w.parts[id]; let s = solid.get(p)
+    if (s?.k !== p.k) { const at = new Map(); for (const q of dots(pieces(p, true))) if (q.y > 0.12 && q.y < 1.5) at.set(`${Math.round(q.x * 25)},${Math.round(q.z * 25)}`, q); solid.set(p, (s = { k: p.k, at: [...at.values()] })) }
+    return s.at.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < r * r)
+  })
 }
 /** Your hands start from about here. */
 export const shoulders = (w) => [-1, 1].map((s) => new THREE.Vector3(w.me.x - Math.cos(w.me.yaw) * 0.19 * s, w.cam.position.y - 0.26, w.me.z + Math.sin(w.me.yaw) * 0.19 * s))

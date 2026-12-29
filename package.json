@@ -10,6 +10,7 @@
     "desktop": "tauri build",
     "models": "node tools/build-models.mjs",
     "textures": "node tools/build-textures.mjs",
+    "body": "node tools/build-body.mjs",
     "leaves": "node tools/build-leaves.mjs",
     "valley": "node tools/build-valley.mjs",
     "forest": "node tools/build-forest.mjs"

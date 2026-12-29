@@ -34,7 +34,7 @@ const STEPS = Array.from({ length: 20 }, (_, i) => { const q = rng(i + 5), z = 2
 export const pathX = (z) => 0.3 + Math.sin(z * 0.55) * 0.55
 
 /** A slatted bench, facing +z, its middle at the origin. */
-export function slatBench(K, c = '#8f7d62') {
+function slatBench(K, c = '#8f7d62') {
   for (let i = 0; i < 4; i++) K.add(box(1.3, 0.024, 0.085, { r: 0.006 }), 'wood', c, { p: [0, 0.43, -0.16 + i * 0.1] })
   for (let i = 0; i < 3; i++) K.add(box(1.3, 0.085, 0.022, { r: 0.006 }), 'wood', c, { p: [0, 0.58 + i * 0.115, -0.25 - i * 0.018], r: [-0.14, 0, 0] })
   for (const s of [-1, 1]) {
@@ -278,8 +278,8 @@ function behind() {
 }
 /** Thousands of small leaves and blades, one draw call each. */
 export function foliage(M, tier) {
-  const g = new THREE.Group(), r = rng(8), { x0, x1, z1, tree, beds } = GARDEN, k = [0.3, 0.55, 1][tier]
-  const o = new THREE.Object3D(), c = new THREE.Color()
+  const g = new THREE.Group(), r = rng(8), { x0, x1, z1, beds } = GARDEN, k = [0.3, 0.55, 1][tier]
+  const o = new THREE.Object3D()
   const inst = (geo, mat, list, cast = true) => { const m = scatter(geo, mat, list, cast && tier > 1); g.add(m); return m }
   const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()
   const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass)
@@ -351,7 +351,7 @@ export function foliage(M, tier) {
 }
 
 /** The watering can, with its spout along +x and its handle where you would hold it. */
-export const CAN = [1.25, 0.012, 0.42]
+const CAN = [1.25, 0.012, 0.42]
 export function can(body) {
   const g = new THREE.Group(); body.rotation.y = Math.PI / 2; body.scale.setScalar(1.25); g.add(body); g.position.set(...CAN); g.rotation.y = -0.7
   // water leaving the rose: a handful of drops that fall for real

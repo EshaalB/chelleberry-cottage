@@ -1,7 +1,7 @@
 // Shrink uploads to ≤800px on the longest side, keep transparency,
 // prefer WebP-with-alpha and fall back to PNG where WebP encoding isn't supported.
 
-export const MAX_DIMENSION = 800
+const MAX_DIMENSION = 800
 const MAX_INPUT_BYTES = 40 * 1024 * 1024
 
 export class ImageError extends Error {}

@@ -1,12 +1,12 @@
 // Cooking on the hob, and the cutlery you eat with. What is in a pan is a list of [what, how done]: 0 raw, 1 ready, 2 burnt.
 import * as THREE from 'three'
-import { rng, box, cyl, lathe, tube, leaf, merge, xf } from './geo'
+import { rng, box, cyl, lathe, tube, leaf, merge, xf, V, clamp, ease } from './geo'
 import { kit } from './fittings'
 import { tasty } from './materials'
 import { desi } from './desi'
 
-const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0)
-const c = (h) => new THREE.Color(h), clamp = (v) => Math.min(1, Math.max(0, v)), ease = (k) => k * k * (3 - 2 * k)
+const PI = Math.PI, UP = V(0, 1, 0)
+const c = (h) => new THREE.Color(h)
 /** What the hob will take. n pieces of it, sec to be ready in a hot pan, and its colours raw, ready and burnt. */
 export const COOK = {
   egg: { n: 1, sec: 11, name: 'egg', col: ['#ffffff', '#ffffff', '#8a5a30'] },

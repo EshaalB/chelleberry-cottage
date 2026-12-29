@@ -2,7 +2,7 @@
 // How they are drawn is in petbody.js; this is what they do. They never ask for anything and nothing happens to them if you are away.
 import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { V, rng, fbm, box, cyl, boxUV, lathe, detail } from './geo'
+import { V, rng, fbm, box, cyl, boxUV, lathe, detail, C, clamp, ease, damp, turn } from './geo'
 import { kit } from './fittings'
 import { OUT, toLocal, toWorld, vector, worldBox } from './plan'
 import { SEATS, SHOTS } from './layout'
@@ -10,7 +10,7 @@ import { KINDS, MOODS, build, inkFor, spine, balls } from './petbody'
 import { fullLook } from '../content/petlook'
 import { drawing } from './signs'
 
-const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), C = (h) => new THREE.Color(h)
+const PI = Math.PI
 const VOICE = { kitten: 'purr', rabbit: 'sniff', puppy: 'pant' }
 // what each says when it greets you, comes when called, is hungry, wakes up, or just feels like it. Rabbits don't call: they sniff, and thump a foot
 const SAYS = { kitten: { hi: 'mew', come: 'meow', want: 'meow', wake: 'trill', any: 'mew' }, rabbit: { hi: 'sniff', come: 'sniff', want: 'thump-foot', wake: 'sniff', any: 'sniff' }, puppy: { hi: 'bark', come: 'bark', want: 'whine', wake: 'sniff', any: 'bark' } }
@@ -39,7 +39,7 @@ export function limb(pts, tone, n = Math.round(6 + 10 * detail.k)) {
 }
 
 export const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300)) // Safari has no such thing
-export const PETS = Object.keys(KINDS)
+const PETS = Object.keys(KINDS)
 /** Soft places up off the floor, in the living room's metres: [x, z, from where they leap]. How high each is comes from the room itself. */
 const PERCH = [[3.95, OUT + 0.3, 3.95, OUT + 0.95], [5.07, 4.02, 5.65, 4.02], [5.07, 3.06, 5.65, 3.0], [1.45, 0.55, 1.6, 1.75]]
 /** A ribbon on a stick. It hangs from the tip and trails where you look, a chain of points that remember how fast they were going. */

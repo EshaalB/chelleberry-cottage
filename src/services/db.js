@@ -23,7 +23,7 @@ function upgrade(db, oldVersion) {
 
 let dbPromise = null
 
-export function openDB() {
+function openDB() {
   if (dbPromise) return dbPromise
   dbPromise = new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) {

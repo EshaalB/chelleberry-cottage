@@ -15,7 +15,7 @@ const m4 = new THREE.Matrix4(), yAx = V(0, 1, 0)
 export function zoned(zone, [x, y, z]) { const o = ZONE[zone]; return V(x, y, z).applyMatrix4(m4.makeRotationAxis(yAx, o.r).setPosition(...o.p)) }
 export const zdir = (zone, [x, y, z]) => V(x, y, z).applyAxisAngle(yAx, ZONE[zone].r)
 
-export function livingShell(K) {
+function livingShell(K) {
   floorPlane(K, ROOMS.living.size, 'slate', '@floor')
   shellOf(K, 'living', { ceiling: false, finish: 'oak', mat: 'pine' })
   corner(K); frame(K)

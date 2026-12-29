@@ -27,14 +27,13 @@ export const DRY = { value: 0 }
 
 /** The state behind those numbers. */
 export class Weather {
-  constructor() { this.k = 1; this.push = this.shove = 0; this.wet = this.snow = 0; this.first = true; this.can = [0, 0, 0]; this.gust = 0.4 }
+  constructor() { this.k = 1; this.push = this.shove = 0; this.wet = this.snow = 0; this.first = true; this.can = [0, 0, 0] }
   /** As it is when you arrive: it has been raining, or snowing, for a while. */
   begin(sky) { this.first = false; this.wet = sky === 'rain' ? 0.9 : 0; this.snow = sky === 'snow' ? 1 : 0 }
   get wind() { return wx.uWind.value.z }
   step(dt, c, still) {
     // gusts come and go slowly, and never on a beat
     const t = time.value, g = still ? 0.4 : Math.max(0, 0.45 + noise(t * 0.11, 3.7) * 0.75 + noise(t * 0.37, 9.1) * 0.3)
-    this.gust = g
     this.push = Math.max(0, this.push - dt * 0.35); this.shove += (this.push - this.shove) * Math.min(1, dt * 4)
     const s = (wx.uWind.value.z = c.wind * (0.35 + g) * this.k + this.shove), u = wx.uGust.value; u.x += dt * s * 0.95; u.y += dt * s * 1.9; u.z += dt * (0.5 + s * 2.2)
     // it takes under a minute to get wet and a good while to dry, less in the sun

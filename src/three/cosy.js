@@ -6,7 +6,7 @@ import { rug, book, plantPot, basket, trailing } from './set'
 import { SWAP, OUT } from './plan'
 import { ROBE } from './bedroom'
 
-const PI = Math.PI, C = '#d8c6a4', RUST = '#80604f', OCHRE = '#a98a5c', BRICK = '#a8604c', SAGE = '#7d8a6d'
+const PI = Math.PI, C = '#d8c6a4', RUST = '#80604f', OCHRE = '#a98a5c', SAGE = '#7d8a6d'
 /** A braided mat: one plait going round and round. */
 function braided(K, x, z, r, cols) {
   const n = Math.round(r / 0.036)

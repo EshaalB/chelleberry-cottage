@@ -1,11 +1,11 @@
 // Arranging the house: the same rooms from above, with the roof off, the garden round them and the hills behind. Nothing is loaded and nothing is a copy.
 // What you see is the house itself, so whatever you move here has moved when you are back in it.
+import { V, clamp, ease } from './geo'
 import * as THREE from 'three'
 import { DOORS, ROOMS, point, rect, toLocal, worldBox } from './plan'
 import { cover, snap } from './sets'
 import { C as MID0, IN as IN0 } from './valley' // the hills leave out the middle, where the garden's own ground is
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k)
 const IN = ['hall', 'living', 'bath', 'kitchen'], ALL = [...IN, 'garden'], MID = [4.3, 0.6, 7.4], TABLE = -1, HIGH = 9, LOW = 1.42, LENS = 28, HALF = (LENS * Math.PI) / 360, FLAT = 1.5, SLANT = 0.92, TILT = [0.6, FLAT], GOOD = '#7fd06a', BAD = '#f0553f'
 /** The light on the cut edges of the walls: its colour, how much of it, and how much comes from all round. */
 const MOOD = { rain: ['#dfe6ee', 2, 1], dark: ['#dfe6ee', 2, 1], night: ['#9fb4d0', 1.1, 0.5], day: ['#fff0d4', 3, 1.5], sunset: ['#ffc08a', 2.7, 0.9] }

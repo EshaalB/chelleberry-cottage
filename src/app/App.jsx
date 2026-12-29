@@ -19,20 +19,22 @@ import { BEDS, ONE, START, clear, damp, free, growth, pick, rain, settled, sow, 
 import Kitchen, { DRINK } from '../components/Kitchen'
 import Alarm, { Bell } from '../components/Alarm'
 
-const Knit = lazy(() => import('../components/Knit'))
-const Desk = lazy(() => import('../components/Desk'))
-const Mat = lazy(() => import('../components/Mat'))
-const Window = lazy(() => import('../components/Window'))
-const Bowl = lazy(() => import('../components/Bowl'))
-const DollView = lazy(() => import('../components/DollView'))
-const Books = lazy(() => import('../components/Books'))
-const Note = lazy(() => import('../components/Note'))
-const Photo = lazy(() => import('../components/Photo'))
-const Decorate = lazy(() => import('../components/Decorate'))
-const Seat = lazy(() => import('../components/Seat'))
-const Play = lazy(() => import('../components/Play'))
-const Seeds = lazy(() => import('../components/Seeds'))
-const Furnish = lazy(() => import('../components/Furnish'))
+// panels load when they are first wanted, and all of them once the house is up: nothing you open later depends on the connection
+const panels = [], later = (load) => { panels.push(load); return lazy(load) }
+const Knit = later(() => import('../components/Knit'))
+const Desk = later(() => import('../components/Desk'))
+const Mat = later(() => import('../components/Mat'))
+const Window = later(() => import('../components/Window'))
+const Bowl = later(() => import('../components/Bowl'))
+const DollView = later(() => import('../components/DollView'))
+const Books = later(() => import('../components/Books'))
+const Note = later(() => import('../components/Note'))
+const Photo = later(() => import('../components/Photo'))
+const Decorate = later(() => import('../components/Decorate'))
+const Seat = later(() => import('../components/Seat'))
+const Play = later(() => import('../components/Play'))
+const Seeds = later(() => import('../components/Seeds'))
+const Furnish = later(() => import('../components/Furnish'))
 
 export default function App() {
   return <AppProvider><WorldProvider><Shell /></WorldProvider><Toasts /></AppProvider>
@@ -67,6 +69,7 @@ function Home({ to, onLeave }) {
   useGoals(cheer)
   const place = world?.place ?? 'hall'
 
+  useEffect(() => { const t = setTimeout(() => panels.forEach((load) => load().catch(() => {})), 2500); return () => clearTimeout(t) }, [])
   useEffect(() => { world?.setMode(time, sky) }, [world, time, sky])
   useEffect(() => { if (!world || to === 'garden') return; const t = setTimeout(() => world.visit(to), 900); return () => clearTimeout(t) }, [world, to]) // where you asked to be walked to on the way in
 

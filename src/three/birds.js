@@ -4,7 +4,7 @@
 // Food and water stand on one tray, and go in through a little door of its own beside it, so nobody has to be let out to be fed.
 import * as THREE from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { V, rng, box, lathe, tube } from './geo'
+import { V, rng, box, lathe, tube, C, clamp, ease, damp, turn } from './geo'
 import { canvasTex } from './fx'
 import { kit } from './fittings'
 import { blob, limb, idle } from './pets'
@@ -13,13 +13,13 @@ import { SHOTS } from './layout'
 import { point, toLocal, worldBox } from './plan'
 import { SCALE, fullLook } from '../content/petlook'
 
-const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), C = (h) => new THREE.Color(h)
-export const CAGE = { x: 3.1, z: 0.56, w: 1.1, d: 0.72, y0: 0.72, y1: 1.72 }
+const PI = Math.PI
+const CAGE = { x: 3.1, z: 0.56, w: 1.1, d: 0.72, y0: 0.72, y1: 1.72 }
 const { x: X, z: Z, w: W, d: D, y0: Y0, y1: Y1 } = CAGE, F = Z + D / 2, DOOR = { x0: X - 0.2, x1: X + 0.2, y0: 0.98, y1: 1.44 }
 const IN = [[X - 0.36, 1.16, Z], [X - 0.12, 1.16, Z + 0.02], [X + 0.12, 1.41, Z - 0.1], [X + 0.38, 1.41, Z - 0.1], [X + 0.4, 1.0, Z + 0.2]], CUP = IN[4], HATCH = { x0: X + 0.22, x1: X + 0.48, y0: 0.92, y1: 1.1 }, LIKES = /apple|carrot|lettuce|strawberr|berries|pear|pepper/, WAY = [X, 1.24, F + 0.18]
 const OUT = [[X - 0.08, 0.955, F + 0.12], [X + 0.1, 0.955, F + 0.12], [X - 0.3, 2.03, Z], [X + 0.32, 2.03, Z], [-5.93, 1.72, 2.4], [-5.93, 1.72, 3.9], [2.5, 0.47, 3.2], [-3.6, 0.88, 4.42]]
 /** who: how big, whether it is a short round one, its beak */
-export const BIRDS = { green: { size: 0.94, short: true, beak: '#f3b45a', name: 'budgie' }, blue: { size: 0.9, short: true, beak: '#f3c06a', name: 'second budgie' }, parrot: { size: 1.22, beak: '#f7c65c', name: 'parrot' } }
+const BIRDS = { green: { size: 0.94, short: true, beak: '#f3b45a', name: 'budgie' }, blue: { size: 0.9, short: true, beak: '#f3c06a', name: 'second budgie' }, parrot: { size: 1.22, beak: '#f7c65c', name: 'parrot' } }
 const WHO = Object.keys(BIRDS), HOME = ['garden', 'kitchen', 'hall', 'living'], PUFF = { short: 0, fluffy: 0.0032, cloud: 0.0066 }, U = 2.2 // U: how much bigger a pet's hat is than a bird's
 
 /** One bird, painted the way the pets are. In the pieces below a colour is not a colour but how much there is of the second one, of white, and of pink. */

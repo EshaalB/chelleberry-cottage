@@ -5,6 +5,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z)
+export const C = (h) => new THREE.Color(h)
+// numbers in motion: hold between two, ease in and out, go like an arm goes (no jerk at either end), settle at a rate, and the short way round
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+export const ease = (k) => k * k * (3 - 2 * k)
+export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k) }
+export const glide = (v) => { const k = clamp(v); return k * k * k * (10 - 15 * k + 6 * k * k) }
+export const damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt)
+export const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
 export function rng(seed) {
   let s = seed >>> 0 || 1
   return (a = 1, b) => {

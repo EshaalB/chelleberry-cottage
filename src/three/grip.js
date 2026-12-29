@@ -52,21 +52,25 @@ export function grasp(g, H, left, joints, { cap = 0.6, thumb = null, size } = {}
   const S = surface(g, H, left), n = S.length; let top = -Infinity
   for (let i = 0; i < n; i += 3) if (Math.abs(S[i]) < 0.032 && S[i + 2] < -0.028 && S[i + 2] > -0.085 && S[i + 1] < 0.05) top = Math.max(top, S[i + 1])
   let push = top > -Infinity ? Math.min(0.045, Math.max(-0.05, top - PALM)) : 0; for (let i = 1; i < n; i += 3) S[i] -= push
-  const touches = (A, B, R) => { const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, L = dx * dx + dy * dy + dz * dz, RR = R * R; for (let i = 0; i < n; i += 3) { const x = S[i] - A.x, y = S[i + 1] - A.y, z = S[i + 2] - A.z, t = Math.min(1, Math.max(0, (x * dx + y * dy + z * dz) / L)), X = x - dx * t, Y = y - dy * t, Z = z - dz * t; if (X * X + Y * Y + Z * Z < RR) return true } return false }
+  // how far the thing is from the bone between A and B; it need not look on once it is nearer than R
+  const apart = (A, B, R) => { const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, L = dx * dx + dy * dy + dz * dz, RR = R * R; let least = Infinity; for (let i = 0; i < n && least >= RR; i += 3) { const x = S[i] - A.x, y = S[i + 1] - A.y, z = S[i + 2] - A.z, t = Math.min(1, Math.max(0, (x * dx + y * dy + z * dz) / L)), X = x - dx * t, Y = y - dy * t, Z = z - dz * t; least = Math.min(least, X * X + Y * Y + Z * Z) } return Math.sqrt(least) }, touches = (A, B, R) => apart(A, B, R) < R
   // no finger may begin inside it: the whole hand backs off until all four lie clear
   const straight = joints.slice(0, 4).map((J) => { const at = [J.p[0].clone()], A = [-0.12, 0, 0], Q = new THREE.Quaternion(); for (let j = 0; j < 3; j++) { Q.multiply(e.setFromAxisAngle(J.x, -A[j])); at.push((j < 2 ? J.p[j + 1] : J.tip).clone().sub(J.p[j]).applyQuaternion(Q).add(at[j])) } return [at, J.R] })
   for (let i = 0; i < 12 && straight.some(([at, R]) => [1, 2].some((j) => touches(at[j], at[j + 1], R * 0.9))); i++) { push += 0.003; for (let k = 1; k < n; k += 3) S[k] -= 0.003 }
-  const angles = joints.flatMap((J, f) => {
-    if (f === 4 && thumb) return thumb
-    const most = f === 4 ? THUMB : FULL, A = [-0.12, 0, 0]; let held = -1
+  const bent = (J, A) => { q.identity(); P[0].copy(J.p[0]); for (let j = 0; j < 3; j++) { q.multiply(e.setFromAxisAngle(J.x, -A[j])); P[j + 1].copy(j < 2 ? J.p[j + 1] : J.tip).sub(J.p[j]).applyQuaternion(q).add(P[j]) } }, on = (J, j) => touches(P[j], P[j + 1], J.R * (1.06 - j * 0.05))
+  const off = (J, A) => { bent(J, A); return [0, 1, 2].reduce((t, j) => t + Math.min(0.03, Math.max(0, apart(P[j], P[j + 1], 0) - J.R)), 0) } // what is left between a finger and the thing
+  /** From the knuckle outwards: each joint goes as far as it can before the next one starts. */
+  const wrap = (J, most) => { const A = [-0.12, 0, 0]; for (let j = 0; j < 3; j++) for (let s = 1; s <= STEPS; s++) { const was = A[j]; A[j] = (j ? 0 : -0.12) + (s / STEPS) * (most[j] + (j ? 0 : 0.12)); bent(J, A); if ([2, 1, 0].some((i) => i >= j && on(J, i))) { A[j] = was; break } } return A }
+  const curl = (J, most) => { // all three together, as a hand closes on nothing
+    const A = [-0.12, 0, 0]; let held = -1
     for (let s = 0; s <= STEPS; s++) {
       const k = s / STEPS; if (held < 0 && k > cap) break
       for (let j = held + 1; j < 3; j++) A[j] = (j ? 0 : -0.12) + k * (most[j] + (j ? 0 : 0.12))
-      q.identity(); P[0].copy(J.p[0]); for (let j = 0; j < 3; j++) { q.multiply(e.setFromAxisAngle(J.x, -A[j])); P[j + 1].copy(j < 2 ? J.p[j + 1] : J.tip).sub(J.p[j]).applyQuaternion(q).add(P[j]) }
-      for (let j = 2; j > held; j--) if (touches(P[j], P[j + 1], J.R * (1.06 - j * 0.05))) { held = j; break }
+      bent(J, A); for (let j = 2; j > held; j--) if (on(J, j)) { held = j; break }
       if (held === 2) break
     }
     return A
-  })
+  }
+  const angles = joints.flatMap((J, f) => { if (f === 4 && thumb) return thumb; const most = f === 4 ? THUMB : FULL, A = curl(J, most); if (cap < 0.7) return A; const B = wrap(J, most); return off(J, B) < off(J, A) ? B : A }) // whichever lies closer round it
   return { push, angles, touching: n > 0 }
 }

@@ -1,6 +1,6 @@
 // Furniture that never moves, each piece drawn against the wall it was made for. Units are metres.
 import * as THREE from 'three'
-import { V, rng, box, cyl, lathe, round, tube, sheet, pillow, fbm, noise, leaf, xf, Kit, knob } from './geo'
+import { V, rng, box, cyl, lathe, tube, sheet, pillow, fbm, noise, leaf, xf, Kit, knob } from './geo'
 import { WINDOWS, SWAP, OUT } from './plan'
 import { drawer, tray } from './fittings'
 
@@ -256,7 +256,7 @@ export function mug(K, p, c, ry = 0, liquid) {
 }
 
 /* ---------------------------------------------------------------- desk */
-export const BOARD = 6.64
+const BOARD = 6.64
 const SHELF_AT = 6.5 + SWAP // over the sideboard
 export const DESK = { x0: 5.0, x1: 6.56, z0: 0.05, z1: 0.75, y: 0.75 }
 export function desk(K) {
@@ -317,6 +317,16 @@ export function deskChair(K) {
 export function plantPot(K, p, r, h, c) {
   K.add(lathe([[0, 0.003], [r * 0.72, 0.003], [r * 0.74, 0], [r * 0.94, h * 0.78], [r * 1.05, h * 0.79], [r * 1.07, h], [r * 0.96, h], [r * 0.92, h * 0.86], [0, h * 0.86]], { seg: 36, wobble: 0.01 }), 'ceramic', c, { p })
   K.add(new THREE.CircleGeometry(r * 0.94, 24), 'soil', '#33261d', { p: [p[0], p[1] + h * 0.88, p[2]], r: [-Math.PI / 2, 0, 0] })
+}
+/** A spider plant: arching straps, green with a cream stripe, and one runner with a young plant on the end. */
+export function spider(K, p, seed) {
+  const r = rng(seed), strap = (at, a, L, W, up, bend) => {
+    const go = (t) => { const e = up - bend * t; return [L * (Math.sin(up) - Math.sin(e)) / bend, L * (Math.cos(e) - Math.cos(up)) / bend] }, green = new THREE.Color('#5f8a45').lerp(new THREE.Color('#7fa35a'), r(1))
+    for (const [from, to, c] of [[-1, -0.38, green], [-0.38, 0.38, '#dfe3bd'], [0.38, 1, green]]) K.add(sheet(1, 12, (u, v) => { const s = from + (to - from) * u, [o, y] = go(v), w = W * 0.5 * Math.min(1, 0.55 + v * 2) * (1 - v ** 3); return V(at[0] + Math.cos(a) * o - Math.sin(a) * s * w, at[1] + y + Math.abs(s) * w * 0.35, at[2] + Math.sin(a) * o + Math.cos(a) * s * w) }, { lu: W, lv: L }), 'leaf', c)
+  }
+  for (let i = 0; i < 30; i++) { const a = r(-0.25, Math.PI + 0.25), front = Math.sin(a); strap(p, a, r(0.13, 0.19) + 0.05 * front, r(0.014, 0.02), r(1.1, 1.5), r(1.5, 2.7)) }
+  const end = [p[0] - 0.05, p[1] - 0.17, p[2] + 0.14]; K.add(tube([p, [p[0] - 0.02, p[1] + 0.07, p[2] + 0.07], [end[0], p[1] - 0.03, p[2] + 0.14], end], 0.0013, { seg: 20, rs: 5 }), 'leaf', '#a9b36c')
+  for (let i = 0; i < 9; i++) strap(end, i * 0.7, r(0.035, 0.055), 0.006, r(0.9, 1.4), r(1.2, 2.2))
 }
 export function trailing(K, p, seed, stems, reach) {
   const r = rng(seed)
@@ -393,7 +403,7 @@ export function hearth(K) {
       for (let y = 0.055; y < 3.6;) {
         const h = r(0.1, 0.23), low = y + h / 2 < T; let x = a - (far ? 0 : r(0.1))
         while (x < b - 0.02) {
-          const l = Math.min(r(0.13, 0.42), b - x), m = x + l / 2, q = Math.min(h, 3.62 - y)
+          const l = Math.min(r(0.13, 0.42), b - x), q = Math.min(h, 3.62 - y)
           if (l > 0.05 && !(y < T + 0.12 && y + h > T - 0.005) && !(!far && low && y < top + 0.14 && x + l > cx - ox && x < cx + ox)) at(Math.max(a, x), Math.min(b, x + l), y, q, low, new THREE.Color('#efe0c4').lerp(new THREE.Color('#b9a78c'), r(1)).multiplyScalar(r(0.92, 1.1)))
           x += l
         }
@@ -473,7 +483,7 @@ function fringe(K, w, d, seed) {
 }
 const N = '#5a5661', C = '#c4b698', RR = '#8b5648'
 export const runner = (K) => rug(K, 1.02, 3.0, 0.78, 2.5, [[0.06, RR], [0.03, C], [0.08, N], [0.03, C], [0.6, RR], [0.03, C], [0.08, N], [0.03, C], [0.06, RR]], 0, 9)
-export const RUG = { x: 5.9, z: 3.5, w: 2.8, d: 2.1 }
+const RUG = { x: 5.9, z: 3.5, w: 2.8, d: 2.1 }
 /** The big red one by the fire, knotted in diamonds. */
 export function sofaRug(K) {
   const { x, z, w, d } = RUG

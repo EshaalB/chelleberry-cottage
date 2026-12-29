@@ -50,7 +50,7 @@ class Game {
   }
 }
 
-export class Jar extends Game {
+class Jar extends Game {
   static id = 'jar'; static title = 'Jar'; static unit = ['drop', 'drops']; static help = 'Left and right to move. Catch the rain, let the hail go by.'
   constructor() { super(); this.reset() }
   reset() { this.x = 80; this.t = 0; this.lives = 3; this.f = []; this.next = 0 }
@@ -200,7 +200,7 @@ export class Lamps extends Game {
   }
 }
 
-export class Rings extends Game {
+class Rings extends Game {
   static id = 'rings'; static title = 'Rings'; static unit = ['ring', 'rings']; static help = 'Slide every log one way. Two alike grow into one with another ring.'
   constructor() { super(); this.reset() }
   reset() { this.t = Array(16).fill(0); this.#add(); this.#add() }
@@ -235,7 +235,7 @@ export class Rings extends Game {
 }
 
 const PARCELS = [[[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], [[0, 0]], [[0, 0], [1, 0], [2, 0], [1, 1]]]
-export class Shelf extends Game {
+class Shelf extends Game {
   static id = 'shelf'; static title = 'Shelf'; static unit = ['shelf', 'shelves']; static help = `Left and right to move, up to turn, down to lower, ${A} to drop. A full shelf is sent off.`
   constructor() { super(); this.reset() }
   reset() { this.g = Array.from({ length: 16 }, () => Array(9).fill(0)); this.wait = 0; this.next = this.#pick(); this.#new() }

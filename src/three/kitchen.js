@@ -7,7 +7,7 @@ import { tasty } from './materials'
 import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, tapHead, wallSwitch, hanging } from './fittings'
 import { KITCHEN_TABLE, ROOMS, WINDOWS, COLD, HOB } from './plan'
 import { gas, steam } from './fx'
-import { rack, glassShelf, plate, soil, holds } from './dishes'
+import { rack, glassShelf, soil, holds } from './dishes'
 import { cleaningCupboard } from './cleaning'
 import { pinned } from './cosy'
 
@@ -20,7 +20,7 @@ const base = (K, x0, x1) => {
   K.add(box(x1 - x0, 0.09, 0.02, { r: 0 }), 'painted', `${C}*0.6`, { p: [(x0 + x1) / 2, 0.045, 0.5] })
 }
 /** Doors under the worktops. wall: which run they are in; hinge: 1 on the left. */
-export const OPEN = [['cup-left', 'n', 0.64, 1.13, -1, 'left cupboard'], ['cup-slim', 'n', 1.77, 1.95, 1, 'narrow cupboard'], ['cup-corner', 'w', -1.05, -0.62, 1, 'corner cupboard'], ['cup-bread', 'w', -2.07, -1.65, -1, 'bread cupboard']]
+const OPEN = [['cup-left', 'n', 0.64, 1.13, -1, 'left cupboard'], ['cup-slim', 'n', 1.77, 1.95, 1, 'narrow cupboard'], ['cup-corner', 'w', -1.05, -0.62, 1, 'corner cupboard'], ['cup-bread', 'w', -2.07, -1.65, -1, 'bread cupboard']]
 /** A plain wooden chair facing +z, origin on the floor under the seat. */
 export function chair(K, col = '@wood*0.8') {
   for (const a of [-1, 1]) {
@@ -146,7 +146,6 @@ const glow = (w, h, c, k = 3) => {
   return m
 }
 
-/** The rings of the hob, drawn along the wall: name, where, how big the flame is. In step with their knobs. */
 /** A pot with its lid on. It steams once it has stood on a lit ring for a while. */
 export function pot(M) {
   const g = kit(M, (K) => {

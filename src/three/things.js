@@ -46,7 +46,7 @@ export const THINGS = [
   it('living', 'robe-drawer', [0.95, 4.2], { part: 'robe-drawer', say: ['Open the bottom drawer', 'Close the bottom drawer'], box: [[0.14, 0.1, 3.76], [0.22, 0.37, 4.6]] }),
 
   // the bathroom
-  it('bath', 'bath-light', [1.8, 2.3], { part: 'bath-light', say: ['Turn on the light', 'Turn off the light'], box: [[1.7, 1.3, 2.96], [1.82, 1.42, 3]] }),
+  it('bath', 'bath-light', [1.64, 2.3], { part: 'bath-light', say: ['Turn on the light', 'Turn off the light'], box: [[1.54, 1.3, 2.96], [1.66, 1.42, 3]] }),
   it('bath', 'bath-candle', [0.8, 2.3], { part: 'bath-candle', say: ['Light the scented candle', 'Blow out the candle'], look: 'bath-candle', box: [[0.08, 0.81, 2.3], [0.18, 0.92, 2.4]] }),
   it('bath', 'fan', [2.4, 1.5], { part: 'fan', say: ['Turn on the fan', 'Turn off the fan'], box: [[2.32, 2.34, 0], [2.52, 2.54, 0.04]] }),
   it('bath', 'bath-tap', [2.3, 1.3], { part: 'bath-tap', mixer: 'bath-heat', say: ['Run a bath', 'Turn off the bath'], box: [[2.35, 0.72, 0.42], [2.6, 0.95, 0.7]], go: 1 }),
@@ -63,7 +63,7 @@ export const THINGS = [
   it('bath', 'brush', [0.76, 1.8], { run: 'brush', label: 'Brush your teeth', go: 1, box: [[0.076, 0.86, 1.55], [0.154, 0.985, 1.63]] }),
   it('bath', 'sink-left', [1.0, 2.2], { part: 'sink-left', say: ['Open the cupboard under the basin', 'Close the cupboard'], at: 'sink-left' }),
   it('bath', 'sink-right', [1.0, 1.9], { part: 'sink-right', say: ['Open the cupboard under the basin', 'Close the cupboard'], at: 'sink-right' }),
-  it('bath', 'dry', [1.0, 2.2], { run: 'dry', label: 'Dry your face and hands', box: [[0.8, 0.95, 2.86], [1.2, 1.46, 2.98]], go: 1 }),
+  it('bath', 'dry', [1.0, 2.2], { run: 'dry', label: 'Dry your face and hands', when: (w) => w.laundry.rail, box: [[0.8, 0.95, 2.86], [1.2, 1.46, 2.98]], go: 1 }),
   it('bath', 'dry-hands', [1.0, 2.2], { run: 'dryhands', label: 'Dry your hands', go: 1, box: [[0.86, 0.62, 2.86], [1.14, 0.93, 2.98]] }),
   it('bath', 'cabinet', [0.8, 1.9], { part: 'cabinet', say: ['Open the cabinet', 'Close the cabinet'], box: [[0.1, 1.27, 1.65], [0.16, 1.95, 2.17]] }),
   it('bath', 'toilet', [2.85, 2.1], { scene: 'toilet', label: 'Use the toilet', look: 'lid', box: [[3.15, 0.1, 1.88], [3.72, 0.76, 2.32]] }),
