@@ -63,7 +63,7 @@ function Home({ to, onLeave }) {
   const garden = useMemo(() => settled(kept), [kept]), grow = useCallback((fn) => setGarden((g) => fn(settled(g))), [setGarden])
   const [plot, setPlot] = useState(null)
   const { toast } = useApp()
-  const cheer = useCallback((text) => { toast(`Done: ${text.charAt(0).toLowerCase()}${text.slice(1)}`, 'good'); audio.play('done') }, [toast])
+  const cheer = useCallback((text, pts) => { toast(`Done: ${text.charAt(0).toLowerCase()}${text.slice(1)}. ${pts} coins`, 'good'); audio.play('done') }, [toast])
   useGoals(cheer)
   const place = world?.place ?? 'hall'
 
@@ -84,7 +84,7 @@ function Home({ to, onLeave }) {
     if (!world) return
     world.hooks.say = toast
     world.hooks.panel = setPanel
-    world.hooks.did = (...a) => goals.did(...a)
+    world.hooks.did = (...a) => goals.did(...a); goals.seen = (on) => world.signs.did(on)
     world.hooks.watered = (i) => grow((g) => water(g, i)) // a bed that is still damp is left as it is
     world.hooks.made = (kind) => {
       setServed({ kind, left: 1, at: 'hand', made: Date.now() })

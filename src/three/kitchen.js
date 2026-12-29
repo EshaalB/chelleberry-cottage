@@ -5,7 +5,7 @@ import { plantPot } from './set'
 import { shellOf, floorPlane, casement, beams } from './shell'
 import { tasty } from './materials'
 import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, tapHead, wallSwitch, hanging } from './fittings'
-import { KITCHEN_TABLE, ROOMS, WINDOWS, COLD } from './plan'
+import { KITCHEN_TABLE, ROOMS, WINDOWS, COLD, HOB } from './plan'
 import { gas, steam } from './fx'
 import { rack, glassShelf, plate, soil, holds } from './dishes'
 import { cleaningCupboard } from './cleaning'
@@ -147,7 +147,6 @@ const glow = (w, h, c, k = 3) => {
 }
 
 /** The rings of the hob, drawn along the wall: name, where, how big the flame is. In step with their knobs. */
-export const HOB = [['front left', -1.49, 0.42, 0.046], ['back left', -1.49, 0.17, 0.062], ['back right', -1.21, 0.17, 0.05], ['front right', -1.21, 0.42, 0.058]]
 /** A pot with its lid on. It steams once it has stood on a lit ring for a while. */
 export function pot(M) {
   const g = kit(M, (K) => {

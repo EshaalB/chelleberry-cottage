@@ -11,7 +11,7 @@ import { crowns } from './crown'
 import { wx, windy, SKY } from './weather'
 import { lawn as grassland } from './grass'
 import { rock, pebbles, strew } from './rock'
-import { ROOMS, WINDOWS, BOULDERS, POSTS, PORCH, SWING } from './plan'
+import { ROOMS, WINDOWS, DOORS, BOULDERS, POSTS, PORCH, SWING, toLocal, toWorld } from './plan'
 import { gym, GYM } from './yard'
 
 export const GARDEN = { x0: -6, x1: 6, z1: 16, pond: [-3.3, 8.9, 1.9, 1.75], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6], mango: [4.25, 11.9] }
@@ -143,7 +143,10 @@ export function* gardenSet(K) {
     K.add(box(w + 0.18, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [m, c - 0.04, 0.06] }); K.add(box(w + 0.18, 0.1, 0.06, { r: 0.006 }), 'wood', FRAME, { p: [m, d + 0.05, 0.03] }) }
   K.add(box(13, 0.12, 0.3, { r: 0.02 }), 'painted', '#5b574f', { p: [0, 3.42, 0.12] })
   // boundary fence on two sides, silvered by weather; on the third the hill is held back by a wall
-  const pale = (x, z, ry) => K.add(box(0.14, 1.7, 0.02, { r: 0.003, grain: 'y', seg: 1 }), 'wood', new THREE.Color('#8b8272').multiplyScalar(r(0.72, 1.06)), { p: [x, 0.85 + r(-0.012, 0.012), z], r: [r(-0.008, 0.008), ry, r(-0.008, 0.008)] })
+  // board on board: every other one stands proud on the rails, so each has an edge to catch the sun and a shadow to throw; posts with caps between
+  let side = 0; const GREYS = ['#8f877a', '#a08a6c', '#7d7667', '#978d7c'], pale = (x, z, ry) => { const d = (side++ % 2 ? 0.017 : -0.017), h = 1.7 + r(-0.03, 0.03); K.add(box(0.165, h, 0.022, { r: 0.004, grain: 'y', seg: 1 }), 'wood', new THREE.Color(GREYS[Math.floor(r(4))]).multiplyScalar(r(0.78, 1.08)), { p: [x + (ry ? d : 0), h / 2, z + (ry ? 0 : d)], r: [r(-0.01, 0.01), ry, r(-0.012, 0.012)] }) }
+  const rail = (x, z, l, ry) => { for (const y of [0.36, 1.36]) K.add(box(l, 0.09, 0.045, { r: 0.006 }), 'wood', '#84796a', { p: [x, y, z], r: [0, ry, 0] }) }, stake = (x, z) => K.add(box(0.11, 1.84, 0.11, { r: 0.008, grain: 'y' }), 'wood', '#80735f', { p: [x, 0.92, z] }).add(box(0.15, 0.035, 0.15, { r: 0.01 }), 'wood', '#988a76', { p: [x, 1.855, z] })
+  rail((x0 + x1) / 2, z1 - 0.05, W, 0); rail(x0 + 0.05, z1 / 2, z1, Math.PI / 2); for (let x = x0 + 0.06; x < x1; x += 1.95) stake(x, z1 - 0.075); for (let z = 1.9; z < z1 - 0.5; z += 1.95) stake(x0 + 0.075, z)
   for (let x = x0; x <= x1; x += 0.15) { pale(x, z1, 0); yield }
   for (let z = 0.1; z < z1; z += 0.15) { pale(x0, z, Math.PI / 2); yield }
   for (const _ of terrace(K)) yield
@@ -282,8 +285,8 @@ export function foliage(M, tier) {
   const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass)
   // the meadow behind the house, which only its own windows look at
   const back = grassland({ rect: [-15, -20, 5, -5.7], land: (x, z) => { const y = height(x + ROOMS.garden.p[0], z + ROOMS.garden.p[1]) + 0.7, wild = fbm(x * 0.4, z * 0.4, 7, 3); return [(0.45 + wild * 0.8) * step(0.1, 0.9, Math.max(x + 0.35, -10.6 - x, -8.9 - z)), y, Math.min(1, Math.max(0, wild + 0.45))] }, tier, root: ROOMS.garden.p, y: -0.7 }); g.add(back)
-  g.userData.lawns = [grass.userData, back.userData]; g.add(Object.assign(firs(M, behind(), tier, true), { name: 'behind' })); { const w = wood(), pine = (t) => t[3] > 5 && t[5] < 0.72; g.add(Object.assign(new THREE.Group().add(firs(M, w.filter((t) => !pine(t)), tier), firs(M, w.filter(pine).map(([x, y, z, h, a, t]) => [x, y, z, h * 1.25, a, t]), tier, true)), { name: 'over' })) }
-  const over = g.getObjectByName('over'), A = new Kit(M); gable(A); veranda(A); annex(A); over.add(A.build()) // whatever would hide the garden from above is taken away together
+  g.userData.lawns = [grass.userData, back.userData]; g.add(Object.assign(firs(M, behind(), tier, true), { name: 'behind' })); { const w = wood(), pine = (t) => t[3] > 5 && t[5] < 0.72; g.add(Object.assign(new THREE.Group().add(firs(M, w.filter((t) => !pine(t)), tier), firs(M, w.filter(pine).map(([x, y, z, h, a, t]) => [x, y, z, h * 1.25, a, t]), tier, true)), { name: 'wood' })) }
+  const A = new Kit(M); gable(A); veranda(A); annex(A); g.add(Object.assign(A.build(), { name: 'eaves' })) // whatever would hide the garden from above is taken away together
   // gravel trodden into the path, thinning out into the grass, and washed up along the pond and the paving
   const loose = strew(rng(77), 4400 * k, (q) => {
     const w = q()
@@ -319,7 +322,7 @@ export function foliage(M, tier) {
   }
   for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#567048', '#929e6a'])
   const leafM = windy(M.leaf, 'leaf')
-  over.add(crowns(edge, { size: 0.3, thick: 1.4, tier, seed: 35, swing: 0.5 }))
+  g.getObjectByName('eaves').add(crowns(edge, { size: 0.3, thick: 1.4, tier, seed: 35, swing: 0.5 }))
   g.add(crowns(wild, { size: 0.25, thick: 1.7, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.31, thick: 1.4, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.35, thick: 1.35, tier, cast: tier > 0, seed: 34 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
   const strap = leaf(0.24, 0.02, { nu: 2, nv: 6, droop: 0.9 }), tops = []
   // tall grasses by the pond
@@ -369,14 +372,16 @@ export function can(body) {
   return g
 }
 
-/** What you see of the lounge from outside: its curtains, and the room behind them, which glows when its lamp is on. */
-export function loungePane() {
-  const { x0, x1, y0, y1 } = WINDOWS.back, map = canvasTex(256, 272, (q) => {
+/** What stands behind each window and the door's glass while the room there is still being built: curtains, drawn. Otherwise you would look through an empty house at the hills. */
+const worldWindow = (k) => { const w = WINDOWS[k], [a, b] = [w.x0, w.x1].map((x) => toLocal('garden', ...toWorld('kitchen', x, 0))[0]); return { x0: Math.min(a, b), x1: Math.max(a, b), y0: w.y0, y1: w.y1 } }
+export function panes() {
+  const map = canvasTex(256, 272, (q) => {
     q.fillStyle = '#5d5146'; q.fillRect(0, 0, 256, 272); q.fillStyle = '#74685a'; q.fillRect(0, 0, 256, 60)
-    q.fillStyle = '#4a3a2e'; q.fillRect(150, 96, 44, 130); q.fillStyle = '#e8c58a'; q.beginPath(); q.moveTo(96, 90); q.lineTo(128, 90); q.lineTo(140, 128); q.lineTo(84, 128); q.fill(); q.fillRect(110, 128, 4, 120)
-    for (const s of [0, 1]) for (let i = 0; i < 7; i++) { q.fillStyle = i % 2 ? '#7f9fa6' : '#9ab8bd'; q.fillRect(s ? 256 - (i + 1) * 9 : i * 9, 0, 9.5, 272) }
-  }), m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffb873', emissiveIntensity: 0, roughness: 0.25 }))
-  m.name = 'shade'; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.085); return m
+    for (let x = 0; x < 256; x += 2) { const k = Math.sin(x * 0.23) * 0.5 + Math.sin(x * 0.61) * 0.2; q.fillStyle = `hsl(36 34% ${72 + k * 9}%)`; q.fillRect(x, 0, 2, 272) }
+  }), mat = new THREE.MeshStandardMaterial({ map, roughness: 0.9 }), D = DOORS.back, [dx] = toLocal('garden', D.mid[0], D.mid[1])
+  return [['living', WINDOWS.back], ['kitchen', worldWindow('kitchen')], ['kitchen', worldWindow('table')], ['hall', { x0: dx - D.w / 2, x1: dx + D.w / 2, y0: 0.02, y1: D.h }]].map(([room, { x0, x1, y0, y1 }]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.11); m.userData = { room, moves: true, air: true }; return m
+  })
 }
 export function pondWater() {
   const p = GARDEN.pond, w = new THREE.Mesh(new THREE.CircleGeometry(1, 60).rotateX(-Math.PI / 2), water('#7fb8ab', 0.16, 1.2, true, { deep: '#2b6f66' })), dance = caustic(1, 0.75, 2.4)

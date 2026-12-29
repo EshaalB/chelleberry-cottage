@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
+import { ChevronRight, RotateCcw, Search, X } from 'lucide-react'
 import { useApp } from '../app/AppProvider'
 import { useWorld } from '../app/WorldProvider'
 import { useAudio } from '../hooks/useAudio'
@@ -28,12 +28,20 @@ export const Switch = ({ label, note, value, onChange, off, see }) => <Row label
   audio.play('tick')
   onChange(!value)
 }}><b aria-hidden="true">{value ? 'On' : 'Off'}</b><i /></button></Row>
+/* one of a few: buttons side by side while they are few and short, a dropdown when they are not */
 export const Pick = ({ label, note, value, list, onChange }) => {
-  const i = Math.max(0, list.findIndex(([v]) => v === value)), go = (d) => { audio.play('tick'); onChange(list[(i + d + list.length) % list.length][0]) }
-  return <Row label={label} note={note}><div className="pick" role="group" aria-label={label}><button type="button" aria-label={`${label}: previous`} onClick={() => go(-1)}><ChevronLeft size={20} strokeWidth={2} /></button><output aria-live="polite">{list[i][1]}</output><button type="button" aria-label={`${label}: next`} onClick={() => go(1)}><ChevronRight size={20} strokeWidth={2} /></button></div></Row>
+  const id = useId(), set = (v) => { audio.play('tick'); onChange(v) }, few = list.length < 4 && list.reduce((n, [, t]) => n + t.length, 0) < 27, on = list.some(([v]) => v === value)
+  return <Row label={label} note={note}>{few ? <div className="seg" role="radiogroup" aria-label={label}>{list.map(([v, n], i) => <label key={v}><input type="radio" name={id} checked={v === value} tabIndex={v === value || (!on && !i) ? 0 : -1} onChange={() => set(v)} /><span>{n}</span></label>)}</div>
+    : <select className="drop" aria-label={label} value={list.findIndex(([v]) => v === value)} onChange={(e) => set(list[e.target.value][0])}>{list.map(([v, n], i) => <option key={v} value={i}>{n}</option>)}</select>}</Row>
 }
-export const Slide = ({ label, note, value, min = 0, max = 1, step = 0.01, see, say = (v) => `${Math.round(v * 100)}%`, onChange, off }) => <Row see={see} label={label} note={note} off={off}><div className="slide"><input type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={off} onChange={(e) => onChange(Number(e.target.value))} /><output>{say(value)}</output></div></Row>
+/* a slider, and a box beside it to type the number in. k: what one is written as */
+export const Slide = ({ label, note, value, min = 0, max = 1, step = 0.01, see, k = 100, dp = 0, unit = '%', onChange, off }) => {
+  const [text, setText] = useState(null), ok = (t) => { const v = parseFloat(t); setText(null); if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v / k))) }
+  return <Row see={see} label={label} note={note} off={off}><div className="slide"><input type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={off} onChange={(e) => onChange(Number(e.target.value))} />
+    <label className="num"><input type="text" inputMode="decimal" size={4} aria-label={`${label}, as a number`} disabled={off} value={text ?? (value * k).toFixed(dp)} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} onBlur={() => text !== null && ok(text)} onKeyDown={(e) => { if (e.key === 'Enter') ok(e.target.value); if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setText(null); e.target.closest('.slide').querySelector('input').focus() } }} />{unit}</label></div></Row>
+}
 
+/* the settings themselves: one page, in sections that open */
 const OWN = [
   { id: 'play', name: 'Gameplay', hint: 'View, motion and what is shown while you play' },
   { id: 'controls', name: 'Controls', hint: 'Keys, mouse and touch' },
@@ -44,19 +52,19 @@ const OWN = [
 /** One short list; choosing a line opens its page beside it, or a list of its own (kids).
  *  more: the pause menu's own lines, put in front. { id, name, hint, node | kids, rows }; walk: what comes first under Gameplay; leave: the last line. */
 export default function Settings({ onClose, title = 'Settings', more = [], first = null, walk = null, leave = null }) {
-  const ROOT = [...more, ...OWN], home = more.find((t) => t.kids?.some((k) => k.id === first)), known = home || ROOT.some((t) => t.id === first)
+  const mine = (id) => OWN.some((t) => t.id === id), top = (id) => (mine(id) ? 'settings' : id), ALL = { id: 'settings', name: 'Settings', hint: 'Picture, sound, controls and your data', rows: true }, ROOT = [...more, ALL], home = more.find((t) => t.kids?.some((k) => k.id === first)), known = home || mine(first) || ROOT.some((t) => t.id === first)
   const [q, setQ] = useState(''), [tab, setTab] = useState(known ? first : null), [sub, setSub] = useState(home?.id ?? null), [tip, setTip] = useState(null), [mode, setMode] = useState('walk'), [sure, setSure] = useState(false), [n, setN] = useState(0), ref = useRef(null), page = useRef(null), nav = useRef(null), from = useRef(null)
-  const group = ROOT.find((t) => t.id === sub), LIST = group ? group.kids : ROOT, PAGED = LIST.filter((t) => !t.kids)
-  const { world } = useWorld(), i = PAGED.findIndex((t) => t.id === tab), here = LIST.find((t) => t.id === tab), extra = here?.node && here, rows = () => { if (!page.current) return [...nav.current.querySelectorAll('button')]; const l = [...page.current.querySelectorAll('.opt, summary')]; return extra && !extra.rows && !q ? [...(page.current?.querySelectorAll('button:not(:disabled), input:not(:disabled)') ?? [])] : l }
+  const group = ROOT.find((t) => t.id === sub), LIST = group ? group.kids : ROOT, PAGED = LIST.filter((t) => !t.kids).flatMap((t) => (t === ALL ? OWN : [t]))
+  const { world } = useWorld(), i = PAGED.findIndex((t) => t.id === tab), here = LIST.find((t) => t.id === top(tab)), extra = here?.node && here, rows = () => { if (!page.current) return [...nav.current.querySelectorAll('button')]; const l = [...page.current.querySelectorAll('.opt, summary')].filter((r) => r.offsetParent); return extra && !extra.rows && !q ? [...(page.current?.querySelectorAll('button:not(:disabled), input:not(:disabled)') ?? [])] : l }
   const go = (id) => { audio.play('soft'); setTip(null); setTab(id); setSure(false); setQ('') }, turn = (d) => go(PAGED[(Math.max(i, d > 0 ? -1 : 0) + d + PAGED.length) % PAGED.length].id)
-  const land = (id) => requestAnimationFrame(() => (document.getElementById(`tab-${id}`) ?? nav.current?.querySelector('button'))?.focus({ preventScroll: true }))
+  const land = (id) => requestAnimationFrame(() => (document.getElementById(`tab-${top(id)}`) ?? nav.current?.querySelector('button'))?.focus({ preventScroll: true }))
   const pick = (t) => { if (!t.kids) return go(t.id); go(null); setSub(t.id); land() }
   // one step back: out of the page, out of the list, out of the menu. Opened straight at a page, it closes from there
-  const back = () => { if (q) return setQ(''); if (tab && tab !== first) { const t = tab; go(null); return land(t) } if (sub && !tab) { const t = sub; setSub(null); audio.play('soft'); return land(t) } onClose() }
+  const back = () => { if (q) return setQ(''); if (tab && top(tab) !== top(first)) { const t = tab; go(null); return land(t) } if (sub && !tab) { const t = sub; setSub(null); audio.play('soft'); return land(t) } onClose() }
   // the house shows what the line you are on changes; lines that change everything leave you where you were
   const see = (e) => { const r = e.target.closest?.('.opt'); if (r) world?.preview(r.dataset.see ?? null, -1) }
   useEffect(() => () => world?.preview(null), [world, tab])
-  useEffect(() => { if (page.current) page.current.scrollTop = 0 }, [tab])
+  useEffect(() => { const p = page.current; if (!p) return; const d = p.querySelector('.sect[open]'); p.scrollTop = d ? d.offsetTop - p.offsetTop - 8 : 0 }, [tab])
   useEffect(() => { from.current = document.activeElement; ref.current?.focus({ preventScroll: true }); return () => { const f = from.current; requestAnimationFrame(() => { if (document.activeElement === document.body && f?.isConnected) f.focus({ preventScroll: true }) }) } }, []) // back to the button that opened it
   // this page as it came, or all of them
   const restore = (all) => {
@@ -70,14 +78,19 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
   }
   const { calm, setCalm, setWhen, setSky } = useApp()
   const act = useRef(null); act.current = (e) => {
-    if (e.defaultPrevented || page.current?.closest('.gset').querySelector('.is-waiting') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input:not([type=range]):not([type=checkbox]), textarea')) return
+    if (e.defaultPrevented || page.current?.closest('.gset').querySelector('.is-waiting') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input:not([type=range]):not([type=checkbox]), textarea') && !e.target.closest('.seg')) return
     const k = e.key.toLowerCase(), l = rows(), stop = () => { e.preventDefault(); e.stopPropagation() }
     if (k === 'escape') { stop(); return back() }
     if (k === 'q' || k === 'e') { stop(); return e.repeat ? null : turn(k === 'q' ? -1 : 1) }
     if (k === 'r' && !e.repeat && tab && !extra && !q && tab !== 'data') { stop(); return restore() }
-    if (k !== 'arrowdown' && k !== 'arrowup') { if ((k === 'arrowleft' || k === 'arrowright') && document.activeElement?.closest('.pick')) { stop(); document.activeElement.closest('.pick').querySelector(k === 'arrowleft' ? 'button' : 'button:last-child').click() } return }
+    const at = document.activeElement, list = at?.matches?.('select'); if (list && CSS.supports('selector(:open)') && at.matches(':open')) return // it is open: the arrows are its own
+    if (k !== 'arrowdown' && k !== 'arrowup') {
+      const d = { arrowleft: -1, arrowright: 1 }[k], few = d && at?.closest?.('.seg'); if (!d || !(list || few)) return
+      stop(); if (few) { const l = [...few.querySelectorAll('input')], to = l[(l.findIndex((r) => r.checked) + d + l.length) % l.length]; to.click(); to.focus() } else { at.selectedIndex = Math.min(at.options.length - 1, Math.max(0, at.selectedIndex + d)); at.dispatchEvent(new Event('change', { bubbles: true })) }
+      return
+    }
     stop(); const was = Math.max(l.indexOf(document.activeElement), l.indexOf(document.activeElement?.closest('.opt'))), to = l[was < 0 ? 0 : (was + (k === 'arrowdown' ? 1 : l.length - 1)) % l.length]
-    const c = to?.matches('button, input, summary') ? to : to?.querySelector('button:not(:disabled), input:not(:disabled)'); if (c) c.focus(); else to?.scrollIntoView({ block: 'nearest' })
+    const c = to?.matches('button, input, summary') ? to : to?.querySelector('button:not(:disabled), input:checked, select, input:not(:disabled)'); if (c) c.focus(); else to?.scrollIntoView({ block: 'nearest' })
   }
   useEffect(() => { const k = (e) => act.current(e); window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) }, [])
   const PAGES = { play: Play, controls: Controls, sound: Sound, graphics: Graphics, data: Data }, Page = PAGES[tab], touch = world?.coarse, open = Boolean(tab || q), said = LIST.find((t) => t.id === tip) ?? here
@@ -86,19 +99,19 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
       <h2><span>{group ? group.name : title}</span>{here && <em>{here.name}</em>}</h2>
       <label className="gset-find"><Search size={18} strokeWidth={2} aria-hidden="true" /><input type="text" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck="false" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); back() }} />{q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><X size={18} strokeWidth={2} /></button>}</label>
       <nav className="gset-tabs" ref={nav} aria-label={group?.name ?? title} onPointerLeave={() => setTip(null)}>
-        {LIST.map((t) => <button key={t.id} type="button" id={`tab-${t.id}`} aria-current={!q && tab === t.id ? 'page' : undefined} onPointerEnter={() => setTip(t.id)} onFocus={() => setTip(t.id)} onClick={() => pick(t)}><span>{t.name}</span></button>)}
+        {LIST.map((t) => <button key={t.id} type="button" id={`tab-${t.id}`} aria-current={!q && top(tab) === t.id ? 'page' : undefined} onPointerEnter={() => setTip(t.id)} onFocus={() => setTip(t.id)} onClick={() => pick(t)}><span>{t.name}</span></button>)}
         {leave && !group && <button type="button" onClick={leave}><span>Exit to start screen</span></button>}
       </nav>
       {open && <div className="gset-body">
         <div className="gset-list">
-          <div className="opts" key={`${tab}-${n}`} ref={page} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here?.name}>{q ? <Find.Provider value={q}><div className="cards">{more.flatMap((t) => t.kids ?? [t]).map((t) => <div key={t.id} className="found">{t.id === 'goals' ? <Line name={t.name} note={t.hint} onClick={() => go(t.id)} /> : t.node}</div>)}{walk}{Object.entries(PAGES).map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : Page && <>{tab === 'play' && walk}<Page mode={mode} setMode={setMode} /></>}</div>}</div>
+          <div className="opts" key={`${top(tab)}-${n}`} ref={page} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here?.name}>{q ? <Find.Provider value={q}><div className="cards">{more.flatMap((t) => t.kids ?? [t]).map((t) => <div key={t.id} className="found">{t.id === 'goals' ? <Line name={t.name} note={t.hint} onClick={() => go(t.id)} /> : t.node}</div>)}{walk}{Object.entries(PAGES).map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : here === ALL && OWN.map((t) => { const P = PAGES[t.id], on = t.id === tab; return <details key={t.id} className="sect" open={on}><summary onClick={(e) => { e.preventDefault(); go(on ? 'settings' : t.id) }}><span>{t.name}<small>{t.hint}</small></span></summary>{on && <div>{t.id === 'play' && walk}<P mode={mode} setMode={setMode} /></div>}</details> })}</div>}</div>
         </div>
         {tab === 'controls' && !q && (touch ? <Touch /> : <Pad mode={mode} />)}
       </div>}
       <footer>
         <p className="gset-tip">{!sure && !q && said?.hint}</p>
         {!Page || q ? null : sure ? <><span>Put every setting back?</span><button type="button" onClick={() => restore(true)}>Yes, all of it</button><button type="button" onClick={() => setSure(false)}>No</button></> : <button type="button" onClick={() => setSure(true)}>Reset everything</button>}
-        {Page && tab !== 'data' && !q && <button type="button" onClick={() => restore()}>Reset this page{!touch && <kbd>R</kbd>}</button>}
+        {Page && tab !== 'data' && !q && <button type="button" onClick={() => restore()}>Reset {OWN.find((t) => t.id === tab)?.name.toLowerCase()}{!touch && <kbd>R</kbd>}</button>}
         {(open || group) && leave && <button type="button" onClick={onClose}>Continue</button>}
         <button type="button" onClick={back}>{open || group || !leave ? 'Back' : 'Continue'}{!touch && <kbd>Esc</kbd>}</button>
       </footer>
@@ -112,7 +125,7 @@ function Graphics() {
   const set = (v) => options.set(v), levels = [['auto', 'Automatic'], ...Object.entries(PRESETS).map(([id, p]) => [id, p.name])]
   return (
     <>
-      <Card title="Colours">
+      <Card title="Picture">
         <Pick label="Colours" value={s.look} list={Object.entries(LOOKS).map(([id, [n]]) => [id, n])} onChange={(look) => set({ look })} />
         <Slide label="Brightness" min={0.6} max={1.6} value={s.bright} onChange={(bright) => set({ bright })} />
         <Slide label="Film grain" max={3} step={0.1} value={s.grain} onChange={(grain) => set({ grain })} />
@@ -120,15 +133,15 @@ function Graphics() {
       <Card title="Quality and speed">
         <Pick label="Graphics quality" note={PRESETS[s.preset]?.note ?? `Finds what runs smoothly here${world ? `. Now ${DETAIL[world.tier][1].toLowerCase()}` : ''}`} value={s.preset} list={levels} onChange={(id) => options.preset(id)} />
         {world && (Boolean(o.simple) !== world.simple || (o.detail !== world.tier && s.preset !== 'auto')) && <p className="again">Models, light and textures change the next time the house is built.<button type="button" className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={16} strokeWidth={2} />Rebuild now</button></p>}
-        <Pick label="Frame rate limit" note="Lower keeps the device cooler" value={s.cap || 60} list={[[60, 'Up to 60'], [30, '30, cooler'], [999, 'No limit, hot']]} onChange={(cap) => set({ cap })} />
+        <Pick label="Frame rate limit" note="Lower keeps the device cooler" value={s.cap || 60} list={[[30, '30'], [60, '60'], [999, 'No limit']]} onChange={(cap) => set({ cap })} />
         <Switch label="Lower quality when it’s slow" note="By itself, until it runs smoothly" value={s.adapt} onChange={(adapt) => set({ adapt })} />
-        <details open={q ? true : undefined}><summary>Advanced graphics</summary>
+        <details className="fold" open={q ? true : undefined}><summary>Advanced graphics</summary>
           <Pick label="Detail" note="Models, textures and lamps" value={o.detail} list={DETAIL} onChange={(detail) => set({ detail })} />
-          <Slide label="Sharpness" note="The biggest difference to speed" min={0.3} max={1.5} step={0.05} value={o.sharp} onChange={(sharp) => set({ sharp })} />
+          <Slide label="Sharpness" note="The biggest difference to speed" min={0.5} max={1.5} step={0.05} value={o.sharp} onChange={(sharp) => set({ sharp })} />
           <Slide label="Grass" see="see-garden" max={1.5} step={0.1} value={o.grass} onChange={(grass) => set({ grass })} />
-          <Switch label="Shadows" see="see-walls" note={plain ? 'Not on the lightest setting' : null} off={plain} value={o.shadows && !plain} onChange={(shadows) => set({ shadows })} />
+          <Switch label="Shadows" see="see-walls" note={plain ? 'Not without a graphics card' : null} off={plain} value={o.shadows && !plain} onChange={(shadows) => set({ shadows })} />
           <Switch label="Corner shadows" see="see-wood" note={o.detail < 2 ? 'Needs high detail' : null} off={o.detail < 2} value={o.ao && o.detail > 1} onChange={(ao) => set({ ao })} />
-          <Switch label="Glow round lights" see="see-fire" note={plain ? 'Not on the lightest setting' : null} off={plain} value={o.glow && !plain} onChange={(glow) => set({ glow })} />
+          <Switch label="Glow round lights" see="see-fire" note={plain ? 'Not without a graphics card' : null} off={plain} value={o.glow && !plain} onChange={(glow) => set({ glow })} />
           <Switch label="Smooth edges" value={o.edges} onChange={(edges) => set({ edges })} />
           <Switch label="Garden through the windows" see="see-window" note="Off: plain sky until you go out" value={o.outside} onChange={(outside) => set({ outside })} />
         </details>
@@ -144,7 +157,7 @@ function Play() {
     <>
       <Card title="View and motion">
         {document.fullscreenEnabled && <Switch label="Full screen" value={full} onChange={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})} />}
-        <Slide label="Field of view" note="How much you see at once" min={50} max={90} step={1} say={(v) => `${v}°`} value={s.fov} onChange={(fov) => set({ fov })} />
+        <Slide label="Field of view" note="How much you see at once" min={50} max={90} step={1} k={1} unit="°" value={s.fov} onChange={(fov) => set({ fov })} />
         <Slide label="Head bob" note="The sway as you walk" max={1.5} step={0.1} value={calm ? 0 : s.bob} off={calm} onChange={(bob) => set({ bob })} />
         <Switch label="Reduce motion" note="No sway, short fades" value={calm} onChange={setCalm} />
       </Card>
@@ -165,9 +178,9 @@ function Buttons() {
   useEffect(() => { if (!wait) return; controller.wait = (i) => { pads.bind(wait, i); setWait(null) }; return () => { controller.wait = null } }, [wait])
   return (
     <Card title="Controller" also="gamepad xbox playstation buttons vibration rumble stick remap">
-      <Slide label="Stick sensitivity" min={0.3} max={2.5} step={0.05} say={(v) => v.toFixed(2)} value={s.padlook} onChange={(padlook) => options.set({ padlook })} />
+      <Slide label="Stick sensitivity" min={0.3} max={2.5} step={0.05} k={1} dp={2} unit="" value={s.padlook} onChange={(padlook) => options.set({ padlook })} />
       <Switch label="Vibration" note="A light touch when you set things down" value={s.rumble} onChange={(rumble) => options.set({ rumble })} />
-      {!controller.pad() ? <p className="note">Connect a controller and press any button on it. Its buttons can be changed here.</p> : <details><summary>Change buttons</summary>
+      {!controller.pad() ? <p className="note">Connect a controller and press any button on it. Its buttons can be changed here.</p> : <details className="fold"><summary>Change buttons</summary>
         {Object.keys(pads.map).map((a) => <button key={a} type="button" className="opt is-line" onClick={() => setWait(a)}><span>{a === 'menu' ? 'Menu' : ACTIONS.find(([id]) => id === a)[1]}</span><kbd>{wait === a ? 'Press a button' : pads.name(a)}</kbd></button>)}
         <p className="note">The left stick walks and the right one looks. In menus they move the choice, with A to choose and B to go back.</p>
       </details>}
@@ -180,7 +193,7 @@ function Controls({ mode, setMode }) {
   return (
     <>
       <Card title="Looking around" also="controls keys keyboard remap buttons">
-      <Slide label={world?.coarse ? 'Look sensitivity' : 'Mouse sensitivity'} min={0.2} max={3} step={0.05} say={(v) => v.toFixed(2)} value={speed} onChange={(v) => {
+      <Slide label={world?.coarse ? 'Look sensitivity' : 'Mouse sensitivity'} min={0.2} max={3} step={0.05} k={1} dp={2} unit="" value={speed} onChange={(v) => {
         setSpeed(v)
         settings.set('look-speed', v)
         if (world) world.sensitivity = v

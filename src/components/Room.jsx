@@ -217,17 +217,24 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       {!coarse && opt.hints && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
       {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask && !pads.on ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : pads.on ? `Left stick to walk, right stick to look, ${keys.name('use')} to use or pick up.` : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
       {!free && !still && panel !== 'style' && (coarse || opt.hud !== 'off') && <Hud onPanel={onPanel} coarse={coarse} />}
-      {world?.yard?.skipping() && <SkipTimer yard={world.yard} />}
+      {world?.yard?.skipping() && <SkipTimer yard={world.yard} coarse={coarse} />}
     </main>
   )
 }
-/** While you skip rope: how many hops and how long, and the space bar lets you hop on your own count. */
-function SkipTimer({ yard }) {
+/** While you skip: the seconds, the jumps, your best, and how many trips you have left. On a phone the whole screen is the jump button. */
+function SkipTimer({ yard, coarse }) {
+  const [, again] = useState(0), R = yard.skipping()
+  useEffect(() => { const t = setInterval(() => again((n) => n + 1), 100); return () => clearInterval(t) }, [])
+  if (!R) return null
   return (
-    <div className="skip-timer">
-      {yard.jumps} jumps · {Math.round(yard.time)}s
-      <span className="skip-hint">space to hop</span>
-    </div>
+    <>
+      {coarse && !R.auto && <button type="button" className="skip-tap" aria-label="Jump" onPointerDown={() => yard.hop()} />}
+      <div className="skip-timer" role="status" aria-live="off">
+        <span><b>{R.time.toFixed(1)}</b>seconds</span><span className="is-n"><b key={R.n}>{R.n}</b>{R.n === 1 ? 'jump' : 'jumps'}</span>
+        {!R.auto && <span><b>{Math.max(yard.best, R.n)}</b>best</span>}
+        <small>{R.auto ? 'Walk away to stop' : R.n || R.slips ? `${3 - R.slips} ${R.slips === 2 ? 'try' : 'tries'} left` : coarse ? 'Tap as the rope comes down' : `${keys.name('jump')} as the rope comes down`}</small>
+      </div>
+    </>
   )
 }
 
@@ -261,7 +268,7 @@ function Hud({ onPanel, coarse }) {
   const s = useGoals(), list = goals.list().slice(0, 3), { world } = useWorld(), recipe = world?.recipe.now && world.recipe
   return (
     <>
-      <button type="button" className="round pausebtn" aria-label="Menu" onClick={() => { audio.ensure(); onPanel('menu') }}><Menu size={22} strokeWidth={2} />{!coarse && <kbd>{keys.name('menu')}</kbd>}</button>
+      <button type="button" className="round pausebtn" aria-label="Menu" title="Menu" onClick={() => { audio.ensure(); onPanel('menu') }}><Menu size={22} strokeWidth={2} /></button>
       {recipe && world?.opt.hud !== 'off' ? <Cooking recipe={recipe} coarse={coarse} /> : s.show && world?.opt.hud !== 'off' && <button type="button" className="aims" onClick={() => onPanel('goals')} aria-label="Goals">
         {list.length ? <><span className="aims-head">Goals{coarse && <small>{list.filter((g) => g.done).length} of {list.length}</small>}{!coarse && <><kbd>{keys.name('goals')}</kbd><small><kbd>{keys.name('way')}</kbd>the way</small></>}</span>{(coarse ? list.filter((g) => !g.done).slice(0, 1) : list).map((g) => <span key={g.id} className={`aim ${g.done ? 'is-done' : ''}`}><i aria-hidden="true">{g.done ? <Check size={12} strokeWidth={4} /> : null}</i><span>{g.text}</span>{g.far && !g.done && <em>{g.far[0]} of {g.far[1]}</em>}</span>)}</> : <span className="aims-head">Set a goal{!coarse && <kbd>{keys.name('goals')}</kbd>}</span>}
       </button>}

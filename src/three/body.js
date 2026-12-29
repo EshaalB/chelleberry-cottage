@@ -96,7 +96,7 @@ function skinOf() {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 along; varying vec2 vK; varying vec3 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = position; vK = along;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vK; varying vec3 vS; float crease = 1.;
+      varying vec2 vK; varying vec3 vS; float crease = 1., uPat = 0.;
       float pen(float d, float w){ float f = fwidth(d) * .8; return (1. - smoothstep(w - f * .4, w + f, abs(d))) * min(1., w * 1.6 / f); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { float under = (1. - smoothstep(-.35, .05, vK.y)), top = smoothstep(.45, .8, vK.y), k = 0.; vec3 p = vS;
@@ -204,7 +204,7 @@ export class Body {
   /** Points a limb made along -z from a to b. */
   #along(o, a, b, up) { o.position.copy(a); this.m.lookAt(a, b, up); o.quaternion.setFromRotationMatrix(this.m) }
   step(dt) {
-    const w = this.w, seat = w.seat, bath = seat?.room === 'bath', bare = ((bath && seat.eye[0] < 2.6) || w.inShower) && w.laundry.worn === null, on = w.opt.body !== false && !w.free && !w.shot && !w.doll.out && w.rooms[w.eyeRoom]?.scene
+    const w = this.w, dip = w.dipping, seat = w.seat ?? (dip === null ? null : SEATS.tub), bath = seat?.room === 'bath', bare = ((bath && seat.eye[0] < 2.6) || w.inShower) && w.laundry.worn === null, on = w.opt.body !== false && !w.free && !w.shot && !w.doll.out && w.rooms[w.eyeRoom]?.scene
     this.close = ['perch', 'cradle', 'stroke', 'tease'].includes(this.act?.kind) // round a small animal: there the fur has to cover what is behind it
     if (this.act) this.act.t += dt; this.foam = Math.max(0, this.foam - (w.inShower && w.on_.shower && !this.act ? dt / 7 : w.place === 'bath' ? 0 : dt / 5)); if (this.foam > 0.01 && w.inShower && w.on_.shower) w.wake()
     if (!on) { if (this.g) this.g.visible = false; this.seen = false; return }
@@ -235,12 +235,22 @@ export class Body {
     if (legs) {
       const go = clamp(w.vel / 1.2), ph = (w.stride / 1.36) * PI * 2, run = clamp((w.vel - 1.6) / 1.4), side = w.side0 ?? 0
       for (const l of this.legs) {
-        const h = l.hip.copy(hip).addScaledVector(r, l.s * 0.085); if (lying || seat?.along) { this.#recline(l, h, f, r, lying ? down : ease(clamp(w.blend?.t ?? 1)), dt); continue }
+        const h = l.hip.copy(hip).addScaledVector(r, l.s * 0.085); if (lying || seat?.along) { this.#recline(l, h, f, r, lying ? down : dip === null ? ease(clamp(w.blend?.t ?? 1)) : ease(clamp((dip - 0.72) / 0.28)), dt, dip); continue }
         if (l.flat) { l.flat = false; l.at.addScaledVector(f, 0.045); l.at.y -= 0.075 } // from here on it is the sole that is kept, not the ankle
         const a = ph + (l.s > 0 ? 0 : PI), sw = Math.sin(a), lift = Math.max(0, Math.cos(a)), to = this.a.copy(hip).addScaledVector(r, l.s * (0.095 + (seat ? 0.02 : 0)))
         if (seat?.cross) { to.copy(hip).addScaledVector(f, l.s > 0 ? 0.4 : 0.27).addScaledVector(r, -l.s * 0.1); to.y = hip.y - 0.045 } // legs crossed
         else if (seat) { to.addScaledVector(f, 0.5); to.y = floor + 0.02 }
-        else { to.addScaledVector(f, 0.25 + sw * (0.2 + run * 0.16) * go + (l.s > 0 ? 0.03 : -0.02) * (1 - go)); to.y = floor + (w.up > 0 ? w.up * 0.86 : 0) + (w.rise ?? 0) * 0.9 + lift * (0.055 + run * 0.09) * go }
+        else {
+          // a foot that is down stays where it is while you pass over it; only the other one travels. Standing, a foot moves when you have turned too far from it.
+          const v = Math.hypot(w.vx ?? 0, w.vz ?? 0), way = v > 0.15 ? this.c.set(w.vx / v, 0, w.vz / v) : this.c.copy(f), air = w.up > 0 || w.onBed || w.perched, under = (x, z) => clamp(w.ground0(x, z) - w.ground0(w.me.x, w.me.z), -0.22, 0.22), walk = v > 0.25 && go > 0.12
+          const home = to.addScaledVector(f, walk ? 0.17 : 0.25 + (l.s > 0 ? 0.03 : -0.02)); if (walk) home.addScaledVector(way, 0.3 * go)
+          let up = 0; const set = (p) => { (l.set ??= V()).copy(p); l.set.y = under(p.x, p.z); this.w.prints.add(p.x, floor + l.set.y, p.z, yaw, l.s) }
+          if (air || !l.set || l.set.distanceTo(home) > 1.6 + 1) { if (air) l.set = null; else set(home) }
+          else if (walk) { l.turn = 0; const down = Math.cos(a) <= 0; if (down && !l.down) set(home); if (!down) { if (l.down !== false) (l.from ??= V()).copy(l.set); const k = ease((sw + 1) / 2); home.lerpVectors(l.from ?? l.set, home, k); up = lift * (0.055 + run * 0.09); home.y = (l.from?.y ?? 0) * (1 - k) } else home.copy(l.set); l.down = down }
+          else { l.down = undefined; const o = this.legs[l.s > 0 ? (this.legs[0] === l ? 1 : 0) : (this.legs[0] === l ? 1 : 0)]; if (!l.turn && !o.turn && Math.hypot(l.set.x - home.x, l.set.z - home.z) > 0.13) { l.turn = 1e-4; (l.from ??= V()).copy(l.set) }
+            if (l.turn) { l.turn = Math.min(1, l.turn + dt / 0.26); const k = ease(l.turn); up = Math.sin(l.turn * PI) * 0.045; if (l.turn >= 1) { l.turn = 0; set(home) } else home.lerpVectors(l.from, home, k) } else home.copy(l.set) }
+          to.y = floor + (air || !l.set ? 0 : under(to.x, to.z)) + (w.up > 0 ? w.up * 0.86 : 0) + (w.rise ?? 0) * 0.9 + up
+        }
         if (!seat && !w.onBed && !w.perched) { const free = (k) => w.house.free(hip.x + (to.x - hip.x) * k, hip.z + (to.z - hip.z) * k, false, 0.05); let k = 1; while (k > 0.2 && !free(k + 0.45 * (k > 0.9))) k -= 0.1; to.x = hip.x + (to.x - hip.x) * k; to.z = hip.z + (to.z - hip.z) * k }
         l.at.lerp(to, this.seen && w.blend ? 1 - Math.exp(-9 * this.pace * dt) : l.at.lengthSq() && l.at.distanceTo(to) < 1 ? 1 - Math.exp(-30 * dt) : 1)
         const ank = this.b.copy(l.at).addScaledVector(f, -0.045); ank.y += 0.075
@@ -262,16 +272,22 @@ export class Body {
     for (; n < this.tiles.length; n++) this.tiles[n].visible = false
   }
   /** Lying down with the blanket off: legs out along the bed, knees a little up, toes to the ceiling. */
-  #recline(l, h, f, r, k = 1, dt = 0.016) { // k: 0 sat on the edge with both feet on the floor, 1 with your legs up on the bed
+  /** Over the side of the bath: where an ankle is, t of the way in. The near leg goes first, the other after it, and then both slide out along the bottom. */
+  #over(l, h, f, r, t) {
+    const n = l.s < 0 ? 0 : 1, floor = point('bath', [1.25 - n * 0.03, 0.08, 1.08 + n * 0.2]), into = point('bath', [1.3 - n * 0.03, 0.27, 0.47 + n * 0.19]), here = this.a.copy(h).addScaledVector(r, l.s * 0.1).addScaledVector(f, 0.05).setY(floor.y)
+    const near = ease(clamp(t / 0.2)), u = clamp((t - (n ? 0.47 : 0.23)) / 0.25), at = here.lerp(floor, near), up = Math.sin(near * PI) * 0.05
+    return at.lerp(into, ease(clamp((u - 0.25) / 0.6))).setY(at.y + up + 0.6 * Math.sin(u * PI) ** 0.6)
+  }
+  #recline(l, h, f, r, k = 1, dt = 0.016, dip = null) { // k: 0 sat on the edge with both feet on the floor, 1 with your legs up on the bed
     if (!l.flat) { l.flat = true; l.at.addScaledVector(f, -0.045); l.at.y += 0.075 }
-    const ank = this.b.copy(h).addScaledVector(f, 0.42 + 0.39 * k).addScaledVector(r, l.s * 0.035); ank.y = h.y - 0.03 - (h.y - 0.11) * (1 - k) ** 1.5 + Math.sin(k * PI) * 0.06; const soft = this.seen && l.pole, e = 1 - Math.exp(-(this.w.blend ? 9 * this.pace : 18) * dt); if (soft) ank.copy(l.at.lerp(ank, e))
+    const ank = this.b.copy(h).addScaledVector(f, 0.42 + 0.39 * k).addScaledVector(r, l.s * 0.035); ank.y = h.y - 0.03 - (h.y - 0.11) * (1 - k) ** 1.5 + Math.sin(k * PI) * 0.06; if (dip !== null && k < 1) ank.lerp(this.#over(l, h, f, r, dip), 1 - k); const soft = this.seen && l.pole, e = 1 - Math.exp(-(dip !== null && this.w.blend ? 24 : this.w.blend ? 9 * this.pace : 18) * dt); if (soft) ank.copy(l.at.lerp(ank, e))
     const d = this.d.subVectors(ank, h), far = d.length(), D = clamp(far, 0.05, TH + SH - 0.004), x = clamp((TH * TH - SH * SH + D * D) / (2 * D), 0, TH); if (D < far) ank.addScaledVector(d, D / far - 1); d.normalize(); l.at.copy(ank)
-    const bend = V(0, 1, 0).addScaledVector(d, -d.y).normalize(); if (soft) swing(l.pole, bend, d, e); (l.pole ??= V()).copy(bend)
+    const bend = dip === null ? V(0, 1, 0) : V(0, k, 0).addScaledVector(f, 1 - k); bend.addScaledVector(d, -bend.dot(d)).normalize(); if (soft) swing(l.pole, bend, d, e); (l.pole ??= V()).copy(bend)
     l.knee.copy(h).addScaledVector(d, x).addScaledVector(bend, Math.sqrt(Math.max(0, TH * TH - x * x))); this.#along(l.thigh, h, l.knee, V(0, 1, 0)); this.#along(l.shin, l.knee.clone().lerp(h, 0.02), ank, V(0, 1, 0)); l.leg.pose(h, l.knee, ank, V(0, 1, 0).addScaledVector(f, 0.4).normalize(), dt)
     l.foot.position.copy(ank).addScaledVector(f, 0.012 + 0.063 * k); l.foot.position.y -= 0.075 * (1 - k); l.foot.rotation.set(1.35 * k, Math.atan2(f.x, f.z) + PI + l.s * -0.2, 0, 'YXZ'); for (const g of Object.values(l.shoes)) g.visible = false; l.foot.position.y += 0.005
   }
   /** Sitting down, your lap stays where the chair is while you look about. */
-  #facing(s, down) { const a = point(s.room, s.eye), b = point(s.room, s === SEATS.bed ? [s.eye[0] + Math.sin(down * PI / 2), 0, s.eye[2] + Math.cos(down * PI / 2)] : s.lap ?? s.look); return Math.atan2(b.x - a.x, b.z - a.z) }
+  #facing(s, down) { const a = point(s.room, s.eye), b = point(s.room, s === SEATS.bed ? [s.eye[0] + Math.sin((down + (s.k ?? 0)) * PI / 2), 0, s.eye[2] + Math.cos((down + (s.k ?? 0)) * PI / 2)] : s.lap ?? s.look); return Math.atan2(b.x - a.x, b.z - a.z) }
   /** Sitting down and getting up, you turn round with your eyes, not all at once. */
   #face(to, dt) { const d = to - (this.yaw ?? to); return (this.yaw = this.w.blend && this.seen ? this.yaw + clamp(Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-7 * this.pace * dt)), -5 * dt, 5 * dt) : to) }
   /** The end of your pointing finger, where a bird can sit. */
@@ -427,7 +443,8 @@ export class Body {
     }
     this.put = put; this.elbowAt = elbow; this.restAt = rest
     this.level = (x, y, z, way) => { const v = r.clone().multiplyScalar(x).addScaledVector(f, z); v.y += y; return way ? v.normalize() : v.add(eye) }
-    const quick = held || go > 0.02 ? 40 : 12, free = (n) => { const s = n ? -1 : 1, act = this.act ? this.#doing(n, s, C, D, elbow) : w.swimming ? this.#swim(s) : null; if (act?.length > 6) return put(n, this.reachable(n, act[0], 0.86), act[1], act[2], 0, 0, 0, 5 + 25 * ease(clamp(this.act.t / 0.9)), act[6]); if (act) return put(n, ...act, ['cradle', 'tease', 'hang', 'skip'].includes(this.act?.kind) ? 45 : 15); put(n, rest(s), dRest(s), lying || seat ? V(0, -1, 0) : r.clone().multiplyScalar(-s), lying || seat ? 0.2 : 0.36, 0.25, 0, quick) }
+    if (this.act !== this.did) { this.did = this.act; this.since = 0 } this.since = (this.since ?? 1) + dt; const soft = 0.2 + 0.8 * ease(clamp(this.since / 0.3)) // hands set off gently for whatever comes next, and gently back again
+    const quick = (held || go > 0.02 ? 40 : 12) * soft, free = (n) => { const s = n ? -1 : 1, act = this.act ? this.#doing(n, s, C, D, elbow) : w.swimming ? this.#swim(s) : null; if (act?.length > 6) return put(n, this.reachable(n, act[0], 0.86), act[1], act[2], 0, 0, 0, 5 + 25 * ease(clamp(this.act.t / 0.9)), act[6]); if (act) return put(n, ...act, ['cradle', 'tease', 'hang', 'skip'].includes(this.act?.kind) ? 45 : 15 * soft); put(n, rest(s), dRest(s), lying || seat ? V(0, -1, 0) : r.clone().multiplyScalar(-s), lying || seat ? 0.2 : 0.36, 0.25, 0, quick) }
     { const A = this.act, on = A?.kind === 'dry'; if (on) {
       const c = this.#towelAt(A.t), col = A.colour ?? '#f3e7d2'; if (this.cloth?.col !== col) { this.cloth?.removeFromParent(); this.cloth = kit(this.M, (K) => K.add(sheet(30, 24, (u, v) => V((u - 0.5) * 0.4, (v - 0.5) * 0.3 - Math.cos((u - 0.5) * 3) * 0.02, Math.sin(u * 14) * 0.007 + Math.sin(u * 5 + v * 3) * 0.011 + ((u - 0.5) ** 2) * 0.22), { lu: 0.4, lv: 0.3 }), 'rug', col)); this.cloth.col = col; this.cloth.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.moves = true; m.frustumCulled = false } }); near(this.cloth, w); this.g.add(this.cloth) }
       this.cloth.position.copy(C(c.x, c.y, c.z - 0.012)); this.cloth.quaternion.copy(cam.quaternion).multiply(this.q.setFromAxisAngle(V(1, 0, 0), -c.low * 0.9)); this.cloth.scale.set(1 - c.low * 0.45, 1 - c.low * 0.3, 1 + c.low)

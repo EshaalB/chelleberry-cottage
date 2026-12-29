@@ -4,12 +4,12 @@ import { settings } from './storage'
 /** What a computer or phone is asked to draw. detail is read once, when the house is built; everything else changes as you watch. */
 const P = (detail, sharp, grass, shadows, ao, glow, edges, outside) => ({ detail, sharp, grass, shadows, ao, glow, edges, outside })
 export const PRESETS = {
-  lightest: { name: 'Lightest', note: 'For computers with no graphics card', ...P(0, 0.9, 0.35, false, false, false, false, true), simple: true },
-  low: { name: 'Low', note: 'Older laptops and phones', ...P(0, 1, 0.8, true, false, true, true, true) },
-  medium: { name: 'Medium', note: 'Most laptops and newer phones', ...P(1, 1, 1, true, false, true, true, true) },
-  high: { name: 'High', note: 'A computer with its own graphics card', ...P(2, 1, 1, true, true, true, true, true) },
-  best: { name: 'Best', note: 'A strong graphics card. Runs hot on a laptop', ...P(2, 1.3, 1.5, true, true, true, true, true) },
+  low: { name: 'Low', note: 'Same house, light on the chip: simpler leaves and lamps', ...P(0, 1, 0.85, true, false, true, true, true) },
+  medium: { name: 'Medium', note: 'Fuller grass and trees, lamps with real pools of light', ...P(1, 1, 1, true, false, true, true, true) },
+  high: { name: 'High', note: 'Lamps throw shadows, and corners are shaded', ...P(2, 1, 1.1, true, true, true, true, true) },
 }
+/** With no graphics card at all, Low goes without shadows and glow as well: the processor draws every dot by itself there. */
+const BARE = { sharp: 0.9, grass: 0.35, shadows: false, ao: false, glow: false, edges: false, simple: true }
 const DEFAULT = { preset: 'auto', adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, knit: 'honey', pets: true, theme: 'green', pad: {}, padlook: 1, rumble: true }
 export const SKINS = ['#ecd0bf', '#d8b098', '#b6876a', '#875d47', '#54382b'], TONES = ['Fair', 'Light', 'Medium', 'Brown', 'Deep']
 /** The cardigan you wear at home. */
@@ -27,11 +27,12 @@ class Options {
     for (const [k, l] of [['look', LOOKS], ['theme', THEMES], ['knit', KNITS]]) if (!(this.s[k] in l)) this.s[k] = DEFAULT[k]
     for (const k of ['bright', 'grain', 'wind', 'fov', 'bob', 'padlook']) if (!Number.isFinite(this.s[k])) this.s[k] = DEFAULT[k]
     if (!SKINS[this.s.skin]) this.s.skin = DEFAULT.skin
+    const now = { lightest: 'low', best: 'high' }[this.s.preset]; if (now) this.set({ preset: now }); else if (this.s.preset !== 'auto' && !PRESETS[this.s.preset]) this.s.preset = 'auto' // there used to be five levels
     const old = settings.get('tier', null)
     if (old !== null) { settings.remove('tier'); if (this.s.preset === 'auto') this.set({ preset: ['low', 'medium', 'high'][old] ?? 'auto' }) } // from before there were presets
   }
-  /** The options in force: the preset, with whatever you changed by hand on top. auto: the detail this device was given. */
-  all(auto = 1) { const p = PRESETS[this.s.preset] ?? PRESETS[['low', 'medium', 'high'][auto] ?? 'lightest']; return { ...p, ...(this.s.preset === 'auto' && matchMedia('(pointer: coarse)').matches ? { grass: Math.min(p.grass, 0.5) } : null), ...this.s } }
+  /** The options in force: the preset, with whatever you changed by hand on top. auto: the detail this device was given, -1 if it has no graphics card. */
+  all(auto = 1) { const p = PRESETS[this.s.preset] ?? PRESETS[['low', 'medium', 'high'][auto] ?? 'low']; return { ...p, ...(auto < 0 && !this.detail ? BARE : null), ...(this.s.preset === 'auto' && matchMedia('(pointer: coarse)').matches ? { grass: Math.min(p.grass, 0.5) } : null), ...this.s } }
   get detail() { return this.s.detail ?? PRESETS[this.s.preset]?.detail ?? null }
   set(v) { this.s = { ...this.s, ...v }; settings.set('options', this.s); this.listeners.forEach((f) => f(this.s)) }
   preset(id) { const s = { ...this.s, preset: id, adapt: id === 'auto' }; for (const k of Object.keys(PRESETS.low)) delete s[k]; this.s = s; this.set({}) }

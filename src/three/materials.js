@@ -54,6 +54,9 @@ export const FLAT = {
     #endif`,
   // 9: painted whole, shown as it is. 10: a rug; what is only red in its picture takes your colour, the cream and the blue stay
   color: `
+    // out in the weather: rain runs down in streaks, splashes the foot of a wall and lets moss in there, and the sun bleaches what stands highest
+    if (uOut > .5) { vec3 W = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); float side = 1. - smoothstep(.3, .7, abs(W.y)), n = vn(vWp * vec3(3.1, 1.3, 3.1)), run = vn(vec3(vWp.x * 13., vWp.y * .7, vWp.z * 13.)) * .65 + vn(vec3(vWp.x * 41., vWp.y * 1.9, vWp.z * 41.)) * .35 * (1. - smoothstep(4., 11., length(vViewPosition))), low = 1. - smoothstep(.02, .62, vWp.y + (n - .5) * .5);
+      diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.84, .83, .81), vec3(1.05), smoothstep(.2, .8, run)), side * (.25 + .75 * smoothstep(.45, .7, n))); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.6, .61, .5), side * low * .55); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.36))), side * .18 * smoothstep(.8, 2.4, vWp.y) * step(uPat, 8.5)); }
     #ifdef USE_MAP
     if (uPat > 9.5) { vec3 t = texture2D(map, vMapUv).rgb; diffuseColor.rgb = t.ggb + diffuse * max(0., t.r - t.g) * 1.25; }
     #endif
@@ -87,7 +90,7 @@ export const FLAT = {
       else if (material.roughness < .35) { float h = max(dot(geometryNormal, normalize(directLight.direction + geometryViewDir)), 0.), s = 1. - material.roughness; reflectedLight.directSpecular += directLight.color * mix(vec3(.05), material.specularColor, .6) * s * smoothstep(1. - .05 * material.roughness - .002, 1. - .02 * material.roughness, h) * smoothstep(0., .1, n) * 1.6; }
     }`,
   /** Close to a lamp it gets brighter slowly, the way a painter would do it, and never burns out. */
-  soft: `\n{ float l = dot(reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.04)), vec3(.3, .6, .1)); reflectedLight.directDiffuse *= 1.22 / (1. + .62 * l); reflectedLight.indirectDiffuse *= mix(1., crease, .45);
+  soft: `\n{ float l = dot(reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.04)), vec3(.3, .6, .1)); reflectedLight.directDiffuse *= 1.22 / (1. + .62 * l); reflectedLight.indirectDiffuse *= mix(1., crease, uPat > 8.5 && uPat < 9.5 ? .75 : .5);
   vec3 Pn = (vec4(normalize(normal), 0.) * viewMatrix).xyz; float up = Pn.y;
 #ifdef ROOMY
   if (uPortK > .01) { float g = 0.; for (int i = 0; i < 2; i++) { vec3 d = uPort[i].xyz - vWp; float q = dot(d, d); g += uPort[i].w * (.4 + .6 * max(0., dot(Pn, d) * inversesqrt(q + .01))) / (1. + q * .16); } reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(.7, .69, .68) + g * vec3(1.12, 1.17, 1.22), uPortK); }
@@ -111,7 +114,7 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
     s.uniforms.uCraft = craft; s.uniforms.uPort = ports.at; s.uniforms.uPlaster = { value: mat.userData.trowel ? 1 : 0 }; s.uniforms.uPortK = ports.k; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
     // outdoors: how wet it is, and whether water stands on it
     const [wet, pool] = mat.userData.wet?.() ?? [DRY, 0]
-    s.uniforms.uWet = wet; s.uniforms.uPool = { value: pool }; s.uniforms.uFall = wx.uFall; s.uniforms.uSnow = mat.userData.wet ? wx.uSnow : DRY; s.uniforms.uTime ??= time
+    s.uniforms.uOut = { value: mat.userData.wet ? 1 : 0 }; s.uniforms.uWet = wet; s.uniforms.uPool = { value: pool }; s.uniforms.uFall = wx.uFall; s.uniforms.uSnow = mat.userData.wet ? wx.uSnow : DRY; s.uniforms.uTime ??= time
     if (food) { s.uniforms.uShine = { value: food.shine }; s.uniforms.uEdge = { value: food.edge } }
     s.uniforms.uGrain = { value: grain }; s.uniforms.uPat = pat.kind; s.uniforms.uPatC = pat.color
     s.vertexShader = s.vertexShader
@@ -123,7 +126,7 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
           mvPosition = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * mvPosition; }
         #endif`)
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vLp; varying vec2 vPat; uniform float uCraft, uPat, uWear, uNap; uniform vec3 uPatC; uniform float uWet, uPool, uFall, uSnow, uTime; float wetK, poolK;\n' + FLAT.head + (food ? 'uniform float uShine, uEdge;' : '') + VARY + FLAT.tail + RINGS)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vLp; varying vec2 vPat; uniform float uCraft, uPat, uWear, uNap; uniform vec3 uPatC; uniform float uWet, uPool, uFall, uSnow, uTime; float wetK, poolK;\n' + FLAT.head + (food ? 'uniform float uShine, uEdge;' : '') + 'uniform float uOut;' + VARY + FLAT.tail + RINGS)
       .replace('#include <lights_physical_pars_fragment>', (q) => q + FLAT.light)
       .replace('#include <lights_fragment_maps>', () => FLAT.env).replace('#include <lights_fragment_end>', (q) => q + FLAT.soft)
       .replace('#include <map_fragment>', food ? `#ifdef USE_MAP
@@ -150,12 +153,13 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
         if (uSnow > .01) { float up = dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), n = vn(vWp * 1.7) * .6 + vn(vWp * 6.3) * .4; // it lies on what faces the sky, in drifts first
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.58, .65, .78) * (.92 + .14 * n), smoothstep(.42, .72, up + (n - .5) * .5) * smoothstep(0., .55, uSnow * 1.5 - (1. - n) * .9)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(mix(roughnessFactor, uPool < -.5 ? roughnessFactor * .8 : roughnessFactor * .42 + .06, wetK * .85), .035, max(0., poolK));`)
+        roughnessFactor = mix(mix(roughnessFactor, uPool < -.5 ? roughnessFactor * .8 : roughnessFactor * .42 + .06, wetK * .85), .035, max(0., poolK));
+        if (uWear > .01 && roughnessFactor > .1) roughnessFactor = clamp(roughnessFactor + (vn(vLp * vec3(9., 5., 9.)) - .5) * .22 + (vn(vLp * vec3(150., 14., 150.)) - .5) * .16 * (1. - smoothstep(.8, 2.6, length(vViewPosition))), .08, 1.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (poolK > .01) { vec2 g = rings(vWp.xz, uTime) * uFall * .3; normal = normalize(mix(normal, normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz), poolK)); }
         #if defined(USE_MAP) && !defined(USE_NORMALMAP)
-        if (uGrain > .01 && uWear > .01) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); float h = dot(texture2D(map, vMapUv, uNap > .001 ? .9 : 0.).rgb, vec3(.33)), p = max(length(px), length(py)), hx = dFdx(h), hy = dFdy(h); // the grain stands up: light catches threads, brick and wood
-          vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * .0045 * uGrain * (1. - smoothstep(.002, .009, p)); if (dot(q, q) > 1e-20) normal = normalize(q); }
+        if (uGrain > .01 && uWear > .01) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv); float b = uNap > .001 ? .9 : .35, h = dot(texture2D(map, vMapUv, b).rgb, vec3(.33)), p = max(length(px), length(py)), hx = dot(texture2D(map, vMapUv + ux, b).rgb, vec3(.33)) - h, hy = dot(texture2D(map, vMapUv + uy, b).rgb, vec3(.33)) - h; // the grain stands up: light catches threads, brick and wood
+          vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * (uPat > 8.5 && uPat < 9.5 ? .017 : uPat > 7.5 && uPat < 8.5 ? .008 : .0045) * uGrain * (1. - smoothstep(.006, .022, p)); if (dot(q, q) > 1e-20) normal = normalize(q); }
         #endif`)
       // the soft pale edge that wool and linen have where they turn away from you
       .replace('#include <opaque_fragment>', `outgoingLight += reflectedLight.indirectDiffuse * (.3 + uNap * (1. + uCraft)) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6);
@@ -224,14 +228,14 @@ export function makeMaterials(tex, tier, slots, out, room) {
 
   const M = {
     floor: std('floor', { flat: 0.52, grain: 0.9, lift: [1.3, 1.31, 1.24] }),
-    wood: std('wood', { drawn: 8, flat: 0.58, grain: 1, lift: out ? [1.7, 1.7, 1.62] : undefined }),
+    wood: std('wood', { drawn: 8, flat: 0.72, grain: 1, lift: out ? [1.38, 1.42, 1.46] : undefined }),
     pine: std('pine', { drawn: 9, flat: 0.6, grain: 1 }),
     slate: std('slate', { drawn: 9, flat: 0.6, grain: 1, lift: out ? [1.36, 1.33, 1.28] : [0.68, 0.64, 0.585], shadowSide: THREE.DoubleSide }),
     drystone: std('drystone', { drawn: 9, grain: 1, lift: [1.22, 1.19, 1.15] }),
     kilim: std('kilim', { drawn: 10, sheen: 0.3 }),
     needles: std('needles', { drawn: 9, grain: 0.7, lift: [1.12, 1.2, 1.2] }),
-    painted: std('painted', { flat: 0.6 }),
-    boarded: std('painted', { flat: 0.64 }),
+    painted: std('painted', { flat: 0.74, grain: 1 }),
+    boarded: std('painted', { flat: 0.76, grain: 1 }),
     plaster: std('plaster', { shadowSide: THREE.DoubleSide }), // walls and ceilings are single sheets; both faces have to stop light
     linen: std('linen', { sheen: 0.35, side: THREE.DoubleSide }),
     knit: std('knit', { sheen: 0.5, side: THREE.DoubleSide }),
@@ -239,10 +243,10 @@ export function makeMaterials(tex, tier, slots, out, room) {
     brick: std('brick', { drawn: 7, lift: out ? [1.75, 1.6, 1.7] : undefined, shadowSide: THREE.DoubleSide }),
     glaze: std('glaze', { envMapIntensity: 1.7, grain: 0.5, flat: 0.13 }),
     polished: std('stone', { envMapIntensity: 1.5, grain: 0.6, flat: 0.2 }), // stone rubbed smooth, for a floor that gets wet
-    ceramic: std('ceramic', { flat: 0.4 }),
-    iron: std('metal', { metalness: 0.1, flat: 0.46 }),
-    brass: std('metal', { metalness: 0.15, color: '#e6ecdc', vary: 0.4, flat: 0.34 }),
-    enamel: std('metal', { flat: 0.4 }),
+    ceramic: std('ceramic', { flat: 0.48 }),
+    iron: std('metal', { metalness: 0.25, flat: 0.52 }),
+    brass: std('metal', { metalness: 0.45, color: '#e6ecdc', vary: 0.4, flat: 0.34 }),
+    enamel: std('metal', { flat: 0.5, grain: 0.35 }),
     wicker: std('wicker', { grain: 0.7 }),
     bark: std('bark', { grain: 1, lift: [1.9, 2.1, 2.2] }),
     cork: std('cork', { grain: 0.8 }),

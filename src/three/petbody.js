@@ -232,7 +232,10 @@ export async function build(kind, L, rest = async () => {}) {
   bones.forEach((b, i) => { b.position.copy(at[NAMES[i]]); if (!NAMES[i].startsWith('ear')) g.add(b) }); for (const k of ['earL', 'earR']) { bones[B.head].add(bones[B[k]]); bones[B[k]].position.sub(at.head) }
   const { U, free } = painted(g, [geo, ...dress(L, s, S, at)], bones, NAMES.map((k) => new THREE.Matrix4().makeTranslation(-at[k].x, -at[k].y, -at[k].z)), L, { uHead: { value: at.head }, uPaw: { value: new THREE.Vector4(s.x, s.front[2][1], s.back[2][1] + (s.footB ? s.footB - s.toe : 0), s.paw) }, uFace: { value: drawFace(s, L, kind) }, uJaw: { value: V(0, s.face.ny - 0.006, 0) } })
   g.scale.setScalar(SCALE[L.size])
-  const rig = { g, s, U, bones, at, head: bones[B.head], ears: [bones[B.earL], bones[B.earR]], poses: poses(s), free, now: null }; rig.set = (p) => place(rig, p); rig.set(rig.poses.stand); return rig
+  const rig = { g, s, U, bones, at, head: bones[B.head], ears: [bones[B.earL], bones[B.earR]], poses: poses(s), free, now: null }; rig.set = (p) => place(rig, p); rig.set(rig.poses.stand)
+  /** How far the skin reaches below the ground when it is drawn like this. The poses are written for the bones, and how thick the fur on them is differs from pet to pet. */
+  const deep = {}; rig.deep = (k) => (deep[k] ??= (() => { rig.set(rig.poses[k]); g.updateWorldMatrix(true, true); const y = g.getWorldPosition(V()).y, v = V(); let lo = y; g.traverse((m) => { if (m.isSkinnedMesh) for (let i = 0; i < m.geometry.attributes.position.count; i += 5) lo = Math.min(lo, m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y) }); return Math.max(0, y - lo - 0.001) })())
+  return rig
 }
 const uRes = { value: new THREE.Vector2(1280, 720) }
 export const inkFor = (w, h) => uRes.value.set(w, h)

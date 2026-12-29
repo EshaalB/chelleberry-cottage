@@ -5,6 +5,7 @@ import { V, box, cyl, lathe, tube, folded, mesh, ell, cap, sm } from './geo'
 import { kit, garment, hinged, part } from './fittings'
 import { BATH_BASKET as BASKET, point, worldBox, toLocal } from './plan'
 import { ROBE } from './bedroom'
+import { SETS, stood, boxed } from './sets'
 import { SHOES, shoes, coat } from './hall'
 import { wx } from './weather'
 import { time } from './fx'
@@ -148,9 +149,10 @@ export class Laundry {
     if (!full && room === 'hall') it('coat', this.coat ? 'Hang up the coat' : 'Put on the coat', () => { this.coat = !this.coat; w.hooks.sound?.('cloth'); this.#look(); w.keep(); w.emit() }, [[0, 0.75, 1.12], [0.24, 1.72, 1.5]], [1.0, 1.31])
     if (h && h.list.length === 1 && this.wet[h.list[0]] <= 0.15) key('Put it on', () => this.wear())
     if (room === 'living' && w.isOn('wardrobe')) {
-      if (h) it('robe-hang', this.wet[h.list[0]] > 0.15 ? 'It’s too wet to put away' : `Hang up the ${h.name}`, () => (this.wet[h.list[0]] > 0.15 ? w.hooks.say?.('Hang it on the line in the garden first') : this.give('rail', room, [-0.05, 1.2, ROBE.z])), [[-0.3, 0.6, 3.78], [0.1, 1.7, 4.6]], [0.92, 4.2])
+      const R = (p) => stood('robe', p), B = (b) => boxed('robe', b, SETS.robe.now), S = R([0.92, 0, 4.2]), feet = [S[0], S[2]]; if (this.robe !== SETS.robe.now) { this.robe = SETS.robe.now; for (const k in this.boxes) if (/^(rail-|robe-hang)/.test(k)) delete this.boxes[k] }
+      if (h) it('robe-hang', this.wet[h.list[0]] > 0.15 ? 'It’s too wet to put away' : `Hang up the ${h.name}`, () => (this.wet[h.list[0]] > 0.15 ? w.hooks.say?.('Hang it on the line in the garden first') : this.give('rail', room, R([-0.05, 1.2, ROBE.z]))), B([[-0.3, 0.6, 3.78], [0.1, 1.7, 4.6]]), feet)
       else if (!full) {
-        for (const i of this.in('rail')) { const z = ROBE.z + 0.3 - i * 0.11; it(`rail-${i}`, `Take out the ${CLOTHES[i][0]}`, () => this.take([i], room, [-0.1, 1.15, z]), [[-0.36, 1.55 - CLOTHES[i][3], z - 0.05], [0.12, 1.6, z + 0.05]], [0.92, 4.2]) }
+        for (const i of this.in('rail')) { const z = ROBE.z + 0.3 - i * 0.11; it(`rail-${i}`, `Take out the ${CLOTHES[i][0]}`, () => this.take([i], room, R([-0.1, 1.15, z])), B([[-0.36, 1.55 - CLOTHES[i][3], z - 0.05], [0.12, 1.6, z + 0.05]]), feet) }
         if (worn !== null && /^(rail-|wardrobe)/.test(w.prompt ?? '')) key(`Take off the ${CLOTHES[worn][0]}`, () => this.strip())
       }
     }

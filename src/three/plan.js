@@ -103,3 +103,7 @@ export const doorBox = (d) => {
 }
 /** Which side of a door a point is on: negative in `a`, positive in `b`. */
 export const side = (d, x, z) => (x - d.mid[0]) * d.n[0] + (z - d.mid[1]) * d.n[1]
+
+// here, because the list of things needs them before any room is drawn
+export const TOWEL_HOOK = [2.771, 1.46, 0.73]
+export const HOB = [['front left', -1.49, 0.42, 0.046], ['back left', -1.49, 0.17, 0.062], ['back right', -1.21, 0.17, 0.05], ['front right', -1.21, 0.42, 0.058]]

@@ -8,6 +8,7 @@ import { OUT, toLocal, toWorld, vector, worldBox } from './plan'
 import { SEATS, SHOTS } from './layout'
 import { KINDS, MOODS, build, inkFor, spine, balls } from './petbody'
 import { fullLook } from '../content/petlook'
+import { drawing } from './signs'
 
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), damp = (a, b, l, dt) => b + (a - b) * Math.exp(-l * dt), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), C = (h) => new THREE.Color(h)
 const VOICE = { kitten: 'purr', rabbit: 'sniff', puppy: 'pant' }
@@ -57,14 +58,6 @@ class Ribbon {
   }
   get end() { return this.p.at(-1) }
 }
-/** Small drawings that hang in the air for a moment, as in a picture book: a heart when it is stroked, a z when it sleeps. */
-const DRAWN = {}
-const drawing = (k) => (DRAWN[k] ??= (() => {
-  const c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }), q = c.getContext('2d'); q.lineJoin = q.lineCap = 'round'; q.lineWidth = 5; q.strokeStyle = '#6b3a34'
-  if (k === 'heart') { q.beginPath(); q.moveTo(48, 80); q.bezierCurveTo(8, 52, 14, 16, 34, 17); q.bezierCurveTo(44, 17, 48, 27, 49, 33); q.bezierCurveTo(52, 22, 60, 15, 69, 19); q.bezierCurveTo(88, 26, 80, 58, 48, 80); q.fillStyle = '#e8837c'; q.fill(); q.stroke(); q.strokeStyle = 'rgba(255,240,228,.9)'; q.beginPath(); q.moveTo(28, 38); q.quadraticCurveTo(28, 29, 35, 27); q.stroke() }
-  else { q.lineWidth = 9; q.strokeStyle = '#fff4df'; q.beginPath(); q.moveTo(28, 30); q.lineTo(66, 27); q.lineTo(30, 70); q.lineTo(69, 67); q.stroke() }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
-})())
 let shadeTex = null
 const shadow = (R) => { shadeTex ??= (() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), q = c.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(0.55, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })(); const m = new THREE.Mesh(new THREE.PlaneGeometry(R * 2, R * 3).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false })); m.position.y = 0.006; return m }
 
@@ -442,9 +435,10 @@ export class Pets {
     p.lie = damp(p.lie, nap ? 1 : p.state === 'loaf' ? 0.8 : 0, 3.5, dt); p.over = damp(p.over ?? 0, roll ? 1 : 0, 4.5, dt)
     // which drawing to go towards, and then a little of the way there
     const pose = held ? 'held' : nap ? 'nap' : fly ? 'leap' : roll ? 'roll' : eat ? 'eat' : p.state === 'stretch' ? (p.t > 0.45 ? 'stretch' : 'stand') : p.state === 'bat' ? 'bat' : p.state === 'groom' ? 'groom' : p.state === 'loaf' ? 'loaf' : p.state === 'play' ? (go > 0.4 ? 'stand' : 'crouch') : ['sit', 'watch', 'pose'].includes(p.state) || (p.state === 'petted' && s.hop) ? 'sit' : 'stand', want = P[pose], now_ = (m_.now ??= Float32Array.from(want)), e = 1 - Math.exp(-(fly || p.state === 'bat' ? 18 : nap ? 4.5 : 8.5) * dt); for (let i = 0; i < want.length; i++) now_[i] += (want[i] - now_[i]) * e
+    p.up = damp(p.up ?? 0, held || pose === 'roll' ? 0 : m_.deep(pose), 6, dt)
     if (held) this.#hold(p, g, dt); else {
       const roll_ = p.over * 2.75 + (p.over > 0.5 ? Math.sin(now * 2.6) * 0.1 : 0), hy = s.hips[1], lift = hy + (s.r[1] + 0.014 - hy) * p.over - Math.cos(roll_) * hy, x = Math.sin(roll_) * hy, bk = p.state === 'binky' ? Math.abs(Math.sin(p.t * 6.3)) * 0.17 : 0
-      g.position.set(p.x + Math.cos(p.yaw) * x, y + (p.air ?? 0) + bk + (p.over > 0.001 ? lift : 0), p.z - Math.sin(p.yaw) * x); g.rotation.set(0, p.yaw + (p.state === 'binky' ? Math.sin(p.t * 12.6) * 0.5 : 0), roll_, 'YXZ')
+      g.position.set(p.x + Math.cos(p.yaw) * x, y + p.up + (p.air ?? 0) + bk + (p.over > 0.001 ? lift : 0), p.z - Math.sin(p.yaw) * x); g.rotation.set(0, p.yaw + (p.state === 'binky' ? Math.sin(p.t * 12.6) * 0.5 : 0), roll_, 'YXZ')
     }
     m_.shade.visible = !held && p.over < 0.2 && !(p.air > 0.02)
     // the head: towards you if you are near, down to food, washing, asleep

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { settings } from './storage'
 
 const START = { n: 150, day: '', got: [] }, today = () => new Date().toLocaleDateString('en-CA'), heard = new Set()
-export const PAY = 10, GOAL = 30
+export const PAY = 10
 const whole = (p) => ({ n: Number.isFinite(p?.n) && p.n >= 0 ? Math.floor(p.n) : START.n, day: typeof p?.day === 'string' ? p.day : '', got: Array.isArray(p?.got) ? p.got : [] })
 let now = null
 const get = () => (now ??= whole(settings.get('purse', START))), set = (p) => { now = p; settings.set('purse', p); heard.forEach((f) => f()) }

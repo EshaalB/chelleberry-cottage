@@ -8,10 +8,10 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
  *  The last step of every frame. The film curve washes colour out, so this puts it back, and shadows go warm instead of black. */
 export function graded(tier = 1, near = false) { // near: work the corner shading out here, for when nothing else does it
   const p = new OutputPass(), full = tier > 0
-  Object.assign(p.uniforms, { uSoft: { value: 0 }, uFocus: { value: new THREE.Vector4(1, 0.2, 0.05, 60) }, tDepth: { value: null }, uAspect: { value: 1.6 }, uLook: { value: new THREE.Vector4(1, 0, 1, 0) }, uPrint: { value: new THREE.Vector2(1, 1) }, uShade: { value: 1 }, uInk: { value: new THREE.Vector4(0, 0, 0, 12) } })
+  Object.assign(p.uniforms, { uSoft: { value: 0 }, uFocus: { value: new THREE.Vector4(1, 0.2, 0.05, 60) }, tDepth: { value: null }, uAspect: { value: 1.6 }, uLook: { value: new THREE.Vector4(1, 0, 1, 0) }, uPrint: { value: new THREE.Vector2(1, 1) }, uDark: { value: new THREE.Vector3(1, 1, 1) }, uLight: { value: new THREE.Vector3(1, 1, 1) }, uShade: { value: 1 }, uInk: { value: new THREE.Vector4(0, 0, 0, 12) } })
   p.material.uniforms = p.uniforms
   p.material.fragmentShader = p.material.fragmentShader.replace('void main() {', `
-    uniform float uSoft, uAspect, uShade; uniform vec4 uInk; uniform vec2 uPrint; uniform vec4 uLook, uFocus; uniform highp sampler2D tDepth; // uFocus: how far off, how deep the sharp part is, near, far
+    uniform float uSoft, uAspect, uShade; uniform vec4 uInk; uniform vec2 uPrint; uniform vec3 uDark, uLight; uniform vec4 uLook, uFocus; uniform highp sampler2D tDepth; // uFocus: how far off, how deep the sharp part is, near, far
     float metres(vec2 q){ return uFocus.z * uFocus.w / (uFocus.w - texture2D(tDepth, q).r * (uFocus.w - uFocus.z)); }
     // one over the distance runs straight across anything flat, so wherever it bends there is an edge: strong round a shape, fine along a fold
     float far1(vec2 q){ return (uFocus.w - texture2D(tDepth, q).r * (uFocus.w - uFocus.z)) / (uFocus.z * uFocus.w); }
@@ -31,19 +31,26 @@ ${near ? 'uniform sampler2D tShade; uniform vec2 uShadeAt;' : ''}
         gl_FragColor.rgb = sum.rgb / sum.a; } }
     // tone mapping`)
   if (near) p.material.fragmentShader = p.material.fragmentShader.replace('// tone mapping', `{ float h = texture2D(tShade, vUv + uShadeAt * .5).r * .85; gl_FragColor.rgb *= mix(vec3(1.), vec3(.24, .2, .22), h * uShade); }\n    // tone mapping`)
+  // sunlight on a pale floor is many times brighter than the room: it is rolled off like film does it, so the stone is still there inside the light
+  p.material.fragmentShader = p.material.fragmentShader.replace('// tone mapping', `{ float L = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); if (L > .62) gl_FragColor.rgb *= (.62 + log2(1. + (L - .62) * 1.35) * .21) / L; }
+    // tone mapping`)
   p.material.fragmentShader = p.material.fragmentShader.replace('// color space', `
     vec3 c = gl_FragColor.rgb; float l = dot(c, vec3(.2126, .7152, .0722));
     { // painted, after the cottage kitchens on the pin board: olive greens, shade that borrows the blue of the sky and is never black, light the colour of butter
       float green = clamp((c.g - max(c.r, c.b)) / max(c.g, 1e-3) * 3.2, 0., 1.);
       c *= mix(vec3(1.), vec3(1.03, .985, .95), green);
       float hi = max(c.r, max(c.g, c.b)), strong = (hi - min(c.r, min(c.g, c.b))) / max(hi, 1e-3); c = mix(c, vec3(l), .16 * smoothstep(.6, .98, strong) * (1. - smoothstep(.35, .9, l))); // one palette: whatever is much stronger in colour than the rest steps back a little, unless it is a light
+      // wood is most of what you see indoors, and all of it was orange: that one range of colour goes to honey, quieter and a touch lighter, so greens, reds and white stand beside it
+      float wide = max(c.r - c.b, 1e-4), at = (c.r - c.g) / wide, wood = step(c.b, c.g) * smoothstep(.12, .34, at) * (1. - smoothstep(.62, .86, at)) * smoothstep(.34, .62, wide / max(c.r, 1e-3));
+      c = mix(c, mix(vec3(l), c, .95) * vec3(1.05, 1.05, .93), wood); l = dot(c, vec3(.2126, .7152, .0722));
+      c *= mix(uDark, uLight, smoothstep(.04, .55, l)); // shade and light each have a colour of their own, and it changes with the hour
       float dark = 1. - smoothstep(0., .2, l); c = mix(c, l * vec3(.96, .97, 1.1), dark * .35) + vec3(.006, .006, .009) * dark;
-      l = dot(c, vec3(.2126, .7152, .0722)); c = max(vec3(0.), mix(vec3(l), c, .98 - .06 * green)); c = mix(c, c * vec3(1.02, 1.01, .95) + .006, smoothstep(.45, 1., l)); c = pow(max(c, 0.) / .45, vec3(1.18)) * .45; c = c * .98 + .02 * sqrt(c); // shade is air, not ink: the darks are lifted and keep their colour
+      l = dot(c, vec3(.2126, .7152, .0722)); c = max(vec3(0.), mix(vec3(l), c, .98 - .06 * green)); c = mix(c, c * vec3(1.02, 1.01, .95) + .006, smoothstep(.45, 1., l)); c = pow(max(c, 0.) / .38, vec3(1.07)) * .38; c = c * .98 + .02 * sqrt(c); // shade is air, not ink: the darks are lifted and keep their colour
     }
     if (uInk.z > .01) c = mix(c, c * vec3(.26, .17, .15) + vec3(.012, .006, .005), inkAt(vUv)); // a line of brown ink, never black
     c *= uPrint.x; l = dot(c, vec3(.2126, .7152, .0722)); c = max(vec3(0.), mix(vec3(l), c, uLook.x)); c *= vec3(1. + uLook.y, 1., 1. - uLook.y * 1.4);
     c = pow(max(c, 0.) / .35, vec3(uLook.z)) * .35; if (uLook.w > .5) c = mix(c, c * c * (3. - 2. * min(c, 1.)), .5);
-    vec2 e = (vUv - .5) * vec2(min(uAspect, 1.4), 1.); c *= 1. - .3 * smoothstep(.3, 1.05, length(e));
+    vec2 e = (vUv - .5) * vec2(min(uAspect, 1.4), 1.); c *= 1. - .17 * smoothstep(.35, 1.1, length(e));
     gl_FragColor.rgb = max(vec3(0.), c + (speck(gl_FragCoord.xy) - .5) * .011 * uPrint.y * sqrt(max(l, .02)));`)
   if (near) shaded(p)
   return p
@@ -82,16 +89,16 @@ export function crisp(pass, k = 0.55) {
 // amb: how much of a room's soft light comes in from outside. The rest of it is lamplight coming back off the walls, so it goes when the lamps do.
 // How the light falls in each kind of weather. Every room reads from the same settings, so they always agree.
 export const MODES = {
-  rain: { wb: -0.2, amb: 0.7, wind: 0.95, lamp: 14, stand: 11, pendant: 9.5, hall: 9.5, bath: 12, under: 1.4, fire: 13, fairy: 2.6, sky: [0.74, 0.9, 1, 120], sun: 0, fill: 3.6, env: 0.95, exp: 1.2, fog: [0.3, 0.36, 0.41], fogD: 0.012, bulb: 1, rain: 1, snow: 0, mist: 0.4, leaf: [0.92, 1, 0.92, 0.1], soap: 0.7,
+  rain: { tint: [0.95, 1, 1.09, 1, 1.01, 1], wb: -0.2, amb: 0.7, wind: 0.95, lamp: 14, stand: 11, pendant: 9.5, hall: 9.5, bath: 12, under: 1.4, fire: 13, fairy: 2.6, sky: [0.74, 0.9, 1, 120], sun: 0, fill: 3.6, env: 0.95, exp: 1.2, fog: [0.3, 0.36, 0.41], fogD: 0.012, bulb: 1, rain: 1, snow: 0, mist: 0.4, leaf: [0.92, 1, 0.92, 0.1], soap: 0.7,
     view: { top: [0.33, 0.44, 0.56], low: [0.7, 0.82, 0.87], trees: [0.09, 0.2, 0.18], mist: 1 },
     out: { top: [0.34, 0.46, 0.58], low: [0.7, 0.82, 0.87], stars: 0, cloud: 1, sunC: [0.1, 0.12, 0.08], dir: [0.86, 0.95, 1, 4.6], env: 1.25, lamp: 5, fogD: 0.022, fog: [0.5, 0.61, 0.67], fly: 0, dap: 0.45 } },
-  night: { wb: -0.02, amb: 0.05, wind: 0.42, lamp: 11, stand: 9, pendant: 8, hall: 7, bath: 7.5, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 3.2, env: 0.85, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.4, 0.58, 0.66, 0.2], soap: 0.45,
+  night: { tint: [0.96, 0.98, 1.1, 1.05, 1.01, 0.91], wb: -0.02, amb: 0.05, wind: 0.42, lamp: 11, stand: 9, pendant: 8, hall: 7, bath: 7.5, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 3.2, env: 0.85, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.4, 0.58, 0.66, 0.2], soap: 0.45,
     view: { top: [0.016, 0.03, 0.09], low: [0.09, 0.12, 0.24], trees: [0.012, 0.028, 0.045], mist: 0.8 },
     out: { top: [0.02, 0.04, 0.12], low: [0.11, 0.17, 0.3], stars: 1, cloud: 0.15, sunC: [0.2, 0.25, 0.34], dir: [0.5, 0.68, 1, 2.6], env: 0.95, lamp: 7, fogD: 0.014, fog: [0.06, 0.1, 0.17], fly: 1, dap: 0.35 } },
-  day: { wb: -0.2, amb: 1, wind: 0.3, lamp: 5, stand: 3, pendant: 3, hall: 9, bath: 9, under: 0.6, fire: 3, fairy: 0, sky: [0.98, 1, 0.92, 180], sun: 25, fill: 5.4, env: 1.75, exp: 1.12, fog: [0.6, 0.66, 0.54], fogD: 0.006, bulb: 0.8, rain: 0, snow: 0, mist: 0.12, leaf: [1, 1, 0.88, 0.04], soap: 0.95,
+  day: { tint: [0.97, 1, 1.05, 1.01, 1.005, 1], wb: -0.2, amb: 1, wind: 0.3, lamp: 5, stand: 3, pendant: 3, hall: 9, bath: 9, under: 0.6, fire: 3, fairy: 0, sky: [0.98, 1, 0.92, 180], sun: 25, fill: 5.4, env: 1.75, exp: 1.12, fog: [0.6, 0.66, 0.54], fogD: 0.006, bulb: 0.8, rain: 0, snow: 0, mist: 0.12, leaf: [1, 1, 0.88, 0.04], soap: 0.95,
     view: { top: [0.24, 0.46, 0.76], low: [0.92, 1, 1.02], trees: [0.08, 0.3, 0.07], mist: 0.85 },
     out: { top: [0.1, 0.265, 0.57], low: [0.5, 0.66, 0.78], stars: 0, cloud: 0.62, sunC: [1, 0.9, 0.7], dir: [1, 0.92, 0.79, 9], env: 4.6, lamp: 5, fogD: 0.007, fog: [0.5, 0.62, 0.7], fly: 0, dap: 0.7 } },
-  sunset: { wb: -0.07, amb: 0.55, wind: 0.35, lamp: 9, stand: 8, pendant: 6.5, hall: 8, bath: 10, under: 1, fire: 10, fairy: 2.2, sky: [0.86, 0.68, 0.62, 110], sun: 27, fill: 2.7, env: 0.82, exp: 1.14, fog: [0.5, 0.34, 0.32], fogD: 0.009, bulb: 0.95, rain: 0, snow: 0, mist: 0.16, leaf: [1.2, 1.02, 0.74, 0], soap: 0.8,
+  sunset: { tint: [0.97, 0.96, 1.1, 1.06, 1, 0.9], wb: -0.07, amb: 0.55, wind: 0.35, lamp: 9, stand: 8, pendant: 6.5, hall: 8, bath: 10, under: 1, fire: 10, fairy: 2.2, sky: [0.86, 0.68, 0.62, 110], sun: 27, fill: 2.7, env: 0.82, exp: 1.14, fog: [0.5, 0.34, 0.32], fogD: 0.009, bulb: 0.95, rain: 0, snow: 0, mist: 0.16, leaf: [1.2, 1.02, 0.74, 0], soap: 0.8,
     view: { top: [0.3, 0.3, 0.58], low: [1.3, 0.62, 0.36], trees: [0.2, 0.2, 0.17], mist: 1 },
     out: { top: [0.26, 0.32, 0.66], low: [1.2, 0.62, 0.4], stars: 0.1, cloud: 0.72, sunC: [1.9, 0.82, 0.28], dir: [1, 0.56, 0.26, 12], env: 1.25, lamp: 6, fogD: 0.013, fog: [0.74, 0.44, 0.36], fly: 0.4, dap: 0.8 } },
 }
@@ -112,5 +119,5 @@ export function light(time, sky) {
 /** Where the sun stands, seen from the middle of the place. It never climbs to noon: low light and long shadows are what make an afternoon. */
 export const sunAt = (time) => [-11, time === 'sunset' ? 5.2 : 8.4, 9]
 /** Lamps you never touched look after themselves: on in the rain and once the sun is low, off by day. */
-export const LAMPS = ['hall-light', 'stand-light', 'string-light', 'lamp-light', 'bath-light', 'kitchen-light', 'garden-light']
+export const LAMPS = ['hall-light', 'stand-light', 'string-light', 'lamp-light', 'bath-light', 'bath-candle', 'kitchen-light', 'garden-light']
 export const lampOn = (state, id, bright) => state[id] ?? !bright

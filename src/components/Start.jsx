@@ -52,7 +52,7 @@ export default function Start({ onStart }) {
         <small>Kept on this device. Change it in the menu, under You.</small>
       </form> : <>
         <header><Logo /><p>The world can wait. You’re home.</p></header>
-        {failed && <div role="alert">The house couldn’t load. <button className="btn" onClick={() => { options.preset('lightest'); window.location.reload() }}>Retry on Lightest</button></div>}
+        {failed && <div role="alert">The house couldn’t load. <button className="btn" onClick={() => { options.preset('low'); window.location.reload() }}>Try again on Low</button></div>}
         <nav className="titles" aria-label="Start">
           <button ref={btn} type="button" onClick={() => { audio.ensure(); if (s.build) enter(); else { begin(level); setWho(true) } }}><span>{wait ? 'Opening the door' : 'Start'}</span></button>
           {link('goals', 'Goals')}{link('day', 'Time and weather')}{link('controls', 'How to play')}{link('settings', 'Settings')}
@@ -68,7 +68,7 @@ export default function Start({ onStart }) {
       {started && !failed && !ready && status === 'ready' && <div className="loading">
         <progress max="1" value={progress.k} aria-label="Getting the house ready" />
         <p><b>{Math.floor(progress.k * 100)}%</b><span>{progress.what}</span></p>
-        {wait && s.preset !== 'lightest' && <button type="button" className="btn retry-light" onClick={() => { options.preset('lightest'); window.location.reload() }}>Restart on Lightest</button>}
+        {wait && s.preset !== 'low' && <button type="button" className="btn retry-light" onClick={() => { options.preset('low'); window.location.reload() }}>Restart on Low</button>}
       </div>}
       {page && <Settings first={page} onClose={() => setPage(null)} more={[
         { id: 'goals', name: 'Goals', hint: 'Things to do today', node: <Goals /> },

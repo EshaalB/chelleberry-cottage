@@ -11,8 +11,8 @@ function again() {
   if (document.querySelector('textarea')) return false // never while something is being written
   try {
     const last = Number(sessionStorage.getItem('mhut.reset') ?? 0), soon = Date.now() - last < 12e4
-    if (soon && options.s.preset === 'lightest') return false // nothing lighter is left
-    if (soon) options.preset(options.s.preset === 'low' ? 'lightest' : 'low')
+    if (soon && options.s.preset === 'low') return false // nothing lighter is left
+    if (soon) options.preset('low')
     sessionStorage.setItem('mhut.reset', String(Date.now()))
   } catch { return false } // it couldn't be remembered, so it might go round for ever
   location.reload(); return true

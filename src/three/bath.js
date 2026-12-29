@@ -5,22 +5,25 @@ import { paper } from './clothes'
 import { plantPot, trailing, basket } from './set'
 import { shellOf, floorPlane, casement } from './shell'
 import { kit, part, hinged, jet, spray, wallSwitch, bottle, running, pool, hops, plug, drain, bubbles, spill, film, raft } from './fittings'
-import { steam, canvasTex, time } from './fx'
+import { flame, steam, canvasTex, time } from './fx'
+import { halo } from './cosy'
 import { BATH_BASKET, ROOMS, WINDOWS } from './plan'
 
-// silvered glass: what stands in front of it, a shade cooler (three's own mixes by overlay, which reddens cream walls)
 const PI = Math.PI
-/** Shower glass you can see is there: a pale tint, two strokes of light across it, and a frosted band at waist height. */
-const pane = () => new THREE.MeshStandardMaterial({ roughness: 0.12, transparent: true, depthWrite: false, side: THREE.DoubleSide, map: canvasTex(256, 512, (c) => {
-  c.fillStyle = 'rgba(206,232,230,.2)'; c.fillRect(0, 0, 256, 512); c.fillStyle = 'rgba(238,247,245,.5)'; c.fillRect(0, 214, 256, 104); c.fillRect(0, 204, 256, 4); c.fillRect(0, 324, 256, 4)
-  for (const [x, w] of [[40, 46], [104, 14]]) { c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.moveTo(x + 150, 0); c.lineTo(x + 150 + w, 0); c.lineTo(x + w - 60, 512); c.lineTo(x - 60, 512); c.fill() }
-}) })
+/** Shower glass: clear where you look through it, a mirror where you look along it, with a frosted band at waist height so you see it is there. */
+const pane = () => {
+  const m = new THREE.MeshStandardMaterial({ color: '#dfeeea', roughness: 0.06, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4, map: canvasTex(64, 512, (c) => {
+    c.fillStyle = 'rgba(200,226,220,.07)'; c.fillRect(0, 0, 64, 512); c.fillStyle = 'rgba(232,238,232,.17)'; c.fillRect(0, 214, 64, 104); c.fillRect(0, 204, 64, 4); c.fillRect(0, 324, 64, 4)
+  }) })
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = mix(diffuseColor.a, 1., .04 + .8 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 5.));\n#include <opaque_fragment>') }
+  m.customProgramCacheKey = () => 'pane'
+  return m
+}
 /** The washstand, seen from in front of it: how far along the wall, how high its floor and its shelf are, how deep. */
-export const VANITY = { x: [-0.28, 0.73], y: 0.2, shelf: 0.49, d: 0.42 }
+const VANITY = { x: [-0.28, 0.73], y: 0.2, shelf: 0.49, d: 0.42 }
 /** Where the towels are: a rail with a shelf under it, on the wall by the door. */
-export const TOWELS = { x: 1.0, y: 0.4 }
+const TOWELS = { x: 1.0, y: 0.4 }
 export const BATH = { W: 3.8, D: 3.0, win: WINDOWS.bath, tub: { x: 1.5, z: 0.56, y: 0.56 }, loo: 2.1, shower: { x: 3.33, z: 0.47, x0: 2.83 } }
-export const TOWEL_HOOK = [2.771, 1.46, 0.73]
 
 const brass = '#aa8555', oak = '#815838', jade = '#436959'
 const showerNozzles = [8, 14, 20].flatMap((count, row) => Array.from({ length: count }, (_, i) => [
@@ -44,11 +47,15 @@ function mixer(M, at, facing = 0) {
   return { g, flow: (k) => { lever.rotation.x = -k * 0.42 }, heat: (k) => { turn.rotation.y = 0.58 - k * 1.16 } }
 }
 
+/** The outline of the bath: between an ellipse and a box. How far out it is in this direction. */
+const bulge = (c, s) => Math.pow(Math.abs(c) ** 2.7 + Math.abs(s) ** 2.7, -1 / 2.7)
+/** How much wider it is than at the bottom, v of the way up. */
+const flare = (v) => (0.62 + 0.38 * Math.pow(v, 0.55)) * (1 + 0.05 * v)
 // the inside of the bath at a height: half its length and half its width, so water always meets the enamel
-const inside = (y) => { const v = Math.min(1, Math.max(0, (y - 0.185) / 0.375)), e = (0.62 + 0.38 * Math.pow(v, 0.55)) * (1 + 0.05 * v); return [0.792 * e, 0.352 * e] }
+const inside = (y) => { const e = flare(Math.min(1, Math.max(0, (y - 0.185) / 0.375))); return [0.792 * e, 0.352 * e] }
 const oval = (seg = 72) => {
   const g = new THREE.CircleGeometry(1, seg), p = g.attributes.position
-  for (let i = 1; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), k = Math.pow(Math.abs(x) ** 2.7 + Math.abs(y) ** 2.7, -1 / 2.7); p.setXY(i, x * k, y * k) }
+  for (let i = 1; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), k = bulge(x, y); p.setXY(i, x * k, y * k) }
   return g.rotateX(-PI / 2)
 }
 // the lavatory's bowl, ring by ring from the rim down into the trap: height, half width, half length, how far back
@@ -79,17 +86,15 @@ export function bathroom(K) {
   // roll-top bath: one skin outside, one inside
   const L = 0.82, H = tub.y
   const skin = (inset, inside) => sheet(72, 22, (a, v) => {
-    const th = a * Math.PI * 2, e = 0.62 + 0.38 * Math.pow(v, 0.55), sl = 1 + 0.05 * v
-    const rx = (L - inset) * e * sl, rz = (0.38 - inset) * e * sl, c = Math.cos(th), s = Math.sin(th)
-    const q = 2.7, k = Math.pow(Math.pow(Math.abs(c), q) + Math.pow(Math.abs(s), q), -1 / q)
+    const th = a * PI * 2, e = flare(v), rx = (L - inset) * e, rz = (0.38 - inset) * e, c = Math.cos(th), s = Math.sin(th), k = bulge(c, s)
     const y0 = 0.14 + (inside ? 0.045 : 0)
-    return V(c * k * rx, y0 + v * (H - y0) + (inside ? 0 : 0) , (inside ? 1 : -1) * -s * k * rz)
+    return V(c * k * rx, y0 + v * (H - y0), (inside ? 1 : -1) * -s * k * rz)
   }, { lu: 3.6, lv: 0.5 })
   K.at({ p: [tub.x, 0, tub.z] }, () => {
     K.add(skin(0, false), 'enamel', '#a3ab95'); K.add(skin(0.028, true), 'enamel', '#f1e4cb')
     for (const [y, s] of [[0.185, 1], [0.14, 1]]) { const f = new THREE.CircleGeometry(1, 48); K.add(f, 'enamel', '#ddd8cc', { p: [0, y, 0], r: [-Math.PI / 2, 0, 0], s: [0.52, 0.245, 1] }) }
     const rim = Array.from({ length: 48 }, (_, i) => {
-      const th = (i / 48) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), k = Math.pow(Math.pow(Math.abs(c), 2.7) + Math.pow(Math.abs(s), 2.7), -1 / 2.7)
+      const th = (i / 48) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), k = bulge(c, s)
       return [c * k * (L - 0.01) * 1.05, H, s * k * 0.365 * 1.05]
     })
     K.add(tube(rim, 0.021, { seg: 160, rs: 12, closed: true }), 'enamel', '#ddd8cc')
@@ -112,7 +117,7 @@ export function bathroom(K) {
     }
     K.add(box(x1 - x0 + 0.023, 0.044, d + 0.016, { r: 0.009 }), 'wood', oak, { p: [m, y0 + 0.013, d / 2] })
     for (const x of [x0 + 0.009, m, x1 - 0.009]) K.add(box(0.018, y1 - y0, d, { r: 0.002, grain: 'y' }), 'wood', oak, { p: [x, (y0 + y1) / 2, d / 2] })
-    K.add(box(x1 - x0, 0.018, d, { r: 0.002 }), 'wood', oak, { p: [m, y0 + 0.009, d / 2] }); K.add(box(x1 - x0, 0.016, d - 0.03, { r: 0.002 }), 'wood', oak, { p: [m, VANITY.shelf, d / 2 - 0.01] }); K.add(box(x1 - x0, y1 - y0, 0.01, { r: 0 }), 'wood', '#c79f70', { p: [m, (y0 + y1) / 2, 0.005] })
+    K.add(box(x1 - x0, 0.018, d, { r: 0.002 }), 'wood', oak, { p: [m, y0 + 0.009, d / 2] }); K.add(box(x1 - x0, 0.016, d - 0.03, { r: 0.002 }), 'wood', oak, { p: [m, VANITY.shelf, d / 2 - 0.01] }); K.add(box(x1 - x0, y1 - y0, 0.01, { r: 0 }), 'wood', '#c79f70', { p: [m, (y0 + y1) / 2, 0.02] })
     K.add(box(x1 - x0 + 0.05, 0.034, d + 0.045, { r: 0.012, seg: 4 }), 'enamel', '#e2d8c9', { p: [m, 0.789, d / 2 + 0.012] })
     K.add(box(x1 - x0 + 0.05, 0.09, 0.014, { r: 0.005 }), 'enamel', '#e2d8c9', { p: [m, 0.85, 0.007] })
     K.add(lathe([[0, 0.02], [0.1, 0.02], [0.17, 0.07], [0.186, 0.13], [0.192, 0.134], [0.198, 0.13], [0.192, 0.08], [0.17, 0.03], [0.15, 0.003], [0, 0]].reverse(), { seg: 64 }), 'enamel', '#e9e4da', { p: [0.36, 0.806, 0.22] })
@@ -175,7 +180,7 @@ export function bathroom(K) {
       const a = (i / (6 + q * 6)) * 6.283
       K.add(cyl(0.0035, 0.0035, 0.001, 8), 'iron', '#141210', { p: [Math.cos(a) * (0.014 + q * 0.014), 0.0532, Math.sin(a) * (0.014 + q * 0.014)] })
     }
-    for (const z of [-0.455]) K.add(box(0.94, 1.0, 0.014, { r: 0 }), 'glaze', '@tiles', { p: [0, 1.72, z] }); K.add(box(0.014, 1.0, 0.92, { r: 0 }), 'glaze', '@tiles', { p: [wx - 0.007, 1.72, 0] })
+    K.add(box(0.94, 0.8, 0.014, { r: 0 }), 'glaze', '@tiles', { p: [0, 1.62, -0.455] }); K.add(box(0.014, 0.8, 0.92, { r: 0 }), 'glaze', '@tiles', { p: [wx - 0.007, 1.62, 0] }) // up to the top of the frame
     K.add(tube([[wx - 0.03, 1.1, 0], [wx - 0.03, 1.8, 0], [wx - 0.03, 2.16, 0], [wx - 0.09, 2.22, 0], [0.12, 2.22, 0], [0.02, 2.2, 0], [0, 2.15, 0]], 0.0105, { seg: 60, rs: 12 }), 'brass', b)
     K.add(lathe([[0, 0.02], [0.02, 0.018], [0.11, 0.006], [0.115, 0], [0, -0.003]], { seg: 48 }), 'brass', b, { p: [0, 2.13, 0] })
     for (const [angle, radius] of showerNozzles) {
@@ -184,9 +189,7 @@ export function bathroom(K) {
     K.add(box(0.05, 0.09, 0.09, { r: 0.021, seg: 3 }), 'brass', b, { p: [wx - 0.035, 1.04, 0] })
     K.add(box(0.34, 0.016, 0.1, { r: 0.004 }), 'glaze', '@tiles*0.8', { p: [-0.1, 1.12, -0.4] })
     for (let i = 0; i < 2; i++) K.add(tube([[-0.262, 1.15 + i * 0.03, -0.356], [0.062, 1.15 + i * 0.03, -0.356]], 0.0028, { seg: 4, rs: 6 }), 'brass', b)
-    // the fixed glass, framed in brass, with a towel hook outside the shower cabin
-    for (const z of [-0.45, 0.46]) K.add(box(0.016, 1.95, 0.016, { r: 0.002 }), 'brass', b, { p: [-0.5, 1.03, z] }); K.add(box(0.016, 0.016, 0.92, { r: 0.002 }), 'brass', b, { p: [-0.5, 2.0, 0] })
-    K.add(box(0.95, 0.016, 0.016, { r: 0.002 }), 'brass', b, { p: [-0.02, 2.0, 0.46] })
+    // a towel hook on the outside of the glass
     K.add(cyl(0.014, 0.014, 0.008, 16), 'brass', b, { p: [-0.512, 1.45, 0.26], r: [0, 0, PI / 2] })
     K.add(tube([[-0.514, 1.45, 0.26], [-0.54, 1.45, 0.26], [-0.545, 1.47, 0.26]], 0.004, { seg: 10, rs: 8 }), 'brass', b)
   })
@@ -210,32 +213,35 @@ function cabinet(K) {
 
 export function bathProps(M) {
   const g = new THREE.Group(), { tub, W, win } = BATH, P = {}
-  const w = new THREE.Mesh(oval(), water('#a9ccc8', 0.36, 3, false, { deep: '#5f9490' }))
-  w.position.set(tub.x, 0.2, tub.z)
+  const w = new THREE.Mesh(oval(), water('#5d8a84', 0.36, 3, false, { deep: '#2d5e5b' }))
+  const bath = new THREE.Group(); bath.position.set(tub.x, 0, tub.z); bath.userData.air = true // all that floats, so it can tilt as one
   const st = [steam(0.7, 0.8, 0.13), steam(0.5, 0.6, 0.11)]
   st.forEach((s, i) => s.position.set(tub.x - 0.25 + i * 0.45, tub.y, tub.z))
   // a drift of bubbles on the water
-  const r = (a, b) => a + Math.random() * (b - a), foam = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), film(0.12), 260), lather = raft(), m = new THREE.Matrix4()
-  for (let i = 0; i < 260; i++) {
+  const r = (a, b) => a + Math.random() * (b - a), N = 170, foam = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 4, 0, PI * 2, 0, PI / 2), film(0.3), N), lather = raft(), m = new THREE.Matrix4()
+  for (let i = 0; i < N; i++) {
     const a = r(0, 6.283), q = Math.sqrt(r(0.1, 1)), s = 0.005 + Math.pow(Math.random(), 2.4) * 0.022
-    foam.setMatrixAt(i, m.makeScale(s, s, s).setPosition(tub.x + Math.cos(a) * q * 0.68, s * r(0.1, 0.8), tub.z + Math.sin(a) * q * 0.27))
+    foam.setMatrixAt(i, m.makeScale(s, s, s).setPosition(Math.cos(a) * q * 0.68, r(0, 0.02), Math.sin(a) * q * 0.27))
   }
   foam.visible = false; foam.frustumCulled = false
   const jt = jet([tub.x + 0.6, 0.79, tub.z], 0.5, 0.011), flow = running(), whirl = new THREE.Mesh(pool(4, 0.12), flow); whirl.scale.setScalar(0.085); whirl.visible = false; whirl.userData.air = true
-  const dance = M.tier > 0 ? caustic(1, 0.32, 9) : new THREE.Group(); dance.position.set(tub.x, 0.19, tub.z); dance.scale.set(0.49, 1, 0.22)
-  g.add(w, foam, lather, ...st, jt, whirl, dance)
-  // 0 empty · 1 full
-  P.fill = (k) => {
+  const dance = M.tier > 0 ? caustic(1, 0.16, 9) : new THREE.Group(); dance.position.set(tub.x, 0.19, tub.z); dance.scale.set(0.49, 1, 0.22)
+  bath.add(w, foam, lather); g.add(bath, ...st, jt, whirl, dance)
+  /** 0 empty, 1 full. more: how far it has risen because you are in it, in metres. */
+  P.fill = (k, more = 0) => {
     w.visible = k > 0.01
     dance.visible = k > 0.12
-    w.position.y = 0.19 + k * 0.29
-    { const [a, b] = inside(w.position.y); w.scale.set(a - 0.001, 1, b - 0.001) }
-    foam.position.y = w.position.y + 0.004; lather.position.set(tub.x, w.position.y + 0.005, tub.z); lather.scale.copy(w.scale)
-    whirl.position.set(tub.x + 0.45, w.position.y + 0.003, tub.z)
-    jt.userData.drop = 0.79 - Math.max(w.position.y, 0.24)
+    const y = P.level = 0.19 + k * 0.29 + more, [a, b] = inside(y); bath.position.y = y
+    w.scale.set(a - 0.001, 1, b - 0.001); lather.scale.copy(w.scale); foam.position.y = 0.004; lather.position.y = 0.005
+    w.material.opacity = 0.1 + 0.42 * (1 - Math.exp(-(y - 0.19) * 7)) // the deeper it stands, the less of the enamel comes through
+    whirl.position.set(tub.x + 0.45, y + 0.003, tub.z)
+    jt.userData.drop = 0.79 - Math.max(y, 0.24)
   }
+  /** How much slower it rises here than halfway up: the same water has more room to spread. */
+  P.spread = (k) => { const [a, b] = inside(0.19 + k * 0.29), [c, d] = inside(0.335); return (c * d) / (a * b) }
+  P.sway = (a, stir) => { bath.rotation.z = a; w.material.userData.u.uShiver.value = 1 + stir * 3 }
   P.whirl = (on) => { whirl.visible = on }
-  P.foam = (k) => { foam.visible = k > 0.02 && w.visible; foam.count = Math.round(260 * k); lather.userData.set(w.visible ? k : 0) }
+  P.foam = (k) => { foam.visible = k > 0.02 && w.visible; foam.count = Math.round(N * k); lather.userData.set(w.visible ? k : 0) }
   P.fill(0)
   const parts = {}
   parts['bath-plug'] = plug(M, [tub.x + 0.45, 0.188, tub.z], [tub.x + 0.33, 0.187, tub.z + 0.08], [tub.x + 0.778, 0.514, tub.z], 0.025)
@@ -320,8 +326,17 @@ export function bathProps(M) {
     jb.userData.drop = 1.008 - 0.806 - h - (k > 0.015 ? 0 : 0.004)
   }
   P.basin(0)
-  parts['basin-plug'] = part(at(new THREE.Group()), () => {}, {})
   { const p = plug(M, [0.36, 0.829, 0.22], [0.435, 0.8095, 0.075], [0.36, 0.905, 0.046], 0.019); parts['basin-plug'] = { ...p, g: at(p.g) } }
+  { // a scented candle in an amber glass, on the slate dish
+    const c = new THREE.Group(), glass = new THREE.Mesh(lathe([[0.034, 0.002], [0.038, 0.006], [0.038, 0.088], [0.0355, 0.088], [0.0355, 0.008]], { seg: 36 }), new THREE.MeshStandardMaterial({ color: '#c98a4a', roughness: 0.08, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 }))
+    c.add(kit(M, (K) => {
+      K.add(cyl(0.0345, 0.0345, 0.052, 32), 'wax', '#f3e6c9', { p: [0, 0.03, 0] }); K.add(cyl(0.0009, 0.0009, 0.012, 5), 'soil', '#17120f', { p: [0, 0.061, 0] })
+      K.add(sheet(16, 1, (u, v) => { const a = (u - 0.5) * 1.5; return V(Math.cos(a) * 0.0386, 0.022 + v * 0.036, -Math.sin(a) * 0.0386) }, { lu: 0.06, lv: 0.036 }), 'paper', '#efe2c8', { r: [0, -PI / 2, 0] })
+    }), glass)
+    const f = flame(0.04, 3), glow = halo(0.34, 1.1), scent = steam(0.07, 0.24, 0.1); const size = f.scale.clone(); f.position.y = 0.063; glow.position.y = 0.082; scent.position.y = 0.09; glow.userData.sw = 'bath-candle'; c.add(f, glow, scent)
+    c.position.set(-0.07, 0.814, 0.13); parts['bath-candle'] = part(at(c), () => {}, { sec: 0.3, on: 'match', off: 'puff', live: false })
+    P.candle = (k) => { f.visible = scent.visible = glow.visible = k > 0.02; f.scale.copy(size).multiplyScalar(Math.max(0.01, k)) }; P.candle(0)
+  }
   const pump = new THREE.Group(), body = kit(M, (K) => { K.add(lathe([[0, 0], [0.03, 0], [0.032, 0.005], [0.032, 0.09], [0.014, 0.108], [0, 0.108]], { seg: 28 }), 'ceramic', '#a9786a') })
   const nz = new THREE.Group()
   nz.add(kit(M, (K) => {
@@ -459,8 +474,8 @@ export function bathProps(M) {
   parts['shattaf-spray'] = part(new THREE.Group(), (k) => { mist.userData.run(run = k); pour() }, { sec: 0.35, on: 'tap', off: 'tap', loop: 'spray', limit: 40, live: false })
 
   // shower: glass, door, water, steam
-  const sx = BATH.shower, gl = () => pane()
-  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.93), gl()); p1.position.set(sx.x0, 1.03, sx.z); p1.rotation.y = PI / 2; g.add(p1)
+  const sx = BATH.shower, glass = pane()
+  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.93), glass); p1.position.set(sx.x0, 1.03, sx.z); p1.rotation.y = PI / 2; g.add(p1)
   g.add(kit(M, (K) => { // the fixed pane stands in a frame, and a rail over both holds the door's post
     for (const z of [-0.45, 0.45]) K.add(box(0.022, 1.98, 0.022, { r: 0.003 }), 'brass', '#a98652', { p: [sx.x0, 1.04, sx.z + z] })
     for (const y of [0.06, 2.01]) K.add(box(0.022, 0.022, 0.9, { r: 0.003 }), 'brass', '#a98652', { p: [sx.x0, y, sx.z] })
@@ -472,7 +487,7 @@ export function bathProps(M) {
     for (const y of [0.021, 1.919]) K.add(box(0.9, 0.022, 0.022, { r: 0.003 }), 'brass', '#a98652', { p: [0.465, y, 0] })
     for (const s of [-1, 1]) K.add(tube([[0.09, 0.8, 0.006 * s], [0.09, 0.83, 0.05 * s], [0.09, 1.13, 0.05 * s], [0.09, 1.16, 0.006 * s]], 0.011, { seg: 24, rs: 10 }), 'brass', '#a98652')
   }, { on: 'glass-door', off: 'glass-door', live: false })
-  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.9), gl()); p2.position.set(-0.465, 0.97, 0); p2.renderOrder = 3; sd.g.add(p2); parts['shower-door'] = sd
+  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.9), glass); p2.position.set(-0.465, 0.97, 0); p2.renderOrder = 3; sd.g.add(p2); parts['shower-door'] = sd
   const fall = spray(840, 0.09, 0.23, 2.073, 0.041, showerNozzles); fall.userData.light.value = 0.75; fall.position.set(sx.x, 2.126, sx.z); g.add(fall)
   // where it lands: rings over the tray, and a turn round the grate
   const tray = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-PI / 2), water('#dfeceb', 0.2, 5, false, { fall: 1 })), eddy = new THREE.Mesh(pool(4, 0.2), flow)
@@ -501,7 +516,6 @@ export function bathProps(M) {
       cloud.userData.u.uA.value = opacity * amount
     }
   }
-  P.fall = fall
   // extractor fan and the light
   const fan = new THREE.Group(), rot = new THREE.Group()
   fan.add(kit(M, (K) => {
@@ -513,7 +527,7 @@ export function bathProps(M) {
   fan.add(rot)
   fan.position.set(2.42, 2.44, 0.004)
   parts.fan = part(fan, () => {}, { sec: 0.3, on: 'switch', off: 'switch', loop: 'fan', live: false }); parts.fan.rotor = rot
-  parts['bath-light'] = wallSwitch(M, [2.86, 1.16, BATH.D - 0.003], PI)
+  parts['bath-light'] = wallSwitch(M, [1.76, 1.36, BATH.D - 0.003], PI) // on the plaster, clear of the tiles and their rail
   P.parts = parts; P.g = g
   return P
 }

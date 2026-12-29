@@ -7,9 +7,7 @@
 // Loose things that can be picked up are not here: they are tagged where they stand (placed.js) and kept by hands.js.
 //   when(w)       only there some of the time
 //   go            worth a line in the "Go to" menu
-import { ROOMS, DOORS, OUT } from './plan'
-import { TOWEL_HOOK } from './bath'
-import { HOB } from './kitchen'
+import { ROOMS, DOORS, OUT, COLD, TOWEL_HOOK, HOB } from './plan'
 
 const it = (room, id, stand, rest) => ({ id, room, stand, ...rest })
 export const THINGS = [
@@ -29,7 +27,7 @@ export const THINGS = [
   it('living', 'knit', [2.75, 1.65], { scene: 'knit', label: 'Knit', box: [[2.52, 0.02, OUT + 0.14], [2.86, 0.42, OUT + 0.48]], go: 1 }),
   it('living', 'books', [8.3, 1.75], { scene: 'books', label: 'Books', box: [[8.68, 0.1, 1.25], [8.72, 2.06, 2.25]], go: 1 }),
   it('living', 'stand-light', [8.15, 1.0], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
-  it('living', 'string-light', [2.6, 1.2], { part: 'string-light', say: ['Turn on the string of lights', 'Turn off the string of lights'], box: [[1.6, 2.2, 0], [2.8, 2.6, 0.12]] }),
+  it('living', 'string-light', [2.6, 1.2], { part: 'string-light', tone: true, say: ['Turn on the string of lights', 'Turn off the string of lights'], box: [[-0.34, 2.24, 0], [2.95, 2.56, 0.1]] }),
   it('living', 'handheld', [5.75, 4.15], { scene: 'handheld', label: 'Play the handheld', at: 'handheld', go: 1 }),
   it('living', 'tv', [7.5, 3.5], { part: 'tv', say: ['Turn on the television', 'Turn off the television'], box: [[8.64, 1.0, 2.83], [8.7, 1.8, 4.27]], go: 1 }),
   it('living', 'tv-next', [6.15, 2.8], { run: 'tv', label: 'Next view on the television', at: 'remote', when: (w) => w.isOn('tv') }),
@@ -48,7 +46,8 @@ export const THINGS = [
   it('living', 'robe-drawer', [0.95, 4.2], { part: 'robe-drawer', say: ['Open the bottom drawer', 'Close the bottom drawer'], box: [[0.14, 0.1, 3.76], [0.22, 0.37, 4.6]] }),
 
   // the bathroom
-  it('bath', 'bath-light', [2.9, 2.45], { part: 'bath-light', say: ['Turn on the light', 'Turn off the light'], box: [[2.8, 1.1, 2.96], [2.92, 1.22, 3]] }),
+  it('bath', 'bath-light', [1.8, 2.3], { part: 'bath-light', say: ['Turn on the light', 'Turn off the light'], box: [[1.7, 1.3, 2.96], [1.82, 1.42, 3]] }),
+  it('bath', 'bath-candle', [0.8, 2.3], { part: 'bath-candle', say: ['Light the scented candle', 'Blow out the candle'], look: 'bath-candle', box: [[0.08, 0.81, 2.3], [0.18, 0.92, 2.4]] }),
   it('bath', 'fan', [2.4, 1.5], { part: 'fan', say: ['Turn on the fan', 'Turn off the fan'], box: [[2.32, 2.34, 0], [2.52, 2.54, 0.04]] }),
   it('bath', 'bath-tap', [2.3, 1.3], { part: 'bath-tap', mixer: 'bath-heat', say: ['Run a bath', 'Turn off the bath'], box: [[2.35, 0.72, 0.42], [2.6, 0.95, 0.7]], go: 1 }),
   it('bath', 'paper', [2.85, 1.75], { run: 'paper', look: 'paper', label: 'Use the paper', box: [[3.64, 0.64, 1.54], [3.8, 0.8, 1.72]], when: (w) => !w.hands.full }),
@@ -58,7 +57,7 @@ export const THINGS = [
   it('bath', 'shower-door', [2.85, 1.45], { part: 'shower-door', say: ['Open the shower door', 'Close the shower door'], at: 'shower-door' }),
   it('bath', 'shower', [2.8, 1.4], { part: 'shower', mixer: 'shower-heat', say: ['Turn on the shower', 'Turn off the shower'], box: [[3.65, 1.02, 0.41], [3.78, 1.15, 0.53]], go: 1 }),
   it('bath', 'basin-tap', [0.76, 1.92], { part: 'basin-tap', mixer: 'basin-heat', say: ['Turn on the tap', 'Turn off the tap'], box: [[0.03, 0.941, 1.865], [0.145, 1.075, 1.965]], go: 1 }),
-  it('bath', 'basin-plug', [0.78, 1.92], { part: 'basin-plug', say: ['Put the plug in', 'Pull the plug'], box: [[0.02, 0.87, 1.9], [0.05, 0.93, 1.94]] }),
+  it('bath', 'basin-plug', [0.78, 1.92], { part: 'basin-plug', say: ['Put the plug in', 'Pull the plug'], at: 'basin-plug' }),
   it('bath', 'face', [0.8, 1.92], { run: 'face', label: 'Wash your face', box: [[0.04, 0.82, 1.74], [0.4, 0.95, 2.1]], go: 1 }),
   it('bath', 'wash', [0.78, 2.0], { run: 'wash', look: 'soap', label: 'Wash your hands', go: 1, box: [[0.05, 0.8, 2.12], [0.22, 0.98, 2.24]] }),
   it('bath', 'brush', [0.76, 1.8], { run: 'brush', label: 'Brush your teeth', go: 1, box: [[0.076, 0.86, 1.55], [0.154, 0.985, 1.63]] }),
@@ -67,8 +66,7 @@ export const THINGS = [
   it('bath', 'dry', [1.0, 2.2], { run: 'dry', label: 'Dry your face and hands', box: [[0.8, 0.95, 2.86], [1.2, 1.46, 2.98]], go: 1 }),
   it('bath', 'dry-hands', [1.0, 2.2], { run: 'dryhands', label: 'Dry your hands', go: 1, box: [[0.86, 0.62, 2.86], [1.14, 0.93, 2.98]] }),
   it('bath', 'cabinet', [0.8, 1.9], { part: 'cabinet', say: ['Open the cabinet', 'Close the cabinet'], box: [[0.1, 1.27, 1.65], [0.16, 1.95, 2.17]] }),
-  it('bath', 'toilet', [2.85, 2.1], { scene: 'toilet', label: 'Sit down', box: [[3.2, 0.36, 1.9], [3.64, 0.46, 2.3]], when: (w) => w.isOn('lid') }),
-  it('bath', 'lid', [2.85, 2.1], { part: 'lid', label: 'Lift the lid', look: 'lid', box: [[3.2, 0.36, 1.9], [3.64, 0.46, 2.3]], when: (w) => !w.isOn('lid') }),
+  it('bath', 'toilet', [2.85, 2.1], { scene: 'toilet', label: 'Use the toilet', look: 'lid', box: [[3.15, 0.1, 1.88], [3.72, 0.76, 2.32]] }),
   it('bath', 'flush', [2.85, 2.1], { run: 'flush', look: 'flush', label: 'Flush', box: [[3.62, 0.76, 2.0], [3.78, 0.86, 2.2]] }),
   it('bath', 'shattaf', [2.85, 2.29], { part: 'shattaf', say: ['Pick up the hand shower', 'Hang up the hand shower'], box: [[3.68, 0.64, 2.34], [3.8, 0.92, 2.52]] }),
   it('bath', 'duck', [1.3, 1.3], { run: 'duck', label: 'Rubber duck', at: 'duck' }),
@@ -106,14 +104,14 @@ export const THINGS = [
 
   // the garden
   it('garden', 'swing', [0, 1.8], { scene: 'swing', label: 'Sit on the swing', box: [[-0.72, 0.36, 0.86], [0.72, 1.0, 1.38]], go: 1 }),
-  it('garden', 'garden-light', [-1.6, 1.0], { part: 'garden-light', say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.72, 1.2, 0.0], [-1.6, 1.34, 0.05]] }),
+  it('garden', 'garden-light', [-1.6, 1.0], { part: 'garden-light', tone: true, say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.72, 1.2, 0.0], [-1.6, 1.34, 0.05]] }),
   it('garden', 'sow', [1.95, 2.7], { label: 'Choose seeds to plant', box: [[2.16, 0.4, 2.8], [2.6, 0.76, 3.14]] }),
   it('garden', 'bench', [-3.2, 5.25], { scene: 'bench', label: 'Sit on the bench', box: [[-4.2, 0.1, 4.1], [-3.0, 0.95, 5.0]], go: 1 }),
   it('garden', 'mat', [-3.5, 13.0], { scene: 'mat', label: 'Sit on the mat', box: [[-4.58, 0, 12.35], [-3.92, 0.08, 14.05]], go: 1 }),
   it('garden', 'pond', [-1.35, 7.5], { scene: 'pond', label: 'Sit down in the pond', box: [[-5.0, -0.3, 7.3], [-1.6, 0.05, 10.5]], go: 1 }),
-  it('garden', 'charpai', [1.75, 10.25], { scene: 'charpai', label: 'Lie back on the charpai', box: [[2.05, 0.3, 9.78], [3.95, 0.68, 10.72]], go: 1 }),
+  it('garden', 'charpai', [1.75, 10.25], { scene: 'charpai', label: 'Lie down on the charpai', box: [[2.05, 0.3, 9.78], [3.95, 0.68, 10.72]], go: 1 }),
   it('garden', 'pullup', [-3.65, 13.3], { run: 'pullup', label: 'Do some pull-ups', box: [[-4.3, 1.98, 14.02], [-3.0, 2.14, 14.18]], go: 1 }),
-  it('garden', 'skip', [-2.92, 13.2], { run: 'skip', label: 'Skip with the rope', box: [[-3.06, 0.86, 13.92], [-2.8, 1.48, 14.06]], go: 1 }),
+  it('garden', 'skip', [-2.92, 13.2], { run: 'skip', label: 'Skip, and time yourself', box: [[-3.06, 0.86, 13.92], [-2.8, 1.48, 14.06]], go: 1 }),
   it('garden', 'curl', [-2.08, 13.7], { run: 'curl', label: 'Lift the dumbbells', box: [[-2.42, 0.3, 14.26], [-1.74, 0.64, 14.58]], go: 1 }),
   ...['seed', 'middle', 'far'].map((n, i) => it('garden', `water-${i}`, [2.2, 3.6 + i * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[2.45, 0.1, 3.2 + i * 1.9], [4.1, 0.5, 4.0 + i * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
 ]
@@ -123,3 +121,11 @@ export const DOOR_THINGS = Object.values(DOORS).map((d) => ({ id: `door-${d.id}`
 const ids = THINGS.map((t) => t.id)
 if (import.meta.env?.DEV && new Set(ids).size !== ids.length) throw new Error('Two things share an id')
 if (import.meta.env?.DEV) for (const t of THINGS) if (!ROOMS[t.room]) throw new Error(`${t.id} is nowhere`)
+
+// closed fronts: nothing goes in, or comes out, until they are open. No part: never.
+export const SHUT = {
+  hall: [[null, [1.55, 0.67, 1.24], [2.04, 0.82, 1.71]]],
+  kitchen: [[null, [0, 0, 0], [0.64, 0.862, 0.62]], ['cup-left', [0.64, 0.05, 0], [1.13, 0.862, 0.61]], ['cup-sink', [1.13, 0.05, 0], [1.77, 0.68, 0.61]], ['cup-slim', [1.77, 0.05, 0], [1.94, 0.862, 0.61]], ['cup-corner', [0, 0.05, 0.62], [0.61, 0.862, 1.05]], ['cup-bread', [0, 0.05, 1.65], [0.61, 0.862, 2.07]], [null, [0, 0, 3.0], [0.36, 1.5, 3.38]], ['fridge', ...COLD.fridge.box], ['freezer', ...COLD.freezer.box], ['cupboard', [2.09, 1.51, 0], [2.77, 2.27, 0.37]], ['cupboard-low', [1.94, 0.08, 0], [2.76, 0.67, 0.61]], [null, [1.94, 0.67, 0], [2.76, 0.862, 0.61]], ['pantry', [0.25, 0.05, 4.35], [1.15, 0.86, 4.8]], ['cleaning', [4.4, 0.02, 0.09], [4.82, 2, 0.99]], [null, [2.61, 0, 4.46], [2.91, 0.55, 4.8]], ['oven', [0, 0.09, 1.04], [0.61, 0.75, 1.66]], [null, [0.08, 0.88, 0.08], [0.62, 1.16, 0.62]], [null, [3.35, 0, 3.85], [3.85, 0.9, 4.65]], [null, [3.35, 0, 2.35], [3.85, 0.9, 3.15]]],
+  living: [['side-left', [1.57, 0.16, 4.96], [2.07, 0.62, 5.4]], ['side-right', [0.57, 0.16, 4.96], [1.07, 0.62, 5.4]], ['side-drawer', [1.07, 0.42, 4.96], [1.57, 0.61, 5.4]], ['bedside', [-0.2, 0.44, 1.5], [0.26, 0.6, 1.94]], ['wardrobe', [-0.4, 0.4, 3.74], [0.22, 2.0, 4.62]], ['robe-drawer', [-0.4, 0.08, 3.74], [0.24, 0.4, 4.62]]],
+  bath: [['sink-left', [0, 0.2, 2.055], [0.44, 0.78, 2.56]], ['sink-right', [0, 0.2, 1.55], [0.44, 0.78, 2.055]], ['shower-door', [2.86, 0.06, 0], [3.8, 2.1, 0.94]], ['cabinet', [0, 1.26, 1.63], [0.17, 1.96, 2.2]], [null, [3.05, 0, 1.79], [3.8, 0.9, 2.44]]],
+}

@@ -1,5 +1,8 @@
 // The far end of the garden: a charpai in the shade of the mango tree, and a paved corner to use your body in.
 import * as THREE from 'three'
+import { AUTO, Rope, coins } from '../services/rope'
+import { purse } from '../services/purse'
+import { settings } from '../services/storage'
 import { V, box, cyl, lathe, tube, sheet } from './geo'
 import { kit } from './fittings'
 import { canvasTex } from './fx'
@@ -59,7 +62,7 @@ function bell(K, c, k = 1) {
 
 export class Yard {
   constructor(w) { this.w = w }
-  skipping() { return this.jumps != null }
+  skipping() { return this.rope }
   build(o) {
     const M = o.M, put = (g) => { g.traverse((m) => (m.userData.moves = true)); o.root.add(g); return g }
     o.root.add(charpai(M))
@@ -86,25 +89,24 @@ export class Yard {
       return w.groom('hang', sec, (t) => { const u = (t - on) / each, i = Math.floor(u), q = u - i; w.rise = t < on || u >= n ? 0 : 0.045 + 0.5 * (q < 0.55 ? ease(q / 0.55) : 1 - ease((q - 0.55) / 0.45)); if (i !== k0 && i >= 0 && i < n) { k0 = i; w.hooks.sound?.('cloth', { gain: 0.35 }) } }, { bar: [1, -1].map((s) => point('garden', [x - s * 0.23, y, z])) })
     })
   }
-  /** Round it goes, and you hop over it each time it comes by. Space lets you hop on your own count; the timer keeps going either way. */
-  skip() {
+  /** The rope: `auto` hops for you for half a minute. Otherwise every jump is yours, it goes on until you have tripped three times, and it counts. */
+  skip(auto = false) {
     const w = this.w; return this.#exercise('skip', async () => {
-      await this.#to(-3.1, 13.25, [-3.1, 1.3, 9]); this.loops.visible = false; this.arc.visible = true; for (const g of this.grips) g.visible = true; let n = -1, jumps = 0; const t0 = performance.now(); let hop = 0
-      const onKey = (e) => { if (e.key === ' ' && !e.repeat && this.busy) { hop = performance.now(); jumps++; w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }) } }
-      window.addEventListener('keydown', onKey)
+      await this.#to(-3.1, 13.25, [-3.1, 1.3, 9]); this.loops.visible = false; this.arc.visible = true; for (const g of this.grips) g.visible = true
+      const R = (this.rope = new Rope(auto)), best = settings.get('best-skip', 0), step = () => w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }); let last = 0; this.best = best; w.emit()
+      let done = false
       try {
-        return await w.groom('skip', 11, (t) => {
-          const a = this.turn = Math.max(0, t - 0.6) / 0.66 * PI * 2 + PI
-          let rise = (w.calm ? 0.02 : 0.09) * Math.max(0, Math.cos(a))
-          const now = performance.now(); const since = (now - hop) / 1000
-          if (since < 0.7) rise = Math.max(rise, (1 - since / 0.7) * 0.22)
-          const i = Math.floor((a - PI / 2) / (PI * 2))
-          if (i !== n) { n = i; if (!(hop && since < 0.7)) { w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }); jumps++ } }
-          w.rise = rise; this.jumps = jumps; this.time = (now - t0) / 1000
+        done = await w.groom('skip', auto ? AUTO : 900, (t) => {
+          const what = R.step(Math.min(0.05, t - last)); last = t; this.turn = R.turn; w.rise = R.up * (w.calm ? 0.06 : 0.2)
+          if (what === 'slip') w.hooks.sound?.('cloth', { gain: 0.5 }); else if (what === 'land' || (what === 'jump' && auto)) step()
+          if (R.over) w.animate(0.01, () => {}, 'groom')
         })
-      } finally { window.removeEventListener('keydown', onKey); this.jumps = null; this.time = null }
+      } finally { this.rope = null; w.emit() }
+      if (!auto && R.n) { const c = coins(R.n, best); purse.add(c); if (R.n > best) settings.set('best-skip', R.n); w.hooks.did?.('skipped', R.n); w.hooks.say?.(`${R.n} jump${R.n > 1 ? 's' : ''} in ${Math.round(R.time)} seconds${R.n > best ? ', your best so far' : `. Your best is ${best}`}. ${c} coins`, R.n > best ? 'good' : undefined) }
+      return done || R.n > 9
     })
   }
+  hop() { if (this.rope?.hop()) this.w.wake() }
   /** Two dumbbells off the rack, one arm and then the other. */
   curl() {
     const w = this.w, [a, b] = GYM.bells; return this.#exercise('curl', async () => { await this.#to((a[0] + b[0]) / 2, a[2] - 0.55, [(a[0] + b[0]) / 2, 0.75, a[2]]); w.hooks.sound?.('set-down', { gain: 0.6 }); return w.groom('curl', 11.4, null, { sec: 11.4, rack: [...GYM.bells].map((p) => point('garden', p)) }) })

@@ -10,7 +10,7 @@ import { alarm, clock, hhmm, naps, nextAt } from '../services/clock'
 
 const SEAT = { E: 'A', W: 'B', F: 'X', C: 'Y', Q: 'LB', R: 'RB', T: 'View' } // the same keys on a controller; the rest are chosen with the cross
 const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', charpai: 'On the charpai', swing: 'On the swing', pond: 'In the pond', tub: 'In the bath' }
-const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
+const SOUND = { table: 'chair', deskchair: 'chair', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
 /** Sitting down. Nothing on screen but a way to get up, whatever you brought with you, and the television if you can see it. */
 export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served, setServed }) {
   const id = seat === 'table2' ? 'table' : seat // the other side of the same table
@@ -20,10 +20,11 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
   const [shut, setShut] = useState(false)
   const el = useRef(null), coarse = matchMedia('(pointer: coarse)').matches
   const meal = id === 'table' && world?.meal && served && DRINK[served.kind] ? served : null, bite = !meal && world?.hands.mouthful
+  const bunk = id === 'bed' || id === 'charpai' // where you can go to sleep
   const screen = id === 'sofa' || id === 'bed', on = screen && Boolean(world?.isOn('tv')), fire = Boolean(world?.isOn('fire'))
   useEffect(() => {
     if (!world) return
-    world.sit(seat); audio.play(SOUND[id] ?? 'sit', { dur: 1 })
+    world.sit(seat); if (id !== 'tub') audio.play(SOUND[id] ?? 'sit', { dur: 1 }) // the bath makes its own, as each foot goes in
     if (id === 'tub') goals.did('bath'); if (id === 'pond') goals.did('pond')
     return () => { world.stand(); if (id === 'toilet') { world.toggle('shattaf', false); setTimeout(() => world.toggle('lid', false), gone.current ? 3000 : 0) } if (id === 'table') world.toggle(seat === id ? 'chair' : 'chair2', true) }
   }, [world, id, seat])
@@ -72,14 +73,14 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
     const key = (e) => {
       wake(); const k = e.key.toLowerCase(); if (e.repeat) return
       if (nap) { const l = naps(alarm.get()); if (+k > 0 && +k <= l.length) { e.preventDefault(); return sleep(l[k - 1]) } if (k === 'escape' || k === 'z') { e.preventDefault(); return setNap(false) } }
-      if (k === 'z' && id === 'bed' && !shut) return setNap(true)
+      if (k === 'z' && bunk && !shut) return setNap(true)
       if (k === 'c' || (shut && (k.length === 1 || k === 'escape' || k === 'enter'))) { e.preventDefault(); return eyes.current() }
       if (k === 'p' && pet.current) return pet.current()
       if (k === 'k' && onKnit) return onKnit()
       if (k === 'r' && onDesk) return onDesk()
       if (k === 'b' && id === 'bed') return void world?.toggle('covers')
       if (k === 'f' && have.current) { e.preventDefault(); return void have.current() }
-      if (k === 'f' && now.current.more[0]) { e.preventDefault(); return void use.current(now.current.more[0]) }
+      { const i = id === 'toilet' ? ['f', 'r', 't'].indexOf(k) : k === 'f' ? 0 : -1, t = now.current.more[i]; if (t) { e.preventDefault(); return void use.current(t) } }
       if (k === 'e' && now.current.near) { e.preventDefault(); return void use.current(now.current.near) }
       if (k === 't') return tv(false); if (k === 'r') return tv(1); if (k === 'q') return tv(-1)
       if (['escape', 'w', 's', 'a', 'd', 'e'].includes(k)) { e.preventDefault(); onClose() }
@@ -114,19 +115,19 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
   return (
     <section className="closeup" role="dialog" aria-label={WORDS[id] ?? 'Sitting down'}>
       <div className="look" ref={el} />
-      {!shut && ['toilet', 'tub'].includes(id) && list.filter((t) => !t.extra).map((t) => {
+      {!shut && id === 'tub' && list.filter((t) => !t.extra).map((t) => {
         const target = world.target(t)
         return target && <Spot key={t.id} id={`seated-${t.id}`} target={target} label={name(t)}
           data-object={t.id} onClick={() => use.current(t)} className={t.id === prompt ? 'is-near' : ''} />
       })}
       <div className={`lids ${shut ? 'is-shut' : ''}`} aria-hidden="true"><i /><i /></div>
-      {world?.handy && !shut && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
-      {world?.handy && !coarse && <Actions world={world} near={near} more={more} name={name} use={use.current} />}
+      {world?.handy && !shut && id !== 'toilet' && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
+      {world?.handy && !coarse && id !== 'toilet' && <Actions world={world} near={near} more={more} name={name} use={use.current} />}
       {nap && !shut && <div className="naps" role="group" aria-label="Sleep until">{naps(alarm.get()).map((n, i) => <button key={n[0]} type="button" className="btn" onClick={() => sleep(n)}><K>{i + 1}</K>{n[1]}<span className="note">{hhmm(n[2])}</span></button>)}</div>}
-      <div className={`seated ${show || nap || meal || bite ? '' : 'is-away'}`} onFocus={() => setShow(true)}>
+      <div className={`seated ${show || nap || meal || bite || id === 'toilet' ? '' : 'is-away'}`} onFocus={() => setShow(true)}>
         {meal && (meal.left > 0 ? <button type="button" className="btn primary" disabled={busy} onClick={taste}><K>F</K>{DRINK[meal.kind].verb}</button> : <button type="button" className="btn primary" onClick={clear}>Clear it away</button>)}
         {coarse && near && <button type="button" className="btn primary" onClick={() => use.current(near)}>{name(near)}</button>}
-        {coarse && !bite && more.map((t) => <button key={t.label} type="button" className="btn" onClick={() => use.current(t)}>{t.label}</button>)}
+        {(coarse || id === 'toilet') && !bite && more.map((t, i) => <button key={t.label} type="button" className="btn" onClick={() => use.current(t)}>{id === 'toilet' && <K>{'FRT'[i]}</K>}{t.label}</button>)}
         {bite && coarse && <button type="button" className="btn primary" onClick={() => world.hands.sip()}><K>F</K>{bite}</button>}
         {onDesk && !shut && <button type="button" className="btn primary" onClick={onDesk}><K>R</K>Use the desk</button>}
         {screen && !shut && <button type="button" className={`btn ${on ? '' : 'primary'}`} onClick={() => tv(false)}><K>T</K>{on ? 'Turn it off' : 'Turn on the television'}</button>}
@@ -134,8 +135,8 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
         {id === 'bed' && !shut && <button type="button" className="btn" onClick={() => world.toggle('covers')}><K>B</K>{world?.isOn('covers') ? 'Pull up the blanket' : 'Throw off the blanket'}</button>}
         {pal && !shut && <button type="button" className="btn" onClick={() => pet.current()}><K>P</K>{pal.by ? 'Stroke' : 'Call'} {world.pets.name(pal.kind)}</button>}
         {onKnit && !shut && <button type="button" className="btn" onClick={onKnit}><K>K</K>{world?.knit.now ? 'Go on knitting' : 'Knit'}</button>}
-        {id === 'bed' && !shut && <button type="button" className="btn primary" aria-expanded={nap} onClick={() => setNap(!nap)}><K>Z</K>{nap ? 'Not yet' : 'Sleep'}</button>}
-        {id !== 'table' && <button type="button" className="btn" onClick={() => eyes.current()}><K>C</K>{shut ? 'Open your eyes' : 'Close your eyes'}</button>}
+        {bunk && !shut && <button type="button" className="btn primary" aria-expanded={nap} onClick={() => setNap(!nap)}><K>Z</K>{nap ? 'Not yet' : 'Sleep'}</button>}
+        {!['table', 'toilet'].includes(id) && <button type="button" className="btn" onClick={() => eyes.current()}><K>C</K>{shut ? 'Open your eyes' : 'Close your eyes'}</button>}
         <button type="button" className="btn" onClick={onClose} autoFocus><K>{near ? 'W' : 'E'}</K>{UP[id] ?? 'Get up'}</button>
       </div>
     </section>

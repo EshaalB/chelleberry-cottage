@@ -1,6 +1,6 @@
 // A recipe you are following: what is done, what comes next and where that is. Worked out from the pans and the food as they stand, so doing things in another order is fine.
 import * as THREE from 'three'
-import { HOB } from './kitchen'
+import { HOB } from './plan'
 import { cooks } from './cook'
 import { point } from './plan'
 import { THINGS } from './things'

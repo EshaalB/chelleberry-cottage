@@ -86,16 +86,18 @@ export function fire(w, h) {
   return g
 }
 
+/** How bright the air is where you are: steam has no colour of its own, it shows the light that falls on it. */
+export const air = { value: new THREE.Color(0.8, 0.8, 0.8) }
 export function steam(w = 0.07, h = 0.2, a = 0.16) {
-  const u = { uTime: time, uSeed: { value: Math.random() * 20 }, uA: { value: a } }
+  const u = { uTime: time, uAir: air, uSeed: { value: Math.random() * 20 }, uA: { value: a } }
   const m = new THREE.Mesh(upQuad, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: BILL, fragmentShader: N2 + /* glsl */ `
-    varying vec2 vUv; uniform float uTime, uSeed, uA;
+    varying vec2 vUv; uniform float uTime, uSeed, uA; uniform vec3 uAir;
     void main(){
       vec2 p = vec2((vUv.x - .5) * 2., vUv.y); float t = uTime * .22 + uSeed;
       p.x += (fb(vec2(p.y * 1.6 - t * 1.6, uSeed)) - .5) * 1.5 * p.y;
       float n = fb(vec2(p.x * 1.6 + uSeed, p.y * 2.4 - t * 2.6));
       float s = smoothstep(.42, .75, n) * (1. - smoothstep(.1, .95, abs(p.x) / (.35 + p.y * .6))) * smoothstep(0., .12, p.y) * (1. - smoothstep(.3, 1., p.y));
-      gl_FragColor = vec4(vec3(.62, .6, .58), s * uA); ${OUT}
+      gl_FragColor = vec4(uAir, s * uA); ${OUT}
     }` }))
   m.scale.set(w, h, 1)
   m.userData.u = u; m.userData.air = true

@@ -40,7 +40,7 @@ Anyone with the address can open it, it works only while both windows are runnin
 they were written at, so choose the final address before it is used. To move, save a backup in Settings and
 restore it at the new address.
 
-The title is there at once and the house is built behind it. On first launch, pick a level from the Graphics list or leave it on Automatic. While it loads you can restart on Lightest. Change quality later under Settings → Graphics.
+The title is there at once and the house is built behind it. On first launch, pick a level from the Graphics list or leave it on Automatic. While it loads you can restart on Low. Change quality later under Settings → Graphics.
 
 Full backups merge diaries by ID and modification time and keep unrelated diaries. They replace included house, garden, goal, focus task and preference records. Older version-one backups still import. The device key and temporary writing on the window or in the worry bowl stay out of the file.
 

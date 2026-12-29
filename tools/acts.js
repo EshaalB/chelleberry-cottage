@@ -24,8 +24,8 @@ export async function acts(room, { secs = 25, only, from = 0 } = {}) {
   let mine = false; w.step = function (dt) { if (!mine) last.clear(); return Object.getPrototypeOf(w).step.call(w, dt) }
   const t0 = performance.now(), run = async (t, hz = rate) => { for (let i = 0, n = Math.ceil(t * hz); i < n; i++) { w.blind = true; w.wake(); mine = true; w.step(1 / hz); mine = false; joints(hz); if (i % 3 === 0) await next() } w.blind = false }
   const say = (type, k) => dispatchEvent(new KeyboardEvent(type, { key: k, code: k.length === 1 ? `Key${k.toUpperCase()}` : k, bubbles: true, cancelable: true }))
-  const k = { down: (c) => say('keydown', c), up: (c) => say('keyup', c), press: (c) => { say('keydown', c); say('keyup', c) }, stall: () => { last.clear(); for (let i = 0; i < 4; i++) w.step(0.1) }, leave: () => document.querySelector('.shop .primary')?.click() }
-  const still = () => !H.busy && !w.path && !w.busyDoor && !w.bin?.busy && ![...w.tweens].some((t) => t.key && !['ink', 'tv-fade', 'doll-back'].includes(t.key))
+  const k = { down: (c) => say('keydown', c), up: (c) => say('keyup', c), press: (c) => { say('keydown', c); say('keyup', c) }, stall: () => { last.clear(); for (let i = 0; i < 4; i++) w.step(0.1) }, leave: () => document.querySelector('.doll-top .primary')?.click() }
+  const still = () => !H.busy && !w.blend?.dip && !w.path && !w.busyDoor && !w.bin?.busy && ![...w.tweens].some((t) => t.key && !['ink', 'tv-fade', 'doll-back'].includes(t.key))
   /** Back on your feet with nothing in your hands. Answers what would not let go. */
   const clear = async () => {
     for (let i = 0; i < 6; i++) { if (w.doll.on) k.leave(); else if (document.querySelector('.closeup, .sheet, .gset, [role=dialog]') || w.seat || w.shot) k.press('Escape'); else break; await run(1.2, 30) }

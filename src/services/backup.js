@@ -12,7 +12,7 @@ const VERSION = 2
 const preferences = [
   'garden', 'served', 'care', 'options', 'keys', 'audio', 'calm', 'time', 'sky',
   'mouse-look', 'look-speed', 'look-invert', 'start-at', 'walked', 'purse', 'alarm', 'last-game',
-  ...['jar', 'cairn', 'ice', 'lamps', 'rings', 'shelf'].map(id => 'best-' + id),
+  ...['jar', 'cairn', 'ice', 'lamps', 'rings', 'shelf', 'skip'].map(id => 'best-' + id),
 ]
 const personal = ['goals', 'focus-tasks']
 
@@ -171,7 +171,9 @@ function validate(data) {
   if (g != null) {
     check(Array.isArray(g.active) && g.active.every(string) && record(g.done) && record(g.got) && Object.values(g.got).every(Array.isArray))
     unique(g.own)
-    check(g.own.every(o => string(o.text)))
+    check(g.own.every(o => string(o.text) && (o.repeat === undefined || ['once','day','weekdays','week'].includes(o.repeat)) && (o.pts == null || (Number.isFinite(o.pts) && o.pts >= 1 && o.pts <= 100))))
+    check(g.daily === undefined || (Array.isArray(g.daily) && g.daily.every(string)))
+    check(g.day === undefined || typeof g.day === 'string')
   }
   const tasks = data.personal['focus-tasks']
   if (tasks != null) {

@@ -125,17 +125,19 @@ export function bubbles(n = 46) {
   }
   return m
 }
-/** Foam lying on water: a raft of cells, every one a small bubble, that spreads and thins out. set(0…1) */
+/** A disc that rises in a few low mounds and lies flat at its rim. */
+const heaped = () => { const g = new THREE.RingGeometry(0.001, 1, 44, 12).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, 0.034 * (0.5 + 0.5 * Math.sin(x * 7 + 1) * Math.cos(z * 4.6 + x * 2)) * (1 - Math.hypot(x, z) ** 4)) } return g }
+/** Foam lying on water: a raft of cells, every one a small bubble, heaped up in soft mounds, that spreads and thins out. set(0…1) */
 export function raft() {
-  const u = { ...soap, uK: { value: 0 } }, m = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
-    vertexShader: 'varying vec2 vP, vE; void main(){ vE = position.xz; vP = (modelMatrix * vec4(position, 1.)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP, vE; uniform float uTime, uLight, uK;
+  const u = { ...soap, uK: { value: 0 } }, m = new THREE.Mesh(heaped(), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: 'varying vec2 vP, vE; varying float vH; uniform float uK; void main(){ vE = position.xz; vH = position.y / .034; vP = (modelMatrix * vec4(position, 1.)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * vec3(1., uK, 1.), 1.); }',
+    fragmentShader: `varying vec2 vP, vE; varying float vH; uniform float uTime, uLight, uK;
       vec2 h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .103, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
       float no(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i).x, h2(i + vec2(1., 0.)).x, f.x), mix(h2(i + vec2(0., 1.)).x, h2(i + 1.).x, f.x), f.y); }
       vec3 cell(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; vec2 q; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), o = g + h2(i + g) * .8 + .1 - f; float d = dot(o, o); if (d < a) { b = a; a = d; q = o; } else b = min(b, d); } return vec3(q, sqrt(b) - sqrt(a)); }
       void main(){ vec2 s = vP + vec2(sin(uTime * .11), cos(uTime * .09)) * .02; float lie = no(s * 5.) * .65 + no(s * 13.) * .35, on = smoothstep(1. - uK * 1.15, 1.12 - uK * 1.15, lie) * (1. - smoothstep(.93, 1., length(vE))); if (on < .01) discard;
         vec3 big = cell(s * 46.), small = cell(s * 120. + 7.); float wall = max((1. - smoothstep(.0, .16, big.z)), (1. - smoothstep(.02, .2, small.z)) * .55), shine = (1. - smoothstep(.04, .16, length(big.xy - vec2(.16, .18))));
-        gl_FragColor = vec4(vec3(.93, .965, .98) * (.6 + .4 * wall + .5 * shine) * uLight, on * (.42 + .42 * wall + .2 * shine)); }` }))
+        gl_FragColor = vec4(mix(vec3(.6, .58, .55), vec3(1., .95, .87), vH) * (.66 + .3 * wall + .3 * shine) * uLight, on * (.62 + .3 * wall + .2 * shine)); }` }))
   m.userData.air = true; m.userData.set = (k) => { u.uK.value = k; m.visible = k > 0.02 }; m.userData.set(0)
   return m
 }
@@ -161,7 +163,7 @@ export function spray(n, r0, r1, h, size = 0.05, nozzles) {
 /** Drops of water, or crumbs of soil, thrown up and falling back. burst(point, how many, colour, how high). */
 export function spill(n = 90, foamy) {
   const mat = foamy ? film(0.3) : new THREE.MeshStandardMaterial({ roughness: 0.25 }); mat.color ??= new THREE.Color()
-  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.008, foamy ? 12 : 6, foamy ? 9 : 5), mat, n), a = Array.from({ length: n }, () => ({ p: V(0, 0, 0), v: V(0, 0, 0), y: 0, s: 1, on: false })), x = new THREE.Matrix4()
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, foamy ? 12 : 6, foamy ? 9 : 5), mat, n), a = Array.from({ length: n }, () => ({ p: V(0, 0, 0), v: V(0, 0, 0), y: 0, s: 1, on: false })), x = new THREE.Matrix4()
   let next = 0
   m.frustumCulled = false; m.visible = false; m.userData.air = true
   m.userData.burst = (p, k, col, up, floor = p[1] - 0.03) => {
@@ -170,7 +172,7 @@ export function spill(n = 90, foamy) {
       const d = a[next++ % n], t = Math.random() * 6.283, q = Math.random()
       d.on = true
       d.y = floor
-      d.s = 0.4 + Math.random() * 1.1
+      d.s = 0.008 * (0.4 + Math.random() * 1.1)
       d.p.set(p[0] + Math.cos(t) * q * 0.1 * up, p[1] + 0.01, p[2] + Math.sin(t) * q * 0.1 * up)
       d.v.set(Math.cos(t) * (0.2 + q * 0.55) * up, (0.9 + Math.random() * 0.9) * Math.sqrt(up), Math.sin(t) * (0.2 + q * 0.55) * up)
     }

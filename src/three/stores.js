@@ -70,6 +70,34 @@ export function carrotCake(M) {
     }
   })
 }
+/** A chocolate cake: three dark sponges with cream between them, a glaze that has run down the sides, a swirl and a strawberry for every slice, and curls of chocolate in the middle. */
+export function chocolateCake(M) {
+  const g = kit(M, (K) => {
+    const R = 0.092, r = rng(8), H = 0.07, run = (a) => 0.017 + 0.015 * Math.abs(fbm(Math.cos(a) * 2.6 + 3, Math.sin(a) * 2.6, 4, 2) * 2) + 0.011 * Math.max(0, Math.sin(a * 13 + Math.sin(a * 5) * 2)) ** 3
+    // the sponge, open at the sides: a rough crumb, set back a little where the cream shows
+    for (let i = 0; i < 3; i++) {
+      const y = 0.003 + i * 0.0225, S = sheet(120, 10, (u, v) => { const a = u * PI * 2, b = 1 - Math.abs(v * 2 - 1) ** 6 * 0.018, q = R * b + fbm(u * 90, v * 7 + i * 9, 2, 3) * 0.0022; return V(Math.cos(a) * q, y + v * 0.0185, Math.sin(a) * q) }, { lu: 0.58, lv: 0.0185 })
+      K.add(S, 'wax', ['#4a2a1a', '#53301e', '#4a2a1a'][i])
+      if (i < 2) K.add(lathe([[R * 0.6, y + 0.0165], [R - 0.0012, y + 0.0165], [R + 0.0006, y + 0.0205], [R - 0.0012, y + 0.0245], [R * 0.6, y + 0.0245]], { seg: 90, smooth: 20 }), 'wax', '#f3dfc4')
+    }
+    // the glaze: flat on top, round over the edge, and hanging in drips of every length
+    const T = sheet(220, 26, (u, v) => {
+      const a = u * PI * 2, d = run(a), top = Math.min(1, v / 0.55), over = Math.max(0, (v - 0.55) / 0.45), c = Math.min(1, over / 0.3) * HALF, bead = over > 0.8 ? Math.sin((over - 0.8) / 0.2 * PI) * 0.0016 : 0
+      const q = over ? R - 0.004 + Math.sin(c) * 0.0062 + bead - (over > 0.94 ? (over - 0.94) / 0.06 * 0.0032 : 0) : top * (R - 0.004), y = over ? H + 0.0015 - (1 - Math.cos(c)) * 0.005 - Math.max(0, (over - 0.3) / 0.7) * d : H + 0.0015 + fbm(Math.cos(a) * top * 3, Math.sin(a) * top * 3, 1, 2) * 0.0009
+      return V(Math.cos(a) * q, y, -Math.sin(a) * q)
+    }, { lu: 0.58, lv: 0.12 })
+    K.add(T, 'liquid', '#3a1c10')
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * PI * 2, x = Math.cos(a) * 0.068, z = Math.sin(a) * 0.068
+      // a rosette, piped round and round
+      K.add(tube(Array.from({ length: 40 }, (_, k) => { const t = k / 39, b = t * PI * 5.2 + a, q = 0.0112 * (1 - t) ** 0.75; return V(x + Math.cos(b) * q, H + 0.0055 + t * 0.0125, z + Math.sin(b) * q) }), 0.0047, { seg: 110, rs: 9, taper: (t) => (t > 0.86 ? 1 - ((t - 0.86) / 0.14) * 0.85 : 0.94 + 0.06 * Math.sin(t * 160)) }), 'wax', '#6b412c')
+      if (i % 2 === 0) { K.add(lathe([[0, 0], [0.0034, 0.001], [0.0078, 0.0085], [0.0088, 0.0135], [0.0072, 0.0178], [0.003, 0.0192], [0, 0.0188]].map(([p, q]) => [p, 0.0192 - q]).reverse(), { seg: 22, smooth: 30 }), 'liquid', '#c7302b', { p: [x, H + 0.0125, z], r: [0.22 * Math.sin(a), 0, -0.22 * Math.cos(a)] }) }
+    }
+    // curls shaved from a block
+    for (let i = 0; i < 26; i++) { const a = r(6.283), q = 0.034 * Math.sqrt(r()), n = r(1.1, 2.1), w = r(0.004, 0.008), t = r(6.28), e = r(-0.5, 0.5); K.add(sheet(14, 2, (u, v) => { const b = u * n * PI, k = 0.0026 + u * 0.0016; return V((v - 0.5) * w, Math.sin(b) * k, Math.cos(b) * k) }), 'wax', ['#2c140b', '#4d2a18', '#7a4a2c'][i % 3], { p: [Math.cos(a) * q, H + 0.004 + r(0.006), Math.sin(a) * q], r: [e, t, r(-0.4, 0.4)] }) }
+  })
+  return g
+}
 /** A croissant: one curved horn, fat in the middle, wound in laps that step up toward it. Each lap is brown and shiny at its edge and pale where the layers show. */
 export function croissant(M) {
   return kit(M, (K) => {

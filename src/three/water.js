@@ -15,21 +15,23 @@ export function water(color, opacity, scale = 1, out = false, { deep = color, fa
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; varying vec2 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvQ = (modelMatrix * vec4(transformed, 1.)).xyz; vW = uv * 2. - 1.;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; varying vec2 vW; uniform float uTime, uFall, uScale, uOut, uPour, uShiver, uDap; uniform vec3 uDeep; uniform vec4 uRip[6];' + RINGS + (out ? GUST + SKY : 'uniform vec3 uWind;'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; varying vec2 vW; float swell; uniform float uTime, uFall, uScale, uOut, uPour, uShiver, uDap; uniform vec3 uDeep; uniform vec4 uRip[6];' + RINGS + (out ? GUST + SKY : 'uniform vec3 uWind;'))
       .replace('#include <color_fragment>', `#include <color_fragment>
         float rim = length(vW); diffuseColor.rgb = mix(uDeep, diffuseColor.rgb, smoothstep(.15, .95, rim)); diffuseColor.a *= mix(1.25, .7, smoothstep(.2, 1., rim));`)
       .replace('#include <normal_fragment_maps>', `
-      { vec2 q = vQ.xz * uScale; float t = uTime * .55; vec2 g = vec2(0.);
+      { vec2 q = vQ.xz * uScale; float t = uTime * .55; vec2 g = vec2(0.), g0;
         // each wave bends the next, so no pattern can be picked out
         for (int i = 0; i < 6; i++) { float fi = float(i), a = fi * 2.4 + .4, f = 3.4 * pow(1.55, fi); vec2 d = vec2(cos(a), sin(a)); float c = cos(dot(q, d) * f + t * (1. + fi * .45)); g += d * c * .024 / (1. + fi * .35); q += d.yx * c * .11 / (1. + fi); }
         g *= uShiver * mix(1., .45 + uWind.z * 1.4, uOut);
         ${out ? `{ // the wind runs over it in patches: small quick ridges across its path, smooth water between them
           float gu = smoothstep(.25, .85, gustAt(vQ.xz)) * (.35 + uWind.z), w = dot(vQ.xz, uWind.xy), s = dot(vQ.xz, vec2(-uWind.y, uWind.x)), k = 26., x = w * k + sin(s * 7. + w * 3.) * .9 - uGust.z * 3.2;
           g += uWind.xy * (cos(x) + .5 * cos(x * 1.73 + s * 9.)) * .16 * gu * (1. - smoothstep(.02, .09, fwidth(w))); }` : ''}
-        for (int i = 0; i < 6; i++) { vec2 d = vQ.xz - uRip[i].xy; float r = length(d), a = uTime - uRip[i].z; if (a < 5.) { float p = r - a * .62; g += d / max(r, .02) * (sin(p * 34.) + .5 * sin(p * 61. + 1.)) * exp(-abs(p) * 7.) * exp(-a * 1.1) * uRip[i].w * .45 / (1. + r * 1.5); } }
+        g0 = g; for (int i = 0; i < 6; i++) { vec2 d = vQ.xz - uRip[i].xy; float r = length(d), a = uTime - uRip[i].z; if (a < 5.) { float p = r - a * .62; g += d / max(r, .02) * (sin(p * 34.) + .5 * sin(p * 61. + 1.)) * exp(-abs(p) * 7.) * exp(-a * 1.1) * uRip[i].w * .45 / (1. + r * 1.5); } }
+        g0 = g - g0; swell = clamp(dot(g0, vec2(.5, .86)), -1., 1.); // a ring is seen by its bright and its dark side
         float fall = uOut * uFall + uPour; if (fall > .01) g += rings(vQ.xz * (1. + uPour * 2.2), uTime * (1. + uPour * .8)) * fall * .24;
         normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz); }`)
-      .replace('#include <opaque_fragment>', `{ float e = pow(1. - clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.), 4.); diffuseColor.a = mix(diffuseColor.a, 1., e * .8);
+      .replace('#include <opaque_fragment>', `{ float e = .02 + .98 * pow(1. - clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.), 5.); diffuseColor.a = mix(diffuseColor.a, 1., e); // Schlick: water gives back two parts in a hundred looked straight down on, and nearly all along the surface
+        outgoingLight = min(outgoingLight, vec3(1.5)) * (1. + swell * 2.4); diffuseColor.a = min(1., diffuseColor.a + abs(swell) * .5);
         ${out ? `{ // it gives back the sky, whatever the sky is doing: the deep of it from above, the bright edge of it along the surface
           vec3 to = normalize(cameraPosition - vQ), nw = normalize((vec4(normal, 0.) * viewMatrix).xyz), rd = reflect(-to, nw); rd.y = abs(rd.y) + .02; float f = mix(.42, 1., pow(1. - clamp(dot(nw, to), 0., 1.), 2.6));
           vec3 up = skyAt(normalize(rd)); outgoingLight = mix(min(outgoingLight, vec3(1.1)) * mix(vec3(1.), uLow / max(max(uLow.r, uLow.g), max(uLow.b, .05)), .9), up / max(1., max(up.r, max(up.g, up.b)) / .92), f); diffuseColor.a = mix(diffuseColor.a, 1., f * .92); }` : ''}

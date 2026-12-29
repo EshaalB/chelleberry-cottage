@@ -5,16 +5,36 @@
 import * as THREE from 'three'
 import { ROOMS, DOORS, T as WALL, rect, toWorld } from './plan'
 import { SEATS, SHOTS, TOPS } from './layout'
-import { THINGS } from './things'
+import { THINGS, SHUT } from './things'
 import { DECOR } from './props'
 import { TV as SCREEN } from './tv'
+import { zoned, zdir } from './living'
+import { MATTRESS } from './set'
+import { Kit } from './geo'
 
-/** at: the middle of it. size: how much floor it takes, wide and deep. tall: how high you could stand something on it. flat: you walk over it. */
+/** at: the middle of it. size: how much floor it takes, wide and deep. tall: how high you could stand something on it. flat: you walk over it.
+ *  carve: it was drawn as part of its room, so it is cut out of the drawing while the room is built. high: how far up the cut goes. inside: what is kept in it goes along. */
 export const SETS = {
   sofa: { room: 'living', name: 'sofa', at: [4.93, 3.5], size: [0.86, 1.82], tall: 0.9, things: ['sofa'], seats: ['sofa'], shots: ['see-sofa', 'knit-sofa'] },
   rug: { room: 'living', name: 'red rug', at: [5.9, 3.5], size: [2.94, 2.1], tall: 0.03, flat: true },
   low: { room: 'living', name: 'low table', at: [6.13, 3.5], size: [0.92, 0.92], tall: 0.4, things: ['handheld', 'tv-next'], shots: ['game'] },
   lamp: { room: 'living', name: 'floor lamp', at: [8.76, 0.98], size: [0.36, 0.36], tall: 1.5, things: ['stand-light'] },
+  bunk: { carve: true, room: 'living', name: 'bed', at: [0.73, 0.71], size: [2.28, 1.44], tall: 0.62, high: 1.5, things: ['bed', 'covers'], seats: ['bed'], shots: ['knit-bed'] },
+  night: { carve: true, inside: true, room: 'living', name: 'bedside table', at: [0.02, 1.72], size: [0.56, 0.5], tall: 0.61, high: 0.85, things: ['bedside', 'alarm'], shots: ['alarm'] },
+  robe: { carve: true, inside: true, room: 'living', name: 'wardrobe', at: [-0.09, 4.18], size: [0.62, 0.98], tall: 2.06, things: ['wardrobe', 'robe-drawer'] },
+  board: { carve: true, inside: true, room: 'living', name: 'sideboard', at: [1.32, 5.18], size: [1.5, 0.43], tall: 0.64, high: 1.35, things: ['side-left', 'side-right', 'side-drawer'] },
+  study: { carve: true, room: 'living', name: 'desk', at: [7.28, 4.86], size: [1.66, 1.1], tall: 0.77, high: 1.25, things: ['desk', 'deskchair', 'lamp-light'], seats: ['deskchair'], shots: ['desk', 'focus'] },
+  case: { carve: true, whole: 'books', inside: true, room: 'living', name: 'bookcase', at: [8.82, 1.75], size: [0.36, 1.08], tall: 2.08, high: 2.6, things: ['books'], shots: ['books'] },
+  wool: { carve: true, inside: true, room: 'living', name: 'wool basket', at: [2.69, 0.31], size: [0.4, 0.4], tall: 0.44, high: 0.7, things: ['knit'] },
+  console: { carve: true, inside: true, room: 'hall', name: 'hall table', at: [1.88, 1.475], size: [0.33, 1.06], tall: 0.83, high: 1.45, things: ['hall-drawer', 'note'], shots: ['note'] },
+  stand: { carve: true, inside: true, room: 'hall', name: 'umbrella stand', at: [0.16, 4.72], size: [0.28, 0.28], tall: 0.37, high: 1.1 },
+  dresser: { carve: true, inside: true, room: 'kitchen', name: 'dresser', at: [0.7, 4.57], size: [0.98, 0.47], tall: 0.9, high: 2.5, things: ['pantry'] },
+  cooler: { carve: true, inside: true, room: 'kitchen', name: 'water cooler', at: [0.18, 3.2], size: [0.37, 0.37], tall: 1.1, high: 1.6, things: ['dispenser'] },
+  brooms: { carve: true, inside: true, room: 'kitchen', name: 'broom cupboard', at: [4.6, 0.54], size: [0.45, 0.95], tall: 2.02, high: 2.1, things: ['cleaning'] },
+  rack: { carve: true, inside: true, room: 'bath', name: 'towel stand', at: [1, 2.83], size: [0.68, 0.35], tall: 0.42, high: 1.7, things: ['dry', 'dry-hands'] },
+  step: { carve: true, room: 'bath', name: 'stool', at: [0.31, 1.26], size: [0.36, 0.36], tall: 0.44, high: 0.8 },
+  seat: { carve: true, room: 'garden', name: 'garden bench', at: [-3.62, 4.55], size: [1.3, 0.95], tall: 0.46, high: 1.1, things: ['bench'], seats: ['bench'] },
+  khat: { carve: true, room: 'garden', name: 'charpai', at: [3, 10.25], size: [2, 1.02], tall: 0.41, high: 0.85, things: ['charpai'], seats: ['charpai'] },
   dine: { room: 'kitchen', name: 'kitchen table', at: [3.6, 3.505], size: [0.94, 1.66], tall: 0.75, things: ['table', 'table2'], seats: ['table', 'table2'] },
 }
 const TV = { x: ROOMS.living.size[2] - 0.35, z: SCREEN.z }
@@ -26,12 +46,15 @@ const spun = (k, x, z) => [x * COS[k] + z * SIN[k], -x * SIN[k] + z * COS[k]]
 const homeOf = (S) => ({ x: S.at[0], z: S.at[1], k: 0 })
 for (const S of Object.values(SETS)) {
   S.now = homeOf(S)
+  for (const s of (S.shots ?? []).map((id) => SHOTS[id])) if (s.zone) { const z = s.zone; s.c = zoned(z, s.c).toArray(); s.dir = zdir(z, s.dir).toArray(); if (s.key) s.key = [zoned(z, s.key[0]).toArray(), s.key[1]]; delete s.zone } // one way of saying where: the room's own
   const things = THINGS.filter((t) => t.room === S.room && S.things?.includes(t.id))
-  S.was = { things: things.map((t) => [t, copy({ stand: t.stand, box: t.box })]), seats: (S.seats ?? []).map((id) => [SEATS[id], copy(SEATS[id])]), shots: (S.shots ?? []).map((id) => [SHOTS[id], copy(SHOTS[id])]), tops: TOPS[S.room].filter((t) => t[0] > 0 && !S.flat && in0(S, (t[1] + t[2]) / 2, (t[3] + t[4]) / 2)).map((t) => [t, [...t]]), solids: S.flat ? [] : ROOMS[S.room].solids.map((q, i) => [q, i]).filter(([q]) => (q[4] === 'o' ? in0(S, q[0], q[1]) : in0(S, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2))) }
+  S.was = { shut: S.flat ? [] : (SHUT[S.room] ?? []).filter((q) => in0(S, (q[1][0] + q[2][0]) / 2, (q[1][2] + q[2][2]) / 2)).map((q) => [q, copy(q)]), things: things.map((t) => [t, copy({ stand: t.stand, box: t.box, wide: t.wide })]), seats: (S.seats ?? []).map((id) => [SEATS[id], copy(SEATS[id])]), shots: (S.shots ?? []).map((id) => [SHOTS[id], copy(SHOTS[id])]), tops: (TOPS[S.room] ?? []).filter((t) => t[0] > 0 && !S.flat && in0(S, (t[1] + t[2]) / 2, (t[3] + t[4]) / 2)).map((t) => [t, [...t]]), solids: S.flat ? [] : ROOMS[S.room].solids.map((q, i) => [q, i]).filter(([q]) => (q[4] === 'o' ? in0(S, q[0], q[1]) : in0(S, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2))) }
 }
+/** Where a point in the room was, before the piece it is on was moved. */
+export function unstood(id, [x, y, z]) { const S = SETS[id], to = S.now, [a, b] = spun((4 - to.k) % 4, x - to.x, z - to.z); return [S.at[0] + a, y, S.at[1] + b] }
 /** Where a point of a piece is, now that the piece stands at `to`. */
 export function stood(id, [x, y, z], to = SETS[id].now) { const S = SETS[id], [a, b] = spun(to.k, x - S.at[0], z - S.at[1]); return [to.x + a, y, to.z + b] }
-const boxed = (id, [a, b], to) => { const p = stood(id, a, to), q = stood(id, b, to); return [p.map((v, i) => Math.min(v, q[i])), p.map((v, i) => Math.max(v, q[i]))] }
+export const boxed = (id, [a, b], to) => { const p = stood(id, a, to), q = stood(id, b, to); return [p.map((v, i) => Math.min(v, q[i])), p.map((v, i) => Math.max(v, q[i]))] }
 /** The floor a piece covers: [x0, z0, x1, z1] in its room's own metres. */
 export const cover = ([w, d], { x, z, k }) => { const [a, b] = k % 2 ? [d, w] : [w, d]; return [x - a / 2, z - b / 2, x + a / 2, z + b / 2] }
 const solidAt = (id, q, to) => { if (q[4] !== 'o') { const [a, b] = boxed(id, [[q[0], 0, q[1]], [q[2], 0, q[3]]], to); return [a[0], a[2], b[0], b[2]] } const p = stood(id, [q[0], 0, q[1]], to); return [p[0], p[2], ...(to.k % 2 ? [q[3], q[2]] : [q[2], q[3]]), 'o'] }
@@ -41,7 +64,9 @@ export class Sets {
   /** Everything known about a piece, for where it stands now. */
   #write(id, to) {
     const S = SETS[id], at = (p) => stood(id, p, to); S.now = to
-    for (const [t, o] of S.was.things) { t.b = null; const s = at([o.stand[0], 0, o.stand[1]]); t.stand = [s[0], s[2]]; if (o.box) t.box = boxed(id, o.box, to) }
+    for (const [t, o] of S.was.things) { t.b = null; const s = at([o.stand[0], 0, o.stand[1]]); t.stand = [s[0], s[2]]; if (o.box) t.box = boxed(id, o.box, to); if (o.wide) t.wide = boxed(id, o.wide, to) }
+    for (const [q, o] of S.was.shut) [q[1], q[2]] = boxed(id, [o[1], o[2]], to)
+    if (id === 'bunk') { MATTRESS.home ??= copy(MATTRESS.box); const [a, , c, d] = MATTRESS.home, [p, q] = boxed(id, [[a, 0, MATTRESS.home[1]], [c, 0, d]], to); MATTRESS.box = [p[0], p[2], q[0], q[2]]; SEATS.bed.k = to.k }
     for (const [s, o] of S.was.seats) {
       s.eye = at(o.eye); s.look = at(o.look); if (o.lap) s.lap = at(o.lap)
       if (o.watch) { const a = s.look[0] - s.eye[0], b = s.look[2] - s.eye[2], c = TV.x - s.eye[0], d = TV.z - s.eye[2], sees = (a * c + b * d) / (Math.hypot(a, b) * Math.hypot(c, d) || 1) > 0.8; s.watch = sees ? o.watch : undefined; if (sees) s.look = [TV.x, o.look[1], TV.z] }
@@ -52,14 +77,14 @@ export class Sets {
   }
   /** What a piece is, however it came into the house. `id` is the one it is saved under. */
   piece(id) {
-    if (id.startsWith('set-')) { const k = id.slice(4), S = SETS[k]; return S && { id, set: k, room: S.room, name: S.name, size: S.size, tall: S.tall, flat: S.flat, at: S.now, g: this.w.rooms[S.room]?.zone[k] } }
+    if (id.startsWith('set-')) { const k = id.slice(4), S = SETS[k]; return S && { id, set: k, inside: S.inside, room: S.room, name: S.name, size: S.size, tall: S.tall, flat: S.flat, at: S.now, g: this.w.rooms[S.room]?.zone[k] } }
     const e = this.w.decor.get(id), D = DECOR[e?.d?.preset]; return D?.size ? { id, room: e.room, name: D.name.toLowerCase(), size: D.size, tall: D.tall, flat: D.flat, bought: true, price: D.price, where: D.where, seat: D.seat, at: e.pose ?? { x: e.d.x, z: e.d.z, k: quarter(e.d.rot) }, g: e.g } : null
   }
   all() { return [...Object.keys(SETS).map((k) => `set-${k}`), ...this.w.decor.keys()].map((id) => this.piece(id)).filter((p) => p?.g && this.w.rooms[p.room]?.ready) }
   /** What stands on a piece, and goes where it goes. */
   riders(P) {
     if (P.flat) return []; const [x0, z0, x1, z1] = cover(P.size, P.at)
-    return [...this.w.hands.items.values()].filter((i) => { const p = i.g.position; return i.room === P.room && !i.gone && !i.fly && p.x > x0 - 0.02 && p.x < x1 + 0.02 && p.z > z0 - 0.02 && p.z < z1 + 0.02 && p.y > P.tall * 0.4 })
+    return [...this.w.hands.items.values()].filter((i) => { const p = i.g.position; return i.room === P.room && !i.gone && !i.fly && p.x > x0 - 0.02 && p.x < x1 + 0.02 && p.z > z0 - 0.02 && p.z < z1 + 0.02 && p.y > (P.inside ? 0.01 : P.tall * 0.4) })
   }
   /** Puts a piece somewhere, with `list` on top of it. Only the look of it: see `settle`. */
   shift(P, to, list = []) {
@@ -76,12 +101,34 @@ export class Sets {
   }
   /** It stays there: what you bump into, where you sit, the light, and where the things on it belong. */
   settle(P, from, list = []) {
-    const w = this.w, to = P.at, k = (to.k - from.k + 4) % 4, q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (k * Math.PI) / 2), [x0, z0, x1, z1] = cover(P.size, from), go = (p) => { const [a, b] = spun(k, p.x - from.x, p.z - from.z); p.x = to.x + a; p.z = to.z + b }, on = (p) => !P.flat && p.x > x0 - 0.02 && p.x < x1 + 0.02 && p.z > z0 - 0.02 && p.z < z1 + 0.02 && p.y > P.tall * 0.4
+    const w = this.w, to = P.at, k = (to.k - from.k + 4) % 4, q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (k * Math.PI) / 2), [x0, z0, x1, z1] = cover(P.size, from), go = (p) => { const [a, b] = spun(k, p.x - from.x, p.z - from.z); p.x = to.x + a; p.z = to.z + b }, on = (p) => !P.flat && p.x > x0 - 0.02 && p.x < x1 + 0.02 && p.z > z0 - 0.02 && p.z < z1 + 0.02 && p.y > (P.inside ? 0.01 : P.tall * 0.4)
     for (const i of w.hands.items.values()) if (i.home?.room === P.room && !i.decor && on(i.home.p)) { go(i.home.p); i.home.q.premultiply(q) }
     for (const i of list) { w.hands.moved(i); if (i.decor) { const g = i.g; w.hooks.moved?.(i.decor, { room: P.room, x: g.position.x, y: g.position.y, z: g.position.z, rot: (new THREE.Euler().setFromQuaternion(g.quaternion, 'YXZ').y * 180) / Math.PI }) } }
     w.grub.carry(P.room, on, go)
     if (P.set) { this.#write(P.set, to); SETS[P.set].done = to; P.g.userData.stood = to; this.#lights(P.set) } else if (!P.flat) w.house.put(P.id, P.room, cover(P.size, to))
     w.pets.clear(P.room, cover(P.size, to), P.flat); this.#floor(P.room)
+  }
+  /** While a room is built: takes the parts of a drawing that lie inside a piece's outline, and gives them to that piece. `turn`: how the drawing itself is stood in the room. */
+  carve(room, K, turn) {
+    const o = this.w.rooms[room], b = new THREE.Box3(), list = Object.entries(SETS).filter(([, S]) => S.carve && S.room === room); if (!list.length) return
+    const cuts = list.map(([k, S]) => [k, outline(S), new Kit(K.M)])
+    for (const [bin, all] of Object.entries(K.bins)) {
+      K.bins[bin] = all.filter((g) => { g.computeBoundingBox(); b.copy(g.boundingBox); if (turn) b.applyMatrix4(turn); const c = cuts.find((q) => q[1].containsBox(b)); if (!c) return true; if (turn) g.applyMatrix4(turn); (c[2].bins[bin] ??= []).push(g); return false })
+      if (!K.bins[bin].length) delete K.bins[bin]
+    }
+    for (const [k, , kit] of cuts) if (Object.keys(kit.bins).length) o.zone[k].add(kit.build())
+  }
+  /** And whatever was put there separately: doors, drawers, a lamp. What can be picked up isn't fixed to it, and stays out. */
+  gather(room) {
+    const o = this.w.rooms[room], b = new THREE.Box3(), b2 = new THREE.Box3(), list = Object.entries(SETS).filter(([, S]) => S.carve && S.room === room), own = new Set(Object.keys(SETS).map((k) => o.zone[k])); if (!list.length) return
+    o.scene.updateMatrixWorld(true); const back = o.root.matrixWorld.clone().invert()
+    for (const [k, S] of list) if (S.whole) o.zone[k].attach(o.zone[S.whole])
+    const from = [...o.root.children, ...['bed', 'desk'].flatMap((z) => o.zone[z]?.children ?? [])]
+    for (const g of from) {
+      if (own.has(g) || Object.values(o.zone).includes(g) || g.isLight || g.userData.loose || g.userData.air || !(g.isMesh || g.isGroup)) continue
+      b.makeEmpty(); g.traverseVisible((m) => m.geometry && !m.isInstancedMesh && (m.geometry.boundingBox ?? m.geometry.computeBoundingBox(), b.union(b2.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)))); b.applyMatrix4(back); if (b.isEmpty()) { if (g !== this.w.deskThings) continue; o.zone.study.attach(g); continue }
+      const hit = list.find(([, S]) => outline(S, 0.1).containsBox(b)); if (hit) o.zone[hit[0]].attach(g)
+    }
   }
   onRug(room, x, z) { for (const P of this.all()) if (P.flat && P.room === room) { const [a, b, c, d] = cover(P.size, P.at); if (x > a && x < c && z > b && z < d) return true } return false }
   first(k) { return homeOf(SETS[k]) }
@@ -91,6 +138,7 @@ export class Sets {
   #lights(id) {
     const w = this.w, l = w.rooms[SETS[id].room].L, at = (p) => stood(id, p)
     if (id === 'lamp' && l.lamp) { l.lamp.position.set(...at([8.76, 1.46, 0.98])); l.lamp.target.position.set(l.lamp.position.x, 0, l.lamp.position.z).lerp(new THREE.Vector3(4.6, 0, 2.7), 0.25) }
+    if (id === 'study') w.setDesk(w.want.desk)
     if (id === 'dine' && l.main) { l.main.position.set(...at([3.6, 1.71, 3.5])); w.lampT = null }
   }
   /* ------------------------------------------------------------ may it stand here? */
@@ -116,7 +164,7 @@ export class Sets {
     if (h.leaf.some((l) => l.room === room && hit(l.r)) || Object.values(DOORS).some((o) => (o.a === room || o.b === room) && hit([o.mid[0] - (o.along[0] * o.w) / 2 - o.n[0] ** 2 * (WALL + 0.62), o.mid[1] - (o.along[1] * o.w) / 2 - o.n[1] ** 2 * (WALL + 0.62), o.mid[0] + (o.along[0] * o.w) / 2 + o.n[0] ** 2 * (WALL + 0.62), o.mid[1] + (o.along[1] * o.w) / 2 + o.n[1] ** 2 * (WALL + 0.62)]))) return 'A door opens there'
     // stand it there for a moment, and see whether you could still get about
     const feet = P.set ? SETS[P.set].was.things.map(([, o]) => { const s = stood(P.set, [o.stand[0], 0, o.stand[1]], to); return [s[0], s[2]] }) : [front(P, to)]
-    const things = P.set ? SETS[P.set].things : null, back = own.map((k) => m.s.find((q) => q.key === k)).filter(Boolean), try1 = (on) => { for (const k of own) h.put(k, room, null); if (on) h.put('trial', room, [x0, z0, x1, z1]); const l = this.#cut(room, things); if (on && P.set !== 'low' && (P.seat || P.set) && !feet.some((f) => { const q = toWorld(room, ...f), c = h.near(...q), p = c && h.at(...c); return p && h.room(...p) === room && Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.35 })) l.add('feet'); h.put('trial', room, null); return l }
+    const things = P.set ? SETS[P.set].things : null, back = own.map((k) => m.s.find((q) => q.key === k)).filter(Boolean), try1 = (on) => { for (const k of own) h.put(k, room, null); if (on) h.put('trial', room, [x0, z0, x1, z1]); const l = this.#cut(room, things); if (on && P.set !== 'low' && (P.seat || things) && !feet.some((f) => { const q = toWorld(room, ...f), c = h.near(...q), p = c && h.at(...c); return p && h.room(...p) === room && Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.35 })) l.add('feet'); h.put('trial', room, null); return l }
     const before = try1(false), after = try1(true); for (const q of back) h.back(room, q)
     if (after.has('feet')) return 'You couldn’t get to it there'
     if ([...after].some((id) => !before.has(id))) return 'You couldn’t get past'
@@ -136,6 +184,7 @@ export class Sets {
     } return out
   }
 }
+const outline = (S, more = 0.012) => new THREE.Box3(new THREE.Vector3(S.at[0] - S.size[0] / 2 - more, -0.02, S.at[1] - S.size[1] / 2 - more), new THREE.Vector3(S.at[0] + S.size[0] / 2 + more, (S.high ?? S.tall + 0.03), S.at[1] + S.size[1] / 2 + more))
 /** In front of a seat. */
 const front = (P, to) => { const [a, b] = spun(to.k, 0, P.size[1] / 2 + 0.32); return [to.x + a, to.z + b] }
 export const STEP = 0.1, snap = (v) => Math.round(v / STEP) / 10
