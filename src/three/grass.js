@@ -38,7 +38,7 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
   float r1 = gh(id * 1.13 + seed * 7.), r2 = gh(id * 2.71 + seed * 3.), r3 = gh(id * 3.37 + seed * 5.), r4 = gh(id * 4.91 + seed * 11.);
   at += (cl.xy - .5) * ${(CLUMP * 2 * 0.4).toFixed(3)} * r3;
   vec3 base = vec3(at.x, land.g * .5 - .25 - .012, at.y), eye = cameraPosition - uRoot, to = eye - base; float d = length(to);
-  float k = 1. / (1. + max(0., d - 2.) * .3), live = smoothstep(0., .14, k * 1.14 - (id + .5) / uN), H = land.r * ${TALL.toFixed(2)} * (.62 + .76 * r1) * (.72 + .56 * cl.a) * live;
+  float k = 1. / (1. + max(0., d - 2.) * .3), live = smoothstep(0., .14, k * 1.14 - (id + .5) / uN), H = land.r * ${TALL.toFixed(2)} * (.45 + 1.05 * r1 * r1 + .25 * r2) * (.6 + .8 * cl.a) * live;
   if (H > .012) {
     float t = position.y, a = cl.b * 6.2832 + (r2 - .5) * 2.4, s = uWind.z; vec2 f = vec2(sin(a), cos(a));
     // gusts: the slow noise bends the quick one, and both drift the way the wind blows
@@ -49,16 +49,16 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
     vec3 b = vec3(o.x * .22, up * .64, o.y * .22) * H, c = vec3(o.x, up, o.y) * H, along = normalize(mix(b, c - b, t) + vec3(0., 1e-4, 0.));
     // a blade seen edge-on turns a little to show itself, or the lawn would thin out where you look along it
     vec3 side = vec3(f.y, 0., -f.x), cs = normalize(vec3(to.z, 0., -to.x)); float e = dot(side, cs); side = normalize(mix(side, cs * (e < 0. ? -1. : 1.), .65 * (1. - smoothstep(.1, .75, abs(e)))));
-    float w = max((.0034 + .0024 * r2) * uWide / pow(k, .72) * (.8 + H * 1.6), d * uPix * .85) * (1. - .55 * t * t); vFar = smoothstep(1.5, 8., d);
+    float w = max((.0024 + .0019 * r2) * uWide / pow(k, .72) * (.8 + H * 1.6), d * uPix * .85) * (1. - .55 * t * t); vFar = smoothstep(1.5, 8., d);
     grown = base + b * 2. * t * (1. - t) + c * t * t + side * position.x * w;
     vec3 n = cross(side, along); if (n.y < 0.) n = -n; n = normalize(n + side * position.x * .6);
     objectNormal = normalize(mix(n, vec3(0., 1., 0.), .4 + .55 * smoothstep(1.2, 7., d)));
-    vec3 lush = mix(vec3(.052, .145, .018), vec3(.115, .235, .030), cl.a), sunny = vec3(.225, .315, .046), dry = vec3(.40, .34, .13);
+    vec3 lush = mix(vec3(.050, .082, .022), vec3(.105, .135, .040), cl.a), sunny = vec3(.285, .305, .105), dry = vec3(.42, .35, .18);
     // four greens, in drifts and tufts: deep blue green, clover, olive, young yellow green. Now and then a dry one
-    vec3 cool = vec3(.034, .150, .062), olive = vec3(.150, .190, .030); float drift = gn(at * .55 + 11.), tuft = cl.a + (r4 - .5) * .55 * (1. - .6 * vFar);
-    vTint = mix(lush, sunny, clamp(land.b * .75 + (r4 - .5) * .3 * (1. - vFar), 0., .9)); vTint = mix(vTint, cool, .75 * smoothstep(.52, .82, drift * .6 + tuft * .45)); vTint = mix(vTint, olive, .6 * (1. - smoothstep(.12, .38, drift * .5 + tuft * .5))); if (r1 * r2 > .8) vTint = mix(vTint, dry, .35 * (1. - .7 * vFar));
+    vec3 cool = vec3(.058, .115, .066), olive = vec3(.205, .205, .068); float drift = gn(at * .55 + 11.), tuft = cl.a + (r4 - .5) * .55 * (1. - .6 * vFar);
+    lush *= 1.45; vTint = mix(lush, sunny, clamp(land.b * .75 + (r4 - .5) * .3 * (1. - vFar), 0., .9)); vTint = mix(vTint, cool, .75 * smoothstep(.52, .82, drift * .6 + tuft * .45)); vTint = mix(vTint, olive, .6 * (1. - smoothstep(.12, .38, drift * .5 + tuft * .5))); if (r1 * r2 > .62) vTint = mix(vTint, dry, .6 * (1. - .6 * vFar) * (.4 + .6 * position.y));
     vTint *= 1. + smoothstep(.45, 1.05, gust) * min(1., s * 1.6) * .75 * t; // the back of a bent blade catches the light: that is the wave you see run over a field
-    vTint = mix(vTint, vec3(.125, .225, .036), .5 * vFar); // further off the greens come together: a quiet place for the eye, and the detail stays near you
+    vTint = mix(vTint, vec3(.165, .195, .068), .4 * vFar); // further off the greens come together: a quiet place for the eye, and the detail stays near you
     if (uDap > .01) vTint *= dappled(at + uRoot.xz - base.y * ${DOWN}, uDap);
   } }
 #ifdef USE_TANGENT
@@ -91,7 +91,7 @@ export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
     s.vertexShader = HEAD + s.vertexShader.replace('#include <beginnormal_vertex>', GROW).replace('#include <begin_vertex>', 'vec3 transformed = grown;')
     s.fragmentShader = 'uniform float uWet, uSnow; uniform vec4 uDay; varying vec3 vTint; varying float vUp, vFar;\n' + s.fragmentShader
       // dark between the blades, light at the tips; far off that would be finer than a pixel, so it evens out
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vTint, vec3(.17, .31, .09) * dot(vTint, vec3(1.9)) , .3) * mix(mix(vec3(.2, .3, .34), vec3(1.3), smoothstep(-.05, .95, vUp)), vec3(.62, .68, .66) + .5 * vUp, vFar) * mix(1., .92, uWet); ' + DAYLIT + WHITE('smoothstep(-.35, .3, vUp)'))
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = vTint * mix(mix(vec3(.24, .27, .28), vec3(1.35), smoothstep(-.05, .95, vUp)), vec3(.62, .68, .66) + .5 * vUp, vFar) * mix(1., .92, uWet); ' + DAYLIT + WHITE('smoothstep(-.35, .3, vUp)'))
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
       // sun comes through it when you look toward the light
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

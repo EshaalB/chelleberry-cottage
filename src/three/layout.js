@@ -13,6 +13,7 @@ export const SHOTS = {
   'see-sofa': { room: 'living', eye: [7.05, 1.7, 1.75], look: [5.25, 0.4, 3.5], fov: 52 },
   'see-wood': { room: 'living', eye: [4.3, 1.65, 3.3], look: [6.9, 0.8, 0.5], fov: 56 },
   'see-window': { room: 'living', eye: [3.75, 1.55, 3.1], look: [3.75, 1.35, 0], fov: 52 },
+  'see-door': { room: 'hall', eye: [1.0, 1.6, 3.4], look: [1.02, 1.2, 0], fov: 58 },
   'see-walls': { room: 'living', eye: [2.6, 1.65, 4.6], look: [5.2, 1.2, 0], fov: 62 },
   'see-floor': { room: 'living', eye: [1.9, 1.7, 4.4], look: [3.5, 0, 2.0], fov: 60 },
   'see-fire': { room: 'living', eye: [6.6, 1.45, 3.45], look: [8.8, 1.15, 3.5], fov: 56 },
@@ -44,6 +45,7 @@ export const SEATS = {
   table: { room: 'kitchen', top: 0.49, eye: [3.6, 1.13, 4.15], look: [3.67, 0.78, 3.35], chair: 'chair', side: 1 },
   table2: { room: 'kitchen', top: 0.49, eye: [3.6, 1.13, 2.85], look: [3.53, 0.78, 3.65], chair: 'chair2', side: -1 },
   lookout: { room: 'porch', top: 2.985, eye: [3.98, 3.66, -2.1], look: [1.2, 3.2, -6] },
+  porchseat: { room: 'porch', top: 0.49, eye: [-0.9, 1.14, -0.4], look: [-0.2, 1.42, -8] },
   glade: { room: 'porch', top: -2.25, eye: [-3.62, -1.62, -5.62], look: [1.6, -1.2, -2.6] },
   bench: { room: 'garden', top: 0.46, eye: [-3.52, 1.12, 4.72], look: [-2.9, 0.5, 8.6] },
   mat: { room: 'garden', eye: [-4.25, 0.86, 13.37], look: [-3.6, 0.5, 8.4], top: 0.053, cross: true },
@@ -88,7 +90,7 @@ export const moved = (room, [x, y, z]) => (room === 'living' ? [far(x), y, z] : 
 const widened = (d) => { if (d.v >= 3) return d; const [x, y, z] = moved(d.room, d.v === 2 ? [d.x, d.y, d.z] : grown(d.room, [d.x, d.y, d.z])); return { ...d, x, y, z, v: 3 } }
 // the mantelpiece is lower now, with the television close over it: what stood on it stands on the sideboard
 const lowered = (d) => (d.room === 'living' && !d.face && Math.abs(d.y - 1.23) < 0.03 && d.z > 2.7 && d.z < 4.4 ? { ...d, x: clamp(7.34 + (d.z - 3.19) * 0.58, 6.95, 7.9), y: 0.647, z: 5.2 } : d)
-export const upgradeDecor = (list) => { const l = Array.isArray(list) && list.some((d) => d.v >= 4) ? list : hung(settled(list).map(widened).map(lowered)); return l.map((d) => (d.v >= 5 ? d : turned(d))).map(drawnOut).filter(evened).map(across).map(windowed).map((d) => (d.v >= 9 ? d : { ...d, z: d.face ? d.z : flush(d.room, [d.x, d.y, d.z])[2], v: 9 })).map(turnedRound).map((d) => { if (d.v >= 11) return d; const [x, y, z] = d.face ? [d.x, d.y, d.z] : seated(d.room, [d.x, d.y, d.z]); return { ...d, x, y, z, v: 11 } }).filter((d) => !(d.v < 12 && d.id === 'd-monstera' && Math.hypot(d.x - 4.9, d.z - 0.72) < 0.3)).map((d) => (d.v < 13 && d.room === 'hall' && d.face === 's' && Math.abs(d.x - 1.02) < 0.8 ? { ...d, x: 0, z: 4.3, face: 'w' } : d)).map((d) => ({ ...d, v: DECOR_VERSION })) } // v13: the back door is where the end wall's picture was // v12: the big plant went, to leave the lounge room to breathe
+export const upgradeDecor = (all) => { const list = Array.isArray(all) ? all.filter((d) => d && typeof d === 'object') : all, l = Array.isArray(list) && list.some((d) => d.v >= 4) ? list : hung(settled(list).map(widened).map(lowered)); return l.map((d) => (d.v >= 5 ? d : turned(d))).map(drawnOut).filter(evened).map(across).map(windowed).map((d) => (d.v >= 9 ? d : { ...d, z: d.face ? d.z : flush(d.room, [d.x, d.y, d.z])[2], v: 9 })).map(turnedRound).map((d) => { if (d.v >= 11) return d; const [x, y, z] = d.face ? [d.x, d.y, d.z] : seated(d.room, [d.x, d.y, d.z]); return { ...d, x, y, z, v: 11 } }).filter((d) => !(d.v < 12 && d.id === 'd-monstera' && Math.hypot(d.x - 4.9, d.z - 0.72) < 0.3)).map((d) => (d.v < 13 && d.room === 'hall' && d.face === 's' && Math.abs(d.x - 1.02) < 0.8 ? { ...d, x: 0, z: 4.3, face: 'w' } : d)).map((d) => ({ ...d, v: DECOR_VERSION })) } // v13: the back door is where the end wall's picture was // v12: the big plant went, to leave the lounge room to breathe
 /** Doors moved when the lounge and the kitchen changed sides. What hung where one is now hangs at the end of the hall, or further along in the kitchen. */
 const turnedRound = (d) => (d.v >= 10 ? d : { ...d, ...(d.room === 'hall' && d.face === 'w' && Math.abs(d.z - 2.35) < 0.8 ? { x: 1.02, z: 5.4, face: 's' } : d.room === 'kitchen' && d.face === 'e' && Math.abs(d.z - 2.35) < 0.8 ? { z: 3.7 } : null), v: 10 })
 /** The bench went back to the window, and the plant beside it. */

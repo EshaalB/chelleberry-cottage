@@ -27,7 +27,8 @@ void main() {
   diffuseColor.rgb *= uLift;
   if (uWear > .01) {
     #ifdef USE_MAP
-    diffuseColor.rgb *= uGrain > .2 ? mix(vCalm, texture2D(map, vMapUv).rgb, uGrain * .8) : vCalm;
+    if (uPat > 9.5) { vec3 t = texture2D(map, vMapUv).rgb; diffuseColor.rgb = t.ggb + diffuse * max(0., t.r - t.g) * 1.25; }
+    else diffuseColor.rgb *= uPat > 8.5 ? texture2D(map, vMapUv).rgb : uGrain > .2 ? mix(vCalm, texture2D(map, vMapUv).rgb, uGrain * .8) : vCalm;
     #endif
     // boards and bricks as lines, cloth as its pattern, and the corners of the room in shade: the same picture as everywhere else, with less arithmetic
     if (uPat > 4.5 && uPat < 7.5) { vec2 s = uPat > 6.5 ? vec2(.225, .075) : uPat > 5.5 ? vec2(1.7, .135) : vec2(99., .094), c = (uPat > 5.5 && uPat < 6.5 ? vPat.yx : vPat) / s; float row = floor(c.y); c.x += uPat > 6.5 ? mod(row, 2.) * .5 : odd(vec2(row, 1.7));
@@ -75,7 +76,8 @@ function lighten(m) {
   if (m.userData.simple || !m.isMeshStandardMaterial || ['water', 'pond', 'running'].includes(m.customProgramCacheKey())) return
   const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.userData.simple = true
   m.onBeforeCompile = (s, r) => {
-    was.call(m, s, r); Object.assign(s.uniforms, around); const painted = s.uniforms.uWear
+    was.call(m, s, r); Object.assign(s.uniforms, around); if (m.userData.shade) s.uniforms.uLift = { value: s.uniforms.uLift.value.clone().multiply(new THREE.Vector3(...m.userData.shade)) } // trees cast no shade here
+    const painted = s.uniforms.uWear
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#include <lights_pars_begin>\nvarying vec3 vLit; uniform vec3 uAbove, uBelow;' + (painted ? '\nvarying vec3 vCalm;\n#ifdef USE_MAP\nuniform sampler2D map;\n#endif' : '')).replace(/\}\s*$/, (painted ? '\n#ifdef USE_MAP\nvCalm = textureLod(map, vMapUv, 10.).rgb;\n#endif\n' : '') + LIGHT)
     s.fragmentShader = (painted ? '#define PAINTED\n' : '') + (key.startsWith('lawn') ? '#define LAWN\n' : '') + FRAGMENT
   }

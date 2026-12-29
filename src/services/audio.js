@@ -28,7 +28,8 @@ const REC = {
 }
 const STEPS = { wood: ['wood', 0.5], rug: ['carpet', 0.5], tile: ['stone', 0.34], stone: ['stone', 0.42], grass: ['grass', 0.4] }
 
-const DEFAULTS = { master: 0.7, sfx: 0.8, steps: 0.6, rain: 0.6, fire: 0.6, wind: 0.5, clock: 0.35, brown: 0.35, birds: 0.4, crickets: 0.4, muted: false }
+const VOICES = new Set(['meow', 'mew', 'trill', 'purr', 'bark', 'whine', 'pant', 'sniff', 'thump-foot'])
+const DEFAULTS = { master: 0.7, sfx: 0.8, pets: 0.8, steps: 0.6, rain: 0.6, fire: 0.6, wind: 0.5, clock: 0.35, brown: 0.35, birds: 0.4, crickets: 0.4, muted: false }
 const EXTRAS = ['rain', 'brown', 'birds', 'crickets'] // ones you can leave playing wherever you are
 const FLOOR = { wood: [820, 0.06, 0.05, 150, 0.32], rug: [380, 0.03, 0.07, 95, 0.2], tile: [2000, 0.05, 0.03, 210, 0.2], stone: [1600, 0.05, 0.04, 170, 0.24], grass: [3000, 0.035, 0.13, 90, 0.08] }
 
@@ -51,7 +52,7 @@ class AudioEngine {
       this.ctx = new Ctx()
       this.master = this.ctx.createGain(); this.master.gain.value = 0; this.master.connect(this.ctx.destination)
       this.bus = {}
-      for (const n of ['sfx', 'steps', 'rain', 'fire', 'wind', 'clock', 'brown', 'birds', 'crickets']) {
+      for (const n of ['sfx', 'pets', 'steps', 'rain', 'fire', 'wind', 'clock', 'brown', 'birds', 'crickets']) {
         const g = (this.bus[n] = this.ctx.createGain())
         g.gain.value = this.levels[n]
         g.connect(this.master)
@@ -61,7 +62,7 @@ class AudioEngine {
       even.threshold.value = -22; even.ratio.value = 3; even.attack.value = 0.004; even.release.value = 0.18
       this.desk = low; low.connect(high).connect(even).connect(this.master); this.rooms = {}
       for (const [n, sec, dark] of [['room', 0.42, 2600], ['tiles', 1.1, 5200]]) { const c = this.ctx.createConvolver(), g = this.ctx.createGain(); c.buffer = this.#echo(sec, dark); g.gain.value = 0; even.connect(c).connect(g).connect(this.master); this.rooms[n] = g }
-      for (const n of ['sfx', 'steps']) { this.bus[n].disconnect(); this.bus[n].connect(this.desk) }
+      for (const n of ['sfx', 'pets', 'steps']) { this.bus[n].disconnect(); this.bus[n].connect(this.desk) }
       this.#applyLevels()
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
@@ -283,7 +284,7 @@ class AudioEngine {
   play(name, o = {}) {
     if (this.levels.muted || !(name === 'tick' || name === 'step' ? this.ctx : this.ensure()) || document.hidden) return
     this.heard = performance.now()
-    const ctx = this.ctx, bus = this.bus[name === 'step' ? 'steps' : name === 'tick' ? 'clock' : 'sfx'], g = ctx.createGain()
+    const ctx = this.ctx, bus = this.bus[name === 'step' ? 'steps' : name === 'tick' ? 'clock' : VOICES.has(name) ? 'pets' : 'sfx'], g = ctx.createGain()
     let out = g, end = g
     g.gain.value = o.gain ?? 1
     if (o.muffle) end = end.connect(this.#filter('lowpass', 18000 * Math.pow(0.02, o.muffle), 0.3))

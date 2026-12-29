@@ -14,6 +14,9 @@ import { audio } from '../services/audio'
 const nameOf = (d) => (d.kind === 'photo' ? 'Your photo' : DECOR[d.preset]?.name ?? 'Decoration')
 const surface = (d) => (d.kind === 'photo' ? 'wall' : DECOR[d.preset]?.on ?? 'stand')
 
+/** Bought, or moved, from above: see DollView. */
+const furniture = (d) => d.kind === 'set' || Boolean(DECOR[d.preset]?.price)
+
 export default function Decorate({ decor, setDecor, onClose, first = null }) {
   const { key, toast, reportError } = useApp()
   const { world } = useWorld()
@@ -47,7 +50,7 @@ export default function Decorate({ decor, setDecor, onClose, first = null }) {
     } catch (e) { e instanceof ImageError ? toast(e.message, 'error') : reportError(e, 'That photo couldn’t be saved') } finally { setBusy(false); if (file.current) file.current.value = '' }
   }
   const remove = () => { setDecor((l) => l.filter((d) => d.id !== sel)); setSel(null); if (item.kind === 'photo') deleteImage(item.imageId).catch(reportError) }
-  const reset = () => { const ph = decor.filter((d) => d.kind === 'photo'); setDecor(DECOR_DEFAULT); setSel(null); setSure(false); ph.forEach((p) => deleteImage(p.imageId).catch(() => {})) }
+  const reset = () => { const ph = decor.filter((d) => d.kind === 'photo'); setDecor([...DECOR_DEFAULT, ...decor.filter(furniture)]); setSel(null); setSure(false); ph.forEach((p) => deleteImage(p.imageId).catch(() => {})) }
 
   const drag = useRef(null)
   const handlers = (d) => ({
@@ -78,7 +81,7 @@ export default function Decorate({ decor, setDecor, onClose, first = null }) {
 
   return (
     <div className="decorate">
-      <div className="spots">{world && decor.filter((d) => d.room === world.place).map((d) => <Spot key={d.id} id={`decor-${d.id}`} target={world.decor.get(d.id)?.g} label={nameOf(d)} showLabel={false} className={`movable ${sel === d.id ? 'is-selected' : ''}`} {...handlers(d)} />)}</div>
+      <div className="spots">{world && decor.filter((d) => d.room === world.place && !furniture(d)).map((d) => <Spot key={d.id} id={`decor-${d.id}`} target={world.decor.get(d.id)?.g} label={nameOf(d)} showLabel={false} className={`movable ${sel === d.id ? 'is-selected' : ''}`} {...handlers(d)} />)}</div>
       <div className="strip is-tall" role="group" aria-label="Decorate">
         <div className="strip-head"><h2>{item ? nameOf(item) : 'Decorate'}</h2><button type="button" className="btn primary" onClick={onClose}>Done</button></div>
         {item ? (
@@ -96,9 +99,9 @@ export default function Decorate({ decor, setDecor, onClose, first = null }) {
             <div className="picks">
               <button type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Preparing' : 'Your photo'}</button>
               <input ref={file} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
-              {Object.entries(DECOR).map(([id, d]) => <button key={id} type="button" className="btn" onClick={() => add(id)}>{d.name}</button>)}
+              {Object.entries(DECOR).filter(([, d]) => !d.price).map(([id, d]) => <button key={id} type="button" className="btn" onClick={() => add(id)}>{d.name}</button>)}
             </div>
-            {sure ? <div className="row"><span>Remove your additions and put everything back?</span><button type="button" className="btn" onClick={reset}>Put it back</button><button type="button" className="link" onClick={() => setSure(false)}>Cancel</button></div>
+            {sure ? <div className="row"><span>Take down your additions and hang everything where it was? Furniture stays.</span><button type="button" className="btn" onClick={reset}>Put it back</button><button type="button" className="link" onClick={() => setSure(false)}>Cancel</button></div>
               : <button type="button" className="link" onClick={() => setSure(true)}>Restore the original house</button>}
           </>
         )}

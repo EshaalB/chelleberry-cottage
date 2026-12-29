@@ -1,6 +1,6 @@
 // Hot food, all of it halal: burgers, pizza, fried chicken, and desi dishes in bowls with roti. Made here, piece by piece.
 import * as THREE from 'three'
-import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm } from './geo'
+import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm, baked } from './geo'
 import { kit } from './fittings'
 import { COLD } from './plan'
 import { roti as rotiTop } from './desi'
@@ -13,7 +13,7 @@ function fried(K, size, seed, o = {}) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + fbm(x * 2.1 + seed, y * 2.1 + z * 1.7, seed, 3) * 0.24 + fbm(x * 8 + seed, z * 8 + y * 5, seed + 4, 2) * 0.13
     p.setXYZ(i, x * k * size[0], y * k * size[1], z * k * size[2] + bend * x * x * size[2])
   }
-  g.computeVertexNormals(); K.add(g, 'wax', o.col ?? ['#d58a35', '#cc7f2c', '#dc9440'][seed % 3], { p: [0, size[1], 0], ...o })
+  g.computeVertexNormals(); K.add(baked(g, ['#efbf74', '#cf8433', '#8a4a1a'], { up: 0.25, size: 0.007, base: 0.3 }), 'wax', '#fff', { p: [0, size[1], 0], ...o })
 }
 const tender = (M, i) => kit(M, (K) => fried(K, [0.052, 0.013, 0.019], i + 2)), strip = (M, i) => kit(M, (K) => fried(K, [0.05, 0.0095, 0.0105], i + 12))
 const drumstick = (M, i) => kit(M, (K) => {
@@ -26,27 +26,26 @@ const samosa = (M) => kit(M, (K) => {
     const a = 1 - v, b = v * (1 - u), c = v * u, x = A[0][0] * a + A[1][0] * b + A[2][0] * c, z = A[0][1] * a + A[1][1] * b + A[2][1] * c, m = Math.min(1, 27 * a * b * c), swell = Math.pow(m, 0.42)
     return V((top ? -1 : 1) * x, top ? 0.007 + swell * 0.031 + fbm(x * 90, z * 90, 2, 3) * 0.004 * m : 0.007 - swell * 0.006, z)
   }, { lu: 0.05, lv: 0.05 })
-  const shade = (g) => { const p = g.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color('#f0c47c'), b = new THREE.Color('#c07a34'), t = new THREE.Color(); for (let i = 0; i < p.count; i++) t.copy(a).lerp(b, Math.min(1, Math.max(0, 0.42 + fbm(p.getX(i) * 60, p.getZ(i) * 60, 8, 3) * 1.1 - (p.getY(i) - 0.02) * 9))).toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.userData.shaded = true; return g }
-  K.add(shade(put(true)), 'wax', '#fff'); K.add(shade(put(false)), 'wax', '#fff')
+  for (const s of [true, false]) K.add(baked(put(s), ['#f3cf8c', '#d0903f', '#94521f'], { up: 0.3, size: 0.014, base: 0.12 }), 'wax', '#fff')
   // the seam, crimped, and the fold down the back
   K.add(tube(Array.from({ length: 23 }, (_, i) => { const t = i / 22; return [-0.044 + t * 0.088, 0.0075 + (i % 2) * 0.0024, -0.031 - (i % 2) * 0.0022] }), 0.0034, { seg: 90, rs: 7 }), 'wax', '#cd8a42')
   K.add(tube([[0.004, 0.012, 0.045], [0.009, 0.031, 0.014], [0.014, 0.034, -0.008], [0.02, 0.014, -0.03]], 0.0021, { seg: 26, rs: 6 }), 'wax', '#d79a50')
 })
 const burger = (M, beef) => kit(M, (K) => {
   const R = 0.041, r = rng(beef ? 7 : 3), frill = (y, R0, col) => K.add(sheet(56, 3, (u, v) => { const a = u * PI * 2; return V(Math.cos(a) * R0 * (0.7 + v * 0.36), y + Math.sin(a * 9) * 0.0028 * v - v * v * 0.003, Math.sin(a) * R0 * (0.7 + v * 0.36)) }, { lu: 0.25, lv: 0.02 }), 'leaf', col)
-  K.add(lathe([[0, 0], [R * 0.86, 0], [R, 0.006], [R * 0.98, 0.013], [R * 0.93, 0.0145], [0, 0.0145]], { seg: 44, smooth: 12 }), 'wax', '#dc9b4c')
+  K.add(lathe([[0, 0], [R * 0.86, 0], [R, 0.006], [R * 0.98, 0.013], [R * 0.93, 0.0145], [0, 0.0145]], { seg: 44, smooth: 12 }), 'wax', '#e6b877')
   frill(0.0175, R, '#8fbf4e')
   if (beef) K.add(lathe([[0, 0], [R * 0.95, 0], [R * 1.03, 0.005], [R * 1.01, 0.011], [R * 0.94, 0.0135], [0, 0.0135]], { seg: 44, wobble: 0.05 }), 'wax', '#6b3a22', { p: [0, 0.0175, 0] }); else fried(K, [R * 1.0, 0.0075, R * 0.97], 5, { p: [0, 0.0245, 0] })
   K.add(box(R * 1.72, 0.0022, R * 1.72, { r: 0.001 }), 'wax', '#f5b83a', { p: [0, 0.0325, 0], r: [0, 0.5, 0] }) // its corners hang over the edge
   for (let i = 0; i < 4; i++) { const a = 0.5 + PI / 4 + i * PI / 2, q = R * 1.06; K.add(box(0.013, 0.0022, 0.013, { r: 0.001 }), 'wax', '#f5b83a', { p: [Math.cos(a) * q, 0.0295, Math.sin(a) * q], r: [0, -a, -0.75] }) }
   for (let i = 0; i < 2; i++) K.add(cyl(0.021, 0.021, 0.004, 26), 'wax', '#d2432c', { p: [(i - 0.5) * 0.035, 0.036, (i - 0.5) * 0.02] })
-  K.add(lathe([[0, 0], [R * 0.95, 0], [R * 1.02, 0.004], [R * 0.99, 0.013], [R * 0.82, 0.0225], [R * 0.5, 0.0295], [0, 0.032]], { seg: 48, smooth: 22 }), 'wax', '#d98d3b', { p: [0, 0.0385, 0] })
+  K.add(baked(lathe([[0, 0], [R * 0.95, 0], [R * 1.02, 0.004], [R * 0.99, 0.013], [R * 0.82, 0.0225], [R * 0.5, 0.0295], [0, 0.032]], { seg: 48, smooth: 22 }), ['#f2d5a0', '#d08a40', '#9c5722'], { up: 0.75, size: 0.03, base: 0.05 }), 'wax', '#fff', { p: [0, 0.0385, 0] })
   for (let i = 0; i < 30; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 30) * R * 0.72, y = 0.0705 - (q / R) ** 2.4 * 0.022; K.add(new THREE.SphereGeometry(0.0016, 8, 6).scale(1.5, 0.6, 1), 'wax', '#fbf0d4', { p: [Math.cos(a) * q, y, Math.sin(a) * q], r: [0, r(6.3), 0] }) }
 })
 const pizza = (M) => kit(M, (K) => {
   const R = 0.115, r = rng(21), at = (k0, k1) => { const a = r(6.283), q = R * Math.sqrt(r(k0 * k0, k1 * k1)); return [Math.cos(a) * q, Math.sin(a) * q] }
-  K.add(lathe([[0, 0], [R - 0.004, 0], [R, 0.005], [R - 0.001, 0.012], [R - 0.007, 0.0165], [R - 0.014, 0.0145], [R - 0.019, 0.0095], [0, 0.009]], { seg: 72, smooth: 20, wobble: 0.018 }), 'wax', '#d99a4e')
-  K.add(lathe([[R - 0.0165, 0.0092], [R - 0.021, 0.0104], [0, 0.0104]], { seg: 72, wobble: 0.03 }), 'wax', '#c9452a'); K.add(lathe([[R - 0.024, 0.01], [R - 0.031, 0.0118], [0, 0.0118]], { seg: 72, wobble: 0.06 }), 'wax', '#f4c55a')
+  K.add(baked(lathe([[0, 0], [R - 0.004, 0], [R, 0.005], [R - 0.001, 0.012], [R - 0.007, 0.0165], [R - 0.014, 0.0145], [R - 0.019, 0.0095], [0, 0.009]], { seg: 110, smooth: 26, wobble: 0.018 }), ['#f3d8a4', '#d9984c', '#6e3a18'], { up: 0.3, size: 0.016, base: 0.18 }), 'wax', '#fff')
+  K.add(lathe([[R - 0.0165, 0.0092], [R - 0.021, 0.0104], [0, 0.0104]], { seg: 72, wobble: 0.03 }), 'wax', '#c9452a'); K.add(baked(lathe([[R - 0.024, 0.01], [R - 0.031, 0.0118], [0, 0.0118]], { seg: 90, smooth: 40, wobble: 0.06 }), ['#fbeab4', '#f0c25c', '#b96a2a'], { up: 0, size: 0.015, base: 0.32 }), 'wax', '#fff')
   for (let i = 0; i < 16; i++) { const [x, z] = at(0, 0.62), s = r(0.008, 0.014); K.add(new THREE.SphereGeometry(1, 16, 8).scale(s, 0.0022, s * r(0.7, 1)), 'wax', '#fbe3a0', { p: [x, 0.0116, z] }) }
   for (let i = 0; i < 13; i++) { const [x, z] = at(0.12, 0.7); K.add(new THREE.IcosahedronGeometry(0.0082, 2).scale(1.3, 0.55, 0.9), 'wax', ['#d9914a', '#c87a36'][i % 2], { p: [x, 0.0145, z], r: [r(0.4), r(6.3), 0] }) } // chicken
   for (let i = 0; i < 10; i++) { const [x, z] = at(0.15, 0.7); K.add(new THREE.TorusGeometry(0.0095, 0.0017, 7, 18, 3.6), 'wax', i % 2 ? '#5f9a3a' : '#d8482a', { p: [x, 0.0138, z], r: [PI / 2, 0, r(6.3)] }) }

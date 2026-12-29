@@ -5,7 +5,8 @@ import { Space } from './space'
 import { COLD, ROOMS, DOORS, toWorld, toLocal, vector, point, side } from './plan'
 import { GARDEN } from './garden'
 import { BATH, TOWEL_HOOK } from './bath'
-import { SINK, DINE, HOB } from './kitchen'
+import { SINK, HOB } from './kitchen'
+import { SETS as HOUSE } from './sets'
 import { spill } from './fittings'
 import { ripple } from './weather'
 import { DISP, RACK, SERVED, slot, soil, holds } from './dishes'
@@ -634,7 +635,7 @@ export class Hands {
     for (let r = 0; r < far; r += r < 0.6 ? 0.035 : 0.09) for (let i = 0; i < (r ? 14 : 1); i++) {
       const a = (i / 14) * 6.2832, p = x + Math.cos(a) * r, q = z + Math.sin(a) * r, h = s.under(p, q, y + 0.04)
       if (h === null || Math.abs(h - y) > (it.soft ? 0.07 : 0.03) || this.#closed(room, p, h + 0.01, q) || this.#never(room, p, h, q) || !s.fits(p, h, q, it.soft ? it.r * 0.6 : Math.min(it.r, it.thin ?? 9), it.tall, it.soft ? 0.05 : 0.008) || near.some(([m, n, t, lo, hi]) => Math.hypot(p - m, q - n) < t + Math.min(it.r, it.thin ?? 9) && h < hi - 0.004 && h + it.tall > lo)) continue
-      if (room === this.w.place && h < 0.5 && !this.#seen(room, p, h + it.tall, q)) continue
+      if (room === this.w.place && !this.w.doll.out && h < 0.5 && !this.#seen(room, p, h + it.tall, q)) continue
       return [p, h + 0.0008, q]
     }
     return null
@@ -647,7 +648,7 @@ export class Hands {
   /** Is what you made in your hand, or standing on the kitchen table? */
   get atTable() {
     const it = this.items.get('cup')
-    return Boolean(it && (this.has('cup') || (it.room === 'kitchen' && Math.hypot(it.g.position.x - DINE.x, it.g.position.z - DINE.z) < 0.55 && it.g.position.y > 0.6)))
+    return Boolean(it && (this.has('cup') || (it.room === 'kitchen' && Math.hypot(it.g.position.x - HOUSE.dine.now.x, it.g.position.z - HOUSE.dine.now.z) < 0.55 && it.g.position.y > 0.6)))
   }
 
   /* ------------------------------------------------------------ where it can go */
@@ -666,7 +667,7 @@ export class Hands {
     const o = this.w.rooms[id]; if (!o?.ready || !o.root) return null
     if (this.spaces[id]?.ready || this.spaces[id]?.asked) return null
     const q = (this.spaces[id] = new Space(ROOMS[id].size, ROOMS[id].out ? 0.05 : 0.025)), leave = new Set([...this.items.values()].map((i) => i.g)), w = this.w
-    for (const e of w.decor.values()) leave.add(e.g)
+    for (const e of w.decor.values()) if (!P.DECOR[e.d?.preset]?.size) leave.add(e.g) // furniture is as solid as the rest
     for (const c of SHUT[id] ?? []) if (c[0] && w.parts[c[0]]) leave.add(w.parts[c[0]].g)
     for (const p of ['chair', 'chair2', 'deskchair', 'dispenser', 'cutlery', 'hall-drawer', 'robe-drawer', 'bedside', 'shower-door']) if (w.parts[p]) leave.add(w.parts[p].g)
     if (w.deskThings) leave.add(w.deskThings); if (w.meal) leave.add(w.meal)
@@ -685,14 +686,14 @@ export class Hands {
       out.push([x, z, Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 * 0.88, box.min.y, box.max.y])
     }
     for (const it of this.items.values()) if (it.room === room && !it.gone && it !== this.held?.it) add(it.g, it.box)
-    for (const e of w.decor.values()) if (e.room === room && P.DECOR[e.d?.preset]?.on === 'floor') add(e.g)
+    for (const e of w.decor.values()) if (e.room === room && P.DECOR[e.d?.preset]?.on === 'floor' && !P.DECOR[e.d.preset].size) add(e.g)
     if (room === 'living') w.deskThings?.children.forEach((g) => add(g)); if (room === 'kitchen' && w.meal) add(w.meal)
     return out
   }
   /** Where would it go, from where you are looking? direct: you are looking right at the place. */
   #aim(dir) {
     const w = this.w, room = w.place, s = this.space(room), it = this.held.it; if (!s) return null
-    const cam = w.cam, [ox, oz] = toLocal(room, cam.position.x, cam.position.z), o = V3(ox, cam.position.y, oz), d = vector(room, (dir ?? cam.getWorldDirection(V3())).toArray())
+    const eye = w.cam.position, [ox, oz] = toLocal(room, eye.x, eye.z), o = V3(ox, eye.y, oz), d = vector(room, (dir ?? w.cam.getWorldDirection(V3())).toArray())
     if (this.oRoom !== room) { this.oRoom = room; this.near = this.#others(room) }
     const wall = (x, y, z) => this.#closed(room, x, y, z), hit = s.ray(o, d, REACH, wall)
     let x, y, z, direct = false
@@ -836,6 +837,19 @@ export class Hands {
 
   /* ------------------------------------------------------------ doing it */
   #shade(it, on) { it.g.traverse((m) => { if (m.isMesh) m.castShadow = on && m.userData.cast }); near(it.g, this.w, !on) }
+  /** From outside, with the house in front of you like a doll's house: you hold it by the pointer, not in your hand. */
+  grasp(it) {
+    const w = this.w; if (this.held || this.busy || it.fly || !it.room) return false
+    const g = it.g; it.last = { room: it.room, p: g.position.clone(), q: g.quaternion.clone(), away: it.away }
+    const on = this.#riders(it); if (on.length) { it.riders = on.map((k) => ({ it: k, home: !k.away })); for (const k of on) { g.attach(k.g); k.room = null; k.away = true; k.last = null } }
+    const at = g.getWorldPosition(V3()); it.off = V3((it.box.min.x + it.box.max.x) / 2, it.box.min.y, (it.box.min.z + it.box.max.z) / 2).sub(at); w.dirty.add(it.room); it.room = null; it.away = true; this.#shade(it, false); this.ahead(g); return true
+  }
+  hover(it, room, p) { const root = this.w.rooms[room].root; this.#lift(it.g, root); it.g.position.copy(root.worldToLocal(point(room, p).sub(it.off))) }
+  release(it, to) {
+    const w = this.w, l = it.last; if (to) this.hover(it, to.room, [to.x, to.y, to.z]); else { this.#lift(it.g, w.rooms[l.room].root); it.g.position.copy(l.p); it.g.quaternion.copy(l.q); it.away = l.away }
+    const room = (it.room = to?.room ?? l.room), g = it.g; this.#unload(it, room); this.#shade(it, true); this.#box(it); w.dirty.add(room)
+    if (it.decor && to) w.hooks.moved?.(it.decor, { room, x: g.position.x, y: g.position.y, z: g.position.z, rot: (new THREE.Euler().setFromQuaternion(g.quaternion, 'YXZ').y * 180) / Math.PI })
+  }
   take(id) {
     const w = this.w, it = this.items.get(id); if (!it || this.held || this.busy || it.fly) return
     if (cooks(it) && !it.keep) { const over = this.#riders(it).at(-1); if (over) return this.take(over.id) } // from the top of the heap
@@ -1297,7 +1311,7 @@ export class Hands {
     this.grime = Object.fromEntries(Object.entries(grime ?? {}).filter(([, v]) => v >= 0 && v <= 1))
     for (const it of this.items.values()) if (it.holds) it.in = null
     for (const it of this.items.values()) if (it.dish) this.#soil(it, this.grime[it.id] ?? it.mess ?? 0)
-    this.saved = Object.fromEntries(Object.entries(s ?? {}).filter(([, a]) => !(a[0] === 'living' && a[1] > 2.5 && a[1] < 4.1 && a[3] > 4.9 && a[2] > 0.5) && !(a[0] === 'living' && a[1] < 0.3 && a[3] > 4.6 && a[2] > 0.3))) // the wardrobe is narrower than it was
+    this.saved = Object.fromEntries(Object.entries(s ?? {}).filter(([, a]) => a && !(a[0] === 'living' && a[1] > 2.5 && a[1] < 4.1 && a[3] > 4.9 && a[2] > 0.5) && !(a[0] === 'living' && a[1] < 0.3 && a[3] > 4.6 && a[2] > 0.3))) // the wardrobe is narrower than it was
     this.eaten = Object.fromEntries(Object.entries(eaten ?? {}).filter(([k, v]) => edible(k) && Array.isArray(v) && v[1] === today() && v[0] > 0))
     for (const k of Object.keys(eaten ?? {})) if (!this.eaten[k]) delete this.saved[k]
     this.settle() } // baked and picked again overnight
@@ -1348,3 +1362,5 @@ function chomp(w, e, crumbs = e?.crumb) {
 }
 /** Over the near edge of the sink, down in front of the tap, then in under it with the lid open. */
 export const FILL = [[SINK.x, 1.03, 0.52], [SINK.x, 0.712, 0.41], [SINK.x, 0.712, 0.262]]
+// pressed again while it was already leaving your hand: there is nothing left to do it with
+for (const k of ['warm', 'brown', 'milk', 'away', 'over', 'fill', 'wash', 'draw', 'run', 'tip', 'empty', 'pour']) { const f = Hands.prototype[k]; Hands.prototype[k] = async function (...a) { if (this.held) return f.apply(this, a) } }

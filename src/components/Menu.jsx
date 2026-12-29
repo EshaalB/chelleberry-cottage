@@ -36,6 +36,7 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
       <Card title="Walk to a room" also="go porch deck hall living kitchen bathroom garden">
         <div className="rooms">{HOUSE.map((id) => <button key={id} type="button" className="btn" aria-current={id === place ? 'location' : undefined} onClick={() => { onClose(); world?.visit(id) }}>{ROOMS[id].name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())}</button>)}</div>
         {things.length > 0 && <details><summary>Something in this room</summary><div className="rooms">{things.map((t) => <button key={t.id} type="button" className="btn" onClick={async () => { onClose(); if (await world.approach(t)) onOpen(t) }}>{world.label(t)}</button>)}</div></details>}
+        {line('See the house from above', 'Turn it round, move things and step into any room', () => onOpen({ id: 'doll', now: true }))}
         {line('Take a photo', null, () => onOpen({ id: 'photo' }))}
       </Card>
   )
@@ -54,7 +55,7 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
   return <Settings title={APP_NAME} first={{ goals: 'goals', pets: 'pets' }[page]} onClose={onClose} walk={walk} leave={onLeave} more={[
     { id: 'goals', name: 'Goals', hint: 'What to do next', node: <Goals onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} /> },
     { id: 'custom', name: 'Customize', hint: 'You, your clothes, pets, the house and the weather', kids: [
-      { id: 'you', name: 'You', hint: 'Skin, hair and hands', rows: true, node: <You /> },
+      { id: 'you', name: 'You', hint: 'Your hands, skin and cardigan', rows: true, node: <You /> },
       { id: 'clothes', name: 'Clothes', hint: 'What you have on, and what is clean', node: <Clothes done={onClose} /> },
       { id: 'pets', name: 'Pets', hint: 'Names, looks and who is home', node: <Pets cage={page === 'pets'} done={onClose} setWho={setWho} /> },
       { id: 'house', name: 'House', hint: 'Furniture, colours and decorations', rows: true, node: house },

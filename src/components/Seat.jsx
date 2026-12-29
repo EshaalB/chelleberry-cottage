@@ -1,3 +1,4 @@
+import { pads } from '../services/options'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Spot, useWorld } from '../app/WorldProvider'
 import { audio } from '../services/audio'
@@ -7,7 +8,8 @@ import { DRINK, FOOD } from './Kitchen'
 import { useApp } from '../app/AppProvider'
 import { alarm, clock, hhmm, naps, nextAt } from '../services/clock'
 
-const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', charpai: 'On the charpai', lookout: 'In the treetop', glade: 'In the clearing', pond: 'In the pond', tub: 'In the bath' }
+const SEAT = { E: 'A', W: 'B', F: 'X', C: 'Y', Q: 'LB', R: 'RB', T: 'View' } // the same keys on a controller; the rest are chosen with the cross
+const WORDS = { deskchair: 'At the desk', sofa: 'By the fire', windowseat: 'By the window', bed: 'Lying down', toilet: 'Sitting down', table: 'At the kitchen table', bench: 'On the bench', charpai: 'On the charpai', lookout: 'In the treetop', glade: 'In the clearing', porchseat: 'On the porch', pond: 'In the pond', tub: 'In the bath' }
 const SOUND = { table: 'chair', deskchair: 'chair', tub: 'watering', pond: 'splash' }, UP = { tub: 'Get out', pond: 'Get out', toilet: 'Get up' }
 /** Sitting down. Nothing on screen but a way to get up, whatever you brought with you, and the television if you can see it. */
 export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served, setServed }) {
@@ -108,9 +110,9 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
       if (document.pointerLockElement === n) document.exitPointerLock()
     }
   }, [world, onClose])
-  const K = ({ children }) => (coarse ? null : <kbd>{children}</kbd>)
+  const K = ({ children }) => (coarse ? null : !pads.on ? <kbd>{children}</kbd> : SEAT[children] ? <kbd>{SEAT[children]}</kbd> : null)
   return (
-    <section className="closeup" role="dialog" aria-label={WORDS[id]}>
+    <section className="closeup" role="dialog" aria-label={WORDS[id] ?? 'Sitting down'}>
       <div className="look" ref={el} />
       {!shut && ['toilet', 'tub'].includes(id) && list.filter((t) => !t.extra).map((t) => {
         const target = world.target(t)

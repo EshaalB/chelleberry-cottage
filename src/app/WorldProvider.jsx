@@ -4,6 +4,7 @@ import { useApp } from './AppProvider'
 import { audio } from '../services/audio'
 import { options } from '../services/options'
 import { settings } from '../services/storage'
+import { controller } from '../services/controller'
 
 /** The graphics chip was reset (too much asked of it, or the phone needed it): start again by itself. A second time within two minutes, on a lighter level. */
 function again() {
@@ -47,7 +48,7 @@ export function WorldProvider({ children }) {
         await w.build((k, what) => !gone && setProgress({ k, what }))
         if (gone) return w.dispose()
         onSize() // the phone may have been turned while the house was being built
-        w.hooks.sound = (name, o) => audio.play(name, o)
+        w.hooks.sound = (name, o) => { audio.play(name, o); controller.feel(name) }
         w.hooks.air = (mix) => { audio.air(mix); audio.stand(w.place) }
         w.sensitivity = settings.get('look-speed', 1); w.invert = settings.get('look-invert', false)
         w.on(() => bump((n) => n + 1))
@@ -70,6 +71,8 @@ export function WorldProvider({ children }) {
       if (w?.ready) w.dispose()
     }
   }, [started])
+
+  useEffect(() => (world ? controller.start(world) : undefined), [world])
 
   useEffect(() => {
     if (!world) return

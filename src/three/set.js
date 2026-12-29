@@ -380,16 +380,29 @@ export function hearth(K) {
   const { cx, w, d, open, brick: T } = HEARTH, ox = open.w / 2
   // breast: brick surround below the mantel, limewashed plaster above
   const side = (w - open.w) / 2
-  for (const s of [-1, 1]) K.add(box(side, T, d, { r: 0.004, grain: 'x' }), 'brick', '#fff', { p: [cx + s * (ox + side / 2), T / 2, d / 2] })
+  for (const s of [-1, 1]) K.add(box(side, T, d, { r: 0.004, grain: 'x' }), 'plaster', '#a99d8a', { p: [cx + s * (ox + side / 2), T / 2, d / 2] })
   const top = open.y + open.h
-  K.add(box(open.w + 0.002, T - top - 0.13, d, { r: 0.002 }), 'brick', '#fff', { p: [cx, top + 0.13 + (T - top - 0.13) / 2, d / 2] })
-  // soldier course over the opening
-  for (let i = 0; i < 10; i++) {
-    const bw = open.w / 10
-    K.add(box(bw - 0.008, 0.125, d - 0.004, { r: 0.004 }), 'paper', new THREE.Color('#7d4c3a').multiplyScalar(0.85 + ((i * 37) % 10) * 0.035), { p: [cx - ox + bw * (i + 0.5), top + 0.0625, d / 2 + 0.003] })
-  }
+  K.add(box(open.w + 0.002, T - top - 0.13, d, { r: 0.002 }), 'plaster', '#a99d8a', { p: [cx, top + 0.13 + (T - top - 0.13) / 2, d / 2] })
+  // one long stone carries the wall over the opening
+  K.add(box(open.w + 0.3, 0.13, 0.06, { r: 0.018, seg: 2 }), 'stone', '#b8ac98', { p: [cx, top + 0.068, d - 0.004] })
   K.add(box(open.w, 0.12, d - 0.03, { r: 0 }), 'paper', '#6b6357', { p: [cx, top + 0.0625, d / 2 - 0.01] })
-  K.add(box(w - 0.12, 3.64 - T, d - 0.05, { r: 0.004 }), 'plaster', '@wall', { p: [cx, (3.64 + T) / 2, (d - 0.05) / 2] })
+  K.add(box(w - 0.12, 3.64 - T, d - 0.05, { r: 0.004 }), 'plaster', '#b5a996', { p: [cx, (3.64 + T) / 2, (d - 0.05) / 2] })
+  // field stone, laid in rough courses from the hearth to the roof, and round the corner on both sides
+  {
+    const r = rng(17), face = (a, b, at, far) => {
+      for (let y = 0.055; y < 3.6;) {
+        const h = r(0.1, 0.23), low = y + h / 2 < T; let x = a - (far ? 0 : r(0.1))
+        while (x < b - 0.02) {
+          const l = Math.min(r(0.13, 0.42), b - x), m = x + l / 2, q = Math.min(h, 3.62 - y)
+          if (l > 0.05 && !(y < T + 0.12 && y + h > T - 0.005) && !(!far && low && y < top + 0.14 && x + l > cx - ox && x < cx + ox)) at(Math.max(a, x), Math.min(b, x + l), y, q, low, new THREE.Color('#efe0c4').lerp(new THREE.Color('#b9a78c'), r(1)).multiplyScalar(r(0.92, 1.1)))
+          x += l
+        }
+        y += h
+      }
+    }
+    face(cx - w / 2 + 0.06, cx + w / 2 - 0.06, (a, b, y, h, low, c) => K.add(box(b - a - 0.014, h - 0.014, 0.05, { r: 0.024, seg: 2 }), 'stone', c, { p: [(a + b) / 2, y + h / 2, (low ? d : d - 0.05) - 0.012 + r(0.008)], r: [0, 0, r(-0.018, 0.018)] }))
+    for (const s of [-1, 1]) face(0.02, d - 0.07, (a, b, y, h, low, c) => K.add(box(0.05, h - 0.014, b - a - 0.014, { r: 0.016, seg: 2 }), 'stone', c, { p: [cx + s * (low ? w / 2 - 0.008 : w / 2 - 0.068), y + h / 2, (a + b) / 2] }), true)
+  }
   // firebox, sooted
   K.add(box(open.w, open.h + 0.1, 0.02, { r: 0 }), 'brick', '#3a302b', { p: [cx, open.y + open.h / 2, 0.03] })
   for (const s of [-1, 1]) K.add(box(0.012, open.h + 0.1, d - 0.03, { r: 0, grain: 'z' }), 'brick', '#3d332d', { p: [cx + s * (ox - 0.004), open.y + open.h / 2, d / 2 - 0.02] })
@@ -447,16 +460,23 @@ export function rug(K, cx, cz, w, d, bands, ry, seed) {
         const x = (u - 0.5) * w, z = (e * d) / 2 + fbm(x * 2, seed, 0, 2) * 0.012
         return V(x, y(x, z) * (e > 0 ? 1 - v : v), z)
       }, { lu: w, lv: 0.01 }), 'rug', bands[0][1])
+      fringe(K, w, d, seed)
+    })
+  }
+/** The loose ends of the warp, at both ends of a rug. */
+function fringe(K, w, d, seed) {
       const r = rng(seed)
       for (const e of [-1, 1]) for (let i = 0; i < d * 58; i++) {
         const z = ((i + 0.5) / (d * 58) - 0.5) * d, x = (e * w) / 2
         K.add(tube([[x, 0.012, z], [x + e * 0.03, 0.006, z + r(-0.005, 0.005)], [x + e * r(0.055, 0.075), 0.003, z + r(-0.012, 0.012)]], 0.0022, { seg: 4, rs: 4 }), 'rug', '#cbbda3')
       }
-    })
-  }
+}
 const N = '#5a5661', C = '#c4b698', RR = '#8b5648'
 export const runner = (K) => rug(K, 1.02, 3.0, 0.78, 2.5, [[0.06, RR], [0.03, C], [0.08, N], [0.03, C], [0.6, RR], [0.03, C], [0.08, N], [0.03, C], [0.06, RR]], 0, 9)
+export const RUG = { x: 5.9, z: 3.5, w: 2.8, d: 2.1 }
+/** The big red one by the fire, knotted in diamonds. */
 export function sofaRug(K) {
-  rug(K, 5.9, 3.5, 2.2, 1.9, [[0.06, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.09, '@rug'], [0.012, C], [0.536, '@rug'], [0.012, C], [0.09, '@rug'], [0.02, C], [0.03, '@rug*0.5'], [0.02, C], [0.06, '@rug']], 0, 11)
+  const { x, z, w, d } = RUG
+  K.at({ p: [x, 0, z] }, () => { K.add(sheet(56, 42, (u, v) => { const X = (u - 0.5) * w, Z = (v - 0.5) * d, e = Math.min(1, 9 * Math.min(u, 1 - u, v, 1 - v)); return V(X, 0.004 + e * (0.01 + Math.max(0, fbm(X * 1.4 + 11, Z * 1.8, 3, 3)) * 0.012), Z) }, { lu: 1, lv: 1 }), 'kilim', '@rug'); fringe(K, w, d, 11) })
 }
 export { OAK, OAKD, WALNUT, DARK, CREAM, LINEN, WOOL, ROSE, CLOTH }

@@ -272,6 +272,15 @@ export function tint(g, color) {
 }
 
 /** Collects pieces and merges them by material, so a whole corner is a handful of draw calls. */
+/** Something out of an oven or a pan: pale where the heat didn't reach, gold, then brown. cols: those three. up: how much more the top has caught than the foot. size: how wide its blisters are, in metres. */
+export function baked(g, cols, { up = 0.7, size = 0.012, base = 0.15 } = {}) {
+  g = norm(g); g.computeBoundingBox(); const { min, max } = g.boundingBox, p = g.attributes.position, n = p.count, a = new Float32Array(n * 3), c = cols.map((q) => new THREE.Color(q)), t = new THREE.Color(), H = Math.max(1e-4, max.y - min.y), k = 1 / size
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i) * k, y = p.getY(i) * k, z = p.getZ(i) * k, h = (p.getY(i) - min.y) / H, v = Math.min(1, Math.max(0, base + up * h * h + fbm(x, y + 3, z, 3) * 0.55 + Math.max(0, fbm(x * 0.35 + 9, y * 0.35, z * 0.35, 2)) * 0.5))
+    ;(v < 0.5 ? t.copy(c[0]).lerp(c[1], v * 2) : t.copy(c[1]).lerp(c[2], v * 2 - 1)).toArray(a, i * 3)
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData.shaded = true; return g
+}
 export class Kit {
   constructor(M) {
     this.M = M

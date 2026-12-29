@@ -4,7 +4,7 @@ import { V, box, cyl, lathe, round, tube, sheet, pillow, fbm, rng, xf } from './
 import { windowSet, bookshelf, hearth, sofaRug } from './set'
 import { shellOf, floorPlane, vault, casement } from './shell'
 import { carcass, drawer, hinged, kit, tray } from './fittings'
-import { ROOMS, WINDOWS, MORE, SWAP, ROOMY } from './plan'
+import { ROOMS, WINDOWS, MORE, SWAP, ROOMY, SCREEN } from './plan'
 import * as BD from './bedroom'
 import { living as lived, halo } from './cosy'
 
@@ -16,13 +16,35 @@ export function zoned(zone, [x, y, z]) { const o = ZONE[zone]; return V(x, y, z)
 export const zdir = (zone, [x, y, z]) => V(x, y, z).applyAxisAngle(yAx, ZONE[zone].r)
 
 export function livingShell(K) {
-  floorPlane(K, ROOMS.living.size, 'floor', '@floor')
-  shellOf(K, 'living', { ceiling: false })
+  floorPlane(K, ROOMS.living.size, 'slate', '@floor')
+  shellOf(K, 'living', { ceiling: false, finish: 'oak', mat: 'pine' })
+  corner(K); frame(K)
+}
+/** The end you sleep in: an open oak screen between it and the rest of the room.
+ *  The screen stops short of the line from the pillow to the television. */
+function corner(K) {
+  const { x, z0, z1, h } = SCREEN
+  for (const z of [z0 + 0.03, z1 - 0.03]) K.add(box(0.07, h, 0.06, { r: 0.006, grain: 'y' }), 'wood', '#d8b083', { p: [x, h / 2, z] })
+  for (const y of [0.09, h - 0.04]) K.add(box(0.06, 0.07, z1 - z0, { r: 0.006, grain: 'z' }), 'wood', '#d8b083', { p: [x, y, (z0 + z1) / 2] })
+  for (let i = 1; i < 11; i++) K.add(box(0.045, h - 0.16, 0.026, { r: 0.004, grain: 'y', seg: 1 }), 'wood', '#e6c398', { p: [x, h / 2 + 0.02, z0 + 0.03 + (i * (z1 - z0 - 0.06)) / 11] })
+}
+/** What holds the roof up where the bed ends and the room begins: two posts, the beam they carry, and a brace in each corner. You walk through it from one part to the other. */
+const FRAME = { x: SCREEN.x, W: 0.14, C: '#cfa678', Y: 2.5, a: 1.22, b: D - 0.07 }
+function frame(K) {
+  const { x, W, C, a, b } = FRAME
+  for (const [z, h] of [[a, 3.0], [b, 3.5]]) K.add(box(W, h, W, { r: 0.012, grain: 'y' }), 'wood', C, { p: [x, h / 2, z] }).add(box(W + 0.05, 0.07, W + (z === b ? 0.025 : 0.05), { r: 0.008 }), 'wood', C, { p: [x, 0.035, z - (z === b ? 0.0125 : 0)] })
+}
+/** The beam and its braces come off with the roof. */
+function tie(K) {
+  const { x, W, C, Y, a, b } = FRAME
+  K.add(box(W, 0.17, b - a, { r: 0.012, grain: 'z' }), 'wood', C, { p: [x, Y, (a + b) / 2] })
+  for (const [z, s] of [[a, 1], [b, -1]]) { const n = 14, curve = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, q = t * Math.PI / 2; return [0.05 + 0.6 * (1 - Math.cos(q)), Y - 0.72 + 0.66 * Math.sin(q)] }), o = new THREE.Shape([...curve.map(([u, v]) => new THREE.Vector2(u, v)), ...curve.reverse().map(([u, v]) => new THREE.Vector2(u - 0.02, v + 0.115))]) // sawn from a bent branch: thick in the middle, thin where it is let in
+    const g = new THREE.ExtrudeGeometry(o, { depth: 0.07, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 1 }); K.add(g, 'wood', C, { p: [x - s * 0.035, 0, z], r: [0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0] }) }
 }
 /** Over the desk: the wall there is an outside one. */
 function deskWindow(K) { const w = WINDOWS.desk; K.at({ p: [L, 0, D], r: [0, Math.PI, 0] }, () => casement(K, { ...w, x0: L - w.x1, x1: L - w.x0 }, { sill: 0.18 })) }
-export const roof = (M) => kit(M, (K) => vault(K, ROOMS.living.size[0], L))
-export const jobs = [[livingShell], [windowSet], [deskWindow], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug], [lounge], [lived], ...BD.jobs]
+export const roof = (M) => kit(M, (K) => { vault(K, ROOMS.living.size[0], L); tie(K) })
+export const jobs = [[livingShell], [windowSet], [deskWindow], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug, 'rug'], [lowTable, 'low'], [standLamp, 'lamp'], [lounge], [lived], ...BD.jobs]
 
 /* ------------------------------------------------------------------ sofa and what's in front of it */
 const S = { x: 4.58 + MORE - ROOMY, z: 3.5 }
@@ -76,7 +98,7 @@ export function sideboardParts(M) {
 export const LAMP = { x: 8.76, z: 0.98 }
 /** A small round table at your left hand when you sit on the sofa; the fruit stands on it. */
 export const TABLE = { x: 5.78 + MORE - ROOMY, z: 3.5, y: 0.4 }
-function lounge(K) {
+function lowTable(K) {
   const { x, z, y } = TABLE
   // low round table
   K.add(round([[0, 0], [0.44, 0], [0.455, 0.006], [0.455, 0.022], [0.44, 0.03], [0, 0.03]], 64), 'wood', '@wood', { p: [x, y - 0.03, z] })
@@ -84,7 +106,8 @@ function lounge(K) {
     const a = i * 2.094 + 0.4
     K.add(cyl(0.021, 0.014, y - 0.02, 16), 'wood', '@wood', { p: [x + Math.cos(a) * 0.3, (y - 0.02) / 2, z + Math.sin(a) * 0.3], r: [Math.sin(a) * -0.14, 0, Math.cos(a) * 0.14] })
   }
-
+}
+function lounge(K) {
   // sideboard on the south wall: a cupboard at each end, a drawer over an open shelf between them
   K.at({ p: [SIDE.x, 0, D], r: [0, Math.PI, 0] }, () => {
     const { w: W, h: H, d } = SIDE, c = '@wood*0.86', third = W / 3
@@ -100,7 +123,9 @@ function lounge(K) {
   })
   // the stool the worry bowl stands on, by the fire
   K.at({ p: [8.38, 0, 4.4] }, () => { K.add(round([[0, 0], [0.185, 0], [0.194, 0.008], [0.19, 0.03], [0, 0.026]], 48), 'wood', '@wood*0.9', { p: [0, 0.42, 0] }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; K.add(cyl(0.015, 0.011, 0.43, 14), 'wood', '@wood*0.8', { p: [Math.cos(a) * 0.135, 0.212, Math.sin(a) * 0.135], r: [Math.sin(a) * -0.13, 0, Math.cos(a) * 0.13] }) } })
-  // floor lamp in the corner beside the bookcase, across the room from the desk
+}
+/** In the corner beside the bookcase, across the room from the desk, until you move it. */
+function standLamp(K) {
   K.at({ p: [LAMP.x, 0, LAMP.z] }, () => {
     K.add(lathe([[0, 0], [0.14, 0], [0.142, 0.012], [0.03, 0.028], [0, 0.03]], { seg: 40 }), 'iron', '#3a3632')
     K.add(tube([[0, 0.02, 0], [0, 0.8, 0], [0, 1.43, 0]], 0.0095, { seg: 16, rs: 12 }), 'brass', '#8f7448')

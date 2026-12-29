@@ -63,4 +63,12 @@ for (const patch of [{room:{desk:{lamp:null}}},{diaries:[{...diary,createdAt:'in
   await assert.rejects(restoreBackup(key,{...full,...patch}))
 }
 assert.equal(commits,3)
+// furniture that was moved or bought, and the coins, go out and come back; damaged ones are refused and change nothing
+const sofa = { id:'set-sofa', kind:'set', preset:'sofa', room:'living', x:2.1, y:0, z:3.5, rot:90, scale:1, v:13 }, chair = { ...sofa, id:'d-1', kind:'preset', preset:'armchair', x:4 }, purse = { n:30, day:'2026-12-29', got:['cook'] }
+const home = { ...full, room:{ ...full.room, decor:[sofa,chair] }, preferences:{ ...full.preferences, purse } }
+await restoreBackup(key,await read(home))
+const again = await collectBackup(key), plain = v => JSON.parse(JSON.stringify(v))
+assert.deepEqual(plain(again.room.decor),[sofa,chair]); assert.deepEqual(plain(again.preferences.purse),purse)
+for (const patch of [{room:{decor:[{...sofa,x:'no'}]}},{room:{decor:[{...sofa,rot:null}]}},{room:{decor:[{...sofa,room:'attic'}]}},{room:{decor:[sofa,sofa]}},{preferences:{purse:{n:-5,got:[]}}},{preferences:{purse:{n:5}}}]) await assert.rejects(read({...home,...patch}))
+assert.equal(commits,4)
 console.log('Backup regressions passed')

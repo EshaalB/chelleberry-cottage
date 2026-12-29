@@ -11,7 +11,7 @@ const FORMAT = 'm-hut-backup' // the first name of the game; it stays, or older 
 const VERSION = 2
 const preferences = [
   'garden', 'served', 'care', 'options', 'keys', 'audio', 'calm', 'time', 'sky',
-  'mouse-look', 'look-speed', 'look-invert', 'start-at', 'walked', 'alarm', 'last-game',
+  'mouse-look', 'look-speed', 'look-invert', 'start-at', 'walked', 'purse', 'alarm', 'last-game',
   ...['jar', 'cairn', 'ice', 'lamps', 'rings', 'shelf'].map(id => 'best-' + id),
 ]
 const personal = ['goals', 'focus-tasks']
@@ -125,6 +125,7 @@ function validate(data) {
     unique(room.decor)
     for (const d of room.decor) {
       check(Number.isFinite(d.x) && Number.isFinite(d.y) && (Number.isFinite(d.z) || (d.v == null && !d.room)))
+      if (d.kind === 'set') check(string(d.preset) && Number.isFinite(d.rot))
       if (d.v != null) check(Number.isInteger(d.v) && ['hall','living','bedroom','kitchen','bath','garden','porch'].includes(d.room))
     }
   }
@@ -143,6 +144,7 @@ function validate(data) {
   const p = data.preferences
   check(record(p) && record(data.personal))
   for (const k of ['keys', 'audio', 'options', 'garden', 'care']) if (k in p) check(record(p[k]))
+  if (p.purse) check(record(p.purse) && Number.isFinite(p.purse.n) && p.purse.n >= 0 && Array.isArray(p.purse.got))
   if (p.care) check(Array.isArray(p.care.done) && p.care.done.every(Number.isInteger))
   if (p.audio) for (const [k,v] of Object.entries(p.audio)) check(k === 'muted' ? typeof v === 'boolean' : Number.isFinite(v) && v >= 0 && v <= 1)
   if ('look-speed' in p) check(Number.isFinite(p['look-speed']) && p['look-speed'] >= 0.2 && p['look-speed'] <= 3)

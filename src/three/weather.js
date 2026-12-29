@@ -60,12 +60,7 @@ export const SKY = /* glsl */ `uniform vec3 uTop, uLow, uSun, uSunC; uniform flo
         c += mix(vec3(1., .86, .7), vec3(.8, .9, 1.), h(s + 5.)) * st * uStars * (1. - cl) * (.6 + 2.4 * r0);
         float sd = max(0., dot(d, normalize(uSun))); c += uSunC * (smoothstep(.9988, .9993, sd) * 9. + pow(sd, 90.) * .5 + pow(sd, 9.) * .12) * (1. - cl * .8);
         c = mix(c, mix(uLow * 1.12, uTop * 1.3 + uSunC * .12 * pow(sd, 3.), .4), cl * .75);
-        // two rows of trees beyond the fence, paler the further off
-        for (int i = 0; i < 2; i++) { float k = float(i); vec2 t = normalize(d.xz) * (7. - k * 2.);
-          float w = atan(d.z, d.x) * (9. + k * 5.) + k * 4., top = .135 - k * .04 + (n(vec2(w * .22, k * 9.)) - .5) * .11;
-          for (int j = 0; j < 3; j++) { float s = 1. + float(j) * 1.35, q = w * s + float(j) * 2.7, i0 = floor(q), e = fract(q) * 2. - 1.; top += sqrt(max(0., 1. - e * e)) * (.022 + .03 * h(vec2(i0, k + float(j)))) / s; }
-          top += (n(vec2(w * 26., k)) - .5) * .006;
-          c = mix(c, uLow * mix(vec3(.62, .7, .72), vec3(.24, .33, .27), k) * mix(vec3(1.), mix(vec3(1.35, 1.24, 1.3), vec3(2.3, 1.8, 2.5), k), uSnow) * (.86 + .28 * n(vec2(dot(t, vec2(17., 13.)), d.y * 60.))), (1. - smoothstep(-.004, .004, d.y - top))); }
+        c = mix(c, uLow * vec3(.2, .24, .2) + uTop * .06, (1. - smoothstep(.1, .24, d.y + (n(normalize(d.xz + 1e-4) * 9.) - .5) * .12)) * .8); // the wood, as the pond sees it: the land itself stands in front of this
         return c; }`
 /** Little rings where drops land. Returns a slope to tilt a surface by. */
 export const RINGS = /* glsl */ `

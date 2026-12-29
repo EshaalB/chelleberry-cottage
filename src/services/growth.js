@@ -15,7 +15,7 @@ export const START = { v: 3, wet: {}, rained: null, tree: {}, plots: Object.from
 ].flatMap((b, i) => b.map((c, n) => [`${i}-${n}`, c]).filter(([, c]) => c).map(([id, c]) => [id, old(c)]))) }
 const kept = (g) => Object.fromEntries(Object.entries(g.plots).filter(([, p]) => p.at > 0))
 /** The first version was three whole beds, and starts again. The second had something growing in the first bed: that is cleared for you, but whatever you sowed yourself stays where it is. */
-export const settled = (g) => (g?.v === 3 ? g : g?.v === 2 ? { ...g, v: 3, plots: { ...START.plots, ...kept(g) } } : START)
+export const settled = (g) => (!g?.plots || !g.wet ? START : g.v === 3 ? g : g.v === 2 ? { ...g, v: 3, plots: { ...START.plots, ...kept(g) } } : START)
 /** The next free place, your own bed first. */
 export const free = (g) => Array.from({ length: BEDS * PLOTS }, (_, i) => `${Math.floor(i / PLOTS)}-${i % PLOTS}`).find((id) => !g.plots[id])
 

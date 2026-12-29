@@ -9,10 +9,10 @@ import { audio } from '../services/audio'
 import { exportEverything, readBackupFile, restoreBackup, BackupError } from '../services/backup'
 import { storageEstimate } from '../services/db'
 import { goals } from '../services/goals'
-import { keys, LOOKS, options, PRESETS, TONES } from '../services/options'
+import { ACTIONS, keys, KNITS, LOOKS, options, pads, PRESETS, TONES } from '../services/options'
 import { settings } from '../services/storage'
-import { HAIR } from '../three/head'
 import { MODES, Pad, Touch } from './Pad'
+import { controller } from '../services/controller'
 import { OldPin } from './OldPin'
 
 /* what is being looked for. Lines that don't fit leave the page, and the cards that held only those go with them */
@@ -63,8 +63,8 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
     audio.play('tick'); const t = all ? null : tab
     if (!t || t === 'graphics') { options.preset('auto'); options.restore(['adapt', 'cap', 'look', 'bright', 'grain']) }
     if (!t || t === 'play') { options.restore(['fps', 'fov', 'bob', 'hud', 'hints', 'dot']); setCalm(false); goals.show(true) }
-    if (!t) { options.restore(['wind', 'body', 'skin', 'hair']); setWhen('now'); setSky('clear') }
-    if (!t || t === 'controls') { keys.reset(); for (const k of ['mouse-look', 'look-speed', 'look-invert']) settings.remove(k); if (world) { world.sensitivity = 1; world.invert = false } }
+    if (!t) { options.restore(['wind', 'body', 'skin', 'knit']); setWhen('now'); setSky('clear') }
+    if (!t || t === 'controls') { keys.reset(); options.restore(['pad', 'padlook', 'rumble']); for (const k of ['mouse-look', 'look-speed', 'look-invert']) settings.remove(k); if (world) { world.sensitivity = 1; world.invert = false } }
     if (!t || t === 'sound') audio.reset()
     setSure(false); setN((v) => v + 1)
   }
@@ -159,6 +159,21 @@ function Play() {
     </>
   )
 }
+/** Every action and its button. Choose one, then press the button you want on the controller. */
+function Buttons() {
+  const s = useOptions(), [wait, setWait] = useState(null)
+  useEffect(() => { if (!wait) return; controller.wait = (i) => { pads.bind(wait, i); setWait(null) }; return () => { controller.wait = null } }, [wait])
+  return (
+    <Card title="Controller" also="gamepad xbox playstation buttons vibration rumble stick remap">
+      <Slide label="Stick sensitivity" min={0.3} max={2.5} step={0.05} say={(v) => v.toFixed(2)} value={s.padlook} onChange={(padlook) => options.set({ padlook })} />
+      <Switch label="Vibration" note="A light touch when you set things down" value={s.rumble} onChange={(rumble) => options.set({ rumble })} />
+      {!controller.pad() ? <p className="note">Connect a controller and press any button on it. Its buttons can be changed here.</p> : <details><summary>Change buttons</summary>
+        {Object.keys(pads.map).map((a) => <button key={a} type="button" className="opt is-line" onClick={() => setWait(a)}><span>{a === 'menu' ? 'Menu' : ACTIONS.find(([id]) => id === a)[1]}</span><kbd>{wait === a ? 'Press a button' : pads.name(a)}</kbd></button>)}
+        <p className="note">The left stick walks and the right one looks. In menus they move the choice, with A to choose and B to go back.</p>
+      </details>}
+    </Card>
+  )
+}
 function Controls({ mode, setMode }) {
   const { world } = useWorld(), q = useContext(Find); useOptions()
   const [mouse, setMouse] = useState(() => settings.get('mouse-look', true)), [speed, setSpeed] = useState(() => settings.get('look-speed', 1)), [flip, setFlip] = useState(() => settings.get('look-invert', false))
@@ -175,6 +190,7 @@ function Controls({ mode, setMode }) {
         <Switch label="Invert up and down" value={flip} onChange={(v) => { settings.set('look-invert', v); setFlip(v); if (world) world.invert = v }} />
       </>}
       </Card>
+      <Buttons />
       {!world?.coarse && !q && <Card title="Show the keys for">
         <div role="radiogroup" aria-label="Show the keys for">{Object.entries(MODES).map(([id, [n]]) => <button key={id} type="button" className="opt" role="radio" aria-checked={mode === id} onClick={() => { audio.play('tick'); setMode(id) }}><span>{n}</span><i /></button>)}</div>
         <p className="note">Square brackets make the mouse slower and faster while you play.</p>
@@ -188,7 +204,7 @@ function Sound() {
     <>
       <Card title="Volume">
       <Switch label="All sound" value={!s.muted} onChange={() => audio.toggleMute()} />
-      {[['master', 'Main volume'], ['sfx', 'Objects'], ['steps', 'Footsteps'], ['rain', 'Rain'], ['wind', 'Wind'], ['fire', 'Fire'], ['clock', 'Clock']].map(([id, n]) => <Slide key={id} label={n} value={s[id]} off={s.muted} onChange={(v) => audio.setLevel(id, v)} />)}
+      {[['master', 'Main volume'], ['sfx', 'Objects'], ['pets', 'Pets'], ['steps', 'Footsteps'], ['rain', 'Rain'], ['wind', 'Wind'], ['fire', 'Fire'], ['clock', 'Clock']].map(([id, n]) => <Slide key={id} label={n} value={s[id]} off={s.muted} onChange={(v) => audio.setLevel(id, v)} />)}
       </Card>
       <Card title="Background sounds, in every room">
       {[['rain', 'Rain'], ['birds', 'Birds'], ['crickets', 'Crickets'], ['brown', 'Soft noise']].map(([id, n]) => <div key={id}><Switch label={n} value={s.playing[id]} onChange={(on) => audio.toggleAmbient(id, on)} />{id !== 'rain' && s.playing[id] && <Slide label={`${n} volume`} value={s[id]} onChange={(v) => audio.setLevel(id, v)} />}</div>)}
@@ -204,7 +220,9 @@ export function You() {
       <Switch label="Your hands and legs" value={s.body} onChange={(body) => options.set({ body })} />
       {s.body && <Pick label="You are" value={s.build} list={[['woman', 'A woman'], ['man', 'A man']]} onChange={(build) => options.set({ build })} />}
       {s.body && <Pick label="Skin" value={s.skin} list={TONES.map((n, i) => [i, n])} onChange={(skin) => options.set({ skin })} />}
-      {s.body && <Pick label="Hair" note="In the bathroom mirror" value={s.hair ?? (s.build === 'woman' ? 1 : 0)} list={HAIR.map((n, i) => [i, n])} onChange={(hair) => options.set({ hair })} />}
+      {s.body && <>
+        <Pick label="Cardigan" note="What you wear at home, over a shirt" value={s.knit} list={Object.entries(KNITS).map(([id, [n]]) => [id, n])} onChange={(knit) => options.set({ knit })} />
+      </>}
     </Card>
   )
 }

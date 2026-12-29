@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { rng } from './geo'
 import { canvasTex } from './fx'
-import { ROOMS, worldBox, toLocal } from './plan'
+import { ROOMS, worldBox, toLocal, toWorld } from './plan'
 import { DINE } from './kitchen'
 import { TABLE as T } from './living'
 
@@ -35,7 +35,7 @@ const looks = () => (art ??= Object.fromEntries([['dust', 5], ['spill', 9], ['mu
 
 export class Grub {
   constructor(world) { this.w = world; this.day = day(); this.k = { coffee: 0.75, tiles: 0.8, corner: 0.7, bathfloor: 0.6, mantel: 0.6 }; this.spills = []; this.marks = new Map() }
-  build(room) { for (const [id, r, p, s, name] of SPOTS) if (r === room) this.#mark(id, room, p, s, name, 'dust', '#cbc3b4'); this.spills.forEach((s) => s.room === room && this.#spill(s)) }
+  build(room) { for (const [id, r, p, s, name] of SPOTS) if (r === room) this.#mark(id, room, p, s, name, 'dust', '#a3957e'); this.spills.forEach((s) => s.room === room && this.#spill(s)) }
   #mark(id, room, p, [a, b], name, kind, col, ry = 0) {
     const o = this.w.rooms[room]; if (!o?.root || this.marks.has(id)) return
     const m = new THREE.Mesh(new THREE.PlaneGeometry(a * 2, b * 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: looks()[kind], color: col, transparent: true, opacity: 0, depthWrite: false, roughness: kind === 'spill' ? 0.12 : 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
@@ -43,6 +43,8 @@ export class Grub {
     const R = Math.min(0.4, Math.max(a, b)), e = { id, room, p, a, b, name, kind, m, target: worldBox(room, [p[0] - Math.min(a, R) * 0.8, p[1] - 0.005, p[2] - Math.min(b, R) * 0.8], [p[0] + Math.min(a, R) * 0.8, p[1] + 0.012, p[2] + Math.min(b, R) * 0.8]) }
     this.marks.set(id, e); this.#show(e)
   }
+  /** What lies on a piece of furniture goes where it goes. */
+  carry(room, on, go) { for (const e of this.marks.values()) if (e.room === room && on({ x: e.p[0], y: e.p[1], z: e.p[2] })) { const q = { x: e.p[0], z: e.p[2] }; go(q); const s = this.spills.find((k) => k.id === e.id), dx = q.x - e.p[0], dz = q.z - e.p[2], [a, b] = toWorld(room, dx, dz), [c, d] = toWorld(room, 0, 0); e.p = [q.x, e.p[1], q.z]; if (s) s.p = e.p; e.m.position.x = q.x; e.m.position.z = q.z; e.target.translate(new THREE.Vector3(a - c, 0, b - d)) } }
   #spill(s) { if (s.kind === 'shards') return this.#shards(s); this.#mark(s.id, s.room, s.p, [s.r, s.r * (s.kind === 'mud' ? 1.5 : 1)], s.kind === 'mud' ? 'floor' : 'spill', s.kind, s.col, s.ry) }
   /** What is left of a plate, lying about. They come flying out from the middle when it has only just happened. */
   #shards(s) {
@@ -55,7 +57,7 @@ export class Grub {
   }
   /** Something broke. What it was comes back once you have swept: there is another in the cupboard. */
   broke(it, room, x, z, col) { const y = this.w.hands.spaces[room]?.under(x, z, 0.2) ?? 0; while (this.spills.length >= MOST) this.#gone(this.spills[0].id); let n = 0; while (this.spills.some((s) => s.id === `spill-${n}`)) n++; const s = { id: `spill-${n}`, room, p: [x, Math.max(0.004, y), z], r: 0.26, col, kind: 'shards', ry: 0, it, now: true }; this.spills.push(s); this.k[s.id] = 1; this.#spill(s); this.w.keep(); this.w.emit() }
-  #show(e) { const k = this.k[e.id] ?? 0; if (e.kind === 'shards') { e.m.count = Math.ceil(k * e.n); return this.w.wake() } e.m.visible = k > 0.02; e.m.material.opacity = k * (e.kind === 'dust' ? 0.95 : e.kind === 'mud' ? 0.85 : 0.68); this.w.wake() }
+  #show(e) { const k = this.k[e.id] ?? 0; if (e.kind === 'shards') { e.m.count = Math.ceil(k * e.n); return this.w.wake() } e.m.visible = k > 0.02; e.m.material.opacity = k * (e.kind === 'dust' ? 0.5 : e.kind === 'mud' ? 0.85 : 0.68); this.w.wake() }
   /** Something ran out, or came in on your boots. Outdoors the ground takes it. World coordinates. */
   add(x, z, col, kind = 'spill', ry = 0) {
     const w = this.w, room = w.place; if (['garden', 'porch'].includes(room)) return

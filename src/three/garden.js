@@ -2,14 +2,16 @@ import * as THREE from 'three'
 import { lite } from './materials'
 import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm, noise, xf, merge, tint, Kit, scatter } from './geo'
 
-import { wall } from './shell'
+import { wall, FRAME } from './shell'
+import { firs } from './fir'
+import { valley } from './land'
 import { time, canvasTex } from './fx'
 import { water, caustic } from './water'
 import { crowns } from './crown'
 import { wx, windy, SKY } from './weather'
 import { lawn as grassland } from './grass'
 import { rock, pebbles, strew } from './rock'
-import { ROOMS, WINDOWS } from './plan'
+import { ROOMS, WINDOWS, BOULDERS, POSTS } from './plan'
 import { gym, GYM } from './yard'
 
 export const GARDEN = { x0: -6, x1: 6, z1: 16, pond: [-3.3, 8.9, 1.9, 1.75], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6], mango: [4.25, 11.9] }
@@ -31,15 +33,67 @@ export const tips = (mango) => (mango ? HIGH : TIPS).map(([p]) => p)
 const STEPS = Array.from({ length: 20 }, (_, i) => { const q = rng(i + 5), z = 2.7 + i * 0.6 + q(-0.04, 0.04); return [i, z, 0.3 + Math.sin(z * 0.55) * 0.55 + q(-0.06, 0.06), q(0.84, 1.12)] })
 export const pathX = (z) => 0.3 + Math.sin(z * 0.55) * 0.55
 
+/** A slatted bench, facing +z, its middle at the origin. */
+export function slatBench(K, c = '#8f7d62') {
+  for (let i = 0; i < 4; i++) K.add(box(1.3, 0.024, 0.085, { r: 0.006 }), 'wood', c, { p: [0, 0.43, -0.16 + i * 0.1] })
+  for (let i = 0; i < 3; i++) K.add(box(1.3, 0.085, 0.022, { r: 0.006 }), 'wood', c, { p: [0, 0.58 + i * 0.115, -0.25 - i * 0.018], r: [-0.14, 0, 0] })
+  for (const s of [-1, 1]) {
+    K.add(box(0.05, 0.43, 0.05, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.215, 0.13] })
+    K.add(box(0.05, 0.9, 0.05, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.45, -0.235], r: [-0.1, 0, 0] })
+    K.add(box(0.06, 0.028, 0.46, { r: 0.008 }), 'wood', c, { p: [s * 0.58, 0.64, -0.03] })
+    K.add(box(0.045, 0.2, 0.045, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.54, 0.15] })
+  }
+}
+/** The end wall of the attic, clad in slate, with a long window and a round one, under a steep roof of its own. */
+function gable(K) {
+  const R = 3.7, B = 0.16, y0 = 3.3, H = 3.6, a = Math.atan2(H, R), len = Math.hypot(H, R) + 0.35, s = new THREE.Shape([[-R - B, y0], [R + B, y0], [0, y0 + H + B]].map(([x, y]) => new THREE.Vector2(x, y))), win = [-1.15, 3.95, 1.15, 4.8]
+  s.holes.push(new THREE.Path([[win[0], win[1]], [win[0], win[3]], [win[2], win[3]], [win[2], win[1]]].map(([x, y]) => new THREE.Vector2(x, y)))); s.holes.push(new THREE.Path().absarc(0, 5.6, 0.25, 0, 6.283, true))
+  K.add(new THREE.ShapeGeometry(s, 28), 'slate', '#dcd0d8', { p: [0, 0, 0.14] })
+  K.add(box(2.3, 0.85, 0.02, { r: 0 }), 'glaze', '#4d5b60', { p: [0, 4.375, 0.04] }).add(cyl(0.25, 0.25, 0.02, 28), 'glaze', '#4d5b60', { p: [0, 5.6, 0.05], r: [Math.PI / 2, 0, 0] })
+  for (const x of [-1.15, -0.575, 0, 0.575, 1.15]) K.add(box(0.07, 0.95, 0.11, { r: 0.006, grain: 'y' }), 'wood', FRAME, { p: [x, 4.375, 0.13] })
+  for (const y of [3.94, 4.81]) K.add(box(2.44, 0.08, 0.14, { r: 0.006 }), 'wood', FRAME, { p: [0, y, 0.14] })
+  K.add(new THREE.TorusGeometry(0.27, 0.035, 10, 40), 'painted', '#dcd8cc', { p: [0, 5.6, 0.15] })
+  for (const e of [-1, 1]) K.at({ p: [e * (R - Math.cos(a) * (len / 2 - 0.35)), y0 + Math.sin(a) * (len / 2 - 0.35), 0], r: [0, 0, -e * a] }, () => {
+    const g = new THREE.PlaneGeometry(len, 5.2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * 5.2, u.getX(i) * len)
+    K.add(g, 'brick', '#59616b', { p: [0, 0.15, -1.95], r: [-Math.PI / 2, 0, 0] }); K.add(box(len, 0.03, 0.55, { r: 0 }), 'pine', '#b98a58', { p: [0, 0.1, 0.38] })
+    K.add(box(len + 0.04, 0.24, 0.05, { r: 0.006 }), 'wood', FRAME, { p: [0, 0.05, 0.66] })
+  })
+}
+/** A roof of ribbed sheet on four timber posts, over the terrace. The pines have dropped needles all along its edge. */
+function veranda(K) {
+  const X = 3.55, z0 = 0.04, z1 = 2.68, y = (z) => 3.04 - (z / z1) * 0.42, r = rng(91), sl = Math.atan2(0.42, z1), L = Math.hypot(0.42, z1)
+  K.add(sheet(360, 1, (u, v) => { const x = (u - 0.5) * 2 * X, z = z0 + v * (z1 - z0); return V(x, y(z) + 0.05 + Math.sin(x * 78) * 0.011, z) }, { lu: 7, lv: 2.7 }), 'iron', '#7d8076')
+  const g = new THREE.PlaneGeometry(2 * X, L), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * L, u.getX(i) * 2 * X)
+  K.add(g, 'pine', '#d9a467', { p: [0, y(z1 / 2) + 0.03, z1 / 2], r: [Math.PI / 2 + sl, 0, 0] })
+  for (const x of [-3.2, -2.325, -1.45, 0, 1.45, 2.325, 3.2]) K.add(box(0.07, 0.11, L - 0.1, { r: 0.006, grain: 'z' }), 'wood', FRAME, { p: [x, y(z1 / 2) - 0.03, z1 / 2], r: [sl, 0, 0] })
+  K.add(box(2 * X, 0.15, 0.1, { r: 0.008 }), 'wood', FRAME, { p: [0, y(2.2) - 0.15, 2.2] }); K.add(box(2 * X + 0.04, 0.17, 0.035, { r: 0.005 }), 'wood', '#a87240', { p: [0, y(z1) + 0.0, z1 + 0.01] })
+  for (const x of POSTS) {
+    K.add(box(0.13, 2.48, 0.13, { r: 0.01, grain: 'y' }), 'wood', FRAME, { p: [x, 1.24, 2.2] }).add(box(0.2, 0.09, 0.2, { r: 0.012 }), 'slab', '#a9a69c', { p: [x, 0.05, 2.2] })
+    for (const s of [-1, 1]) if (Math.abs(x + s * 0.4) < X) K.add(box(0.06, 0.5, 0.06, { r: 0.006, grain: 'y' }), 'wood', FRAME, { p: [x + s * 0.19, 2.25, 2.2], r: [0, 0, -s * 0.8] })
+  }
+  for (let i = 0; i < 90; i++) { const x = r(-X, X), l = r(0.05, 0.14); K.add(tube([[x, y(z1) + 0.1, z1 - 0.05], [x + r(-0.03, 0.03), y(z1) + 0.095, z1 + 0.04], [x + r(-0.05, 0.05), y(z1) + 0.09 - l, z1 + 0.05]], 0.0016, { seg: 5, rs: 3 }), 'wood', i % 3 ? '#a5713f' : '#7c5634') }
+}
+/** The hill on the east side, held up by a wall laid without mortar, with a green railing along the top. */
+function* terrace(K) {
+  const { x1, z1 } = GARDEN, r = rng(47), H = 1.95, GREEN = '#35705e', face = (v, z) => x1 - 0.1 + v * 0.24 + fbm(z * 0.7, v * 1.3, 4, 3) * 0.12
+  K.add(sheet(130, 14, (u, v) => { const z = z1 + 0.1 - u * (z1 + 0.2); return V(face(v, z), -0.1 + v * (H + 0.1), z) }, { lu: z1, lv: H }), 'drystone', '#fff')
+  for (let z = 0.1; z < z1; z += r(0.34, 0.5)) { K.add(rock(Math.round(z * 40) + 600, { size: [r(0.2, 0.26), r(0.06, 0.1), r(0.22, 0.3)], flat: true, n: 9, moss: r(0.3, 0.9), lichen: 0.6, sunk: -0.4 }), 'stone', '#c9c7bf', { p: [face(1, z) + 0.1, H - 0.01, z], r: [r(-0.05, 0.05), r(-0.3, 0.3), r(-0.05, 0.05)] }); yield }
+  const X = x1 + 0.36, bar = (w, h, d, y, z, X1 = X) => K.add(box(w, h, d, { r: 0.004, seg: 1 }), 'iron', GREEN, { p: [X1, y, z] })
+  for (const y of [H + 0.2, H + 0.98]) bar(0.04, 0.04, z1, y, z1 / 2)
+  for (let z = 0.1; z <= z1; z += 1.6) bar(0.06, 1.05, 0.06, H + 0.5, z)
+  for (let z = 0.23; z < z1; z += 0.135) bar(0.016, 0.76, 0.016, H + 0.59, z)
+}
 /** It stops for breath after every stone (yield), so the picture never freezes while it is made. */
 export function* gardenSet(K) {
   const { x0, x1, z1, pond, bench, beds, tree } = GARDEN, r = rng(31)
   const W = x1 - x0
-  K.add(sheet(90, 90, (u, v) => { const x = x0 - 1 + u * (W + 2), z = v * (z1 + 1); return V(x, ground(x, z) - 0.012, z) }, { lu: W + 2, lv: z1 + 1 }), 'turf', lite.on ? '#6f9150' : '#4d6a38')
+  // boulders the ground has half swallowed, where the garden runs out into the wood
+  for (const [i, [x, z, s]] of BOULDERS.entries()) { K.add(rock(i + 400, { size: [s, s * 0.72, s * 0.8], n: 18, moss: 0.9, lichen: 0.8, sunk: 0.1 }), 'stone', '#efe9dc', { p: [x, hill(x, z) + s * 0.2, z], r: [0.1, i * 2.1, -0.08] }); yield }
+  K.add(sheet(90, 90, (u, v) => { const x = x0 - 1 + u * (W + 2), z = v * (z1 + 1); return V(x, ground(x, z) - 0.012, z) }, { lu: W + 2, lv: z1 + 1 }), 'turf', lite.on ? '#74814f' : '#525f38')
   // terrace
   const t = new THREE.PlaneGeometry(6.4, 2.3), u = t.attributes.uv
   for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 6.4, u.getY(i) * 2.3)
-  K.add(t, 'slab', '#fff', { p: [0, 0.012, 1.15], r: [-Math.PI / 2, 0, 0] })
+  K.add(t, 'slate', '#dfe0dc', { p: [0, 0.012, 1.15], r: [-Math.PI / 2, 0, 0] })
   // a mat in the corner where the bar and the weights are, rolled out towards the pond
   K.at({ p: [-4.25, 0.032, 13.2] }, () => { K.add(box(0.66, 0.012, 1.7, { r: 0.005 }), 'linen', '#d98a5a', { p: [0, 0.006, 0] }); for (const s of [-1, 1]) K.add(box(0.6, 0.0015, 0.014, { r: 0.0005 }), 'linen', '#fbe9cf', { p: [0, 0.0125, s * 0.79] }) })
   // stepping stones, each let into a strip of trodden earth
@@ -50,23 +104,25 @@ export function* gardenSet(K) {
     const z = 2.7 + (i + r(0.8)) * 0.245, side = r() < 0.5 ? -1 : 1, x = pathX(z) + side * r(0.42, 0.6), s = r() < 0.3 ? r(0.11, 0.17) : r(0.045, 0.09)
     K.add(rock(i + 100, { size: [s, s * r(0.6, 0.85), s * r(0.7, 1)], n: s > 0.1 ? 12 : 7, moss: r(0.25, 0.85), sunk: 0 }), 'stone', '#fff', { p: [x, ground(x, z) + s * 0.16, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
-  // the back of the house: brick, with the door you came out of
-  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.92, x1: 7.08, y0: 0, y1: 2.08 }, { x0: 3.54, x1: 4.46, y0: 0, y1: 2.08 }, /* the back door */ { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }, { ...WINDOWS.back, x0: WINDOWS.back.x0 + 6.5, x1: WINDOWS.back.x1 + 6.5 }], { boards: false, mat: 'brick', col: '#cfc6ba' }))
-  for (const x of [-0.63, 0.63]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'painted', '#d6ccb8', { p: [x, 1.08, 0.02] })
-  K.add(box(1.4, 0.11, 0.14, { r: 0.008 }), 'painted', '#d6ccb8', { p: [0, 2.14, 0.03] })
-  for (const x of [-3.01, -1.99]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'painted', '#d6ccb8', { p: [x, 1.08, 0.02] })
-  K.add(box(1.14, 0.11, 0.14, { r: 0.008 }), 'painted', '#d6ccb8', { p: [-2.5, 2.14, 0.03] })
+  // the back of the house: grey render over a slate foot, with the door you came out of
+  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.92, x1: 7.08, y0: 0, y1: 2.08 }, { x0: 3.54, x1: 4.46, y0: 0, y1: 2.08 }, /* the back door */ { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }, { ...WINDOWS.back, x0: WINDOWS.back.x0 + 6.5, x1: WINDOWS.back.x1 + 6.5 }], { col: '#e5d4cc', bmat: 'slate', bcol: '#dcd0d8', trimCol: '#8d8b84', tall: 0.9 }))
+  yield
+  for (const x of [-0.63, 0.63]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'wood', FRAME, { p: [x, 1.08, 0.02] })
+  K.add(box(1.4, 0.11, 0.14, { r: 0.008 }), 'wood', FRAME, { p: [0, 2.14, 0.03] })
+  for (const x of [-3.01, -1.99]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'wood', FRAME, { p: [x, 1.08, 0.02] })
+  K.add(box(1.14, 0.11, 0.14, { r: 0.008 }), 'wood', FRAME, { p: [-2.5, 2.14, 0.03] })
   K.add(box(1.24, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [2.05, 1.1, 0.06] })
-  K.add(box(1.24, 0.1, 0.06, { r: 0.006 }), 'painted', '#d6ccb8', { p: [2.05, 2.17, 0.03] })
-  { const { x0: a, x1: b, y0: c, y1: d } = WINDOWS.back, m = (a + b) / 2, w = b - a, h = d - c, t = (x, y, bw, bh) => K.add(box(bw, bh, 0.055, { r: 0.005 }), 'painted', '#d6ccb8', { p: [x, y, -0.05] })
+  K.add(box(1.24, 0.1, 0.06, { r: 0.006 }), 'wood', FRAME, { p: [2.05, 2.17, 0.03] })
+  { const { x0: a, x1: b, y0: c, y1: d } = WINDOWS.back, m = (a + b) / 2, w = b - a, h = d - c, t = (x, y, bw, bh) => K.add(box(bw, bh, 0.055, { r: 0.005 }), 'wood', FRAME, { p: [x, y, -0.05] })
     for (const x of [a + 0.025, m, b - 0.025]) t(x, (c + d) / 2, 0.05, h); for (const y of [c + 0.025, d - 0.025]) t(m, y, w, 0.052)
-    K.add(box(w + 0.18, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [m, c - 0.04, 0.06] }); K.add(box(w + 0.18, 0.1, 0.06, { r: 0.006 }), 'painted', '#d6ccb8', { p: [m, d + 0.05, 0.03] }) }
+    K.add(box(w + 0.18, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [m, c - 0.04, 0.06] }); K.add(box(w + 0.18, 0.1, 0.06, { r: 0.006 }), 'wood', FRAME, { p: [m, d + 0.05, 0.03] }) }
   K.add(box(1.7, 0.06, 0.5, { r: 0.01 }), 'slab', '#fff', { p: [0, 0.03, 0.22] })
   K.add(box(13, 0.12, 0.3, { r: 0.02 }), 'painted', '#5b574f', { p: [0, 3.42, 0.12] })
-  // boundary fence, silvered by weather
+  // boundary fence on two sides, silvered by weather; on the third the hill is held back by a wall
   const pale = (x, z, ry) => K.add(box(0.14, 1.7, 0.02, { r: 0.003, grain: 'y', seg: 1 }), 'wood', new THREE.Color('#8b8272').multiplyScalar(r(0.72, 1.06)), { p: [x, 0.85 + r(-0.012, 0.012), z], r: [r(-0.008, 0.008), ry, r(-0.008, 0.008)] })
   for (let x = x0; x <= x1; x += 0.15) { pale(x, z1, 0); yield }
-  for (let z = 0.1; z < z1; z += 0.15) { pale(x0, z, Math.PI / 2); pale(x1, z, Math.PI / 2); yield }
+  for (let z = 0.1; z < z1; z += 0.15) { pale(x0, z, Math.PI / 2); yield }
+  for (const _ of terrace(K)) yield
   // raised beds
   for (const [bx, bz] of beds) {
     yield
@@ -96,21 +152,9 @@ export function* gardenSet(K) {
   K.add(box(0.7, 1.5, 0.55, { r: 0.006 }), 'brick', '#c6bdb0', { p: [3.6, 5.6, -2.5] })
   K.add(box(0.8, 0.09, 0.65, { r: 0.012 }), 'slab', '#8a857b', { p: [3.6, 6.38, -2.5] })
   for (const s of [-1, 1]) K.add(lathe([[0.085, 0], [0.075, 0.24], [0.09, 0.27], [0.09, 0.3], [0.07, 0.3], [0.066, 0]], { seg: 24 }), 'plaster', '#a8674a', { p: [3.6 + s * 0.16, 6.42, -2.5] })
-  // where the light cable is tied to the wall
-  K.add(tube([[-2.6, 2.9, 0], [-2.6, 2.9, 0.09], [-2.6, 2.93, 0.11], [-2.6, 2.95, 0.09]], 0.005, { seg: 12, rs: 8 }), 'iron', '#3b3f40')
   yield
   // bench
-  K.at({ p: [bench[0], 0, bench[1]], r: [0, 0.5, 0] }, () => {
-    const c = '#8f7d62'
-    for (let i = 0; i < 4; i++) K.add(box(1.3, 0.024, 0.085, { r: 0.006 }), 'wood', c, { p: [0, 0.43, -0.16 + i * 0.1] })
-    for (let i = 0; i < 3; i++) K.add(box(1.3, 0.085, 0.022, { r: 0.006 }), 'wood', c, { p: [0, 0.58 + i * 0.115, -0.25 - i * 0.018], r: [-0.14, 0, 0] })
-    for (const s of [-1, 1]) {
-      K.add(box(0.05, 0.43, 0.05, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.215, 0.13] })
-      K.add(box(0.05, 0.9, 0.05, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.45, -0.235], r: [-0.1, 0, 0] })
-      K.add(box(0.06, 0.028, 0.46, { r: 0.008 }), 'wood', c, { p: [s * 0.58, 0.64, -0.03] })
-      K.add(box(0.045, 0.2, 0.045, { r: 0.006 }), 'wood', c, { p: [s * 0.58, 0.54, 0.15] })
-    }
-  })
+  K.at({ p: [bench[0], 0, bench[1]], r: [0, 0.5, 0] }, () => slatBench(K))
   yield
   // the pond: a stone basin with a ledge to sit on, and stones round the edge
   { const P = [[1.1, 0.035], [1.04, 0.03], [1.015, -0.05], [1.0, -0.3], [0.98, -0.44], [0.94, -0.462], [0.77, -0.465], [0.73, -0.5], [0.71, -1.1], [0.66, -1.6], [0.5, -1.69], [0, -1.705]]
@@ -191,13 +235,23 @@ function turf(x, z) {
   return [k * (0.25 + edge * 0.7), hill(x, z), Math.min(1, Math.max(0, wild + 0.38))]
 }
 
+/** The wood beyond the fence: tall firs in clumps down both sides and round the back, and a dip straight ahead where the mountains look in. */
+function wood() {
+  const r = rng(64), l = []
+  for (let i = 0; i < 58; i++) {
+    const side = i % 3, c = Math.floor(r(5)) * 3.2, z = side < 2 ? 1 + c + r(3) : r(18, 27), x = side < 2 ? (side ? 1 : -1) * r(7.6, 15) : r(-15, 15), dip = side === 2 && Math.abs(x + 2) < 7.5
+    l.push([x, -0.4, z, dip ? r(1.4, 2.8) : r(6, 12), r(6.28), r()])
+  }
+  return l
+}
 /** Thousands of small leaves and blades, one draw call each. */
 export function foliage(M, tier) {
   const g = new THREE.Group(), r = rng(8), { x0, x1, z1, tree, beds } = GARDEN, k = [0.3, 0.55, 1][tier]
   const o = new THREE.Object3D(), c = new THREE.Color()
   const inst = (geo, mat, list, cast = true) => { const m = scatter(geo, mat, list, cast && tier > 1); g.add(m); return m }
   const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()
-  const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass); g.userData.grass = grass
+  const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass); g.userData.grass = grass; { const w = wood(), pine = (t) => t[3] > 5 && t[5] < 0.72; g.add(Object.assign(new THREE.Group().add(firs(M, w.filter((t) => !pine(t)), tier), firs(M, w.filter(pine).map(([x, y, z, h, a, t]) => [x, y, z, h * 1.25, a, t]), tier, true)), { name: 'over' })) }
+  const over = g.getObjectByName('over'), A = new Kit(M); gable(A); veranda(A); over.add(A.build()) // whatever would hide the garden from above is taken away together
   // gravel trodden into the path, thinning out into the grass, and washed up along the pond and the paving
   const loose = strew(rng(77), 4400 * k, (q) => {
     const w = q()
@@ -221,18 +275,20 @@ export function foliage(M, tier) {
   }
   // hedge and climbers: cards of leaves
   const wild = [], apple = [], small = []
-  for (let x = x0 + 0.5; x < x1; x += 0.8) wild.push([[x + r(-0.1, 0.1), 0.62 + r(0.25), z1 - 0.36], [0.62, 0.72 + r(0.34), 0.36], '#4c8238', '#a9c653'])
-  for (const s of [x0 + 0.35, x1 - 0.3]) for (let z = 3; z < z1 - 0.6; z += 1.05) wild.push([[s, 0.5 + r(0.25), z], [0.36, 0.6 + r(0.38), 0.68], '#467a3a', '#98bd55'])
-  TIPS.forEach(([p]) => apple.push([[p.x, p.y + 0.05, p.z], [0.5 + r(0.12), 0.38 + r(0.1), 0.5 + r(0.12)], '#55923e', '#b7d560']))
-  const mango = HIGH.map(([p]) => [[p.x, p.y + 0.08, p.z], [0.5 + r(0.12), 0.34 + r(0.08), 0.5 + r(0.12)], '#3f7f3c', '#93bd4c'])
+  for (let x = x0 + 0.5; x < x1; x += 0.8) wild.push([[x + r(-0.1, 0.1), 0.62 + r(0.25), z1 - 0.36], [0.62, 0.72 + r(0.34), 0.36], '#4f6a3d', '#7f8f4e'])
+  for (const s of [x0 + 0.35, x1 - 0.3]) for (let z = 3; z < z1 - 0.6; z += s > 0 ? 3.7 : 1.05) wild.push([[s, 0.5 + r(0.25), z], [0.36, 0.6 + r(0.38), 0.68], '#4a653b', '#77884a'])
+  const edge = []; for (let i = 0; i < 9; i++) edge.push([[x1 + 0.2, 1.95 - r(0.25), 1 + i * 1.7 + r(-0.5, 0.5)], [0.22, 0.3 + r(0.2), 0.42], '#4f6b3d', '#86954f']) // what grows over the edge of the wall
+  TIPS.forEach(([p]) => apple.push([[p.x, p.y + 0.05, p.z], [0.5 + r(0.12), 0.38 + r(0.1), 0.5 + r(0.12)], '#506a3e', '#838f58']))
+  const mango = HIGH.map(([p]) => [[p.x, p.y + 0.08, p.z], [0.5 + r(0.12), 0.34 + r(0.08), 0.5 + r(0.12)], '#44603c', '#788654'])
   // climbing plant round the door
   for (let i = 0; i < 26; i++) {
     const t = i / 25, a = t * Math.PI
-    small.push([[-1.05 + Math.sin(i * 1.7) * 0.1 + (t < 0.6 ? 0 : (t - 0.6) * 5.2), t < 0.6 ? t * 3.9 : 2.36 + Math.sin(a) * 0.08, 0.1], [0.19, 0.18, 0.1], '#4f8a3c', '#a8c957'])
+    small.push([[-1.05 + Math.sin(i * 1.7) * 0.1 + (t < 0.6 ? 0 : (t - 0.6) * 5.2), t < 0.6 ? t * 3.9 : 2.36 + Math.sin(a) * 0.08, 0.1], [0.19, 0.18, 0.1], '#526c42', '#8a9660'])
   }
-  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#4f8f45', '#b3d163'])
+  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#567048', '#929e6a'])
   const leafM = windy(M.leaf, 'leaf')
-  g.add(crowns(wild, { size: 0.46, thick: 1.5, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.38, thick: 1.35, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.42, thick: 1.3, tier, cast: tier > 0, seed: 34 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
+  over.add(crowns(edge, { size: 0.3, thick: 1.4, tier, seed: 35, swing: 0.5 }))
+  g.add(crowns(wild, { size: 0.33, thick: 1.5, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.31, thick: 1.4, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.35, thick: 1.35, tier, cast: tier > 0, seed: 34 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
   const strap = leaf(0.24, 0.02, { nu: 2, nv: 6, droop: 0.9 }), tops = []
   // tall grasses by the pond
   for (let i = 0; i < 380 * k; i++) {
@@ -306,7 +362,7 @@ export function lilies(M) {
 }
 /** Bulbs on a cable from the house to the tree. */
 export function cable() {
-  const g = new THREE.Group(), a = V(-2.6, 2.9, 0.1), b = V(1.15, 2.55, 8.3), n = 17, at = (t) => a.clone().lerp(b, t).add(V(0, -0.55 * 4 * t * (1 - t), 0))
+  const g = new THREE.Group(), a = V(-2.6, 2.44, 2.27), b = V(1.15, 2.55, 8.3), n = 17, at = (t) => a.clone().lerp(b, t).add(V(0, -0.34 * 4 * t * (1 - t), 0))
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => at(i / 23))), 80, 0.004, 5), new THREE.MeshStandardMaterial({ color: '#1d1a17', roughness: 0.8 })))
   const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.021, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.3).multiplyScalar(6) }), n), m = new THREE.Matrix4()
   for (let i = 0; i < n; i++) { const p = at((i + 0.5) / n); im.setMatrixAt(i, m.makeTranslation(p.x, p.y - 0.03, p.z)) }
@@ -317,7 +373,7 @@ export function cable() {
 /** Sky dome, falling rain, and fireflies after dark. */
 export function weather(front) {
   const g = new THREE.Group()
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(38, 32, 20), new THREE.ShaderMaterial({
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(430, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, fog: false, // it writes depth, or the shading pass takes the sky for a hole
     uniforms: { uSnow: wx.uSnow, uTime: time, uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uStars: { value: 0 }, uCloud: { value: 1 }, uSun: { value: new THREE.Vector3(-0.5, 0.62, 0.6) }, uSunC: { value: new THREE.Color() } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -360,7 +416,7 @@ export function weather(front) {
       gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * mix(.0035, .015, big) / d, 1.5, 26.); }`,
     fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1.5, 1.12, .62) * vA * (1. - smoothstep(.2, 1., d)) * .8, 1.); }` }))
   pollen.frustumCulled = false; pollen.visible = false
-  g.add(sky, rain, flies, pollen)
+  g.add(sky, valley(sky.material.uniforms, ROOMS[front ? 'porch' : 'garden'].p), rain, flies, pollen)
   g.userData = { sky, rain, flies, pollen }
   return g
 }

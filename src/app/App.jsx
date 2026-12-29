@@ -24,6 +24,7 @@ const Desk = lazy(() => import('../components/Desk'))
 const Mat = lazy(() => import('../components/Mat'))
 const Window = lazy(() => import('../components/Window'))
 const Bowl = lazy(() => import('../components/Bowl'))
+const DollView = lazy(() => import('../components/DollView'))
 const Books = lazy(() => import('../components/Books'))
 const Note = lazy(() => import('../components/Note'))
 const Photo = lazy(() => import('../components/Photo'))
@@ -42,7 +43,7 @@ function Shell() {
   return inside ? <Home to={inside} onLeave={leave} /> : <Start onStart={go} />
 }
 
-const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'deskchair', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'charpai', 'pond', 'tub', 'lookout', 'glade']
+const FREE = ['photo', 'decorate'], SEAT = ['toilet', 'deskchair', 'sofa', 'windowseat', 'bed', 'table', 'table2', 'bench', 'charpai', 'pond', 'tub', 'lookout', 'glade', 'porchseat']
 const onDesk = (s) => (s && !['hand', 'table'].includes(s.at) ? s : null)
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -75,7 +76,7 @@ function Home({ to, onLeave }) {
   const restored = useRef(false)
   useEffect(() => {
     if (!world || !houseReady) return
-    if (!restored.current) { restored.current = true; world.restore(house) }
+    if (!restored.current) { restored.current = true; try { world.restore(house) } catch (e) { reportError(e, 'Some things couldn’t be put back where you left them') } }
     world.hooks.save = setHouse
     return () => { world.hooks.save = null }
   }, [world, houseReady]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -93,8 +94,10 @@ function Home({ to, onLeave }) {
     world.hooks.served = setServed
     // something you arranged yourself, carried somewhere else
     world.hooks.moved = (id, to) => setDecor((l) => l?.map((d) => (d.id === id ? { ...d, ...to, face: undefined } : d)) ?? l)
+    // furniture stood somewhere else, seen from above
+    world.hooks.stood = (id, to, set) => setDecor((l) => (l?.some((d) => d.id === id) ? l.map((d) => (d.id === id ? { ...d, ...to } : d)) : [...(l ?? []), { id, kind: 'set', preset: set, scale: 1, v: DECOR_VERSION, ...to }]))
     if (world.place === 'porch') world.arrive()
-    return () => { world.hooks.say = world.hooks.panel = world.hooks.did = world.hooks.made = world.hooks.served = world.hooks.moved = null }
+    return () => { world.hooks.say = world.hooks.panel = world.hooks.did = world.hooks.made = world.hooks.served = world.hooks.moved = world.hooks.stood = null }
   }, [world]) // eslint-disable-line react-hooks/exhaustive-deps
   // everything out there grows by the clock, a little at a time while you look
   useEffect(() => {
@@ -185,11 +188,12 @@ function Home({ to, onLeave }) {
       <Guard onReset={close}>
         <Suspense fallback={null}>
           {panel === 'style' && <Furnish style={look} setStyle={setStyle} onClose={() => setPanel(null)} />}
-          {SEAT.includes(scene) && <Seat id={scene} {...p} onUse={open} onKnit={['bed', 'sofa'].includes(scene) ? () => setScene(`knit-${scene}`) : null} served={served} setServed={setServed} onDesk={scene === 'deskchair' ? () => { sat.current = true; setScene('desk') } : null} />}
+          {(SEAT.includes(scene) || scene?.startsWith('seat-')) && <Seat id={scene} {...p} onUse={open} onKnit={['bed', 'sofa'].includes(scene) ? () => setScene(`knit-${scene}`) : null} served={served} setServed={setServed} onDesk={scene === 'deskchair' ? () => { sat.current = true; setScene('desk') } : null} />}
           {scene === 'handheld' && <Play {...p} />}
           {scene === 'knit' && <Knit {...p} />}
           {(scene === 'knit-bed' || scene === 'knit-sofa') && <Knit at={scene} onClose={() => setScene(scene.slice(5))} />}
           {scene === 'photo' && <Photo {...p} />}
+          {scene === 'doll' && <DollView {...p} setDecor={setDecor} />}
           {scene === 'desk' && !key && <DeskShut onClose={leaveDesk} />}
           {scene === 'desk' && key && <Desk onClose={leaveDesk} diaries={diaries} refresh={refresh} care={now} toggleCare={toggleCare} served={onDesk(served)} setServed={setServed} />}
           {scene === 'mat' && <Mat {...p} />}

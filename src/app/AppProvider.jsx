@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { cryptoAvailable, newKey, openVault, WrongPinError } from '../services/crypto'
-import { getVaultMeta, kvGet, kvSet, settings } from '../services/storage'
+import { flushSaves, getVaultMeta, kvGet, kvSet, settings } from '../services/storage'
 import { db, requestPersistence, StorageFullError } from '../services/db'
 import { goals } from '../services/goals'
 import { audio } from '../services/audio'
@@ -89,10 +89,10 @@ export function AppProvider({ children }) {
   const setCalm = useCallback((v) => { setCalmState(v); settings.set('calm', v) }, [])
   useEffect(() => { document.documentElement.classList.toggle('calm-motion', calm) }, [calm])
   useEffect(() => {
-    const onVis = () => document.documentElement.classList.toggle('page-hidden', document.hidden)
+    const onVis = () => { document.documentElement.classList.toggle('page-hidden', document.hidden); if (document.hidden) flushSaves().catch(reportError) } // a phone may never come back to it
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
-  }, [])
+  }, [reportError])
 
   const value = useMemo(
     () => ({ status, vault: vault.state, key, openOld, forgetOld, eraseEverything, when, setWhen, sleepTo, time, sky, setSky, calm, setCalm, toast, reportError, toasts }),

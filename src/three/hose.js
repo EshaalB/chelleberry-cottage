@@ -48,7 +48,7 @@ export function hose(M) {
   line.userData.air = true
   line.receiveShadow = true
   root.add(line)
-  let out = 0.8, still = 9
+  let out = 0.8, still = 9, was = 1 / 60
   const a = V(0, 0, 0), b = V(0, 0, 0), t = V(0, 0, 0), s = V(0, 0, 0), u = V(0, 0, 0), start = V(X - 0.02, 0.5, Z + 0.1)
   const spline = new THREE.CatmullRomCurve3(P.map((q) => q.p))
   function skin() {
@@ -72,8 +72,8 @@ export function hose(M) {
     if (first) P.forEach((q, i) => { q.p.lerpVectors(start, end, i / (N - 1)); q.o.copy(q.p) })
     if (P[N - 1].p.distanceToSquared(end) > 1e-6) still = 0; else still += dt
     if (still > 1.5) return false
-    const h = Math.min(dt, 1 / 30), seg = want / (N - 1)
-    for (const q of P) { a.copy(q.p); q.p.x += (q.p.x - q.o.x) * 0.94; q.p.y += (q.p.y - q.o.y) * 0.96 - 9.8 * h * h; q.p.z += (q.p.z - q.o.z) * 0.94; q.o.copy(a) }
+    const h = Math.min(dt, 1 / 30), seg = want / (N - 1), n60 = h * 60, side = (h / was) * 0.94 ** n60, fall = (h / was) * 0.96 ** n60, grip = 1 - 0.25 ** n60 // drag for the time that passed, not for each picture
+    was = h; for (const q of P) { a.copy(q.p); q.p.x += (q.p.x - q.o.x) * side; q.p.y += (q.p.y - q.o.y) * fall - 9.8 * h * h; q.p.z += (q.p.z - q.o.z) * side; q.o.copy(a) }
     for (let n = 0; n < 14; n++) {
       P[0].p.copy(start); P[N - 1].p.copy(end); P[N - 2].p.copy(tail)
       for (let i = 0; i < N - 2; i++) {
@@ -92,7 +92,7 @@ export function hose(M) {
         const [m, n] = GARDEN.beds[w], dx = p.x - m, dz = p.z - n
         if (0.89 - Math.abs(dx) < 0.51 - Math.abs(dz)) p.x = m + Math.sign(dx) * 0.9; else p.z = n + Math.sign(dz) * 0.52
       }
-      const f = footing(p.x, p.z) + R + 0.004; if (p.y < f) { p.y = f; o.y = f; o.x += (p.x - o.x) * 0.75; o.z += (p.z - o.z) * 0.75 }
+      const f = footing(p.x, p.z) + R + 0.004; if (p.y < f) { p.y = f; o.y = f; o.x += (p.x - o.x) * grip; o.z += (p.z - o.z) * grip }
     }
     const left = 1 - 0.8 * Math.min(1, out / LENGTH); coils.scale.set(1, 1, left); skin(); return true
   }

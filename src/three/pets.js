@@ -138,9 +138,18 @@ export class Pets {
   #rise(room, x, y, z) { return room === 'garden' ? y - this.w.earth(x, z) : y }
   hover(p, room, x, y, z) { [p.x, p.z] = toWorld(room, x, z); p.room = room; p.h = Math.max(0, this.#rise(room, x, y, z)) }
   fits(p, room, x, y, z) { const h = this.#rise(room, x, y, z), at = toWorld(room, x, z); return HOME.includes(room) && (h < 0.06 ? this.#ok(...at) : h > 0.2 && h < 1.15) ? { room, x, y: h < 0.06 ? y - h : y - 0.01, z } : null }
+  /** From outside, by the scruff: up, over, and down on the floor or on something soft enough. */
+  grasp(p) { if (p.item?.room === null) this.#drop(p); p.from0 = [p.x, p.z, p.h ?? 0, p.room, p.off]; p.path = p.leap = p.item = null; p.gaze = null; p.state = 'pose'; p.t = 1e9 }
+  /** Furniture was put down here: whoever was there, or was on it, gets off the floor it covers, and nobody walks a way that has gone. */
+  clear(room, [x0, z0, x1, z1], flat) {
+    if (flat) return
+    for (const p of this.all) { if (!p.m || p.room !== room || p === this.arms) continue; p.path = null; const [x, z] = toLocal(room, p.x, p.z), under = x > x0 - 0.15 && x < x1 + 0.15 && z > z0 - 0.15 && z < z1 + 0.15; if (!under && p.h < 0.06) continue
+      let to = null; for (let r = 0; r < 3 && !to; r += 0.15) for (let i = 0; i < 16 && !to; i++) { const a = p.x + Math.cos(i * 0.393) * r, b = p.z + Math.sin(i * 0.393) * r; if (this.w.house.room(a, b) === room && this.#ok(a, b)) to = [a, b] }
+      if (to) { [p.x, p.z] = to; p.h = 0; p.off = null; p.leap = p.item = null; p.state = 'sit'; p.t = 6 } }
+  }
   release(p, to) {
-    this.hover(p, to.room, to.x, to.y, to.z); if (p.h < 0.06) p.h = 0
-    if (p.h) { p.off = null; for (let r = 0.3; r < 2.2 && !p.off; r += 0.15) for (let i = 0; i < 12 && !p.off; i++) { const x = p.x + Math.cos(i * 0.524) * r, z = p.z + Math.sin(i * 0.524) * r; if (this.#ok(x, z)) p.off = [x, z] } p.off ??= [this.w.me.x, this.w.me.z]; p.on = p.x + p.z }
+    if (to) this.hover(p, to.room, to.x, to.y, to.z); else [p.x, p.z, p.h, p.room, p.off] = p.from0; if (p.h < 0.06) p.h = 0
+    if (to && p.h) { p.off = null; for (let r = 0.3; r < 2.2 && !p.off; r += 0.15) for (let i = 0; i < 12 && !p.off; i++) { const x = p.x + Math.cos(i * 0.524) * r, z = p.z + Math.sin(i * 0.524) * r; if (this.#ok(x, z)) p.off = [x, z] } p.off ??= [this.w.me.x, this.w.me.z]; p.on = p.x + p.z }
     p.state = p.h ? 'loaf' : 'sit'; p.t = 14; this.w.hooks.sound?.(VOICE[p.kind])
   }
   /** Would a camera in front of [x, z] see all of a pet there, or is there a cushion in the way? */
@@ -168,7 +177,8 @@ export class Pets {
     return p.bye > performance.now() && p.state === 'walk' && w.seen?.some((r) => r.id === p.room)
   }
   one(kind = PETS.find((k) => !this.out[k] && !this.outside(k))) { if (!this.many && kind && !this.outside(kind)) for (const k of PETS) if (k !== kind && !this.outside(k)) this.out[k] = true }
-  call(p) { if (p === this.arms || p === this.game?.p || p.leap) return; setTimeout(() => this.say(p, 'come'), 450); if (this.w.seat && (p.by || this.#beside(p))) return; if (p.h > 0.02) return this.#jump(p, p.off, 0, ['stand', 0.3]); p.item = null; this.#go(p, [this.w.me.x, this.w.me.z], 'come') || (p.state = 'sit', p.t = 2) }
+  call(p) { if (p === this.arms || p === this.game?.p || p.leap) return; setTimeout(() => this.say(p, 'come'), 450); if (this.w.seat && (p.by || this.#beside(p))) return; if (p.h > 0.02) return this.#jump(p, p.off, 0, ['come', 0]); this.#come(p) }
+  #come(p) { p.item = null; this.#go(p, [this.w.me.x, this.w.me.z], 'come', 0.5 /* in front of your feet, not between them */) || (p.state = 'sit', p.t = 2) }
   /** The bowl they share, on the kitchen floor. */
   build(room, o) {
     if (room === 'garden') return void setTimeout(() => this.#hutch()) // once the room is ready
@@ -403,7 +413,7 @@ export class Pets {
     if (p === this.arms) { if (w.climb || w.level || w.wading || w.free) this.down(); else if (w.place === 'porch') { this.down(toWorld('hall', 1.0, 1.0)); w.hooks.say?.(`${this.name(p.kind).replace(/^./, (c) => c.toUpperCase())} would rather stay in`) } }
     if (p === this.game?.p) { if (w.climb || w.level || w.seat || w.wading || p.room !== w.place) this.stop(); else v = this.#chase(p, dt) }
     { const to = p.h > 0.02 || p.leap ? 0 : this.#base(p); p.base = damp(p.base ?? to, to, 14, dt) }
-    if (p.leap) { const q = p.leap; q.k = Math.min(1, q.k + dt / q.sec); const e = q.k; p.x = q.a[0] + (q.b[0] - q.a[0]) * e; p.z = q.a[1] + (q.b[1] - q.a[1]) * e; p.h = q.h0 + (q.h1 - q.h0) * e + Math.sin(e * PI) * (q.up + Math.max(0, q.h1 - q.h0) * 0.35); if (Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 0.1 && q.up) p.yaw += turn(p.yaw, Math.atan2(q.b[0] - q.a[0], q.b[1] - q.a[1])) * (1 - Math.exp(-14 * dt)); if (q.k >= 1) { p.leap = null; p.h = q.h1; [p.state, p.t] = p.next; w.hooks.sound?.('soft', { gain: 0.35 }) } w.wake() }
+    if (p.leap) { const q = p.leap; q.k = Math.min(1, q.k + dt / q.sec); const e = q.k; p.x = q.a[0] + (q.b[0] - q.a[0]) * e; p.z = q.a[1] + (q.b[1] - q.a[1]) * e; p.h = q.h0 + (q.h1 - q.h0) * e + Math.sin(e * PI) * (q.up + Math.max(0, q.h1 - q.h0) * 0.35); if (Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 0.1 && q.up) p.yaw += turn(p.yaw, Math.atan2(q.b[0] - q.a[0], q.b[1] - q.a[1])) * (1 - Math.exp(-14 * dt)); if (q.k >= 1) { p.leap = null; p.h = q.h1; [p.state, p.t] = p.next; if (p.state === 'come') this.#come(p); w.hooks.sound?.('soft', { gain: 0.35 }) } w.wake() }
     else if (p === this.arms || p.state === 'play' || p.state === 'pose') { /* yours to say */ }
     else if (p.state === 'spin' && p.t > 0) { p.yaw += p.dir * dt * (6.5 + Math.sin(now * 3) * 2); v = 0.35 }
     else if (p.state === 'walk' && p.path) {
@@ -411,7 +421,9 @@ export class Pets {
       if (left < 0.07 + q.near || !P) this.#arrive(p, q.then)
       else {
         const dx = P[0] - p.x, dz = P[1] - p.z, l = Math.hypot(dx, dz); if (l < 0.09) q.i++
-        else { const aim = turn(p.yaw, Math.atan2(dx, dz)); p.yaw += aim * (1 - Math.exp(-9 * dt)); v = s.speed * (q.fast ?? (q.then === 'grab' || q.then === 'come' ? 1.6 : 1)) * (Math.abs(aim) > 1 ? 0.25 : 1) * (p.room !== w.place ? 1.4 : 1); const st = Math.min(l, v * dt), x = p.x + (dx / l) * st, z = p.z + (dz / l) * st
+        else { const aim = turn(p.yaw, Math.atan2(dx, dz)); p.yaw += aim * (1 - Math.exp(-9 * dt)); v = s.speed * (q.fast ?? (q.then === 'grab' || q.then === 'come' ? 1.6 : 1)) * (Math.abs(aim) > 1 ? 0.25 : 1) * (p.room !== w.place ? 1.4 : 1); const st = Math.min(l, v * dt); let x = p.x + (dx / l) * st, z = p.z + (dz / l) * st
+          // a ball or a shoe on the way: round it, for a few seconds at most
+          if (!this.#ok(x, z, p) && (q.round = (q.round ?? 0) + dt) < 5) { const to = Math.atan2(dx, dz); for (const s of [q.way ?? 1, -(q.way ?? 1)]) { const a = [0.6, 1.1, 1.6].find((a) => this.#ok(p.x + Math.sin(to + a * s) * (st + 0.02), p.z + Math.cos(to + a * s) * (st + 0.02), p)); if (a) { q.way = s; x = p.x + Math.sin(to + a * s) * st; z = p.z + Math.cos(to + a * s) * st; break } } }
           if (q.stuck > 0.35 || Math.hypot(x - m.x, z - m.z) > 0.24) { // waits for you, then squeezes past
             if (this.#ok(x, z, p)) { p.x = x; p.z = z; q.stuck = 0 } else q.stuck += dt } else { v = 0; q.stuck += dt } if (q.stuck > 0.9) { if (q.then === 'bring') this.#drop(p); p.item = p.item?.room === null ? p.item : null; p.path = null; p.state = 'sit'; p.t = 3 + Math.random() * 5 } }
       }
@@ -457,7 +469,7 @@ export class Pets {
       m_.U.uMood.value = MOODS[mood]; m_.U.uJaw.value.x = damp(m_.U.uJaw.value.x, yawn ? 0.013 : 0, 14, 0.08)
     }
     this.mark(p, A || (held && w.body.act?.rub > 0.2) ? 'heart' : nap && Math.hypot(m.x - p.x, m.z - p.z) < 3 ? 'z' : null, dt)
-    this.tag(p, !held && p.state !== 'petted' && p.state !== 'play' && !w.shot && !w.free && w.opt.hud !== 'off' && Math.hypot(m.x - p.x, m.z - p.z) < 4.5, dt)
+    this.tag(p, !held && p.state !== 'petted' && p.state !== 'play' && !w.shot && !w.free && !w.doll.out && w.opt.hud !== 'off' && Math.hypot(m.x - p.x, m.z - p.z) < 4.5, dt)
     this.light(p, sc, dt); if (held || p.over > 0.05 || p.state === 'stretch' || p.state === 'binky') w.wake()
     if (p.item?.room === null) { const it = p.item, a = head.localToWorld((this.mv ??= V()).set(0, -0.004, 0.105)); if (it.g.parent !== sc) sc.add(it.g); it.g.visible = true; it.g.position.copy(a).sub((this.mo ??= V()).copy(it.c).applyQuaternion(it.g.quaternion)) }
     this.#box(p)

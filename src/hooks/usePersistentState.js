@@ -25,10 +25,12 @@ export function useStoredState(key, initial, { onError, delay = 300 } = {}) {
   const [ready, setReady] = useState(false)
   const timer = useRef(0)
   const latest = useRef(initial)
+  const unread = useRef(false) // it is there but couldn't be read this time: nothing may be written over it
   const flush = useCallback(async () => {
     if (!timer.current) return
     clearTimeout(timer.current)
     timer.current = 0
+    if (unread.current) return
     await kvSet(key, latest.current)
   }, [key])
 
@@ -44,6 +46,7 @@ export function useStoredState(key, initial, { onError, delay = 300 } = {}) {
         setReady(true)
       })
       .catch((err) => {
+        unread.current = true
         onError?.(err)
         setReady(true)
       })

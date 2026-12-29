@@ -12,16 +12,17 @@ function sprigs() {
   const S = 512, c = document.createElement('canvas'); c.width = S * 2; c.height = S
   const g = c.getContext('2d'); g.fillStyle = 'rgb(128,0,0)'; g.fillRect(0, 0, S * 2, S)
   for (let v = 0; v < 2; v++) {
-    const r = rng(41 + v * 7), list = []
-    for (let i = 0; i < 190; i++) { const q = Math.sqrt((i + 0.5) / 190), a = i * 2.39996 + r(-0.3, 0.3); list.push([Math.cos(a) * q * 0.37, Math.sin(a) * q * 0.37, a + r(-0.9, 0.9), r(0.075, 0.115) * (1.08 - q * 0.22), i]) }
-    list.sort((p, q) => q[4] + r(-60, 60) - (p[4] + r(-60, 60))) // the outer ones first, so the middle lies on top
-    list.forEach(([x, y, a, l, ], n) => {
-      const tone = 84 + (n / list.length) * 104 + r(-20, 20), w = l * r(0.24, 0.32)
+    // twigs that fork out from the middle, with leaves all along them: gaps show between, as on a real branch
+    const r = rng(41 + v * 7), list = [], twigs = []
+    for (let i = 0; i < 13; i++) { const a = i * 2.39996 + r(-0.2, 0.2), l = r(0.3, 0.45), bend = r(-0.7, 0.7); twigs.push([a, l, bend]); for (let j = 0; j < 30; j++) { const q = 0.06 + 0.94 * (j / 29), b = a + bend * q * q, s = j % 2 ? 1 : -1; list.push([Math.cos(b) * l * q, Math.sin(b) * l * q, b + s * r(0.5, 1.15), r(0.046, 0.07) * (1.1 - q * 0.3), r(1) - q * 0.35]) } }
+    for (let i = 0; i < 90; i++) { const q = Math.sqrt(r()) * 0.27, a = r(6.283); list.push([Math.cos(a) * q, Math.sin(a) * q, a + r(-1, 1), r(0.05, 0.07), -1]) } // and the ones underneath, in the shade
+    list.sort((p, q) => p[4] - q[4])
+    g.strokeStyle = 'rgb(60,255,0)'; g.lineWidth = 3; for (const [a, l, bend] of twigs) { g.beginPath(); g.moveTo((v + 0.5) * S, S / 2); for (let q = 0.1; q <= 0.95; q += 0.1) g.lineTo((v + 0.5 + Math.cos(a + bend * q * q) * l * q) * S, (0.5 + Math.sin(a + bend * q * q) * l * q) * S); g.stroke() }
+    list.forEach(([x, y, a, l], n) => {
+      const tone = 62 + (n / list.length) * 112 + r(-26, 26), w = l * r(0.27, 0.36)
       g.save(); g.translate((v + 0.5 + x) * S, (0.5 + y) * S); g.rotate(a); g.scale(S, S)
-      const half = (s, t) => { g.fillStyle = `rgb(${Math.round(Math.max(0, Math.min(255, t)))},255,0)`; g.beginPath(); g.moveTo(-l * 0.4, 0); g.bezierCurveTo(-l * 0.2, s * w * 1.35, l * 0.25, s * w * 1.1, l * 0.6, 0); g.closePath(); g.fill() }
-      half(1, tone - 13); half(-1, tone + 13)
-      g.strokeStyle = `rgb(${Math.round(Math.min(255, tone + 34))},255,0)`; g.lineWidth = 0.0022; g.beginPath(); g.moveTo(-l * 0.4, 0); g.lineTo(l * 0.5, 0); g.stroke()
-      g.restore()
+      const half = (s, t) => { g.fillStyle = `rgb(${Math.round(Math.max(0, Math.min(255, t)))},255,0)`; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(l * 0.25, s * w * 1.3, l * 0.6, s * w * 1.05, l, 0); g.closePath(); g.fill() }
+      half(1, tone - 16); half(-1, tone + 16); g.restore()
     })
   }
   art = new THREE.CanvasTexture(c); art.colorSpace = THREE.NoColorSpace; art.anisotropy = 4; art.generateMipmaps = true; art.minFilter = THREE.LinearMipmapLinearFilter
@@ -35,7 +36,7 @@ vec4 mvPosition = instanceMatrix * vec4(transformed, 1.);
   vSprig = vec2((uv.x + step(.5, fract(own * 7.1))) * .5, uv.y); vDeep = aDeep; }
 mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`
 const HOLES = /* glsl */ `
-vec4 sp = texture2D(uArt, vSprig); vec2 spx = fwidth(vSprig) * vec2(1024., 512.); diffuseColor.a = sp.g * (1. + .18 * max(0., log2(max(spx.x, spx.y)))); // far off the holes close, so a crown never thins out`
+vec4 sp = texture2D(uArt, vSprig); vec2 spx = fwidth(vSprig) * vec2(1024., 512.); diffuseColor.a = sp.g * (1. + .18 * max(0., log2(max(spx.x, spx.y)) - .6)); // far off the holes close, so a crown never thins out`
 const head = (kind) => `${kind === 'depth' ? GUST.replace('uniform vec4 uDay;', '') : GUST}attribute vec3 aOut; attribute float aDeep; uniform float uSwing; varying vec2 vSprig; varying float vDeep;\n`
 
 function material(swing) {
@@ -54,13 +55,13 @@ function material(swing) {
   l = smoothstep(-.55, .75, dot(normalize(vNormal), directionalLights[0].direction) + (sp.r - .5) * .7);
 #endif
   // the shaded side leans to blue green and the lit side to yellow: two washes of paint, the leaves breaking the edge between them
-  diffuseColor.rgb *= mix(vec3(.6, .86, .84), vec3(1.1, 1.1, .74), l) * (.76 + .5 * sp.r) * mix(.74, 1.04, vDeep);
+  diffuseColor.rgb *= mix(vec3(.64, .76, .78), vec3(1.06, 1.04, .9), l) * (.4 + 1.2 * sp.r) * mix(.66, 1.04, vDeep);
   ${DAYLIT}
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.), vec3(.72, .8, .95), uSnow), vec3(.56, .63, .76) * (.8 + .4 * sp.r), uSnow * smoothstep(-.3, .3, up + (sp.r - .5) * .7) * (.55 + .45 * vDeep)); }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-reflectedLight.indirectDiffuse += diffuseColor.rgb * .16 * uDay.g; // light that has come through the other leaves: the inside is never black
+reflectedLight.indirectDiffuse += diffuseColor.rgb * .34 * uDay.g; // light that has come through the other leaves: the inside is never black
 #if NUM_DIR_LIGHTS > 0
-{ float toward = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.15, 1.1, .5) * RECIPROCAL_PI * (1. - .75 * uSnow) * (.12 * vDeep + .4 * pow(toward, 5.) * vDeep); } // sun coming through from behind
+{ float toward = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.1, 1., .62) * RECIPROCAL_PI * (1. - .75 * uSnow) * (.05 * vDeep + .3 * pow(toward, 5.) * vDeep); } // sun coming through from behind
 #endif`)
   }
   m.customProgramCacheKey = () => 'sprig'

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { rng, box, cyl, lathe, round, tube, leaf } from './geo'
 import { plantPot } from './set'
-import { shellOf, floorPlane, casement } from './shell'
+import { shellOf, floorPlane, casement, beams } from './shell'
 import { tasty } from './materials'
 import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, tapHead, wallSwitch, hanging } from './fittings'
 import { KITCHEN_TABLE, ROOMS, WINDOWS, COLD } from './plan'
@@ -33,9 +33,11 @@ export function chair(K, col = '@wood*0.8') {
   K.add(box(0.37, 0.035, 0.36, { r: 0.016, seg: 3 }), 'linen', '#75846f', { p: [0, 0.482, 0.005] })
 }
 
+/** Kept apart from the room, so that it can be lifted off with the roof. */
+export const rafters = (M) => kit(M, (K) => beams(K, [1.45, 2.62, 4.35], 0, 4.8, 2.72))
 function room(K) {
-  floorPlane(K, ROOMS.kitchen.size, 'glaze', '#c0ab90', 0.55)
-  shellOf(K, 'kitchen')
+  floorPlane(K, ROOMS.kitchen.size, 'slate', '@floor')
+  shellOf(K, 'kitchen', { finish: 'oak', clad: { s: [], e: [] }, bcol: '#f0dcb8', bmat: 'pine' }) // the side you eat at
   casement(K, WINDOWS.kitchen, { sill: 0.2, mullions: 1 })
   const w = WINDOWS.kitchen
   // splashback, stopping at the window
@@ -136,7 +138,7 @@ function dresser(K) {
     K.at({ p: [0, 0.89, 0] }, () => carcass(K, 0.88, 1.08, 0.24, C, [0.36, 0.7])); K.add(box(0.94, 0.035, 0.28, { r: 0.008 }), 'painted', C, { p: [0, 1.985, 0.13] })
   })
 }
-export const jobs = [[room], [worktops], [stoveWall], [table], [dresser], [cleaningCupboard]]
+export const jobs = [[room], [worktops], [stoveWall], [table, 'dine'], [dresser], [cleaningCupboard]]
 
 const glassy = (w, h, c = '#1a1714', o = 0.72) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: c, roughness: 0.06, transparent: true, opacity: o, envMapIntensity: 1.4 }))
 const glow = (w, h, c, k = 3) => {

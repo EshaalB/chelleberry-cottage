@@ -1,6 +1,4 @@
 import * as THREE from 'three'
-import { MIRROR } from './head'
-import { Reflector } from 'three/addons/objects/Reflector.js'
 import { water, caustic } from './water'
 import { V, rng, box, cyl, lathe, tube, sheet, folded, noise, mesh, ell, cap, sm } from './geo'
 import { paper } from './clothes'
@@ -11,7 +9,6 @@ import { steam, canvasTex, time } from './fx'
 import { BATH_BASKET, ROOMS, WINDOWS } from './plan'
 
 // silvered glass: what stands in front of it, a shade cooler (three's own mixes by overlay, which reddens cream walls)
-const SILVER = { ...Reflector.ReflectorShader, fragmentShader: 'uniform vec3 color; uniform sampler2D tDiffuse; varying vec4 vUv;\n#include <logdepthbuf_pars_fragment>\nvoid main() {\n#include <logdepthbuf_fragment>\n  gl_FragColor = vec4(texture2DProj(tDiffuse, vUv).rgb * color, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }
 const PI = Math.PI
 /** Shower glass you can see is there: a pale tint, two strokes of light across it, and a frosted band at waist height. */
 const pane = () => new THREE.MeshStandardMaterial({ roughness: 0.12, transparent: true, depthWrite: false, side: THREE.DoubleSide, map: canvasTex(256, 512, (c) => {
@@ -67,14 +64,14 @@ const bowlSkin = (y0, y1, inset, n = 26) => sheet(56, n, (a, v) => {
 
 export function bathroom(K) {
   const { W, D, win, tub } = BATH
-  floorPlane(K, ROOMS.bath.size, 'stone', '#b5a080', 0.62)
+  floorPlane(K, ROOMS.bath.size, 'stone', '#a99b84', 0.62)
   shellOf(K, 'bath', { finish: 'tiles' })
-  const [x0, z0, x1, z1] = ROOMS.bath.size, nx = 12, nz = 10
+  const [x0, z0, x1, z1] = ROOMS.bath.size, nx = 6, nz = 6, r = rng(5)
   const dx = (x1 - x0) / nx, dz = (z1 - z0) / nz
-  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
-    const border = x === 0 || z === 0 || x === nx - 1 || z === nz - 1
-    const colour = border ? '#8c5e45' : (x + z) % 2 ? '#bc896a' : '#e4cc9f'
-    K.add(new THREE.PlaneGeometry(dx - 0.004, dz - 0.004), 'stone', colour, { p: [x0 + (x + 0.5) * dx, 0.001, z0 + (z + 0.5) * dz], r: [-PI / 2, 0, 0] })
+  // limestone, laid like brickwork: every slab a little different from the next
+  for (let z = 0; z < nz; z++) for (let x = 0; x <= nx; x++) {
+    const a = Math.max(x0, x0 + (x - (z % 2) / 2) * dx), b = Math.min(x1, x0 + (x + 1 - (z % 2) / 2) * dx); if (b - a < 0.05) continue
+    K.add(new THREE.PlaneGeometry(b - a - 0.006, dz - 0.006), 'stone', new THREE.Color('#d8ccb6').multiplyScalar(r(0.9, 1.04)), { p: [(a + b) / 2, 0.001, z0 + (z + 0.5) * dz], r: [-PI / 2, 0, 0] })
   }
   casement(K, win, { sill: 0.12, architrave: true })
   plantPot(K, [win.x1 - 0.16, win.y0, -0.03], 0.045, 0.07, '#a8674a'); trailing(K, [win.x1 - 0.16, win.y0 + 0.07, -0.02], 21, 7, 0.24)
@@ -89,7 +86,7 @@ export function bathroom(K) {
     return V(c * k * rx, y0 + v * (H - y0) + (inside ? 0 : 0) , (inside ? 1 : -1) * -s * k * rz)
   }, { lu: 3.6, lv: 0.5 })
   K.at({ p: [tub.x, 0, tub.z] }, () => {
-    K.add(skin(0, false), 'enamel', '#5c7968'); K.add(skin(0.028, true), 'enamel', '#f1e4cb')
+    K.add(skin(0, false), 'enamel', '#a3ab95'); K.add(skin(0.028, true), 'enamel', '#f1e4cb')
     for (const [y, s] of [[0.185, 1], [0.14, 1]]) { const f = new THREE.CircleGeometry(1, 48); K.add(f, 'enamel', '#ddd8cc', { p: [0, y, 0], r: [-Math.PI / 2, 0, 0], s: [0.52, 0.245, 1] }) }
     const rim = Array.from({ length: 48 }, (_, i) => {
       const th = (i / 48) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), k = Math.pow(Math.pow(Math.abs(c), 2.7) + Math.pow(Math.abs(s), 2.7), -1 / 2.7)
@@ -201,7 +198,7 @@ export function bathroom(K) {
 
 
 const SH = { x: 0.33, y: 0.78 } // where the hand shower hangs, in the lavatory's own frame
-// open-backed cabinet over the basin, in the basin's frame; its mirror door is a part
+// open-backed cabinet over the basin, in the basin's frame; its door is a part
 function cabinet(K) {
   K.at({ p: [0.36, 1.27, 0] }, () => {
     const w = 0.54, h = 0.68, d = 0.13, c = '@wood*0.74'
@@ -359,44 +356,12 @@ export function bathProps(M) {
     q.position.set(TOWELS.x, 0, BATH.D - 0.06); q.rotation.y = PI; q.userData.colour = c; q.name = id; g.add(q); return q
   })
   const door = hinged(M, [0.09, 1.27, 0.13], 1, 0.54, 1.5, (K) => {
-    K.add(box(0.54, 0.68, 0.024, { r: 0.016, grain: 'y' }), 'wood', oak, { p: [0.27, 0.34, 0.007] })
-    const outline = new THREE.Shape()
-    outline.moveTo(-0.233, -0.296); outline.lineTo(0.233, -0.296)
-    outline.lineTo(0.233, 0.115); outline.quadraticCurveTo(0.233, 0.309, 0, 0.309)
-    outline.quadraticCurveTo(-0.233, 0.309, -0.233, 0.115); outline.closePath()
-    K.add(tube(outline.getPoints(20).slice(0, -1).map(({ x, y }) => [x + 0.27, y + 0.34, 0.026]), 0.009, { seg: 80, rs: 8, closed: true }), 'brass', brass)
+    // a plain cupboard door: a frame round a sunk board, all of it oak, so nobody takes it for a looking glass
+    K.add(box(0.44, 0.58, 0.012, { r: 0, grain: 'y' }), 'wood', '#c09468', { p: [0.27, 0.34, 0.004] })
+    for (const x of [0.03, 0.51]) K.add(box(0.06, 0.68, 0.026, { r: 0.004, grain: 'y' }), 'wood', oak, { p: [x, 0.34, 0.008] })
+    for (const y of [0.035, 0.34, 0.645]) K.add(box(0.42, 0.07, 0.025, { r: 0.004 }), 'wood', oak, { p: [0.27, y, 0.008] })
+    K.add(new THREE.SphereGeometry(0.013, 18, 12), 'brass', brass, { p: [0.51, 0.3, 0.032] })
   })
-  const arch = new THREE.Shape()
-  arch.moveTo(-0.229, -0.292); arch.lineTo(0.229, -0.292)
-  arch.lineTo(0.229, 0.115); arch.quadraticCurveTo(0.229, 0.305, 0, 0.305)
-  arch.quadraticCurveTo(-0.229, 0.305, -0.229, 0.115); arch.closePath()
-  const glass = new THREE.ShapeGeometry(arch), uv = glass.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 0.229) / 0.458, (uv.getY(i) + 0.292) / 0.597)
-  const mirror = new THREE.Mesh(glass, new THREE.MeshStandardMaterial({ color: '#cfd4d2', metalness: 1, roughness: 0.05, envMapIntensity: 1.25 }))
-  mirror.position.set(0.27, 0.34, 0.026)
-  // breath on the glass: a canvas that can be wiped
-  const cv = document.createElement('canvas'); cv.width = 230; cv.height = 300; const cx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv)
-  const fogM = new THREE.MeshStandardMaterial({ color: '#cbd3d2', roughness: 0.9, transparent: true, opacity: 0, alphaMap: tex, depthWrite: false }), fog = new THREE.Mesh(mirror.geometry, fogM)
-  fog.position.set(0.27, 0.34, 0.027)
-  P.refog = () => { cx.globalCompositeOperation = 'source-over'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, 230, 300); tex.needsUpdate = true }
-  P.mist = (k) => { fogM.opacity = k * 0.86; fog.visible = k > 0.01 }
-  P.wipe = (k) => {
-    const n = 5, t = k * n, i = Math.min(n - 1, Math.floor(t)), f = t - i, x = i % 2 ? 1 - f : f
-    cx.fillStyle = '#000'
-    cx.beginPath()
-    cx.arc(30 + x * 170, 40 + (i + x * 0.3) * 52, 30, 0, 7)
-    cx.fill()
-    tex.needsUpdate = true
-  }
-  P.refog(); P.mist(0); door.g.add(mirror, fog)
-  // a real reflection where the machine can afford one; the plain silvered pane otherwise
-  if (M.tier > 0) {
-    const re = new Reflector(mirror.geometry, { textureWidth: M.tier > 1 ? 768 : 512, textureHeight: M.tier > 1 ? 1002 : 668, clipBias: 0.001, multisample: M.tier > 1 ? 4 : 0, color: '#e3e8e6', shader: SILVER })
-    re.position.copy(mirror.position)
-    re.name = 'reflector'; re.camera.layers.enable(MIRROR)
-    mirror.visible = false
-    door.g.add(re)
-  }
   parts.cabinet = { ...door, g: at(door.g) }
 
   // lavatory: lid, button, hand shower on its hose

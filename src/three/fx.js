@@ -1,6 +1,7 @@
 // Things that are light rather than matter: flames, fire, steam, wet glass, the view.
 import * as THREE from 'three'
-import { wx } from './weather'
+import { wx, SKY } from './weather'
+import { valley } from './land'
 
 export const N2 = /* glsl */ `
 float hh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -129,41 +130,19 @@ export function sparks(n = 70) {
 }
 
 /* ------------------------------------------------------------------ view + glass */
-const VIEW = /* glsl */ `
-varying vec2 vUv; uniform vec3 uTop, uLow, uTrees; uniform float uMist, uSnow; // uTrees: the green of the trees
-// one row of treetops, firs and round crowns mixed: how high it stands at x
-float wood(float x, float n, float seed){ float h = 0.;
-  for (int k = -1; k < 2; k++) { float i = floor(x * n) + float(k), f = x * n - i - .5 - (hh(vec2(i, seed)) - .5) * .5, tall = .5 + .5 * hh(vec2(i, seed + 3.));
-    float fir = tall * max(0., 1. - abs(f) * 1.75 - .1 * abs(fract(abs(f) * 7.) - .5)), crown = tall * .72 * sqrt(max(0., 1. - f * f * 1.7)); h = max(h, hh(vec2(i, seed + 7.)) > .45 ? fir : crown); }
-  return h + fb(vec2(x * n * 3., seed)) * .09; }
-void main(){
-  vec2 p = vUv;
-  vec3 c = mix(uLow, uTop, smoothstep(.3, .95, p.y));
-  c *= .9 + fb(p * vec2(3., 6.)) * .24;
-  // hills, then three rows of trees, each a little less lost in the mist
-  float hill = .46 + fb(vec2(p.x * 3., 2.)) * .14;
-  c = mix(c, mix(uTrees, uLow, .72 * uMist), (1. - smoothstep(-.012, .012, p.y - hill)));
-  for (int k = 0; k < 3; k++) {
-    float fk = float(k), n = 17. - fk * 4.5, y = .36 - fk * .15 + wood(p.x + fk * .37, n, 3. + fk * 5.) * (.15 + fk * .04);
-    vec3 leaf = uTrees * (1. - fk * .12) * (.86 + .3 * smoothstep(.12, 0., y - p.y) + (fb(vec2(p.x * n * 2.2, p.y * 34.)) - .5) * .5); // lit from above, darker inside
-    leaf = mix(leaf, uLow, (.5 - fk * .2) * uMist + .16 * smoothstep(.05, .22, y - p.y)); // mist gathers round the trunks
-    leaf = mix(leaf, uLow * .92 + .03, uSnow * smoothstep(.05, .0, y - p.y) * .85);
-    c = mix(c, leaf, 1. - smoothstep(-.003, .003, p.y - y));
-  }
-  gl_FragColor = vec4(c, 1.);
-}`
+/** What the windows show: the valley itself, seen from the house, painted again whenever the light changes. */
 export class View {
   constructor(renderer) {
     this.r = renderer
-    this.rt = new THREE.WebGLRenderTarget(1024, 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false })
-    this.u = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uTrees: { value: new THREE.Color() }, uMist: { value: 1 }, uSnow: { value: 0 } }
-    this.scene = new THREE.Scene()
-    this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: N2 + VIEW })))
-    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    this.rt = new THREE.WebGLRenderTarget(1024, 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+    const col = () => ({ value: new THREE.Color() }), u = this.u = { uTime: { value: 40 }, uSnow: { value: 0 }, uTop: col(), uLow: col(), uSunC: col(), uSun: { value: new THREE.Vector3(-0.62, 0.55, -0.35).normalize() }, uStars: { value: 0 }, uCloud: { value: 0.55 } }
+    this.scene = new THREE.Scene(); this.sun = new THREE.DirectionalLight(); this.sun.position.copy(u.uSun.value); this.soft = new THREE.HemisphereLight()
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(430, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vD; uniform float uTime; ${SKY} void main(){ gl_FragColor = vec4(skyAt(normalize(vD)), 1.); }` }))
+    this.scene.add(sky, valley(u), this.sun, this.soft)
+    this.cam = new THREE.PerspectiveCamera(46, 4 / 3, 1, 480); this.cam.position.set(3, 4, 12); this.cam.lookAt(-30, 24, 110)
   }
-  paint({ top, low, trees, mist }, snow) {
-    this.u.uSnow.value = snow
-    this.u.uTop.value.set(...top); this.u.uLow.value.set(...low); this.u.uTrees.value.set(...trees); this.u.uMist.value = mist
+  paint({ top, low }, snow, sunC) {
+    const u = this.u; u.uSnow.value = snow; u.uTop.value.setRGB(...top); u.uLow.value.setRGB(...low); u.uSunC.value.setRGB(...sunC); this.sun.color.copy(u.uSunC.value); this.sun.intensity = 6; this.soft.color.copy(u.uLow.value); this.soft.groundColor.copy(u.uTop.value); this.soft.intensity = 2.2
     const prev = this.r.getRenderTarget()
     this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.cam); this.r.setRenderTarget(prev)
   }

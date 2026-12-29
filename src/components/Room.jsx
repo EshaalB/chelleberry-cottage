@@ -11,7 +11,7 @@ import { useGoals } from '../hooks/useGoals'
 import { goals } from '../services/goals'
 import { isPage } from './Menu'
 import { useOptions } from '../hooks/useOptions'
-import { keys } from '../services/options'
+import { keys, options, pads } from '../services/options'
 import { listen } from './listen'
 
 const WALK = { forward: [1, 0, 0], ArrowUp: [1, 0, 0], back: [-1, 0, 0], ArrowDown: [-1, 0, 0], left: [0, -1, 0], right: [0, 1, 0], ArrowLeft: [0, 0, -1], ArrowRight: [0, 0, 1] }
@@ -114,7 +114,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       if (document.pointerLockElement === el) { if (e.button === 0) { e.stopPropagation(); world.using = true; act.current() } return }
       if (e.pointerType === 'mouse' && e.button === 0 && able && el.contains(e.target)) { e.stopPropagation(); take(true) }
     }
-    const key = (e) => { if (e.key !== 'Escape' && !e.repeat) take() }
+    const key = (e) => { if (e.isTrusted && e.key !== 'Escape' && !e.repeat) take() }
     const off = listen([document, { pointerlockchange: on, mousemove: move }], [window, { pointerdown: press, pointerup: () => { world.using = false } }, true], [window, { keydown: key }])
     return () => {
       gone = true; off(); clearTimeout(t); setAsk(false); setHeld(false)
@@ -156,6 +156,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       if (k === 'tip' && !e.repeat && !free) return void world.hands.flip()
       if (k === 'call' && !e.repeat && !free) { world.pets.callAll(); return }
       if (k === 'way' && !e.repeat && !free) { lead.current(); return }
+      if (k === 'doll' && !e.repeat && !free) { latest.current({ id: 'doll', now: true }); return }
       if (k === 'photo' && !e.repeat && !free) { latest.current({ id: 'photo', now: true }); return }
       if (!free && !e.repeat && !e.defaultPrevented && !e.target.closest?.('.sheet') && (k === 'Escape' || k === 'Tab' || k === 'm' || k === 'goals')) {
         e.preventDefault()
@@ -209,12 +210,12 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
           return g && <Spot key={`${place}-${t.id}`} id={`${place}-${t.id}`} target={g} label={name(t)} onClick={() => use(t)} data-object={t.id} className={t.id === prompt ? `is-near ${world.framed ? 'is-framed' : ''}` : ''} />
         })}
       </div>
-      {opt.dot && !free && (held || coarse) && !still && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
+      {opt.dot && !free && (held || coarse || pads.on) && !still && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
       {coarse && world && !still && <Stick world={world} onUse={() => setWalked(true)} />}
       {fps !== null && <output className="fps" aria-hidden="true">{fps}</output>}
       {coarse && !still && !free && world && panel !== 'style' && <Thumb world={world} near={near} more={more} name={name} use={use} />}
       {!coarse && opt.hints && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
-      {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
+      {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask && !pads.on ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : pads.on ? `Left stick to walk, right stick to look, ${keys.name('use')} to use or pick up.` : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
       {!free && !still && panel !== 'style' && (coarse || opt.hud !== 'off') && <Hud onPanel={onPanel} coarse={coarse} />}
       {world?.yard?.skipping() && <SkipTimer yard={world.yard} />}
     </main>
@@ -260,7 +261,7 @@ function Hud({ onPanel, coarse }) {
   const s = useGoals(), list = goals.list().slice(0, 3), { world } = useWorld(), recipe = world?.recipe.now && world.recipe
   return (
     <>
-      <button type="button" className="round pausebtn" aria-label="Menu" onClick={() => { audio.ensure(); onPanel('menu') }}><Menu size={22} strokeWidth={2} />{!coarse && <kbd>Esc</kbd>}</button>
+      <button type="button" className="round pausebtn" aria-label="Menu" onClick={() => { audio.ensure(); onPanel('menu') }}><Menu size={22} strokeWidth={2} />{!coarse && <kbd>{keys.name('menu')}</kbd>}</button>
       {recipe && world?.opt.hud !== 'off' ? <Cooking recipe={recipe} coarse={coarse} /> : s.show && world?.opt.hud !== 'off' && <button type="button" className="aims" onClick={() => onPanel('goals')} aria-label="Goals">
         {list.length ? <><span className="aims-head">Goals{coarse && <small>{list.filter((g) => g.done).length} of {list.length}</small>}{!coarse && <><kbd>{keys.name('goals')}</kbd><small><kbd>{keys.name('way')}</kbd>the way</small></>}</span>{(coarse ? list.filter((g) => !g.done).slice(0, 1) : list).map((g) => <span key={g.id} className={`aim ${g.done ? 'is-done' : ''}`}><i aria-hidden="true">{g.done ? <Check size={12} strokeWidth={4} /> : null}</i><span>{g.text}</span>{g.far && !g.done && <em>{g.far[0]} of {g.far[1]}</em>}</span>)}</> : <span className="aims-head">Set a goal{!coarse && <kbd>{keys.name('goals')}</kbd>}</span>}
       </button>}

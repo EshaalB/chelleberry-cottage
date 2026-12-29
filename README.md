@@ -60,7 +60,7 @@ and drag to look.
 | Hall | Keys, a drawer with a note, a clock |
 | Living room | Fire, television with eleven quiet views, knitting in the window, clothes to wear and wash, books, a window to write on, worry bowl, one handheld with six games, a desk with diaries, and a bed to jump on, with a blanket and pillows you can move |
 | Kitchen | Drinks and meals to make, four rings, oven, hood, microwave, toaster, water dispenser, dishes to wash |
-| Bathroom | Bath, shower, toilet, laundry basket, basin with a plug, a mirror that steams up |
+| Bathroom | Bath, shower, toilet, laundry basket, basin with a plug, a cupboard over the basin |
 | Garden | Beds to plant, water and pick one plant at a time, a hose, a pond to sit in, a bench, a washing machine and a line |
 
 ## Privacy & security — exactly what it does
@@ -92,7 +92,7 @@ src/content/      personal.js (name and drawer note), guides.js
 src/assets/models Optimised models, made by `npm run models`
 src/assets/textures Textures, made by `npm run textures`
 assets-src/       Licences and the list of originals (the originals are too big to keep here; the game doesn't need them)
-docs/             Technical guide and art direction
+docs/             Technical guide, directions, and test and speed reports
 ```
 
 ## Credits

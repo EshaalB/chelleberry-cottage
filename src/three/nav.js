@@ -5,11 +5,13 @@ export const R = 0.22
 const C = 0.11 // size of a square on the map
 const inside = (c, x, z, r) => (c.length === 4 ? x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r : ((x - c[0]) / (c[2] + r)) ** 2 + ((z - c[1]) / (c[3] + r)) ** 2 < 1)
 
+const placed = (room, q) => (q.length === 4 ? rect(room, q) : [...toWorld(room, q[0], q[1]), q[2], q[3], 'o'])
+
 export class House {
   /** open(id) → 0…1, how far a door stands open. way(id) → 1 into b, -1 into a. */
   constructor(open, shut = () => true, way = () => 1) {
     this.open = open; this.way = way; this.shut = shut
-    this.rooms = Object.entries(ROOMS).map(([id, r]) => ({ id, b: rect(id, r.size), gate: r.gate && rect(id, r.gate), ...Object.fromEntries([['s', r.solids], ['soft', r.soft ?? []]].map(([k, l]) => [k, l.map((q) => (q.length === 4 ? rect(id, q) : [...toWorld(id, q[0], q[1]), q[2], q[3], 'o']))])) }))
+    this.rooms = Object.entries(ROOMS).map(([id, r]) => ({ id, b: rect(id, r.size), gate: r.gate && rect(id, r.gate), ...Object.fromEntries([['s', r.solids], ['soft', r.soft ?? []]].map(([k, l]) => [k, l.map((q, i) => Object.assign(placed(id, q), { key: `${id}${i}` }))])) }))
     this.doors = Object.values(DOORS).map((d) => {
       const u = d.w / 2 - R + 0.03, v = T / 2 + R + 0.03, [x, z] = d.mid
       return { d, r: d.along[0] ? [x - u, z - v, x + u, z + v] : [x - v, z - u, x + v, z + u] }
@@ -25,13 +27,16 @@ export class House {
     this.gateShut = this.shut()
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) this.g[j * this.w + i] = this.free(...this.at(i, j), true, R + 0.015) ? 0 : 1
   }
-  /** Something that comes and goes: a rect in a room, or nothing to take it away. */
+  /** Something that comes and goes, or moves: a rect or an oval in a room, or nothing to take it away. */
   put(key, room, q) {
-    const m = this.rooms.find((r) => r.id === room), had = m.s.find((s) => s.key === key); if (!had && !q) return
-    if (had) m.s.splice(m.s.indexOf(had), 1); if (q) m.s.push(Object.assign(rect(room, q), { key }))
-    this.#rescan(had ?? m.s.at(-1))
+    const m = this.rooms.find((r) => r.id === room), had = m.s.find((s) => s.key === key), it = q && Object.assign(placed(room, q), { key })
+    if (had) m.s.splice(m.s.indexOf(had), 1); if (it) m.s.push(it)
+    if (had) this.#rescan(had); if (it) this.#rescan(it)
   }
-  #rescan([x0, z0, x1, z1]) {
+  /** One that was taken away for a moment, exactly as it was. */
+  back(room, q) { this.rooms.find((r) => r.id === room).s.push(q); this.#rescan(q) }
+  #rescan(q) {
+    const [x0, z0, x1, z1] = q[4] === 'o' ? [q[0] - q[2], q[1] - q[3], q[0] + q[2], q[1] + q[3]] : q
     const c = (v, o) => Math.floor((v - o) / C)
     for (let j = c(z0 - 1, this.b[1]); j <= c(z1 + 1, this.b[1]); j++) for (let i = c(x0 - 1, this.b[0]); i <= c(x1 + 1, this.b[0]); i++) if (i >= 0 && j >= 0 && i < this.w && j < this.h) this.g[j * this.w + i] = this.free(...this.at(i, j), true, R + 0.015) ? 0 : 1
   }
@@ -114,7 +119,7 @@ export class House {
         if (!p && !q) continue
         const x = i + p, y = j + q
         if (x < 0 || y < 0 || x >= W || y >= this.h || this.g[id(x, y)] || (p && q && (this.g[id(x, j)] || this.g[id(i, y)]))) continue
-        const c = G[id(i, j)] + (p && q ? 1.414 : 1)
+        const c = G[id(i, j)] + (p && q ? Math.SQRT2 : 1)
         if (c < G[id(x, y)] - 1e-6) { G[id(x, y)] = c; P[id(x, y)] = id(i, j); push([c + H(x, y), x, y]) }
       }
     }

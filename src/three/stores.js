@@ -1,6 +1,6 @@
 // What is in the kitchen cupboards, the fridge and the dresser: every tin, jar, plate and packet is a thing you can take out.
 import * as THREE from 'three'
-import { V, rng, box, cyl, lathe, tube, sheet, noise } from './geo'
+import { V, rng, box, cyl, lathe, tube, sheet, noise, fbm, baked } from './geo'
 import { kit, bottle } from './fittings'
 import { bowlGeo, mug } from './set'
 import { dish, holds, plate, soil } from './dishes'
@@ -45,13 +45,15 @@ function jar(M, k, h = 0.16, R = 0.047) {
 const packet = (M, k, w, h, d) => { const g = kit(M, (K) => K.add(box(w, h, d, { r: Math.min(0.012, d * 0.3), seg: 3 }), 'paper', LABEL[k][1], { p: [0, h / 2, 0] })), f = stick(new THREE.PlaneGeometry(w * 0.9, w * 0.62), k); f.position.set(0, h * 0.6, d / 2 + 0.0006); f.castShadow = false; g.add(f); return g }
 // a slice through a tin loaf, lying flat: straight sides, and the top that rose
 const SHAPE = (k) => { const s = new THREE.Shape(), a = 0.043 * k, b = 0.045 * k; s.moveTo(-a, -b); s.lineTo(a, -b); s.bezierCurveTo(a * 1.02, -b * 0.3, a * 0.98, b * 0.2, a * 1.08, b * 0.42); s.bezierCurveTo(a * 1.22, b * 1.0, a * 0.5, b * 1.18, 0, b * 1.16); s.bezierCurveTo(-a * 0.5, b * 1.18, -a * 1.22, b * 1.0, -a * 1.08, b * 0.42); s.bezierCurveTo(-a * 0.98, b * 0.2, -a * 1.02, -b * 0.3, -a, -b); return s }
-export const breadGeo = (k, t, bevel = 0.0018) => new THREE.ExtrudeGeometry(SHAPE(k), { depth: t - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, bevel).rotateX(-HALF)
+export const breadGeo = (k, t, bevel = 0.0018, steps = 1) => new THREE.ExtrudeGeometry(SHAPE(k), { steps, depth: t - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, bevel).rotateX(-HALF)
+/** A crust that rose unevenly and split along the top. Works on a loaf standing on its foot, its length along z. */
+const crust = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.max(0, (y - 0.045) / 0.05); p.setXYZ(i, x * (1 + fbm(z * 22, y * 30, 2, 2) * 0.07), y + k * (fbm(x * 30, z * 24, 6, 3) * 0.012 - 0.009 * Math.exp(-(((x - fbm(z * 20, 1, 1, 2) * 0.012) / 0.0055) ** 2))), z) } return g }
 const crumb = () => (labels.crumb ??= canvasTex(256, 256, (q) => { const r = rng(9); q.fillStyle = '#f3e4c2'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < 90; i++) { const a = r(0.5, 3.6) * 1.6; q.fillStyle = r() < 0.6 ? `rgba(176,132,76,${r(0.08, 0.32)})` : `rgba(255,250,232,${r(0.2, 0.6)})`; q.beginPath(); q.ellipse(r(256), r(256), a, a * r(0.5, 1), r(3), 0, 7); q.fill() } }))
 /** One slice. toast(k): 0 bread, 1 toast. */
 export function slice() {
-  const g = new THREE.Group(), cr = new THREE.MeshStandardMaterial({ color: '#d3924e', roughness: 0.85 }), t = crumb().clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 9); t.needsUpdate = true
+  const g = new THREE.Group(), cr = new THREE.MeshStandardMaterial({ color: '#bf8246', roughness: 0.85 }), t = crumb().clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 9); t.needsUpdate = true
   const cm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }), a = new THREE.Mesh(breadGeo(1, 0.0125), cr), b = new THREE.Mesh(breadGeo(0.93, 0.0134, 0.0006).translate(0, -0.0004, 0), cm); a.castShadow = a.receiveShadow = b.receiveShadow = true; g.add(a, b)
-  g.userData.toast = (k) => { cm.color.set('#ffffff').lerp(new THREE.Color('#c98a45'), k); cr.color.set('#d3924e').lerp(new THREE.Color('#8a5226'), k) }; return g
+  g.userData.toast = (k) => { cm.color.set('#ffffff').lerp(new THREE.Color('#c98a45'), k); cr.color.set('#bf8246').lerp(new THREE.Color('#8a5226'), k) }; return g
 }
 /** A carrot cake: two sponges, cream over all of it, and a small carrot on every slice. */
 export function carrotCake(M) {
@@ -120,7 +122,7 @@ export async function stores(M) {
   // corner: mixing bowls. Bread, and a packet, in the one after it
   china('bowl-8', 'bowl', west([-0.83, 0.111, 0.3]), '#d8ccb6', { r: 0.145, h: 0.1 }); china('bowl-9', 'bowl', west([-0.83, 0.13, 0.3]), '#8f9a88', { r: 0.12, h: 0.085, on: ['bowl-8'] })
   put('cornflakes', 'box of cornflakes', west([-1.96, 0.111, 0.3]), packet(M, 'cornflakes', 0.17, 0.25, 0.06), { ry: HALF, up: 'paper', cold: 'cornflakes', keep: 5, was: 'empty box' })
-  put('loaf', 'loaf of bread', west([-1.81, 0.468, 0.17]), (() => { const g = new THREE.Group(), cr = new THREE.MeshStandardMaterial({ color: '#d08a45', roughness: 0.8 }), end = new THREE.MeshStandardMaterial({ map: crumb(), roughness: 0.95 }), a = new THREE.Mesh(breadGeo(1, 0.13, 0.006).rotateX(HALF).translate(0, 0.045, -0.065), cr), b = new THREE.Mesh(breadGeo(0.94, 0.002, 0.0004).rotateX(HALF).translate(0, 0.045, 0.0645), end); a.castShadow = a.receiveShadow = b.receiveShadow = true; g.add(a, b); return g })(), { ry: HALF, up: 'paper' })
+  put('loaf', 'loaf of bread', west([-1.81, 0.468, 0.17]), (() => { const g = new THREE.Group(), cr = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), end = new THREE.MeshStandardMaterial({ map: crumb(), roughness: 0.95 }), a = new THREE.Mesh(baked(crust(breadGeo(1, 0.13, 0.006, 26).rotateX(HALF).translate(0, 0.045, -0.065)), ['#efcf98', '#c98544', '#7d4319'], { up: 0.8, size: 0.03, base: 0.12 }), cr), b = new THREE.Mesh(breadGeo(0.94, 0.002, 0.0004).rotateX(HALF).translate(0, 0.045, 0.0645), end); a.castShadow = a.receiveShadow = b.receiveShadow = true; g.add(a, b); return g })(), { ry: HALF, up: 'paper' })
   for (let i = 0; i < 4; i++) put(`slice-${i + 1}`, 'slice of bread', west([-1.81 - (i % 2) * 0.004, 0.4685 + i * 0.0135, 0.4]), slice(), { slice: true, inner: 0.03, floor: 0.0142, up: 'paper', on: i ? [`slice-${i}`] : [] })
   await breathe()
   // hanging mugs, and what stands on the shelf over them

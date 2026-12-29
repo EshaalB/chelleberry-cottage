@@ -4,6 +4,7 @@ import { V, rng, box, cyl, lathe, tube, sheet, pillow, fbm, leaf, xf, Kit } from
 import { bowlGeo, mug, plantPot, trailing, log, HEARTH, SHELF, OAKD, WALNUT } from './set'
 import { TOOL, eater } from './cook'
 import { tasty } from './materials'
+import { SHOP } from './shop'
 import { flame, waxGlow, waxStick, fire, steam, canvasTex } from './fx'
 
 export const HAND = '"Klee One", "Zen Maru Gothic", sans-serif'
@@ -682,6 +683,7 @@ const frame = (K, w, h, c, b = 0.018, dd = 0.018) => {
 const print = (M, w, h, tex, z = 0.008) => { const m = flat(M, w, h, tex, { curl: 0 }); m.position.z = z; return m }
 // wall pieces: origin at their centre, facing +z. standing pieces: origin at their foot.
 export const DECOR = {
+  ...SHOP,
   'fairy-lights': { name: 'String of lights', on: 'wall', build(M) {
     const g = new THREE.Group(), W = 1.5, n = 15
     const at = (t) => [(t - 0.5) * W, -0.17 * 4 * t * (1 - t) + 0.085 + Math.sin(t * 19) * 0.004, 0.012]
@@ -797,7 +799,7 @@ export const DECOR = {
       })
     })
   } },
-  monstera: { name: 'Monstera', on: 'floor', build(M) {
+  monstera: { name: 'Monstera', on: 'floor', price: 35, size: [0.44, 0.44], tall: 0.95, build(M) {
     return kit(M, (K) => {
       K.add(lathe([[0, 0.006], [0.1, 0.006], [0.105, 0], [0.15, 0.2], [0.158, 0.24], [0.148, 0.24], [0.14, 0.21], [0, 0.21]], { seg: 48, wobble: 0.012 }), 'ceramic', '#a39a86')
       K.add(new THREE.CircleGeometry(0.143, 32), 'soil', '#33261d', { p: [0, 0.213, 0], r: [-Math.PI / 2, 0, 0] })

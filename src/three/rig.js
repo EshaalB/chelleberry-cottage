@@ -40,7 +40,7 @@ export class Limb {
     let src // darker towards the top, where the body or the shirt is over it
     kit(M, (K) => K.add(g, mat, c)).traverse((m) => { if (m.isMesh) src = m })
     // what the cloth does as the joint shuts: it gathers in ridges on the inside and is drawn tight over the outside
-    const G = src.geometry, P = G.attributes.position, C = G.attributes.color; for (let i = 0; i < C.count; i++) { const k = 0.6 + 0.4 * smooth(0.02, 0.26, -P.getZ(i)); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k) }
+    const G = src.geometry, P = G.attributes.position, C = G.attributes.color; for (let i = 0; i < C.count; i++) { const k = 0.86 + 0.14 * smooth(0.02, 0.26, -P.getZ(i)); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k) }
     const d = new Float32Array(P.count * 3)
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), e = -P.getZ(i) - a, r = Math.hypot(x, y) || 1, near = Math.exp(-((e / 0.062) ** 2)), inside = smooth(0.35, -0.7, y / r), k = near * (inside * (Math.sin(e * 170 + x * 26) * 0.0075 - 0.003) + (1 - inside) * 0.003); d[i * 3] = (x / r) * k; d[i * 3 + 1] = (y / r) * k }
     G.morphAttributes.position = [new THREE.Float32BufferAttribute(d, 3)]; G.morphTargetsRelative = true

@@ -38,8 +38,8 @@ export function umbrella(M) {
   g.position.set(0.16, 0.05, 4.72); g.rotation.set(0.08, 0, 0.1); g.userData.loose = { id: 'umbrella', name: 'umbrella', thin: 0.05 }; return g
 }
 export function hall(K) {
-  floorPlane(K, ROOMS.hall.size, 'glaze', '#a89c87', 0.62)
-  shellOf(K, 'hall')
+  floorPlane(K, ROOMS.hall.size, 'slate', '@floor')
+  shellOf(K, 'hall', { bmat: 'pine' })
   runner(K)
   // doormat
   K.add(box(0.74, 0.018, 0.44, { r: 0.006 }), 'rug', '#8a6f4c', { p: [1.02, 0.009, 0.36] })

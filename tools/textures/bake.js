@@ -72,6 +72,104 @@ void oak(vec2 uv, vec2 off, out float h, out float tone, out float pore){
 }`
 
 export const RECIPES = {
+  // sawn pine, set upright: eight boards to a tile, rings in long arches, knots the grain flows round
+  pine: {
+    size: [1.12, 2.4],
+    res: 2048,
+    glsl: /* glsl */ `
+void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
+  float x = uv.x * 8., id = mod(floor(x), 8.), fx = fract(x), W = .14; vec2 m = vec2((fx - .5) * W, uv.y * 2.4);
+  float knot = 0., halo = 0., s = m.x, kr = 0.;
+  for (int k = 0; k < 5; k++) {
+    vec2 q = h22(vec2(id * 3.1 + 1.7, float(k) * 7.3 + 2.9)); if (h11(id * 5.7 + float(k) * 2.3) < .42) continue;
+    float R = mix(.0045, .0135, q.y * q.y); vec2 d = m - vec2((q.x - .5) * .1, (float(k) + .15 + .7 * q.y) * .48); d.y -= 2.4 * floor(d.y / 2.4 + .5);
+    float l = length(d * vec2(1., .72)) / R; knot = max(knot, smoothstep(1.12, .82, l)); halo = max(halo, smoothstep(2.6, .9, l)); kr += l < 1.2 ? l : 0.;
+    s -= d.x * .85 * exp(-dot(d * vec2(1., .3), d * vec2(1., .3)) / (R * R * 7.));
+  }
+  float lean = pn(vec2(uv.x * 8., uv.y * 3.) + .5, vec2(8., 3.)), wob = pn(vec2(uv.x * 8., uv.y * 9.), vec2(8., 9.)), o = h11(id + 2.) - .5;
+  float ph = (s - o * .05) * (s - o * .05) * mix(1500., 4200., h11(id + 6.)) + s * 46. + lean * 2.6 + wob * .5 + id * 1.7;
+  float ring = fract(ph), late = smoothstep(.35, .93, ring) * (1. - smoothstep(.94, 1., ring));
+  float fine = pn(vec2(uv.x * 640., uv.y * 22.), vec2(640., 22.)), broad = fbm(uv, vec2(8., 5.), 3);
+  c = mix(srgb(250., 236., 208.), srgb(214., 176., 126.), late * .72); c *= 1. + fine * .09 + broad * .16;
+  c *= .82 + h11(id + 4.) * .3; c = mix(c, c * vec3(1.04, .9, .76), h11(id + 9.) * .8);
+  c = mix(c, srgb(168., 104., 58.), halo * .5); c = mix(c, srgb(84., 45., 26.) * (1. + .35 * sin(kr * 16.)), knot * .92);
+  float e = min(fx, 1. - fx) * W, gap = 1. - smoothstep(.0008, .0022, e), bev = 1. - smoothstep(.002, .0075, e);
+  c *= 1. - bev * .3; c = mix(c, srgb(48., 27., 16.), gap * .88);
+  h = -gap * .004 - bev * .0015 + late * .0002; r = .5; cav = 1. - gap * .7;
+}`,
+  },
+  // split slate laid as it comes, the joints filled: the floor, the terrace and the skin of the gable
+  slate: {
+    size: [2.4, 2.4],
+    res: 2048,
+    glsl: /* glsl */ `
+void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
+  vec2 n = vec2(7.), p = uv * n + vec2(fbm(uv, vec2(24.), 2), fbm(uv + .3, vec2(24.), 2)) * .07, i = floor(p), f = fract(p), mr, mg; float d = 9., e = 9.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = .08 + .84 * h22(mod(i + g, n) + 5.3), q = g + o - f; float l = dot(q, q); if (l < d) { d = l; mr = q; mg = g; } }
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 g = mg + vec2(x, y), o = .08 + .84 * h22(mod(i + g, n) + 5.3), q = g + o - f; if (dot(mr - q, mr - q) > 1e-4) e = min(e, dot(.5 * (mr + q), normalize(q - mr))); }
+  vec2 cell = mod(i + mg, n); float a = h21(cell + 1.), b = h21(cell + 8.), k = h21(cell + 15.), m = e * 2.4 / 7.;
+  float cleft = fbm(uv + a, vec2(5., 7.), 5), layer = smoothstep(.02, .06, abs(fract(cleft * 3. + a) - .5)), grit = fbm(uv, vec2(150.), 2);
+  vec3 s = mix(srgb(134., 139., 141.), srgb(168., 170., 166.), a); s = mix(s, srgb(160., 153., 141.), step(.72, b) * .6); s = mix(s, srgb(120., 125., 131.), step(b, .22) * .8);
+  s = mix(s, srgb(168., 132., 98.), smoothstep(.15, .5, cleft) * step(.55, k) * .5); s *= 1. + cleft * .3 + grit * .16; s *= .88 + .12 * layer;
+  float j = 1. - smoothstep(.0045, .0075, m), edge = 1. - smoothstep(.006, .02, m);
+  s *= 1. - edge * .2; c = mix(s, srgb(104., 101., 96.) * (1. + grit * .5), j);
+  h = cleft * .006 - j * .007; r = .6; cav = 1. - j * .5;
+}`,
+  },
+  // a wall built without mortar: flat stones of every size, dark between them
+  drystone: {
+    size: [2.4, 1.6],
+    res: 2048,
+    glsl: /* glsl */ `
+void stones(vec2 uv, vec2 n, float seed, out float m, out vec2 cell){
+  vec2 k = vec2(2.4, 1.6) / n, p = uv * n + vec2(fbm(uv, vec2(12., 14.), 3), fbm(uv + .4, vec2(12., 14.), 3)) * vec2(.22, .3), i = floor(p), f = fract(p); float d = 9., d2 = 9.; m = 0.; cell = vec2(0.);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), id = mod(i + g, n), o = vec2(.06 + .88 * h22(id + seed).x, .24 + .52 * h22(id + seed).y), q = abs((g + o - f) * k); float l = pow(pow(q.x * .62, 3.) + pow(q.y, 3.), 1. / 3.); if (l < d) { d2 = d; d = l; cell = id; } else d2 = min(d2, l); }
+  m = d2 - d;
+}
+void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
+  float m, m2; vec2 a, b; stones(uv, vec2(8., 17.), 3.1, m, a); stones(uv, vec2(15., 31.), 8.7, m2, b); float small = step(.62, h21(a + 31.)); m = mix(m, min(m, m2), small); vec2 id = mix(a, b + 40., small);
+  float t = h21(id + 2.), u = h21(id + 12.), v = h21(id + 22.), rough = fbm(uv + t, vec2(16., 26.), 5), bed = pn(vec2(uv.x * 20., uv.y * 120.) , vec2(20., 120.)), grit = fbm(uv, vec2(170.), 2);
+  vec3 s = mix(srgb(108., 111., 114.), srgb(172., 169., 161.), t); s = mix(s, srgb(166., 150., 124.), step(.7, u) * .7); s = mix(s, srgb(112., 108., 113.), step(u, .2) * .7); s = mix(s, srgb(206., 202., 192.), step(.88, v) * .7);
+  s *= 1. + rough * .5 + bed * .14 + grit * .2; float gap = 1. - smoothstep(.003, .011, m), round = 1. - smoothstep(.006, .032, m);
+  s = mix(vec3(dot(s, vec3(.3, .6, .1))), s, .55); s = mix(s, vec3(.27, .268, .255), .3); s *= 1. - round * .3; float damp = smoothstep(.1, .5, fbm(uv + .6, vec2(4., 5.), 4)); s = mix(s, s * vec3(.78, .86, .62), damp * .4);
+  c = mix(s, srgb(38., 35., 31.), gap * .93); h = -round * .012 - gap * .02 + rough * .006; r = .85; cav = 1. - gap * .8;
+}`,
+  },
+  // a whole rug, knotted: rows of stepped diamonds inside three borders. What is red only (no green in it) takes the colour you choose; the rest is wool in cream and night blue.
+  kilim: {
+    size: [1, 1],
+    res: 1024,
+    glsl: /* glsl */ `
+float dia(vec2 p, vec2 r){ return abs(p.x) / r.x + abs(p.y) / r.y; }
+void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
+  vec2 S = vec2(2.8, 2.1), K = vec2(.0068), q = uv * S, p = (floor(q / K) + .5) * K, e = min(p, S - p); float in_ = min(e.x, e.y);
+  vec3 cream = vec3(.62, .62, .46), night = vec3(.028, .028, .06), F = vec3(.8, 0., 0.), D = vec3(.42, 0., 0.); c = F;
+  if (in_ > .29) { vec2 A = S - .58, n = vec2(8., 4.), k = A / n, g = (p - .29) / k, id = floor(g), f = (g - id - .5) * k; float d = dia(f, k * .5);
+    c = D; if (d < .97) c = cream; if (d < .9) c = F; if (d < .74) c = night; if (d < .5) c = cream; if (d < .42) c = F; if (d < .2) c = cream; if (d < .1) c = night;
+    if (d < .9 && d > .74) { if (abs(f.x) < .011 || abs(f.y) < .011) c = cream; }
+    if (d < .74 && d > .5) { vec2 a = abs(f) / k; if (abs(a.x - a.y * 1.) < .028) c = cream; }
+    vec2 o = (.5 - abs(f / k)) * k; float w = dia(o, k * .16); if (w < 1.) c = night; if (w < .62) c = cream; if (w < .3) c = F; }
+  else if (in_ > .275 || (in_ > .205 && in_ < .216) || (in_ > .062 && in_ < .073)) c = cream;
+  else if (in_ > .216) { bool side = e.x < e.y; float t = side ? p.y : p.x, z = abs(fract(t / .07) - .5) * .059 * 2. + .216; c = in_ < z ? night : F; }
+  else if (in_ > .073) { bool side = e.x < e.y; float L = side ? S.y : S.x, m = floor(L / .15 + .5), t = fract((side ? p.y : p.x) / L * m) - .5; vec2 f = vec2(t * L / m, in_ - .139); float d = dia(f, vec2(.07, .06)); c = night; if (d < 1.) c = cream; if (d < .74) c = F; if (d < .34) c = night; if (dia(vec2(.075 - abs(f.x), f.y), vec2(.018, .02)) < 1.) c = F; }
+  else if (in_ < .03) c = D;
+  float yarn = h21(floor(q / K) + 3.), abrash = pn(vec2(uv.x * 3., uv.y * 17.), vec2(3., 17.)); c *= .84 + yarn * .26 + abrash * .16;
+  vec2 w = abs(fract(q / K) - .5); c *= 1. - .26 * smoothstep(.3, .5, max(w.x, w.y)); h = -.001 * smoothstep(.3, .5, max(w.x, w.y)); r = .95; cav = 1.;
+}`,
+  },
+  // what lies under pines: last year's needles, one over the other
+  needles: {
+    size: [1.1, 1.1],
+    res: 1024,
+    glsl: /* glsl */ `
+void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
+  float soil = fbm(uv, vec2(7.), 4), top = 0.; c = srgb(92., 66., 44.) * (1. + soil * .7);
+  for (int L = 0; L < 9; L++) { float n = 20. + float(L % 3) * 3.; vec2 p = uv * n + float(L) * .37, i = floor(p), f = fract(p);
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), id = mod(i + g, n) + float(L) * 31.; vec2 a = h22(id), b = h22(id + 77.); float t = a.x * 6.283; vec2 D = vec2(cos(t), sin(t)), q = f - g - vec2(b.x, a.y); float u = dot(q, D), v = dot(q, vec2(-D.y, D.x)) + u * u * (b.y - .5) * .4, w = 1. - smoothstep(.022, .05, abs(v)); w *= step(abs(u), .5 + .35 * b.y);
+      if (w > .01) { vec3 s = mix(srgb(150., 96., 54.), srgb(214., 168., 108.), b.y); s = mix(s, srgb(112., 74., 50.), step(.75, b.x)); c = mix(c, s * (.6 + .05 * float(L)), w); top = float(L); } } }
+  h = top * .0006; r = .95; cav = 1.;
+}`,
+  },
   wood: {
     size: [1.2, 0.6],
     res: 1024,

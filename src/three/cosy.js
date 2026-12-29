@@ -6,7 +6,7 @@ import { rug, book, plantPot, basket, trailing } from './set'
 import { SWAP, OUT } from './plan'
 import { ROBE } from './bedroom'
 
-const PI = Math.PI, C = '#d8c6a4', RUST = '#80604f', OCHRE = '#a98a5c', BRICK = '#a8604c'
+const PI = Math.PI, C = '#d8c6a4', RUST = '#80604f', OCHRE = '#a98a5c', BRICK = '#a8604c', SAGE = '#7d8a6d'
 /** A braided mat: one plait going round and round. */
 function braided(K, x, z, r, cols) {
   const n = Math.round(r / 0.036)
@@ -21,6 +21,8 @@ const hills = (cols) => (K, w, h) => cols.forEach((c, i) => K.add(sheet(24, 1, (
 export function living(K) {
   // the long wall over the desk and round the bench
   print(K, [1.22, 1.66, 5.392], [0, PI, 0], 0.42, 0.3, hills(['#c9b08a', '#a98a62', '#74805f', '#4d5b49']))
+  print(K, [5.35, 1.72, 5.388], [0, PI, 0], 0.78, 0.5, hills(['#a9b6b4', '#8b9d92', '#6f8468', '#465a43']))
+  braided(K, 3.75, 1.5, 0.74, [C, SAGE, C, '#b99a68']) // by the window seat
 }
 /** The small things about the living room: every one of them can be picked up. */
 export function sundries(M) {
@@ -97,15 +99,16 @@ function hooks(K) {
   })
 }
 export function kitchen(K) {
-  rug(K, 1.62, 1.12, 1.75, 0.66, [[0.05, BRICK], [0.03, C], [0.05, BRICK], [0.03, C], [0.09, '#c98f45'], [0.5, BRICK], [0.09, '#c98f45'], [0.03, C], [0.05, BRICK], [0.03, C], [0.05, BRICK]], 0.02, 21)
-  braided(K, 3.6, 3.5, 0.98, [C, '#7f8c4b', C, BRICK])
+  rug(K, 1.62, 1.12, 1.75, 0.66, [[0.05, SAGE], [0.03, C], [0.05, SAGE], [0.03, C], [0.09, C], [0.5, SAGE], [0.09, C], [0.03, C], [0.05, SAGE], [0.03, C], [0.05, SAGE]], 0.02, 21)
+  braided(K, 3.6, 3.5, 0.98, [C, '#b99a68', C, '#8a977a'])
   // herbs and lavender drying on a rail over the window
   K.add(cyl(0.008, 0.008, 1.5, 12), 'iron', '#3a3632', { p: [1.45, 2.4, 0.13], r: [0, 0, PI / 2] }); for (const x of [0.75, 2.15]) K.add(tube([[x, 2.4, 0.13], [x, 2.43, 0.06], [x, 2.44, 0]], 0.006, { seg: 10, rs: 8 }), 'iron', '#3a3632')
   const r = rng(33); ;[['#7d8b58', 0.92], ['#7c6b8c', 1.2], ['#92985e', 1.5], ['#a8584a', 1.78], ['#7d8b58', 2.0]].forEach(([c, x], q) => { K.add(cyl(0.013, 0.011, 0.03, 10), 'linen', '#c9b48c', { p: [x, 2.31, 0.13] }); for (let i = 0; i < 15; i++) { const a = r(6.28), s = r(0.02, 0.055), y = 2.38 - r(0.24, 0.33); K.add(tube([[x, 2.39, 0.13], [x + Math.cos(a) * 0.008, 2.3, 0.13 + Math.sin(a) * 0.006], [x + Math.cos(a) * s, y, 0.13 + Math.sin(a) * s * 0.7]], 0.0013, { seg: 6, rs: 4 }), 'leaf', '#7a7748'); for (let j = 0; j < 4; j++) K.add(leaf(q === 1 ? 0.022 : 0.045, q === 1 ? 0.012 : 0.02, { nu: 3, nv: 4 }), 'leaf', c, { p: [x + Math.cos(a) * s * (0.6 + j * 0.13), 2.3 + (y - 2.3) * (0.55 + j * 0.15), 0.13 + Math.sin(a) * s * 0.5], r: [r(1, 2.4), r(6.28), 0] }) } })
   highShelf(K); hooks(K)
   // an olive blind, drawn half up in three soft folds
-  K.add(sheet(10, 60, (u, v) => { const f = Math.abs(Math.sin(v * PI * 3)); return V(0.87 + u * 1.16, 2.17 - v * 0.34, 0.045 + f * 0.022 + v * 0.012) }, { lu: 1.1, lv: 0.4 }), 'linen', '#a5a560').add(box(1.16, 0.02, 0.014, { r: 0.004 }), 'wood', '@wood', { p: [1.45, 1.83, 0.058] })
+  K.add(sheet(10, 60, (u, v) => { const f = Math.abs(Math.sin(v * PI * 3)); return V(0.87 + u * 1.16, 2.17 - v * 0.34, 0.045 + f * 0.022 + v * 0.012) }, { lu: 1.1, lv: 0.4 }), 'linen', '#d8caa8').add(box(1.16, 0.02, 0.014, { r: 0.004 }), 'wood', '@wood', { p: [1.45, 1.83, 0.058] })
   print(K, [4.808, 1.58, 1.64], [0, -PI / 2, 0], 0.3, 0.4, pressed(41, '#6d7f4c'))
+  ;[[4.05, 42, '#71804f'], [3.6, 43, '#8a7a4a'], [3.15, 44, '#5f7452']].forEach(([x, s, c]) => print(K, [x, 1.62, 4.788], [0, PI, 0], 0.27, 0.36, pressed(s, c))) // over the table, from what grows in the garden
 }
 /** The glow you see round a lamp in a dim room. It follows the switch, because the house dims everything called `bulb`. */
 let soft = null

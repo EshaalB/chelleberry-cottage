@@ -1,6 +1,7 @@
 // Things to aim for. Some are ready-made and tick themselves when you do them; the rest are your own words.
 // There are no points, no streaks and no deadlines: a goal waits as long as it likes, and can be put away undone.
 import { secureGet, savePersonal } from './storage'
+import { purse, GOAL } from './purse'
 
 const WARM = ['tea', 'matcha', 'cocoa', 'milk']
 export const CROPS = ['tomatoes', 'lettuce', 'carrots', 'apples', 'mangoes', 'strawberries', 'peppers', 'marigolds']
@@ -61,10 +62,12 @@ class Goals {
   }
   /** Something happened in the house. Goals count from the day they are chosen, not before. */
   did(on, what) {
+    purse.earn(on)
     for (const id of this.s.active) {
       const g = BY[id]; if (!g || g.on !== on || this.s.done[id] || (g.ok && !g.ok(what)) || (g.of && !g.of.includes(what))) continue
       const got = [...new Set([...(this.s.got[id] ?? []), g.of ? what : (this.s.got[id]?.length ?? 0)])], full = got.length >= (g.of?.length ?? g.n ?? 1)
       this.#set({ got: { ...this.s.got, [id]: got }, ...(full ? { done: { ...this.s.done, [id]: Date.now() } } : {}) })
+      if (full) purse.add(GOAL)
       if (full) this.listeners.forEach((fn) => fn(this.s, g.text))
     }
   }

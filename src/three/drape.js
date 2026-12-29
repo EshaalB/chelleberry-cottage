@@ -15,7 +15,7 @@ export const PIVOT = new THREE.Vector3(0, 0, -0.28), bendAt = (d) => smooth(0.1,
 const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3()
 /** The part of a top that lies close, collar to waist. */
 export function torso() {
-  const n = 44, D = [-0.05, -0.042, -0.032, -0.02, -0.008, 0.006, 0.022, 0.04, 0.06, 0.085, 0.12, 0.17, 0.23, 0.3, 0.37, 0.44, 0.5], p = [], uv = [], ix = []
+  const n = 44, D = [-0.036, -0.03, -0.02, -0.008, 0.006, 0.022, 0.04, 0.06, 0.085, 0.12, 0.17, 0.23, 0.3, 0.37, 0.44, 0.5], p = [], uv = [], ix = []
   D.forEach((d, i) => { const [w, h] = form(d); for (let j = 0; j <= n; j++) { const a = (j / n) * PI * 2, k = 1 + Math.sin(a * 5 + d * 9) * 0.008 * smooth(0.05, 0.3, d); p.push(Math.cos(a) * w * k, Math.sin(a) * h * k, -d); uv.push((j / n) * 1.6, d * 4); if (i && j < n) { const q = (i - 1) * (n + 1) + j, r = q + n + 1; ix.push(q, r, q + 1, q + 1, r, r + 1) } } })
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g
 }
@@ -40,9 +40,9 @@ export class Drape {
         const inner = i > N, k = inner ? n - 1 - i : i, a = PI / 2 + gap / 2 + (k / N) * (PI * 2 - gap), x = Math.cos(a), y = Math.sin(a)
         const fold = Math.sin(a * this.folds + Math.sin(a * 2) * 1.4 + d * 3) * (0.004 * smooth(0, 0.2, d) + 0.016 * loose * (0.5 + 0.5 * v)), rip = Math.sin(a * 3 - t * 5.5 + d * 11) * (0.012 * go + 0.02 * wind) * loose, R = out + fold + rip - (inner ? thick * (v > 0.99 ? 0.4 : 1) : 0)
         const leg = Math.max(0, y) * Math.max(0, Math.sin(ph + (x > 0 ? 0 : PI))) * go * loose * 0.085 * Math.min(1, Math.abs(x) * 2.4)
-        const q = A.set(x * (W + R) + s.x * loose * (0.7 + 0.3 * v), y * (H + R + (gap ? 0.045 * loose : 0)) + leg + s.y * loose * (0.7 + 0.3 * v), -d + (Math.abs(s.y) + Math.abs(s.x)) * loose * v * 0.16)
+        const q = A.set(x * (W + R) + s.x * loose * (0.7 + 0.3 * v), y * (H + R + (y < 0 ? 0.045 * smooth(0.36, 0.54, d) : 0) + (gap ? 0.045 * loose : 0)) + leg + s.y * loose * (0.7 + 0.3 * v), -d + (Math.abs(s.y) + Math.abs(s.x)) * loose * v * 0.16)
         if (hips) q.lerp(B.copy(q).sub(PIVOT).applyQuaternion(hips).add(PIVOT), bendAt(d))
-        if (thighs && d > 0.42) for (const [h, k] of thighs) { B.subVectors(k, h); const t = clamp(D.subVectors(q, h).dot(B) / B.lengthSq()), r = 0.084 - t * 0.014 + this.off + (inner ? 0 : thick); D.addScaledVector(B, -t); const l = D.length(); if (l < r && l > 1e-4) q.addScaledVector(D, r / l - 1) }
+        if (thighs && d > 0.42) for (const [h, k] of thighs) { B.subVectors(k, h); const t = clamp(D.subVectors(q, h).dot(B) / B.lengthSq()), r = 0.084 - t * 0.014 + this.off + (inner ? 0 : thick); D.addScaledVector(B, -t); const l = D.length(); if (l < r && l > 1e-4) q.addScaledVector(D, (r / l - 1) * smooth(-0.35, 0.35, y)) }
         p.setXYZ(j * n + i, q.x, q.y, q.z)
       }
     }
