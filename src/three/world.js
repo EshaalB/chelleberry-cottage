@@ -36,11 +36,11 @@ import { LOOKS, options } from '../services/options'
 import { COLD, HOB, ROOMS, DOORS, WINDOWS, PORCH, SWING, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side, seated } from './plan'
 import { arrive } from '../content/weather'
 import { light, mix, LAMPS, lampOn, graded, crisp, sunAt } from './modes'
-import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, inward, flush, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor } from './layout'
+import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, inward, flush, FACE, onBreast, DESK_DEFAULT, DECOR_DEFAULT, upgradeDecor, wider } from './layout'
 import { Knitting } from './knit'
 import { Laundry, TOWEL } from './clothes'
 import { Grub, muddy } from './grub'
-import { Bin, cleaningParts, cleaningThings } from './cleaning'
+import { Bin, cleaningCupboard, cleaningParts, cleaningThings } from './cleaning'
 import { THINGS, DOOR_THINGS, PLACES } from './things'
 import { SETS, Sets, stood, unstood, quarter } from './sets'
 import { Recipe } from './recipe'
@@ -138,7 +138,7 @@ function footOf(id, solids) {
   return { map, at: new THREE.Vector4(x0, z0, 1 / w, 1 / d) }
 }
 /** Where daylight comes into each room: the middle of its two biggest openings, and how much each lets in. */
-const DAY = { living: [[[3.75, 1.6, 0], 1.15], [[7.6, 1.57, 5.4], 0.6]], hall: [[[1.02, 1.5, 0], 0.9], [[1.02, 1.5, 5.4], 0.9]], kitchen: [[[1.45, 1.65, 0], 0.75], [[3.5, 1.3, 0], 1]], bath: [[[1.5, 1.7, 0], 1.15], [[1.5, 1.7, 0], 0]] }
+const DAY = { living: [[[3.75, 1.6, 0], 1.15], [[7.6, 1.57, 5.4], 0.6]], hall: [[[1.02, 1.5, 0], 0.9], [[1.02, 1.5, 5.4], 0.9]], kitchen: [[[2.69, 1.65, 0], 0.75], [[4.74, 1.3, 0], 1]], bath: [[[1.5, 1.7, 0], 1.15], [[1.5, 1.7, 0], 0]] }
 const BELOW = new THREE.Color(0.72, 0.64, 0.54) // what a wooden floor sends back up
 const MADE = ['hall', 'living', 'bath', 'kitchen', 'garden'] // rooms drawn as if made by hand
 const SOFT = ['knit', 'knit-bed', 'knit-sofa', 'bowl', 'alarm', 'focus'] // close looks at one thing, with nothing to read around it
@@ -331,12 +331,12 @@ export class World {
     let t = performance.now(); for (const m of list) for (const x of [m.material].flat()) { r.properties.get(x).currentProgram?.getUniforms(); if (x.map?.image) r.initTexture(x.map); if (performance.now() - t > 6) { await breathe(); if (this.gone) return; t = performance.now() } } // the questions and the pictures too, a little in each frame
   }
   // each room: `_name` returns its fixed furniture, `_name2` adds what moves
-  _hall() { return [[HL.hall], [CZ.hall]] }
+  _hall() { return [[HL.hall], [CZ.hall], [cleaningCupboard]] }
   _hall2(o) {
     this.#lamp(o, [1.02, 2.3, 2.75], 0.09, 'hall-light')
-    const s = LV.shade(o.M, 0.07, 0.115, 0.15); s.position.set(1.89, 1.09, 1.115); this.#sw(s, 'hall-light'); o.root.add(s)
-    this.clock3 = HL.clock(o.M, 0.15); this.clock3.position.set(0.004, 1.72, 3.65); this.clock3.rotation.y = Math.PI / 2; o.root.add(this.clock3)
-    this.#parts(o, HL.hallParts(o.M)); o.root.add(HL.hallKeys(o.M))
+    const s = LV.shade(o.M, 0.07, 0.115, 0.15); s.position.set(2.35, 1.09, 1.115); this.#sw(s, 'hall-light'); o.root.add(s)
+    this.clock3 = HL.clock(o.M, 0.15); this.clock3.position.set(0.004, 1.72, 1.42); this.clock3.rotation.y = Math.PI / 2; o.root.add(this.clock3)
+    this.#parts(o, { ...HL.hallParts(o.M), ...cleaningParts(o.M) }); o.root.add(HL.hallKeys(o.M), ...cleaningThings(o.M))
   }
   _living(o) { for (const [k, z] of Object.entries(LV.ZONE)) if (k !== 'n') { const g = (o.zone[k] = new THREE.Group()); g.position.set(...z.p); g.rotation.y = z.r; o.root.add(g) } return LV.jobs }
   async _living2(o, rest) {
@@ -424,7 +424,7 @@ export class World {
   async _kitchen2(o, rest) {
     const M = o.M
     this.#parts(o, KT.kitchenParts(M, await microwave())); o.root.add(KT.pane(), (this.rafters = KT.rafters(M))); await rest()
-    this.#parts(o, cleaningParts(M)); o.root.add(...cleaningThings(M)); this.bin.look(); await rest()
+    this.bin.look()
     this.kettle = await kettle()
     this.kettle.position.set(...KT.PREP.kettle)
     this.kettle.userData.loose = { id: 'kettle', name: 'kettle' }
@@ -464,7 +464,7 @@ export class World {
     this.#rain(o)
   }
   fix(o, list) { this.#parts(o, list) }
-  #parts(o, list) { for (const [id, p] of Object.entries(list)) { p.room = o.id; p.id = id; this.parts[id] = p; if (p.travel) { const set = p.set; p.set = (k) => { set(k); this.hands.slide(id, k) } } o.root.add(p.g); if (KEEP.includes(id) && this.isOn(id)) { p.k = 1; p.set(1) } } }
+  #parts(o, list) { for (const [id, p] of Object.entries(list)) { p.room = o.id; p.id = id; this.parts[id] = p; if (p.travel || p.swing) { const set = p.set; p.set = (k) => { set(k); this.hands.slide(id, k) } } o.root.add(p.g); if (KEEP.includes(id) && this.isOn(id)) { p.k = 1; p.set(1) } } }
   #sw(g, id) { g.traverse((q) => { if (q.name === 'bulb' || q.name === 'shade') q.userData.sw = id }) }
   #put(o, name, g, p, ry = 0, zone = 'n') { g.position.set(...p); g.rotation.y = ry; g.name = name; o.zone[zone].add(g); this[name] = g; return g }
   #lamp(o, p, r, sw) { const m = HL.globe(r, 1.7); m.userData.sw = sw; m.position.set(...p); o.root.add(m) }
@@ -586,9 +586,9 @@ export class World {
     }
     const hearth = LV.zoned('fire', [S.HEARTH.cx, 0.42, 0.5]).toArray()
     const at = {
-      hall: { main: [1.02, 2.2, 2.75], fill: [1.82, 1.12, 1.115], sky: [[1.02, 2.9, -2.4], [1.02, 0.2, 1.5]] },
+      hall: { main: [1.02, 2.2, 2.75], fill: [2.28, 1.12, 1.115], sky: [[1.02, 2.9, -2.4], [1.02, 0.2, 1.5]] },
       bath: { main: [3.1, 2.36, 1.8], fill: [0.36, 2.16, 1.92], sky: [[1.5, 3.0, -1.7], [1.6, 0.3, 1.6]] },
-      kitchen: { main: [KT.DINE.x, 1.71, KT.DINE.z], fill: [2.2, 2.1, 1.7], sky: [[1.4, 3.2, -1.9], [1.7, 0.3, 1.9]] },
+      kitchen: { main: [KT.DINE.x, 1.71, KT.DINE.z], fill: [2.4, 2.1, 1.8], sky: [[2.64, 3.2, -1.9], [2.9, 0.3, 1.9]] },
       living: { main: hearth, fill: [4.6, 2.8, 2.9], sky: [[3.4, 3.35, -2.3], [3.7, 0.3, 1.9]], a: [0.95, 2.0, 0.45], b: [8.35, TV.y - 0.1, TV.z], lamp: [[LV.LAMP.x, 1.46, LV.LAMP.z], [7.1, 0, 2]], desk: [[7.63, 1.2, 5.0], [7.53, 0.75, 4.9]], sun: [[0.4, 5.4, -6.4], [3.75, 1.6, 0]] },
     }[id]
     const big = id === 'living'
@@ -758,7 +758,7 @@ export class World {
   }
   /** What in the kitchen has a light of its own on just now: [which, from, to, how strong, colour, how wide]. */
   #stove() {
-    const cold = ['fridge', 'freezer'].find((k) => this.parts[k]?.k > 0.05); if (cold) return [cold, [1.0, 1.95, COLD[cold].z], [0.2, 0.95, COLD[cold].z], 2.4]
+    const cold = ['fridge', 'freezer'].find((k) => this.parts[k]?.k > 0.05); if (cold) return [cold, [1.0, 1.95, COLD[cold].z], [0.2, 0.95, COLD[cold].z], cold === 'fridge' ? 2.2 : 1.5]
     const hot = this.hands.oven > 60, ring = HOB.findIndex((_, i) => this.on_[`hob-${i}`])
     if (hot && (this.parts.oven.k > 0.05 || !this.on_.hood)) return ['oven', [0.52, 0.7, 1.35], [0.2, 0.36, 1.35], 2.6 * Math.min(1, this.hands.oven / 180), '#ff9d5c', 1.0]
     if (this.on_.hood) return ['hood', [0.3, 1.57, 1.35], [0.3, 0.9, 1.35], 4.5, '#ffe2b4', 1.15]
@@ -1461,7 +1461,7 @@ export class World {
     if (id === 'shattaf-spray' && on && !this.isOn('shattaf')) return // it only runs in your hand
     if (some === undefined && want != null && this.isOn(id) === on && Math.abs(p.k - (on ? 1 : 0)) < 0.01) return
     if (on) { const hit = clash(this, id); if (hit.length) await shut(this, hit) } // two doors never pass through each other
-    this.on_[id] = on
+    this.on_[id] = on; if (id === 'fridge' && !on) for (const k of ['crisper-1', 'crisper-2']) this.toggle(k, false) // nothing sticks out through a closing door
     this.#say3(on ? p.on : p.off, at)
     if (p.loop) this.#loop3(id, on ? p.loop : null)
     if (p.limit) { clearTimeout(this.timers[id]); if (on) this.timers[id] = setTimeout(() => this.on_[id] && this.toggle(id, false), p.limit * 1000) }
@@ -1480,7 +1480,7 @@ export class World {
   #moved(p) { this.wake(); if (p.live !== false && this.tier === 2 && (this.castN = ((this.castN ?? 0) + 1) % 6) === 0) this.dirty.add(p.room) }
   keep() { this.#keep() }
   #keep() {
-    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 12, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => /^(out|at|tone):|^decor-/.test(k))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
+    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 13, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => /^(out|at|tone):|^decor-/.test(k))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
   }
   /** Put the house back the way it was left. */
   restore(s) {
@@ -1488,6 +1488,10 @@ export class World {
     if (!(s.plan >= 12)) { // the bathroom grew twice, and the wardrobe moved into it: what stood in or on what is no longer there goes back to where it lives
       const lost = ([room, x, y, z]) => (room === 'bath' && (x > 2.5 || z > 2.4 || (x < 0.35 && y > 1.1))) || (!(s.plan >= 10) && room === 'living' && x < 0.3 && y > 0.05 && z > 3.65 && z < 4.7), c = s.clothes
       s = { ...s, loose: Object.fromEntries(Object.entries(s.loose ?? {}).filter(([, a]) => !(Array.isArray(a) && lost(a)))), clothes: c && { ...c, loose: (Array.isArray(c.loose) ? c.loose : []).filter((l) => !(Array.isArray(l?.[2]) && lost([l[1], ...l[2]]))) } }
+    }
+    if (!(s.plan >= 13)) { // the kitchen and the hall are wider, and everything in the cupboards has a place of its own
+      const there = (a) => { const p = wider(a[0], a.slice(1, 4)); return p && [a[0], ...p, ...a.slice(4)] }, some = Object.entries(s.loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? there(a) : a]).filter(([, a]) => a)
+      s = { ...s, loose: Object.fromEntries(some) }
     }
     if (s.plan < 7) { s = { ...s, loose: Object.fromEntries(Object.entries(s.loose ?? {}).filter(([, a]) => !(Array.isArray(a) && a[0] === 'kitchen' && a[1] < 0.68 && a[2] < 1.8 && a[3] > 2.05 && a[3] < 3.02))) }; if (s.plan === 6) s.plan = 7 } // the fridge has new shelves
     if (s.plan === 7) s = { ...s, plan: 8, loose: Object.fromEntries(Object.entries(s.loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...flush(a[0], a.slice(1, 4)), ...a.slice(4)] : a])) }
@@ -1661,7 +1665,7 @@ export class World {
   }
   /** Takes the nearest clean glass to the dispenser and hands it to you full. */
   async run_water() {
-    if (!this.hands.full) { const it = this.hands.clean(['glass', 'mug']); if (!it) return this.hooks.say?.('Every glass needs washing first'); await this.hands.take(it.id) }
+    if (!this.hands.full) { const it = this.hands.clean(['glass', 'mug'], true); if (!it) return this.hooks.say?.('Every glass needs washing first'); await this.hands.take(it.id) }
     return this.hands.pour()
   }
   async run_toast() {
@@ -1682,7 +1686,7 @@ export class World {
     p.turn.remove(cup)
     await this.toggle('microwave', false)
     this.hands.drop('cup')
-    this.hands.leave = [0.72, 0.9, 0.5]
+    this.hands.leave = [0.4, 0.9, 1.8]
     this.hooks.made?.('milk')
   }
   // water, steam and embers go on by themselves
@@ -1951,7 +1955,7 @@ export class World {
       this.sec = s
       this.clock3?.userData.tell()
       for (const c of this.clocks) c.userData.tell()
-      if (this.clock3) this.hooks.sound?.('tick', this.hear(point('hall', [0, 1.7, 3.65]), 'hall'))
+      if (this.clock3) this.hooks.sound?.('tick', this.hear(point('hall', [0, 1.7, 1.42]), 'hall'))
     }
     this.seen = this.doll.out ? this.doll.rooms() : this.#sight(); if (this.bare && this.eyeRoom !== 'garden') this.seen = this.seen.filter((s) => s.id !== 'garden')
     for (const q of this.seen) {

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { V, rng, box, cyl, tube, sheet, pillow, folded, fbm, leaf } from './geo'
 import { kit } from './fittings'
 import { rug, book, plantPot, basket, trailing } from './set'
-import { SWAP, OUT } from './plan'
+import { SWAP, OUT, ALONG } from './plan'
 
 const PI = Math.PI, C = '#d8c6a4', RUST = '#80604f', OCHRE = '#a98a5c', SAGE = '#7d8a6d'
 /** A braided mat: one plait going round and round. */
@@ -54,57 +54,19 @@ function stored(put, cloth, read) {
 /** The picture on the lid of the jigsaw: hills, and a sun. */
 function hillsOn(K) { K.add(new THREE.CircleGeometry(0.022, 24), 'paper', '#fbe2a6', { p: [0.05, 0.0624, -0.045], r: [-PI / 2, 0, 0] }); ['#7fb08c', '#5f9670', '#3f7a5c'].forEach((c, i) => K.add(sheet(24, 1, (u, v) => V((u - 0.5) * 0.25, 0.0625 + i * 0.0002, v ? 0.085 : -0.005 + i * 0.03 + Math.sin(u * 7 + i * 2) * 0.012), { lu: 0.25, lv: 0.1 }), 'paper', c)) }
 export function hall(K) {
-  print(K, [2.028, 1.62, 1.18], [0, -PI / 2, 0], 0.2, 0.27, pressed(21, '#6f7d4e'))
-  basket(K, [1.76, 0, 0.42], 0.17, 0.26); plantPot(K, [1.76, 0.05, 0.42], 0.13, 0.22, '#a06a4c'); bush(K, [1.76, 0.25, 0.42], 5, 0.42)
+  print(K, [2.488, 1.62, 1.18], [0, -PI / 2, 0], 0.2, 0.27, pressed(21, '#6f7d4e'))
+  basket(K, [2.22, 0, 0.42], 0.17, 0.26); plantPot(K, [2.22, 0.05, 0.42], 0.13, 0.22, '#a06a4c'); bush(K, [2.22, 0.25, 0.42], 5, 0.42)
 }
 /** A leafy plant with long soft leaves. */
 function bush(K, [x, y, z], seed, h) { const r = rng(seed); for (let i = 0; i < 17; i++) { const a = i * 2.4, l = h * r(0.65, 1.1); K.add(leaf(l, l * 0.16, { droop: r(0.35, 1.0), nu: 5, nv: 12 }), 'leaf', new THREE.Color('#4f6b3c').lerp(new THREE.Color('#8ba05c'), r(0.8)), { p: [x + Math.cos(a) * 0.02, y, z + Math.sin(a) * 0.02], r: [-r(0.75, 1.35), a, 0, 'YXZ'] }) } }
-/** What is stuck to the fridge: a list, a recipe, two small paintings, and the magnets that hold them. x, y on the door, z out of it.
- *  The sheets are 8 mm thick: any thinner and the door shows through them from across the room. */
-export function pinned(K, id, W) {
-  const dot = (x, y, c, s = 1) => K.add(new THREE.SphereGeometry(0.013 * s, 14, 10), 'enamel', c, { p: [x, y, 0.01], s: [1, 1, 0.5] })
-  const note = (x, y, w, h, tilt, c, lines, m) => { K.at({ p: [x, y, 0.008], r: [0, 0, tilt] }, () => { K.add(box(w, h, 0.008, { r: 0 }), 'paper', c, { p: [0, 0, -0.0035] }); for (let i = 0; i < lines; i++) K.add(box(w * (i % 3 === 2 ? 0.45 : 0.74), 0.0035, 0.001, { r: 0 }), 'paper', '#8a7058', { p: [i % 3 === 2 ? -w * 0.145 : 0, h * 0.3 - i * h * 0.105, 0.001] }) }); dot(x, y + h * 0.42, m) }
-  const art = (x, y, w, h, tilt, paint, m) => { K.at({ p: [x, y, 0.008], r: [0, 0, tilt] }, () => { K.add(box(w, h, 0.008, { r: 0 }), 'paper', '#fff3dc', { p: [0, 0, -0.0035] }); K.at({ s: [1, 1, 0.3] }, () => paint(K, w, h)) }); dot(x, y + h * 0.44, m) }
-  if (id === 'fridge') {
-    note(W * 0.36, 1.47, 0.15, 0.21, 0.07, '#fff6e2', 6, '#c8452f'); note(W * 0.72, 1.36, 0.1, 0.1, -0.09, '#f2c85a', 3, '#5f7a3a')
-    art(W * 0.74, 1.55, 0.15, 0.11, -0.04, hills(['#e9a873', '#8f9a55', '#5c6b3c']), '#3f7f86'); art(W * 0.62, 0.98, 0.12, 0.16, 0.05, pressed(11, '#66803f'), '#d8903a')
-  } else {
-    note(W * 0.42, 1.3, 0.12, 0.17, -0.05, '#f7e3c4', 5, '#3f7f86'); art(W * 0.4, 1.05, 0.13, 0.1, 0.06, hills(['#7fb3b0', '#d9b26a', '#6f8445']), '#c8452f')
-    for (const [x, y, m, s] of [[0.24, 1.55, '#e8b04e', 1.5], [0.44, 1.6, '#c8452f', 1.4], [0.62, 1.53, '#7f8c4b', 1.3], [0.34, 1.49, '#e58f6a', 1.2]]) dot(W * x, y, m, s)
-  }
-}
-/** A shelf high over the fridge, with what the kitchen grows and what it stores. */
-function highShelf(K) {
-  K.at({ r: [0, PI / 2, 0] }, () => {
-    const y = 2.08, a = -3.1, b = -1.74; K.add(box(b - a, 0.032, 0.27, { r: 0.005 }), 'wood', '@wood', { p: [(a + b) / 2, y - 0.016, 0.137] })
-    for (const x of [a + 0.14, b - 0.1]) K.add(tube([[x, y - 0.2, 0.02], [x, y - 0.17, 0.05], [x, y - 0.06, 0.17], [x, y - 0.034, 0.22]], 0.01, { seg: 14, rs: 8 }), 'wood', '@wood*0.8')
-    for (const [x, s, c, n] of [[-2.78, 0.072, '#f1e4c8', 3], [-2.55, 0.066, '#c9683f', 8]]) { plantPot(K, [x, y, 0.14], s, s * 1.7, c); spikes(K, [x, y + s * 1.45, 0.14], n) }
-    plantPot(K, [-1.95, y, 0.14], 0.085, 0.13, '#3f7f86'); trailing(K, [-1.95, y + 0.12, 0.15], 5, 9, 0.5); spikes(K, [-1.95, y + 0.1, 0.14], 21, 0.13)
-    for (const [x, h, c] of [[-2.36, 0.15, '#d99a4e'], [-2.25, 0.12, '#a8452f'], [-2.95, 0.17, '#8b5a34']]) { K.add(cyl(0.042, 0.042, h, 20), 'ceramic', c, { p: [x, y + h / 2, 0.13] }); K.add(cyl(0.036, 0.038, 0.022, 18), 'cork', '#c9975a', { p: [x, y + h + 0.01, 0.13] }) }
-  })
-}
-const spikes = (K, [x, y, z], seed, h = 0.19) => { const r = rng(seed); for (let i = 0; i < 15; i++) { const a = i * 2.4, l = h * r(0.7, 1.15); K.add(leaf(l, 0.026, { droop: r(0.1, 0.6), nu: 3, nv: 7 }), 'leaf', new THREE.Color('#49652f').lerp(new THREE.Color('#93a653'), r(0.9)), { p: [x + Math.cos(a) * 0.015, y, z + Math.sin(a) * 0.015], r: [-r(0.85, 1.45), a, 0, 'YXZ'] }) } }
-/** Copper and wood on a rail over the toaster. */
-function hooks(K) {
-  K.at({ p: [0, 1.46, 0], r: [0, PI / 2, 0] }, () => {
-    K.add(cyl(0.006, 0.006, 0.4, 10), 'brass', '#a98652', { p: [-1.86, 0, 0.055], r: [0, 0, PI / 2] }); for (const x of [-2.03, -1.69]) K.add(cyl(0.005, 0.005, 0.05, 8), 'brass', '#a98652', { p: [x, 0, 0.03], r: [PI / 2, 0, 0] })
-    const stem = (x, c, m) => K.add(tube([[x, 0.012, 0.055], [x, -0.02, 0.066], [x, -0.17, 0.062]], 0.0055, { seg: 14, rs: 7 }), m, c)
-    stem(-1.98, '#b97c45', 'wood'); K.add(new THREE.SphereGeometry(0.03, 16, 10), 'wood', '#b97c45', { p: [-1.98, -0.19, 0.062], s: [0.8, 1.25, 0.25] })
-    stem(-1.89, '#c8703f', 'brass'); K.add(new THREE.SphereGeometry(0.036, 18, 10, 0, PI * 2, PI / 2, PI / 2), 'brass', '#c8703f', { p: [-1.89, -0.165, 0.07] })
-    stem(-1.77, '#c8703f', 'brass'); K.add(cyl(0.062, 0.055, 0.03, 28), 'brass', '#c8703f', { p: [-1.77, -0.22, 0.058], r: [PI / 2, 0, 0] })
-  })
-}
 export function kitchen(K) {
-  rug(K, 1.62, 1.12, 1.75, 0.66, [[0.05, SAGE], [0.03, C], [0.05, SAGE], [0.03, C], [0.09, C], [0.5, SAGE], [0.09, C], [0.03, C], [0.05, SAGE], [0.03, C], [0.05, SAGE]], 0.02, 21)
-  braided(K, 3.6, 3.5, 0.98, [C, '#b99a68', C, '#8a977a'])
+  rug(K, 1.62 + ALONG, 1.12, 1.75, 0.66, [[0.05, SAGE], [0.03, C], [0.05, SAGE], [0.03, C], [0.09, C], [0.5, SAGE], [0.09, C], [0.03, C], [0.05, SAGE], [0.03, C], [0.05, SAGE]], 0.02, 21)
+  K.at({ p: [3.9, 0, 3.85], s: [1.36, 1, 1] }, () => braided(K, 0, 0, 1.0, [C, '#b99a68', C, '#8a977a']))
   // herbs and lavender drying on a rail over the window
-  K.add(cyl(0.008, 0.008, 1.5, 12), 'iron', '#3a3632', { p: [1.45, 2.4, 0.13], r: [0, 0, PI / 2] }); for (const x of [0.75, 2.15]) K.add(tube([[x, 2.4, 0.13], [x, 2.43, 0.06], [x, 2.44, 0]], 0.006, { seg: 10, rs: 8 }), 'iron', '#3a3632')
-  const r = rng(33); ;[['#7d8b58', 0.92], ['#7c6b8c', 1.2], ['#92985e', 1.5], ['#a8584a', 1.78], ['#7d8b58', 2.0]].forEach(([c, x], q) => { K.add(cyl(0.013, 0.011, 0.03, 10), 'linen', '#c9b48c', { p: [x, 2.31, 0.13] }); for (let i = 0; i < 15; i++) { const a = r(6.28), s = r(0.02, 0.055), y = 2.38 - r(0.24, 0.33); K.add(tube([[x, 2.39, 0.13], [x + Math.cos(a) * 0.008, 2.3, 0.13 + Math.sin(a) * 0.006], [x + Math.cos(a) * s, y, 0.13 + Math.sin(a) * s * 0.7]], 0.0013, { seg: 6, rs: 4 }), 'leaf', '#7a7748'); for (let j = 0; j < 4; j++) K.add(leaf(q === 1 ? 0.022 : 0.045, q === 1 ? 0.012 : 0.02, { nu: 3, nv: 4 }), 'leaf', c, { p: [x + Math.cos(a) * s * (0.6 + j * 0.13), 2.3 + (y - 2.3) * (0.55 + j * 0.15), 0.13 + Math.sin(a) * s * 0.5], r: [r(1, 2.4), r(6.28), 0] }) } })
-  highShelf(K); hooks(K)
+  const SX = 1.45 + ALONG; K.add(cyl(0.008, 0.008, 1.5, 12), 'iron', '#3a3632', { p: [SX, 2.4, 0.13], r: [0, 0, PI / 2] }); for (const x of [SX - 0.7, SX + 0.7]) K.add(tube([[x, 2.4, 0.13], [x, 2.43, 0.06], [x, 2.44, 0]], 0.006, { seg: 10, rs: 8 }), 'iron', '#3a3632')
+  const r = rng(33); ;[['#7d8b58', 0.92], ['#7c6b8c', 1.2], ['#92985e', 1.5], ['#a8584a', 1.78], ['#7d8b58', 2.0]].forEach(([c, x0], q) => { const x = x0 + ALONG; K.add(cyl(0.013, 0.011, 0.03, 10), 'linen', '#c9b48c', { p: [x, 2.31, 0.13] }); for (let i = 0; i < 15; i++) { const a = r(6.28), s = r(0.02, 0.055), y = 2.38 - r(0.24, 0.33); K.add(tube([[x, 2.39, 0.13], [x + Math.cos(a) * 0.008, 2.3, 0.13 + Math.sin(a) * 0.006], [x + Math.cos(a) * s, y, 0.13 + Math.sin(a) * s * 0.7]], 0.0013, { seg: 6, rs: 4 }), 'leaf', '#7a7748'); for (let j = 0; j < 4; j++) K.add(leaf(q === 1 ? 0.022 : 0.045, q === 1 ? 0.012 : 0.02, { nu: 3, nv: 4 }), 'leaf', c, { p: [x + Math.cos(a) * s * (0.6 + j * 0.13), 2.3 + (y - 2.3) * (0.55 + j * 0.15), 0.13 + Math.sin(a) * s * 0.5], r: [r(1, 2.4), r(6.28), 0] }) } })
   // an olive blind, drawn half up in three soft folds
-  K.add(sheet(10, 60, (u, v) => { const f = Math.abs(Math.sin(v * PI * 3)); return V(0.87 + u * 1.16, 2.17 - v * 0.34, 0.045 + f * 0.022 + v * 0.012) }, { lu: 1.1, lv: 0.4 }), 'linen', '#d8caa8').add(box(1.16, 0.02, 0.014, { r: 0.004 }), 'wood', '@wood', { p: [1.45, 1.83, 0.058] })
-  print(K, [4.808, 1.58, 1.64], [0, -PI / 2, 0], 0.3, 0.4, pressed(41, '#6d7f4c'))
-  ;[[4.05, 42, '#71804f'], [3.6, 43, '#8a7a4a'], [3.15, 44, '#5f7452']].forEach(([x, s, c]) => print(K, [x, 1.62, 4.788], [0, PI, 0], 0.27, 0.36, pressed(s, c))) // over the table, from what grows in the garden
+  K.add(sheet(10, 60, (u, v) => { const f = Math.abs(Math.sin(v * PI * 3)); return V(0.87 + ALONG + u * 1.16, 2.17 - v * 0.34, 0.045 + f * 0.022 + v * 0.012) }, { lu: 1.1, lv: 0.4 }), 'linen', '#d8caa8').add(box(1.16, 0.02, 0.014, { r: 0.004 }), 'wood', '@wood', { p: [SX, 1.83, 0.058] })
 }
 /** The glow you see round a lamp in a dim room. It follows the switch, because the house dims everything called `bulb`. */
 let soft = null

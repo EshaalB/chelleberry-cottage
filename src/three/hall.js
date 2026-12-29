@@ -47,7 +47,7 @@ export function hall(K) {
   K.add(box(0.7, 0.003, 0.4, { r: 0 }), 'rug', '#6d5638', { p: [1.02, 0.0185, 5.04] })
 
   // pegs on the left, a bench under them; the coat and the shoes can be put on (clothes.js)
-  K.at({ p: [0, 0, 1.1], r: [0, PI / 2, 0] }, () => {
+  K.at({ p: [0, 0, 3.55], r: [0, PI / 2, 0] }, () => {
     K.add(box(1.06, 0.1, 0.022, { r: 0.005 }), 'wood', '@wood*0.74', { p: [0, 1.66, 0.012] })
     for (let i = 0; i < 5; i++) {
       const x = -0.42 + i * 0.21
@@ -126,7 +126,7 @@ export const globe = (r, bright = 2.2) => {
 
 export function hallParts(M, note) {
   const parts = {}
-  parts['hall-light'] = wallSwitch(M, [0.42, 1.16, 0.003])
+  parts['hall-light'] = wallSwitch(M, [1.72, 1.16, 5.397], PI)
   // drawer with a letter in it
   const con = new THREE.Group(); con.position.set(W, 0, 1.475); con.rotation.y = -PI / 2
   const dr = drawer(M, [0, 0.742, 0.288], 0.2, (K) => {

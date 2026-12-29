@@ -251,3 +251,16 @@ export function garment(K, x, y, z, c, { len = 0.72, w = 0.4, mat = 'linen', see
     for (const s of [-1, 1]) K.add(tube([[0, -0.09, s * w * 0.4], [0.004, -0.2, s * w * 0.5], [0.006, -0.36, s * w * 0.53], [0.002, -0.53, s * w * 0.52]], 0.03, { seg: 18, rs: 12, taper: (t) => Math.min(1, 0.55 + t * 6) * (1 - t * 0.28) }), mat, c)
   })
 }
+export function mixer(M, at, rot, h, spout) {
+  const g = new THREE.Group(), turn = new THREE.Group(), lever = new THREE.Group(), R = 0.021
+  g.position.set(...at); g.rotation.set(...rot); turn.position.y = h
+  g.add(kit(M, (K) => {
+    K.add(lathe([[0, 0], [R + 0.009, 0], [R + 0.009, 0.004], [R + 0.004, 0.008], [R, 0.009], [R, h - 0.0015], [R - 0.0015, h], [0, h]], { seg: 40 }), 'chrome', '#d5dad9')
+    if (spout) { K.add(tube(spout, 0.0125, { seg: 40, rs: 18 }), 'chrome', '#d5dad9'); const e = spout.at(-1); K.add(cyl(0.0137, 0.0137, 0.01, 24), 'chrome', '#d5dad9', { p: [e[0], e[1] + 0.004, e[2]] }); K.add(cyl(0.0095, 0.0095, 0.002, 20), 'iron', '#35322d', { p: [e[0], e[1] - 0.0016, e[2]] }) }
+    for (const [s, c] of [[-1, '#c23a2c'], [1, '#2f74b5']]) K.add(new THREE.CircleGeometry(0.0048, 20, s < 0 ? PI / 2 : -PI / 2, PI), 'plastic', c, { p: [s * 0.0002, h - 0.014, R + 0.0004] }) // half red, half blue
+  }), turn)
+  turn.add(kit(M, (K) => K.add(lathe([[0, 0.0012], [R - 0.0015, 0.0012], [R, 0.0028], [R, 0.017], [R * 0.9, 0.0225], [R * 0.55, 0.0265], [0, 0.0275]], { seg: 40 }), 'chrome', '#d5dad9')), lever)
+  lever.position.set(0, 0.021, -0.008)
+  lever.add(kit(M, (K) => { K.add(box(0.03, 0.0085, 0.088, { r: 0.004, seg: 4 }), 'chrome', '#d5dad9', { p: [0, 0.006, 0.036] }); K.add(box(0.022, 0.014, 0.026, { r: 0.005, seg: 3 }), 'chrome', '#d5dad9', { p: [0, 0, 0.008] }) }))
+  return { g, flow: (k) => { lever.rotation.x = -k * 0.4 }, heat: (k) => { turn.rotation.y = 0.5 - k } }
+}

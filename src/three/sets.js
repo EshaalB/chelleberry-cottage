@@ -25,15 +25,16 @@ export const SETS = {
   study: { carve: true, room: 'living', name: 'desk', at: [7.28, 4.86], size: [1.66, 1.1], tall: 0.77, high: 1.25, things: ['desk', 'deskchair', 'lamp-light'], seats: ['deskchair'], shots: ['desk', 'focus'] },
   case: { carve: true, whole: 'books', inside: true, room: 'living', name: 'bookcase', at: [8.82, 1.75], size: [0.36, 1.08], tall: 2.08, high: 2.6, things: ['books'], shots: ['books'] },
   wool: { carve: true, inside: true, room: 'living', name: 'wool basket', at: [2.69, 0.31], size: [0.4, 0.4], tall: 0.44, high: 0.7, things: ['knit'] },
-  console: { carve: true, inside: true, room: 'hall', name: 'hall table', at: [1.88, 1.475], size: [0.33, 1.06], tall: 0.83, high: 1.45, things: ['hall-drawer', 'note'], shots: ['note'] },
+  console: { carve: true, inside: true, room: 'hall', name: 'hall table', at: [2.34, 1.475], size: [0.33, 1.06], tall: 0.83, high: 1.45, things: ['hall-drawer', 'note'], shots: ['note'] },
   stand: { carve: true, inside: true, room: 'hall', name: 'umbrella stand', at: [0.16, 4.72], size: [0.28, 0.28], tall: 0.37, high: 1.1 },
-  dresser: { carve: true, inside: true, room: 'kitchen', name: 'dresser', at: [0.7, 4.57], size: [0.98, 0.47], tall: 0.9, high: 2.5, things: ['pantry'] },
-  cooler: { carve: true, inside: true, room: 'kitchen', name: 'water cooler', at: [0.18, 3.2], size: [0.37, 0.37], tall: 1.1, high: 1.6, things: ['dispenser'] },
-  brooms: { carve: true, inside: true, room: 'kitchen', name: 'broom cupboard', at: [4.6, 0.54], size: [0.45, 0.95], tall: 2.02, high: 2.1, things: ['cleaning'] },
+  dresser: { carve: true, inside: true, room: 'kitchen', name: 'dresser', at: [0.95, 5.17], size: [0.98, 0.47], tall: 0.9, high: 2.5, things: ['pantry', 'hotpot'] },
+  fruits: { carve: true, inside: true, room: 'kitchen', name: 'fruit stand', at: [2.05, 5.19], size: [0.94, 0.42], tall: 0.94, high: 1.4 },
+  cooler: { carve: true, inside: true, room: 'kitchen', name: 'water cooler', at: [0.18, 3.5], size: [0.37, 0.37], tall: 1.1, high: 1.6, things: ['dispenser'] },
+  brooms: { carve: true, inside: true, room: 'hall', name: 'broom cupboard', at: [0.22, 0.5], size: [0.45, 0.92], tall: 2.02, high: 2.1, things: ['cleaning'] },
   step: { carve: true, room: 'bath', name: 'laundry basket', at: [5.17, 0.26], size: [0.36, 0.36], tall: 0.44, high: 0.8 },
   seat: { carve: true, room: 'garden', name: 'garden bench', at: [-3.62, 4.55], size: [1.3, 0.95], tall: 0.46, high: 1.1, things: ['bench'], seats: ['bench'] },
   khat: { carve: true, room: 'garden', name: 'charpai', at: [3, 10.25], size: [2, 1.02], tall: 0.41, high: 0.85, things: ['charpai'], seats: ['charpai'] },
-  dine: { room: 'kitchen', name: 'kitchen table', at: [3.6, 3.505], size: [0.94, 1.66], tall: 0.75, things: ['table', 'table2'], seats: ['table', 'table2'] },
+  dine: { room: 'kitchen', name: 'kitchen table', at: [3.9, 3.855], size: [1.5, 1.66], tall: 0.75, things: ['table', 'table2'], seats: ['table', 'table2'] },
 }
 const TV = { x: ROOMS.living.size[2] - 0.35, z: SCREEN.z }
 const copy = (v) => structuredClone(v), in0 = (S, x, z, more = 0.02) => Math.abs(x - S.at[0]) < S.size[0] / 2 + more && Math.abs(z - S.at[1]) < S.size[1] / 2 + more

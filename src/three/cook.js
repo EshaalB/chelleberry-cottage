@@ -116,11 +116,12 @@ export function cutlery(M, kind) {
     K.add(xf(tube([[0, 0.03, 0], [0, 0.07, 0.006], [0, 0.12, 0.007], [0, 0.17, 0.001]], 0.0036, { seg: 24, rs: 8, taper: (t) => 0.62 + 0.75 * t * t }), { s: [1.25, 1, 0.55] }), 'iron', st)
     if (kind === 'spoon') K.add(new THREE.SphereGeometry(0.015, 24, 12, 0, PI * 2, PI / 2, PI / 2).rotateX(PI / 2).scale(1, 1.42, 0.55), 'iron', st, { p: [0, 0.014, 0.003] })
     if (kind === 'spoon') K.add(new THREE.SphereGeometry(0.0146, 24, 12, 0, PI * 2, PI / 2, PI / 2).rotateX(PI / 2).scale(-1, 1.42, 0.52), 'iron', st, { p: [0, 0.014, 0.003] })
+    if (kind === 'knife') K.add(box(0.017, 0.085, 0.0016, { r: 0.0007 }), 'iron', st, { p: [0.002, 0.04, 0] })
     if (kind === 'fork') { K.add(box(0.019, 0.013, 0.0022, { r: 0.0009 }), 'iron', st, { p: [0, 0.03, 0.001] }); for (let i = 0; i < 4; i++) K.add(tube([[(i - 1.5) * 0.0052, 0.028, 0.001], [(i - 1.5) * 0.0052, 0.012, -0.001], [(i - 1.5) * 0.005, 0, 0.003]], 0.0011, { seg: 8, rs: 6 }), 'iron', st) }
   })
 }
 /** What it brings up, hanging from the tip. */
-function morsel(M, kind, food) {
+function morsel(M, kind, food, col = '#c98a45') {
   const r = rng(3)
   return kit(M, (K) => {
     if (kind === 'ramen') for (let i = 0; i < 9; i++) { const x = r(-0.006, 0.006), z = r(-0.005, 0.005), l = r(0.05, 0.078); K.add(tube([[x * 0.4, 0.004, z * 0.4], [x * 1.3, -0.012, z * 1.3], [x + r(-0.003, 0.003), -l * 0.6, z], [x * 1.4, -l, z * 1.3]], 0.0015, { seg: 16, rs: 6 }), 'wax', '#dcb96c') }
@@ -128,13 +129,13 @@ function morsel(M, kind, food) {
     else if (kind === 'salad') { K.add(leaf(0.036, 0.026, { nu: 4, nv: 6, droop: 0.6, cup: 0.5 }), 'leaf', '#6f9a4a', { p: [0, 0, -0.012] }); K.add(new THREE.SphereGeometry(0.008, 14, 10), 'wax', '#b0301c', { p: [0.003, 0.006, 0] }) }
     else if (food === 'egg') { K.add(box(0.017, 0.0036, 0.015, { r: 0.0016 }), 'wax', '#f4efe2', { p: [0, 0.002, 0] }); K.add(new THREE.SphereGeometry(0.0062, 16, 8, 0, PI * 2, 0, PI / 2).scale(1, 0.55, 0.9), 'liquid', '#ee9a14', { p: [0.002, 0.0036, 0.001] }) }
     else if (food && COOK[food]?.piece) for (let i = 0; i < 3; i++) K.add(COOK[food].piece(r), 'wax', COOK[food].col[1], { p: [r(-0.006, 0.006), 0.004 + i * 0.002, r(-0.004, 0.004)], r: [r(-0.4, 0.4), r(6), 0], s: 0.8 })
-    else K.add(box(0.014, 0.008, 0.012, { r: 0.003 }), 'wax', '#c98a45', { p: [0, 0.003, 0] })
+    else K.add(box(0.014, 0.008, 0.012, { r: 0.003 }), 'wax', col, { p: [0, 0.003, 0] })
   })
 }
 const face = (y, m = new THREE.Matrix4()) => { const z = UP.clone().addScaledVector(y, -y.y); if (z.lengthSq() < 1e-4) z.set(0, 0, 1); z.normalize(); return new THREE.Quaternion().setFromRotationMatrix(m.makeBasis(V().crossVectors(y, z), y, z)) }
 /** Cutlery that belongs to a bowl or a plate. rest: across the rim, or leaning in it. eat(k, mouth, level): once down, up to your mouth and back. */
-export function eater(M, g, kind, { R, rim, tool: what = TOOL[kind], food }) {
-  const tool = cutlery(M, what), load = morsel(M, kind, food), sticks = what === 'chopsticks'; tool.userData.air = load.userData.air = true
+export function eater(M, g, kind, { R, rim, tool: what = TOOL[kind], food, col }) {
+  const tool = cutlery(M, what), load = morsel(M, kind, food, col), sticks = what === 'chopsticks'; tool.userData.air = load.userData.air = true
   tool.traverse((m) => { if (m.isMesh) m.userData.whole = true }); load.traverse((m) => { if (m.isMesh) m.userData.whole = true })
   const p0 = sticks ? V(-0.095, rim + 0.0035, R * 0.3) : V(-R * 0.35, Math.max(0.006, rim * 0.45), 0), d0 = sticks ? V(1, 0, 0) : V(R * 0.97 - p0.x, rim + 0.006 - p0.y, 0).normalize(), q0 = face(d0)
   g.add(tool, load); load.visible = false

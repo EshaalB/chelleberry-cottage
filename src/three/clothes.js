@@ -17,7 +17,7 @@ const home = (i) => (i === TOWEL ? 'hook' : 'rail')
 const MACHINE = [-3.45, 0.36], DRUM = [-3.45, 0.47, 0.42], CYCLE = 45, DRY = 75 // seconds
 const A = V(-4.95, 1.92, 5.9), B = V(-4.95, 1.9, 3.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
 /** What you can put on your feet: where it stands, and how it looks once it is on. The last pair is by the bed. */
-export const FEET = [...SHOES.map(([name, c, x, boot]) => ({ name, c, boot, room: 'hall', p: [0.165, 0.14, 1.1 - x], ry: PI / 2 })), { name: 'slippers', c: '#b98f86', room: 'living', p: [1.15, 0, 1.68], ry: 0.1, soft: true }]
+export const FEET = [...SHOES.map(([name, c, x, boot]) => ({ name, c, boot, room: 'hall', p: [0.165, 0.14, 3.55 - x], ry: PI / 2 })), { name: 'slippers', c: '#b98f86', room: 'living', p: [1.15, 0, 1.68], ry: 0.1, soft: true }]
 const PLACES = ['rail', 'hook', 'worn', 'basket', 'drum', 'line', 'loose']
 const say = (list) => (list.length > 1 ? 'washing' : CLOTHES[list[0]][0])
 
@@ -48,7 +48,7 @@ export class Laundry {
       if (f.room !== room) return
       const g = ((this.pairs ??= [])[i] = kit(M, (K) => (f.soft ? [-1, 1].forEach((s) => K.add(slipper(), 'fur', f.c, { p: [s * 0.075, 0, 0], r: [0, s * -0.12, 0] })) : shoes(K, SHOES[i])))); g.position.set(...f.p); g.rotation.y = f.ry; g.userData.air = true; o.root.add(g)
     })
-    if (room === 'hall') { this.peg = kit(M, coat); this.peg.position.set(0, 0, 1.31); this.peg.rotation.y = PI / 2; this.peg.userData.air = true; o.root.add(this.peg) }
+    if (room === 'hall') { this.peg = kit(M, coat); this.peg.position.set(0, 0, 3.76); this.peg.rotation.y = PI / 2; this.peg.userData.air = true; o.root.add(this.peg) }
     if (room === 'bath') {
       const g = new THREE.Group(); g.position.set(ROBE.x, 0, ROBE.z); o.root.add(g)
       S.rail = CLOTHES.map((_, i) => { const m = hang(i); m.position.set(PEG(i), ROBE.rail, 0.27); g.add(m); return m })
@@ -152,7 +152,7 @@ export class Laundry {
     if (w.hands.busy) return out
     const it = (id, label, fn, box, stand) => out.push({ id, room, label, do: fn, stand, target: (this.boxes[id] ??= worldBox(room, ...box)) }), key = (label, fn) => out.push({ id: 'sip', now: true, extra: true, label, do: fn })
     if (!full) FEET.forEach((f, i) => { if (f.room === room) { const b = f.p, near = f.soft ? [b[0], b[2] + 0.75] : [1.0, b[2]]; it(`feet-${i}`, `${this.feet === i ? 'Take off' : 'Put on'} the ${f.name}`, () => this.shoe(this.feet === i ? null : i), [[b[0] - 0.15, b[1], b[2] - 0.12], [b[0] + 0.15, b[1] + 0.2, b[2] + 0.12]], near) } })
-    if (!full && room === 'hall') it('coat', this.coat ? 'Hang up the coat' : 'Put on the coat', () => { this.coat = !this.coat; w.hooks.sound?.('cloth'); this.#look(); w.keep(); w.emit() }, [[0, 0.75, 1.12], [0.24, 1.72, 1.5]], [1.0, 1.31])
+    if (!full && room === 'hall') it('coat', this.coat ? 'Hang up the coat' : 'Put on the coat', () => { this.coat = !this.coat; w.hooks.sound?.('cloth'); this.#look(); w.keep(); w.emit() }, [[0, 0.75, 3.57], [0.24, 1.72, 3.95]], [1.0, 3.76])
     if (h && h.list.length === 1 && this.wet[h.list[0]] <= 0.15 && (h.list[0] !== TOWEL || (this.bare && worn === null))) key(h.list[0] === TOWEL ? 'Wrap it round you' : 'Put it on', () => this.wear())
     if (room === 'bath' && w.isOn('wardrobe')) {
       const feet = [3.32, 1.05]

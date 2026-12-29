@@ -9,15 +9,14 @@ const EAT = {
   cake: { n: 8, wedge: true, crumb: '#c98a4e', cream: '#fdf1dc', verb: 'Eat a slice', with: 'Carrot cake: carrots, flour, eggs, sugar, walnuts, butter' },
   'berry-cake': { n: 8, wedge: true, crumb: '#4a2614', cream: '#2f170d', verb: 'Eat a slice', with: 'Chocolate cake: cocoa, flour, eggs, sugar, butter, strawberries' }, bun: { airy: true, n: 4, crumb: '#efdcb2', verb: 'Eat the bun', with: 'Bread bun: flour, milk, butter, yeast, sesame' },
   lychee: { n: 1, crumb: '#f2ece2', verb: 'Peel and eat the lychee', with: 'Lychee: cool and sweet, with one big stone' },
-  'croissant-1': { airy: true, n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
-  'croissant-2': { airy: true, n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
+  croissant: { airy: true, n: 4, crisp: true, crumb: '#ecd3a0', verb: 'Eat the croissant', with: 'Butter croissant: flour, butter, milk, yeast' },
   tomatoes: { n: 2, crumb: '#c43a22', verb: 'Eat the tomato' }, strawberries: { n: 1, crumb: '#e8837a', verb: 'Eat the strawberry' }, peppers: { n: 4, crisp: true, crumb: '#ecc25a', verb: 'Eat the pepper' },
   carrots: { n: 5, crisp: true, crumb: '#e58a3c', verb: 'Eat the carrot' }, lettuce: { n: 4, crisp: true, thin: true, crumb: '#b8cf86', verb: 'Eat some lettuce' }, apples: { n: 5, crisp: true, crumb: '#f3e8c4', verb: 'Eat the apple' },
   pomegranate: { n: 5, crumb: '#a3203a', verb: 'Eat some pomegranate' }, bananas: { n: 5, bunch: true, verb: 'Take a banana' }, banana: { n: 5, crumb: '#f1e4b4', verb: 'Eat the banana' },
   // these are for the pan; once cooked they are gone until tomorrow
   ...Object.fromEntries([...[1, 2, 3, 4].map((i) => `onion-${i}`), ...[1, 2, 3].map((i) => `potato-${i}`), ...[1, 2, 3, 4, 5, 6].map((i) => `egg-${i}`)].map((k) => [k, { n: 1 }])),
   'baked-potato': { n: 4, crumb: '#f6e6b4', verb: 'Eat the baked potato', with: 'Baked potato: crisp outside, soft in the middle' },
-  'orange-1': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'orange-2': { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, 'pear-1': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'pear-2': { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, 'peach-1': { n: 4, crumb: '#f2b45e', verb: 'Eat the peach' },
+  orange: { n: 4, crumb: '#f0a03a', verb: 'Eat the orange' }, pear: { n: 4, crisp: true, crumb: '#f3ecc6', verb: 'Eat the pear' }, peach: { n: 4, crumb: '#f2b45e', verb: 'Eat the peach' },
   // bread; and things you take from what they are kept in: pick is the colour of a mouthful
   slice: { airy: true, n: 4, crumb: '#efdcb2', verb: 'Eat the bread' }, loaf: { airy: true, n: 6, crumb: '#efdcb2', verb: 'Tear off some bread', with: 'White bread: flour, water, yeast, salt' }, tin: { n: 1 }, rice: { n: 6 }, lentils: { n: 6 }, pasta: { n: 6 }, oats: { n: 6 }, peas: { n: 5 },
   milk: { n: 6, sip: true, verb: 'Drink some milk' }, berries: { n: 6, pick: '#39406a', verb: 'Eat some berries' }, yogurt: { n: 3, pick: '#f4efe4', verb: 'Eat some yogurt' }, dates: { n: 6, pick: '#5a2d16', verb: 'Eat a date' }, walnuts: { n: 6, crisp: true, pick: '#b58a58', verb: 'Eat some walnuts' }, olives: { n: 6, pick: '#6a7430', verb: 'Eat an olive' }, cornflakes: { n: 5, crisp: true, pick: '#e0a03c', verb: 'Eat a handful' },

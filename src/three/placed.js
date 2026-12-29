@@ -9,14 +9,15 @@ import { ROOMS, inCold } from './plan'
 import { SHELF } from './set'
 import { bunch, shells } from './eat'
 import { egg, eggBox, eggAt } from './cook'
-import { stores, carrotCake, chocolateCake, croissant } from './stores'
+import { stores, pail, carrotCake, chocolateCake, croissant } from './stores'
 import { GARDEN, ground } from './garden'
-import { pot, DINE } from './kitchen'
+import { pot, bay, BAYS } from './kitchen'
 import { sundries } from './cosy'
 import { umbrella } from './hall'
 import { tasty } from './materials'
-import { dishes, fruits, soil, holds } from './dishes'
+import { dishes, fruits, soil } from './dishes'
 import { stems } from './hall'
+import { solidBox } from './aim'
 
 const PI = Math.PI
 
@@ -107,17 +108,15 @@ const volumes = async (x, y, z, n) => {
   return g
 }
 
-const [, , HW] = ROOMS.hall.size, [, , KW, KD] = ROOMS.kitchen.size
-const cupful = (g) => { holds(g, [0.014, 0.058, 0.03, 0.046]); return g }
+const [, , HW] = ROOMS.hall.size, KD = ROOMS.kitchen.size[3]
 export const PLACE = {
   hall: async (o) => Promise.all([umbrella(o.M),
-    prop('wellies', { piece: 'left', p: [0.17, 0, 0.27], r: [0, PI / 2 + 0.06, 0], loose: { id: 'boot-l', name: 'left boot' } }), prop('wellies', { piece: 'right', p: [0.165, 0, 0.39], r: [0, PI / 2 - 0.12, 0], loose: { id: 'boot-r', name: 'right boot' } }),
+    prop('wellies', { piece: 'left', p: [0.17, 0, 4.2], r: [0, PI / 2 + 0.06, 0], loose: { id: 'boot-l', name: 'left boot' } }), prop('wellies', { piece: 'right', p: [0.165, 0, 4.32], r: [0, PI / 2 - 0.12, 0], loose: { id: 'boot-r', name: 'right boot' } }),
     prop('vase', { p: [HW - 0.14, 0.833, 1.435], s: 0.62, r: [0, 0.7, 0], loose: { id: 'vase', name: 'vase' } }).then((g) => { const s = stems(o.M); s.scale.setScalar(1 / 0.62); g.add(s); return g }),
   ]),
   living: async (o, w) => {
     const [x, y, z] = [ST.x - 0.18, ST.y, ST.z + 0.14]
     return Promise.all([...sundries(o.M),
-      ((g) => { g.position.set(x + 0.35, y, z + 0.155); g.rotation.y = 0.4; g.userData.loose = { id: 'berry-cake', name: 'chocolate cake' }; return g })(chocolateCake(o.M)),
       // fruit, piled the way fruit settles
       prop('wooden-bowl', { p: [x, y, z], s: 2.05, loose: { id: 'bowl', name: 'fruit bowl' } }),
       prop('apple', { p: [x - 0.055, y + 0.035, z + 0.03], r: [0.25, 0.4, 0.2], loose: { id: 'apple-1', name: 'apple', on: ['bowl'] } }), prop('apple', { p: [x + 0.03, y + 0.035, z + 0.055], r: [-0.2, 2, -0.15], loose: { id: 'apple-2', name: 'apple', on: ['bowl'] } }),
@@ -127,35 +126,30 @@ export const PLACE = {
     ])
   },
   kitchen: async (o, w) => {
-    const c = hands(tasty(await prop('wall-clock', { split: true, s: 0.92 }), false, '0.'), [0, 0]); c.position.set(KW - 0.004, 1.86, 1.2); c.rotation.y = -PI / 2; w.clocks.push(c)
+    const c = hands(tasty(await prop('wall-clock', { split: true, s: 1.12 }), false, '0.'), [0, 0]); c.position.set(1.44, 1.84, 0.004); /* over the worktop, where you face as you cook and can see it from the table */ w.clocks.push(c)
     // the fridge's own frame: x across, z out from the wall
-    const F = inCold('fridge'), T = [DINE.x, DINE.y + 0.0008, DINE.z], on = (x, y, z) => [0.7 - x, y, KD - z] // T: the table. on: the dresser
-    const set = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry; g.userData.loose = loose; return g }, cake = set(carrotCake(o.M), [T[0] + 0.27, T[1], T[2] + 0.02], 0.8, { id: 'cake', name: 'carrot cake' })
-    const box = eggBox(o.M), E = [2.02, 0.9, 0.165]; box.position.set(...E)
+    const F = inCold('fridge')
+    const set = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry; g.userData.loose = loose; return g }
+    // each piece of fruit lies on the boards of its own bay, whatever its shape
+    const lies = async (p, y) => { const g = await p; g.position.y += y - solidBox(new THREE.Box3(), g).min.y; return g }
+    const heap = (k, name, row, col, spots, r, s) => spots.map(([dx, dz, a, on], i) => lies(prop(k, { p: bay(row, col, dx, dz), r: r(a), ...(s && { s }), loose: { id: `${name}-${i + 1}`, name } }), BAYS[row] + (on ?? 0)))
+    const box = eggBox(o.M), E = F(0.12, 4, 0.33); box.position.set(...E)
     const eggs = [0, 1, 2, 3, 4, 5].map((i) => { const g = egg(o.M); eggAt(i).forEach((v, k) => g.position.setComponent(k, E[k] + v)); g.userData.loose = { id: `egg-${i + 1}`, name: 'egg' }; return g })
-    return [c, cake, set(croissant(o.M), [0.33, 0.936, 0.77], 0.5, { id: 'croissant-1', name: 'croissant', on: ['board'] }), set(croissant(o.M), [0.32, 0.936, 0.9], -0.35, { id: 'croissant-2', name: 'croissant', on: ['board'] }), box, ...eggs, pot(o.M), ...dishes(o.M), ...(await stores(o.M)), ...fruits(o.M), ...(await Promise.all([
+    return [c, set(carrotCake(o.M), F(-0.13, 5, 0.27), 0.8, { id: 'cake', name: 'carrot cake' }), set(chocolateCake(o.M), F(0.12, 5, 0.27), 0.4, { id: 'berry-cake', name: 'chocolate cake' }), set(croissant(o.M), F(0.17, 6, 0.17), 0.5, { id: 'croissant-1', name: 'croissant' }), set(croissant(o.M), F(0.17, 6, 0.34), 0.2, { id: 'croissant-2', name: 'croissant' }), box, ...eggs, pot(o.M), ...dishes(o.M), ...(await stores(o.M)), ...(await Promise.all([
       prop('cutting-board', { p: [0.33, 0.9, 0.84], r: [0, PI / 2 + 0.08, 0], s: 0.88, loose: { id: 'board', name: 'chopping board', wash: true } }),
-      
       prop('brass-pan', { p: [0.42, 0.937, 1.21], r: [0, -1.9, 0], s: 0.95, loose: { id: 'pan', name: 'pan', dish: 'pan', level: true, stove: true, wash: true, hold: 0.5 } }).then((g) => (soil(g, 0.062, 0.0095), g)),
-      ...[[1.53, 0.4], [1.63, 2.6]].map(([x, a], i) => prop('pear', { p: [x, 1.137, 0.012], r: [0, a, 0], loose: { id: `pear-${i + 1}`, name: 'pear' } })),
-      ...[[1.835, 0.02, 0.3], [1.885, -0.002, 2.1], [1.88, 0.055, 4]].map(([x, z, a], i) => prop('lychee', { p: [x, 1.137, z], r: [0, a, 0], loose: { id: `lychee-${i + 1}`, name: 'lychee' } })),
-      ...[1, 2].map((i) => prop('bun', { piece: 'ab'[i - 1], p: on(-0.142 - i * 0.12, 1.262, 0.17), r: [0, i, 0], s: 0.8, loose: { id: `bun-${i}`, name: 'bread bun' } })),
-      prop('wooden-spoon', { p: [0.46, 0.914, 0.62], r: [0, 0.25, 0], s: 0.9, loose: { id: 'spoon', name: 'wooden spoon', wash: true } }),
-      prop('tea-set', { piece: ['pot', 'pot-lid'], p: [T[0] - 0.29, T[1], T[2] - 0.01], r: [0, 0.6, 0], s: 0.9, loose: { id: 'teapot', name: 'teapot', wash: true } }),
-      prop('tea-set', { piece: 'saucer', p: on(-0.13, 1.262, 0.155), loose: { id: 'saucer-1', name: 'saucer', wash: true } }), prop('tea-set', { piece: 'cup', p: on(-0.13, 1.268, 0.155), r: [0, 0.6, 0], loose: { id: 'teacup-1', name: 'teacup', dish: 'cup', level: true, on: ['saucer-1'] } }).then(cupful),
-      prop('tea-set', { piece: 'saucer', p: on(0.06, 1.262, 0.155), loose: { id: 'saucer-2', name: 'saucer', wash: true } }), prop('tea-set', { piece: 'cup', p: on(0.06, 1.268, 0.155), r: [0, 0.9, 0], loose: { id: 'teacup-2', name: 'teacup', dish: 'cup', level: true, on: ['saucer-2'] } }).then(cupful),
-      prop('tea-set', { piece: ['sugar', 'sugar-lid'], p: on(0.26, 1.262, 0.15), r: [0, 2.4, 0], loose: { id: 'sugar', name: 'sugar pot' } }),
-      prop('wicker-tray', { p: on(0.21, 0.91, 0.21), r: [0, 0.08, 0], s: 0.82, loose: { id: 'wicker-tray', name: 'wicker tray' } }),
-      ...[[on(0.1, 0.924, 0.17), [0.4, 0, 0.3]], [on(0.14, 0.924, 0.26), [-0.2, 1, 0.5]], [on(0.19, 0.929, 0.15), [0.9, 2, 0]], [on(0.15, 0.974, 0.21), [1.2, 0.6, 0.2]]].map(([p, r], i) => prop('onion', { p, r, loose: { id: `onion-${i + 1}`, name: 'onion', on: i === 3 ? ['wicker-tray', 'onion-1', 'onion-2', 'onion-3'] : ['wicker-tray'] } })),
-      ...[[on(0.27, 0.954, 0.17), [0, 0.3, PI / 2]], [on(0.28, 0.954, 0.25), [0, -0.2, PI / 2 + 0.1]], [on(0.27, 1.001, 0.21), [0, 0.7, PI / 2]]].map(([p, r], i) => prop('sweet-potato', { p, r, loose: { id: `potato-${i + 1}`, name: 'potato', on: i === 2 ? ['wicker-tray', 'potato-1', 'potato-2'] : ['wicker-tray'] } })),
-      // in the fridge
-      ...[[[-0.17, 0.137, 0.38], 0.4], [[-0.17, 0.137, 0.455], 1.5], [[-0.1, 0.137, 0.455], 2.6]].map(([p, a], i) => prop('lemon', { p: F(...p), r: [PI / 2, 0, a], loose: { id: `lemon-${i + 1}`, name: 'lemon' } })),
-      prop('lime', { p: F(-0.105, 0.133, 0.38), r: [PI / 2, 0.4, 0.3], s: 0.9, loose: { id: 'lime-2', name: 'lime' } }), prop('avocado', { p: F(0.19, 0.14, 0.42), r: [PI / 2, 0, 0.5], s: 0.72, loose: { id: 'avocado-1', name: 'avocado' } }),
-      ...[[0.19, 0.29, 0.5], [0.19, 0.35, 1.4]].map(([x, z, a], i) => prop('kiwi', { p: F(x, 0.14, z), r: [PI / 2, 0, a], loose: { id: `kiwi-${i + 1}`, name: 'kiwi' } })),
-      prop('jug', { p: F(0.09, 5, 0.24), r: [0, 0.35, 0], s: 0.78, loose: { id: 'jug', name: 'jug' } }),
+      ...fruits(o.M).map(([g, y]) => lies(g, y)),
+      ...heap('pear', 'pear', 2, 2, [[-0.04, 0, 0.4], [0.04, 0.05, 2.6]], (a) => [0, a, 0]), ...heap('lychee', 'lychee', 2, 3, [[-0.045, 0, 0.3], [0.01, 0.05, 2.1], [0.05, -0.01, 4]], (a) => [0, a, 0]),
+      ...heap('lemon', 'lemon', 1, 0, [[-0.05, 0, 0.4], [0.035, 0, 1.5], [0, 0.075, 2.6]], (a) => [PI / 2, 0, a]), ...heap('avocado', 'avocado', 1, 2, [[-0.045, 0, 0.5], [0.045, 0.03, 2]], (a) => [PI / 2, 0, a], 0.72), ...heap('kiwi', 'kiwi', 1, 3, [[-0.04, 0, 0.5], [0.035, 0.05, 1.4]], (a) => [PI / 2, 0, a]),
+      ...[[-0.04, 0, 0.4], [0.035, 0.03, 2]].map(([dx, dz, a], i) => lies(prop('lime', { p: bay(1, 1, dx, dz), r: [PI / 2, a, 0.3], s: 0.9, loose: { id: `lime-${i + 2}`, name: 'lime' } }), BAYS[1])),
+      // onions and potatoes at the bottom, where it is dark and cool
+      ...heap('onion', 'onion', 0, 0, [[0.34, -0.03, 0], [0.25, 0.05, 1], [0.16, -0.04, 2], [0.08, 0.05, 3]], (a) => [0.2, a, 0.1]), ...heap('sweet-potato', 'potato', 0, 0, [[-0.08, 0, 0.3], [-0.2, 0.02, -0.2], [-0.32, 0, 0.5]], (a) => [0, a, PI / 2]),
+      ...[1, 2].map((i) => prop('bun', { piece: 'ab'[i - 1], p: F(0, 6, 0.02 + i * 0.15), r: [0, i, 0], s: 0.8, loose: { id: `bun-${i}`, name: 'bread bun' } })),
+      prop('wooden-spoon', { p: [0.44, 0.914, 0.48], r: [0, 0.25, 0], s: 0.9, loose: { id: 'spoon', name: 'wooden spoon', wash: true } }),
+      prop('jug', { p: [0.95, 1.602, KD - 0.13], r: [0, 0.35, 0], s: 0.78, loose: { id: 'jug', name: 'jug' } }),
     ]))]
   },
-  garden: async () => {
+  garden: async ({ M }) => {
     const [bx, bz] = GARDEN.beds[0], r = rng(12), some = (l, tilt = 0.12) => l.map(([x, z, s]) => [[x, ground(x, z) - 0.02, z], [r(-tilt, tilt), r(6.28), r(-tilt, tilt)], s * r(0.85, 1.15)])
     return Promise.all([
       // ferns where it is damp and shaded, a low shrub or two against the fence, flowers round the feet of the trees, clover by the path
@@ -166,6 +160,7 @@ export const PLACE = {
       many('clay-pot', 'body', [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]].map(([x, z, s], i) => [[x, 0.012, z], [0, i * 1.7, 0], s * 0.92]), { out: true }),
       // small pots nested and waiting, tools left on the edge of the first bed
       many('clay-pot', 'body', [[[2.34, 0.013, 0.34], [0, 1, 0], 0.62], [[2.34, 0.05, 0.342], [0, 2.4, 0], 0.62], [[2.34, 0.087, 0.34], [0, 4, 0.02], 0.62], [[2.56, 0.075, 0.4], [PI / 2, 0, 0.7], 0.55]], { out: true }),
+      Promise.resolve(pail(M)).then((g) => (g.position.set(-2.25, 0.013, 0.42), (g.userData.loose = { id: 'pail', name: 'bucket', deep: true, metal: true, pail: true, level: true }), g)),
       prop('trowel', { p: [bx - 0.42, 0.33, bz - 0.44], r: [0, PI / 2 + 0.12, 0], out: true, loose: { id: 'trowel', name: 'trowel' } }), prop('garden-gloves', { p: [bx - 0.02, 0.281, bz - 0.44], r: [0, 1.75, 0], out: true, s: 0.92, loose: { id: 'gloves', name: 'gardening gloves' } }),
       prop('broom', { p: [-1.62, 0.128, 0.24], r: [-0.13, 0.12, 0], out: true }),
     ])

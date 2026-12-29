@@ -3,12 +3,13 @@ import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, tube, sheet, noise, fbm, baked } from './geo'
 import { kit, bottle } from './fittings'
 import { bowlGeo } from './set'
+import { cutlery } from './cook'
 import { dish, holds, soil } from './dishes'
 import { canvasTex } from './fx'
 import { meals } from './meals'
 import { COLD, inCold } from './plan'
 import { single } from './plants'
-import { SINK, DINE, basil, posy } from './kitchen'
+import { SINK, DINE, CRISP, RACKS, basil, posy } from './kitchen'
 import { ROOMS, WINDOWS } from './plan'
 import { solidBox } from './aim'
 
@@ -122,84 +123,85 @@ function skillet(M, R, h, c) {
   })); soil(g, R * 0.8, 0.0082); return g
 }
 
+/** The tin bucket, for the garden. */
+export const pail = (M) => { const g = kit(M, (K) => { K.add(lathe([[0, 0], [0.09, 0], [0.115, 0.2], [0.118, 0.205], [0.112, 0.2], [0.087, 0.006], [0, 0.006]], { seg: 40 }), 'enamel', '#7f9aa0'); K.add(tube([[-0.115, 0.2, 0], [0, 0.11, 0.12], [0.115, 0.2, 0]], 0.003, { seg: 22, rs: 6 }), 'iron', '#8d8a84') }); holds(g, [0.01, 0.175, 0.087, 0.108]); return g }
 const breathe = () => new Promise((ok) => setTimeout(ok))
 export async function stores(M) {
   const out = [], put = (id, name, p, g, { ry = 0, q, ...rest } = {}) => { g.position.set(...p); if (q) g.quaternion.copy(q); else g.rotation.y = ry; g.userData.loose = { id, name, level: true, ...rest }; out.push(g) }
-  const west = ([x, y, z]) => [z, y, -x], F = inCold('fridge'), Z = inCold('freezer'), on = (x, y, z) => [0.7 - x, y, D - z]
-  // under the worktop, left: tins and jars
-  ;['tomatoes', 'chickpeas', 'beans', 'corn', 'tomatoes', 'chickpeas'].forEach((k, i) => put(`tin-${i + 1}`, `tin of ${k === 'corn' ? 'sweetcorn' : k}`, [0.73 + (i % 3) * 0.095, 0.1135 + Math.floor(i / 3) * 0.1085, 0.34], tin(M, k), { cook: k, keep: 1, was: 'empty tin', way: 'Empty', metal: true, ry: 0.2 - i * 0.13, on: i > 2 ? [`tin-${i - 2}`] : [] }))
-  ;[['rice', 0], ['lentils', 0.87], ['pasta', 0.99]].forEach(([k, x]) => put(k, `jar of ${k}`, x ? [x, 0.467, 0.33] : west([-0.57, 1.564, 0.1]), jar(M, k, x ? 0.16 : 0.13), { cook: k, ry: x ? 0 : HALF, keep: 6, was: 'empty jar', way: 'Shake', up: 'clink' }))
+  const west = ([x, y, z]) => [z, y, -x], F = inCold('fridge'), Z = inCold('freezer')
+  /** In a rack on the fridge door: it goes round with the door. */
+  const door = (i, z) => [0.531, RACKS[i] + 0.0045, z], swung = { drawer: 'fridge' }
+  // the food cupboard, beside the sink: tins, two deep
+  ;['tomatoes', 'chickpeas', 'beans', 'corn', 'tomatoes', 'chickpeas'].forEach((k, i) => put(`tin-${i + 1}`, `tin of ${k === 'corn' ? 'sweetcorn' : k}`, [1.62 + (i % 4) * 0.11, 0.467, i > 3 ? 0.21 : 0.36], tin(M, k), { cook: k, keep: 1, was: 'empty tin', way: 'Empty', metal: true, ry: 0.2 - i * 0.05 }))
+  // the spice cabinet by the hob: what goes in by the spoon at the height of your eyes, what goes in by the cup under it
+  const jars = (y, list) => list.forEach(([k, x, h, R, o]) => put(k, `jar of ${k === 'spice' ? 'garam masala' : k}`, west([x, y, 0.13]), jar(M, k, h, R), { ry: HALF, was: 'empty jar', up: 'clink', way: 'Shake', ...o }))
+  jars(1.5185, [['rice', -0.8, 0.15, 0.047, { cook: 'rice', keep: 6 }], ['lentils', -0.64, 0.15, 0.047, { cook: 'lentils', keep: 6 }], ['pasta', -0.48, 0.15, 0.047, { cook: 'pasta', keep: 6 }]])
+  jars(1.7375, [['spice', -0.82, 0.11, 0.04, { cook: 'spice', keep: 12 }], ['cardamom', -0.68, 0.11, 0.04, { cook: 'cardamom', keep: 12 }], ['sugar', -0.54, 0.11, 0.04, { cook: 'sugar', keep: 12 }]])
   await breathe()
-  // narrow cupboard: a tray and two boards, on edge
-  const EDGE = E(0, 0, HALF - 0.05)
-  put('tray', 'baking tray', [1.834, 0.27, 0.3], kit(M, (K) => { K.add(box(0.3, 0.004, 0.4, { r: 0.002 }), 'iron', '#8d8a84', { p: [0, 0.002, 0] }); for (const s of [-1, 1]) { K.add(box(0.008, 0.016, 0.4, { r: 0.003 }), 'iron', '#9a978f', { p: [s * 0.147, 0.008, 0] }); K.add(box(0.3, 0.016, 0.008, { r: 0.003 }), 'iron', '#9a978f', { p: [0, 0.008, s * 0.197] }) } }), { q: EDGE, wash: true, metal: true })
+  // the tray cupboard, past the cooker: a baking tray and two boards, on edge
+  const LEAN = E(0, HALF, 0).multiply(E(0, 0, HALF - 0.05))
+  put('tray', 'baking tray', west([-1.74, 0.27, 0.3]), kit(M, (K) => { K.add(box(0.3, 0.004, 0.4, { r: 0.002 }), 'iron', '#8d8a84', { p: [0, 0.002, 0] }); for (const s of [-1, 1]) { K.add(box(0.008, 0.016, 0.4, { r: 0.003 }), 'iron', '#9a978f', { p: [s * 0.147, 0.008, 0] }); K.add(box(0.3, 0.016, 0.008, { r: 0.003 }), 'iron', '#9a978f', { p: [0, 0.008, s * 0.197] }) } }), { q: LEAN, wash: true, metal: true })
   const board = (w, d, c) => kit(M, (K) => { K.add(box(w, 0.016, d, { r: 0.006, seg: 3, grain: 'z' }), 'wood', c, { p: [0, 0.008, 0] }); K.add(new THREE.TorusGeometry(0.011, 0.002, 6, 20).rotateX(HALF), 'iron', '#5b4a3a', { p: [0, 0.016, d / 2 - 0.026] }) })
-  ;[[1.872, 0.28, 0.38, '#a5774b'], [1.906, 0.25, 0.36, '#977556']].forEach(([x, w, d, c], i) => put(`board-${i + 2}`, 'chopping board', [x, 0.26 - i * 0.012, 0.3], board(w, d, c), { q: EDGE, wash: true }))
+  ;[[-1.83, 0.28, 0.38, '#a5774b'], [-1.92, 0.25, 0.36, '#977556']].forEach(([x, w, d, c], i) => put(`board-${i + 2}`, 'chopping board', west([x, 0.26 - i * 0.012, 0.3]), board(w, d, c), { q: LEAN, wash: true }))
   await breathe()
-  // under the preparing end: pans, bowls, plates
-  put('pan-2', 'frying pan', [2.17, 0.106, 0.25], skillet(M, 0.12, 0.042, '#2f3a35'), { dish: 'pan', stove: true, wash: true, metal: true, hold: 0.5, inner: 0.085, floor: 0.0082 }); put('pan-3', 'small pan', [2.17, 0.149, 0.25], skillet(M, 0.088, 0.04, '#8d5f4e'), { dish: 'pan', stove: true, wash: true, metal: true, hold: 0.5, inner: 0.062, floor: 0.0082, on: ['pan-2'] })
+  // the pan cupboard; and under the cutlery, what goes on the table: big bowls and dinner plates
+  put('pan-2', 'frying pan', [0.84, 0.1135, 0.24], skillet(M, 0.12, 0.042, '#2f3a35'), { dish: 'pan', stove: true, wash: true, metal: true, hold: 0.5, inner: 0.085, floor: 0.0082 }); put('pan-3', 'small pan', [1.2, 0.1135, 0.24], skillet(M, 0.088, 0.04, '#8d5f4e'), { dish: 'pan', stove: true, wash: true, metal: true, hold: 0.5, inner: 0.062, floor: 0.0082 })
   const china = (id, kind, p, col, o = {}) => put(id, kind, p, dish(M, kind, col, o.r, o.h), { dish: kind, ...o })
-  china('bowl-4', 'bowl', [2.54, 0.106, 0.28], '#c8bca6', { r: 0.125, h: 0.08 }); china('bowl-5', 'bowl', [2.54, 0.124, 0.28], '#8f9a88', { r: 0.105, h: 0.07, on: ['bowl-4'] })
-  for (let i = 0; i < 3; i++) china(`plate-${i + 6}`, 'plate', [2.52, 0.3445 + i * 0.0125, 0.28], '#d8ccb6', { r: 0.12, on: i ? [`plate-${i + 5}`] : [] })
-  // on the wall
-  china('bowl-6', 'bowl', [2.6, 1.539, 0.15], '#c8bca6', { r: 0.068, h: 0.045 }); china('bowl-7', 'bowl', [2.6, 1.555, 0.15], '#8f9a88', { r: 0.068, h: 0.045, on: ['bowl-6'] })
-  for (let i = 0; i < 6; i++) china(`glass-${i + 4}`, 'glass', [2.2 + (i % 3) * 0.078, 1.778, 0.1 + Math.floor(i / 3) * 0.09], '#fff')
-  for (let i = 0; i < 2; i++) china(`plate-${i + 9}`, 'plate', [2.6, 1.779 + i * 0.0125, 0.16], '#d8ccb6', { r: 0.09, on: i ? ['plate-9'] : [] })
-  put('walnuts', 'jar of walnuts', [2.2, 2.018, 0.15], jar(M, 'walnuts', 0.13), { cold: 'walnuts', keep: 6, was: 'empty jar', up: 'clink' }); put('dates', 'jar of dates', [2.32, 2.018, 0.15], jar(M, 'dates', 0.13), { cold: 'dates', keep: 6, was: 'empty jar', up: 'clink' }); put('oats', 'packet of oats', [2.58, 2.018, 0.15], packet(M, 'oats', 0.14, 0.18, 0.065), { cook: 'oats', keep: 6, was: 'empty packet', way: 'Shake', up: 'paper' })
+  china('bowl-4', 'bowl', [3.77, 0.106, 0.28], '#c8bca6', { r: 0.125, h: 0.08 }); china('bowl-5', 'bowl', [3.77, 0.124, 0.28], '#8f9a88', { r: 0.105, h: 0.07, on: ['bowl-4'] })
+  for (let i = 0; i < 3; i++) china(`plate-${i + 6}`, 'plate', [3.4, 0.106 + i * 0.0125, 0.28], '#d8ccb6', { r: 0.12, on: i ? [`plate-${i + 5}`] : [] })
+  // the dish cupboard on the wall: bowls and mugs, then glasses and small plates
+  china('bowl-6', 'bowl', [3.84, 1.539, 0.15], '#c8bca6', { r: 0.068, h: 0.045 }); china('bowl-7', 'bowl', [3.84, 1.555, 0.15], '#8f9a88', { r: 0.068, h: 0.045, on: ['bowl-6'] })
+  for (let i = 0; i < 4; i++) china(`glass-${i + 4}`, 'glass', [3.44 + (i % 2) * 0.09, 1.778, 0.1 + Math.floor(i / 2) * 0.09], '#fff')
+  for (let i = 0; i < 2; i++) china(`plate-${i + 9}`, 'plate', [3.84, 1.779 + i * 0.0125, 0.16], '#d8ccb6', { r: 0.09, on: i ? ['plate-9'] : [] })
+  // the dresser: nuts and dates on its shelf, breakfast behind the doors
+  const on = (x, y, z) => [0.95 - x, y, D - z]
+  put('walnuts', 'jar of walnuts', on(-0.24, 1.262, 0.14), jar(M, 'walnuts', 0.14), { cold: 'walnuts', keep: 6, was: 'empty jar', up: 'clink', ry: PI }); put('dates', 'jar of dates', on(-0.08, 1.262, 0.14), jar(M, 'dates', 0.14), { cold: 'dates', keep: 6, was: 'empty jar', up: 'clink', ry: PI })
+  put('oats', 'packet of oats', on(0.12, 0.4685, 0.2), packet(M, 'oats', 0.14, 0.18, 0.065), { cook: 'oats', keep: 6, was: 'empty packet', way: 'Shake', up: 'paper', ry: PI })
   await breathe()
-  // corner: mixing bowls. Bread, and a packet, in the one after it
+  // in the corner: mixing bowls. Then the bread, which keeps in the fridge
   china('bowl-8', 'bowl', west([-0.83, 0.111, 0.3]), '#d8ccb6', { r: 0.145, h: 0.1 }); china('bowl-9', 'bowl', west([-0.83, 0.13, 0.3]), '#8f9a88', { r: 0.12, h: 0.085, on: ['bowl-8'] })
-  put('cornflakes', 'box of cornflakes', west([-1.96, 0.111, 0.3]), packet(M, 'cornflakes', 0.17, 0.25, 0.06), { ry: HALF, up: 'paper', cold: 'cornflakes', keep: 5, was: 'empty box' })
-  put('loaf', 'loaf of bread', west([-1.81, 0.468, 0.17]), (() => { const g = new THREE.Group(), cr = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), end = new THREE.MeshStandardMaterial({ map: crumb(), roughness: 0.95 }), a = new THREE.Mesh(baked(crust(breadGeo(1, 0.13, 0.006, 26).rotateX(HALF).translate(0, 0.045, -0.065)), ['#efcf98', '#c98544', '#7d4319'], { up: 0.8, size: 0.03, base: 0.12 }), cr), b = new THREE.Mesh(breadGeo(0.94, 0.002, 0.0004).rotateX(HALF).translate(0, 0.045, 0.0645), end); a.castShadow = a.receiveShadow = b.receiveShadow = true; g.add(a, b); return g })(), { ry: HALF, up: 'paper' })
-  for (let i = 0; i < 4; i++) put(`slice-${i + 1}`, 'slice of bread', west([-1.81 - (i % 2) * 0.004, 0.4685 + i * 0.0135, 0.4]), slice(), { slice: true, inner: 0.03, floor: 0.0142, up: 'paper', on: i ? [`slice-${i}`] : [] })
+  put('cornflakes', 'box of cornflakes', on(-0.2, 0.4685, 0.2), packet(M, 'cornflakes', 0.17, 0.25, 0.06), { ry: PI, up: 'paper', cold: 'cornflakes', keep: 5, was: 'empty box' })
+  put('loaf', 'loaf of bread', F(-0.2, 6, 0.17), (() => { const g = new THREE.Group(), cr = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), end = new THREE.MeshStandardMaterial({ map: crumb(), roughness: 0.95 }), a = new THREE.Mesh(baked(crust(breadGeo(1, 0.13, 0.006, 26).rotateX(HALF).translate(0, 0.045, -0.065)), ['#efcf98', '#c98544', '#7d4319'], { up: 0.8, size: 0.03, base: 0.12 }), cr), b = new THREE.Mesh(breadGeo(0.94, 0.002, 0.0004).rotateX(HALF).translate(0, 0.045, 0.0645), end); a.castShadow = a.receiveShadow = b.receiveShadow = true; g.add(a, b); return g })(), { ry: HALF, up: 'paper' })
+  for (let i = 0; i < 4; i++) put(`slice-${i + 1}`, 'slice of bread', F(-0.2 + (i % 2) * 0.004, COLD.fridge.y[6] + 0.0005 + i * 0.0135, 0.36), slice(), { slice: true, inner: 0.03, floor: 0.0142, up: 'paper', on: i ? [`slice-${i}`] : [] })
   await breathe()
-  // hanging mugs, and what stands on the shelf over them
-  ;['#8f9a88', '#c8bca6', '#a9786a'].forEach((c, i) => { const x = -0.76 + i * 0.18, q = E(0, HALF, 0).multiply(E(0, 0.4 - i * 0.2, -HALF + 0.25)), o = new THREE.Vector3(-0.062, -0.052, 0).applyQuaternion(q); const p = west([x, 1.458, 0.14]); china(`mug-${i + 5}`, 'mug', [p[0] + o.x, p[1] + o.y, p[2] + o.z], c, { q }) })
-  put('olives', 'jar of olives', [2.44, 2.018, 0.15], jar(M, 'olives', 0.14), { cold: 'olives', keep: 6, was: 'empty jar', up: 'clink' })
-  // the shelf by the hob is for cooking: spices, sugar, rice, lentils, tea, in a row
-  ;[['spice', 'jar of garam masala', -0.86, 0.037], ['cardamom', 'jar of cardamom', -0.77, 0.035], ['sugar', 'jar of sugar', -0.68, 0.039]].forEach(([k, n, x, R]) => put(k, n, west([x, 1.564, 0.1]), jar(M, k, 0.1, R), { cook: k, way: 'Shake', keep: 12, was: 'empty jar', up: 'clink', ry: HALF }))
-  ;[['walnuts', -0.73, 0.13], ['dates', -0.62, 0.14], ['lentils', -0.46, 0.12]].forEach(([k, x, h], i) => put(`${k}-${i + 3}`, `jar of ${k}`, i > 1 ? west([x, 1.564, 0.1]) : [i ? 0.75 : 0.92, i ? 0.467 : 0.222, i ? 0.33 : 0.34], jar(M, k, h, 0.045), { ...(k === 'lentils' ? { cook: k, way: 'Shake' } : { cold: k }), keep: 6, was: 'empty jar', up: 'clink', ry: HALF }))
-  put('tea-tin', 'tin of tea', west([-0.34, 1.564, 0.1]), kit(M, (K) => { K.add(cyl(0.042, 0.042, 0.1, 36), 'enamel', '#444c55', { p: [0, 0.05, 0] }); K.add(cyl(0.0435, 0.0435, 0.022, 36), 'enamel', '#5a636d', { p: [0, 0.107, 0] }) }), { metal: true, cook: 'tea', way: 'Shake', keep: 12, was: 'empty tin' })
+  put('olives', 'jar of olives', door(3, 2.27), jar(M, 'olives', 0.14, 0.044), { cold: 'olives', keep: 6, was: 'empty jar', up: 'clink', ry: -HALF, ...swung })
+  put('tea-tin', 'tin of tea', west([-0.4, 1.7375, 0.13]), kit(M, (K) => { K.add(cyl(0.042, 0.042, 0.1, 36), 'enamel', '#444c55', { p: [0, 0.05, 0] }); K.add(cyl(0.0435, 0.0435, 0.022, 36), 'enamel', '#5a636d', { p: [0, 0.107, 0] }) }), { metal: true, cook: 'tea', way: 'Shake', keep: 12, was: 'empty tin' })
   put('basil', 'pot of basil', [WINDOWS.kitchen.x0 + 0.16, WINDOWS.kitchen.y0 + 0.001, 0], basil(M)); put('posy', 'vase of flowers', [DINE.x - 0.05, DINE.y + 0.001, DINE.z - 0.01], posy(M))
   put('dishsoap', 'washing-up liquid', [SINK.x + 0.4, 0.901, 0.09], kit(M, (K) => bottle(K, [0, 0, 0], 0.13, 0.034, '#e9c46a', '#f3ead8', { label: '#fbf6ea', square: true })))
-  // under the sink
-  const pail = kit(M, (K) => { K.add(lathe([[0, 0], [0.09, 0], [0.115, 0.2], [0.118, 0.205], [0.112, 0.2], [0.087, 0.006], [0, 0.006]], { seg: 40 }), 'enamel', '#7f9aa0'); K.add(tube([[-0.115, 0.2, 0], [0, 0.11, 0.12], [0.115, 0.2, 0]], 0.003, { seg: 22, rs: 6 }), 'iron', '#8d8a84') }); holds(pail, [0.01, 0.175, 0.087, 0.108]); put('pail', 'bucket', [SINK.x - 0.17, 0.111, 0.3], pail, { deep: true, metal: true, pail: true })
-  ;[[0.08, 0.32, 0.24, 0.035, '#d3c8b2', '#7c8a78', 'floor soap'], [0.18, 0.3, 0.21, 0.033, '#8fa6ad', '#e4dccb', 'glass cleaner'], [0.14, 0.18, 0.26, 0.03, '#b58a58', '#3b3430', 'wood oil']].forEach(([x, z, h, r, a, b, n], i) => put(`bottle-${i + 1}`, n, [SINK.x + x, 0.111, z], kit(M, (K) => bottle(K, [0, 0, 0], h, r, a, b, { square: !i }))))
+  // under the sink, on the side the bin leaves free
+  ;[[0.2, 0.34, 0.24, 0.035, '#d3c8b2', '#7c8a78', 'floor soap'], [0.32, 0.32, 0.21, 0.033, '#8fa6ad', '#e4dccb', 'glass cleaner'], [0.27, 0.18, 0.26, 0.03, '#b58a58', '#3b3430', 'wood oil']].forEach(([x, z, h, r, a, b, n], i) => put(`bottle-${i + 1}`, n, [SINK.x + x, 0.111, z], kit(M, (K) => bottle(K, [0, 0, 0], h, r, a, b, { square: !i }))))
   await breathe()
+  // knives, forks and spoons, each kind in its own part of the drawer
+  const FLAT = E(0, PI, 0).multiply(E(-HALF, 0, 0))
+  ;[['fork', 3.32, 3], ['spoon', 3.5, 3], ['knife', 3.68, 2]].forEach(([k, x, n]) => { for (let i = 0; i < n; i++) put(`${k}-${i + 1}`, k, [x + (i - (n - 1) / 2) * 0.042, 0.7265, 0.3], cutlery(M, k), { q: FLAT, level: false, drawer: 'cutlery', eats: k, metal: true, wash: true }) })
   // the fridge
   const cold = out.length
-  for (const [i, x] of [[1, -0.2], [2, -0.11]]) {
+  for (const [i, z] of [[1, 2.24], [2, 2.36]]) {
     const g = kit(M, (K) => { K.add(lathe([[0, 0], [0.036, 0], [0.039, 0.004], [0.039, 0.115], [0.02, 0.16], [0.0205, 0.196]], { seg: 32 }), 'glass', '#fff'); K.add(cyl(0.0225, 0.0225, 0.012, 24), 'enamel', '#7c8a78', { p: [0, 0.2, 0] }) }), body = new THREE.Mesh(lathe([[0, 0], [0.035, 0], [0.0372, 0.004], [0.0372, 0.112], [0.0185, 0.158], [0.0185, 0.17], [0, 0.17]], { seg: 32 }), new THREE.MeshStandardMaterial({ color: '#f3eee2', roughness: 0.35 })); body.position.y = 0.002; g.add(body)
-    g.userData.left = (k) => { body.visible = k > 0.01; body.scale.y = Math.max(0.01, k) }; put(`milk-${i}`, 'bottle of milk', F(x, 5, 0.2), g, { keep: 6, was: 'empty bottle', milk: true, cook: 'milk', way: 'Pour', up: 'clink' })
+    g.userData.left = (k) => { body.visible = k > 0.01; body.scale.y = Math.max(0.01, k) }; put(`milk-${i}`, 'bottle of milk', door(1, z), g, { keep: 6, was: 'empty bottle', milk: true, cook: 'milk', way: 'Pour', up: 'clink', ...swung })
   }
-  { const g = kit(M, (K) => K.add(bowlGeo(0.075, 0.05), 'ceramic', '#8f9a88')); fill(M, g, { n: 46, R: 0.05, y0: 0.026, h: 0.026, geo: new THREE.SphereGeometry(0.0092, 14, 10), mat: 'wax', cols: ['#39406a', '#9c2338', '#2c3158', '#b02c44', '#39406a'] }); put('berries', 'bowl of berries', F(-0.14, 4, 0.2), g, { cold: 'berries', keep: 6, was: 'empty bowl', wash: true }) }
-  for (const i of [1, 2]) { const g = kit(M, (K) => K.add(lathe([[0, 0], [0.034, 0], [0.038, 0.07], [0.0365, 0.07], [0.0325, 0.004], [0, 0.004]], { seg: 32 }), 'ceramic', '#d3c8b2')), y = new THREE.Mesh(new THREE.CircleGeometry(0.034, 28).rotateX(-HALF), new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.4 })), lid = kit(M, (K) => K.add(cyl(0.039, 0.039, 0.0014, 32), 'paper', '#7c8a78', { p: [0, 0.071, 0] })); g.add(y, lid); g.userData.left = (k) => { lid.visible = k > 0.99; y.visible = k > 0.01; y.position.y = 0.01 + 0.048 * k; y.scale.setScalar(0.93 + 0.05 * k) }; g.userData.left(1); put(`yogurt-${i}`, 'pot of yogurt', F(-0.1 + i * 0.1, 4, 0.18), g, { keep: 3, was: 'empty pot' }) }
-  // the bottom is for vegetables, each kind in its own row
-  put('lettuce-1', 'lettuce', F(-0.13, 0.17, 0.2), single(M, 'lettuce'), { up: 'pluck', level: false })
-  for (let i = 0; i < 4; i++) put(`tomatoes-${i + 1}`, 'tomato', F(0.03 + (i % 2) * 0.072, 0.14, 0.15 + Math.floor(i / 2) * 0.075), single(M, 'tomatoes'), { level: false, ry: i * 2 })
-  for (let i = 0; i < 3; i++) put(`carrots-${i + 1}`, 'carrot', F(0.02 + i * 0.05, 0.13, 0.4), single(M, 'carrots', 0.9), { level: false, q: E(0, 0, HALF) }); put('peppers-1', 'pepper', F(0.185, 0.2, 0.18), single(M, 'peppers'), { level: false })
-  // meat on its own shelf, over the vegetables
+  { const g = kit(M, (K) => K.add(bowlGeo(0.075, 0.05), 'ceramic', '#8f9a88')); fill(M, g, { n: 46, R: 0.05, y0: 0.026, h: 0.026, geo: new THREE.SphereGeometry(0.0092, 14, 10), mat: 'wax', cols: ['#39406a', '#9c2338', '#2c3158', '#b02c44', '#39406a'] }); put('berries', 'bowl of berries', F(-0.16, 4, 0.27), g, { cold: 'berries', keep: 6, was: 'empty bowl', wash: true }) }
+  for (const i of [1, 2]) { const g = kit(M, (K) => K.add(lathe([[0, 0], [0.034, 0], [0.038, 0.07], [0.0365, 0.07], [0.0325, 0.004], [0, 0.004]], { seg: 32 }), 'ceramic', '#d3c8b2')), y = new THREE.Mesh(new THREE.CircleGeometry(0.034, 28).rotateX(-HALF), new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.4 })), lid = kit(M, (K) => K.add(cyl(0.039, 0.039, 0.0014, 32), 'paper', '#7c8a78', { p: [0, 0.071, 0] })); g.add(y, lid); g.userData.left = (k) => { lid.visible = k > 0.99; y.visible = k > 0.01; y.position.y = 0.01 + 0.048 * k; y.scale.setScalar(0.93 + 0.05 * k) }; g.userData.left(1); put(`yogurt-${i}`, 'pot of yogurt', door(4, 2.16 + i * 0.1), g, { keep: 3, was: 'empty pot', ...swung }) }
+  // the vegetable drawers: tomatoes and a pepper in the upper one, lettuce and carrots in the lower
+  const veg = (x) => COLD.fridge.z - CRISP + x
+  put('lettuce-1', 'lettuce', F(veg(-0.12), 0, 0.2), single(M, 'lettuce'), { up: 'pluck', level: false, drawer: 'crisper-2' })
+  for (let i = 0; i < 4; i++) put(`tomatoes-${i + 1}`, 'tomato', F(veg(-0.15 + (i % 2) * 0.09), 1, 0.17 + Math.floor(i / 2) * 0.1), single(M, 'tomatoes'), { level: false, ry: i * 2, drawer: 'crisper-1' })
+  for (let i = 0; i < 3; i++) put(`carrots-${i + 1}`, 'carrot', F(veg(0.04 + i * 0.06), 0, 0.2), single(M, 'carrots', 0.9), { level: false, q: E(0, 0, HALF), drawer: 'crisper-2' }); put('peppers-1', 'pepper', F(veg(0.14), 1, 0.24), single(M, 'peppers'), { level: false, drawer: 'crisper-1' })
+  // meat on its own shelf, over the vegetables and under everything that is eaten as it is
   const pack = (k, n, lump) => { const r = rng(n + 4), g = kit(M, (K) => { K.add(box(0.15, 0.022, 0.11, { r: 0.006, seg: 3 }), 'enamel', '#2f3331', { p: [0, 0.011, 0] }); lump(K, r); }); const f = stick(new THREE.PlaneGeometry(0.066, 0.033).rotateX(-HALF), k); f.position.set(0.034, 0.0505, 0.03); f.castShadow = false; const film = new THREE.Mesh(box(0.152, 0.029, 0.112, { r: 0.008, seg: 3 }), new THREE.MeshStandardMaterial({ color: '#fff', transparent: true, opacity: 0.16, roughness: 0.08, depthWrite: false })); film.position.y = 0.035; g.add(f, film); return g }
-  for (const i of [0, 1]) put(`mince-${i + 1}`, 'pack of minced beef', F(-0.13, 1, 0.17 + i * 0.13), pack('mince', i, (K, r) => { for (let n = 0; n < 120; n++) K.add(tube([[0, 0, 0], [r(0.008, 0.016), r(-0.002, 0.003), r(-0.005, 0.005)]], 0.0028, { seg: 4, rs: 6 }), 'liquid', ['#b8433c', '#c65a4e', '#a93832', '#d98a7c'][n % 4], { p: [r(-0.06, 0.05), r(0.024, 0.044), r(-0.045, 0.042)], r: [0, r(6.3), 0] }) }), { cook: 'mince', way: 'Empty', keep: 1, was: 'empty tray', ry: HALF })
-  for (const i of [0, 1]) put(`chicken-${i + 1}`, 'pack of boneless chicken', F(0.09, 1, 0.17 + i * 0.13), pack('chicken', i + 3, (K, r) => { for (let n = 0; n < 11; n++) { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let q = 0; q < p.count; q++) { const k = 1 + noise(p.getX(q) * 1.6 + n, p.getY(q) * 1.6, p.getZ(q) * 1.6) * 0.3; p.setXYZ(q, p.getX(q) * k, p.getY(q) * k, p.getZ(q) * k) } g.computeVertexNormals(); K.add(g.scale(0.02, 0.011, 0.016), 'liquid', ['#f0bfae', '#eab09c', '#f4cbbb'][n % 3], { p: [-0.05 + (n % 4) * 0.033, 0.033, -0.032 + Math.floor(n / 4) * 0.032], r: [0, r(6.3), 0] }) } }), { cook: 'chicken', way: 'Empty', keep: 1, was: 'empty tray', ry: HALF })
+  for (const i of [0, 1]) put(`mince-${i + 1}`, 'pack of minced beef', F(-0.13, 2, 0.17 + i * 0.13), pack('mince', i, (K, r) => { for (let n = 0; n < 120; n++) K.add(tube([[0, 0, 0], [r(0.008, 0.016), r(-0.002, 0.003), r(-0.005, 0.005)]], 0.0028, { seg: 4, rs: 6 }), 'liquid', ['#b8433c', '#c65a4e', '#a93832', '#d98a7c'][n % 4], { p: [r(-0.06, 0.05), r(0.024, 0.044), r(-0.045, 0.042)], r: [0, r(6.3), 0] }) }), { cook: 'mince', way: 'Empty', keep: 1, was: 'empty tray', ry: HALF })
+  for (const i of [0, 1]) put(`chicken-${i + 1}`, 'pack of boneless chicken', F(0.12, 2, 0.17 + i * 0.13), pack('chicken', i + 3, (K, r) => { for (let n = 0; n < 11; n++) { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let q = 0; q < p.count; q++) { const k = 1 + noise(p.getX(q) * 1.6 + n, p.getY(q) * 1.6, p.getZ(q) * 1.6) * 0.3; p.setXYZ(q, p.getX(q) * k, p.getY(q) * k, p.getZ(q) * k) } g.computeVertexNormals(); K.add(g.scale(0.02, 0.011, 0.016), 'liquid', ['#f0bfae', '#eab09c', '#f4cbbb'][n % 3], { p: [-0.05 + (n % 4) * 0.033, 0.033, -0.032 + Math.floor(n / 4) * 0.032], r: [0, r(6.3), 0] }) } }), { cook: 'chicken', way: 'Empty', keep: 1, was: 'empty tray', ry: HALF })
   // each piece stands on the glass, whatever its shape
-  for (const g of out.slice(cold)) { const low = solidBox(new THREE.Box3(), g).min.y, top = COLD.fridge.y.reduce((a, b) => (Math.abs(b - low) < Math.abs(a - low) ? b : a)); g.position.y += top - low }
-  meals(M, put, china, F); await breathe()
+  for (const g of out.slice(cold)) { const low = solidBox(new THREE.Box3(), g).min.y, d = g.userData.loose.drawer; if (d === 'fridge') continue; const top = d ? COLD.fridge.y[d === 'crisper-1' ? 1 : 0] + 0.0065 : COLD.fridge.y.reduce((a, b) => (Math.abs(b - low) < Math.abs(a - low) ? b : a)); g.position.y += top - low }
+  meals(M, put, china, F, Z); await breathe()
   // the freezer
-  put('peas', 'bag of peas', Z(-0.05, 4, 0.33), packet(M, 'peas', 0.19, 0.2, 0.05), { ry: HALF, cook: 'peas', keep: 5, was: 'empty bag', way: 'Shake', up: 'paper' }); put('peas-2', 'bag of sweetcorn', Z(0.05, 4, 0.22), packet(M, 'corn', 0.19, 0.2, 0.05), { ry: HALF, cook: 'corn', keep: 5, was: 'empty bag', way: 'Shake', up: 'paper' })
+  put('peas', 'bag of peas', Z(-0.094, 0, 0.3), packet(M, 'peas', 0.18, 0.2, 0.05), { ry: HALF, cook: 'peas', keep: 5, was: 'empty bag', way: 'Shake', up: 'paper' }); put('peas-2', 'bag of sweetcorn', Z(0.094, 0, 0.3), packet(M, 'corn', 0.18, 0.2, 0.05), { ry: HALF, cook: 'corn', keep: 5, was: 'empty bag', way: 'Shake', up: 'paper' })
   // two trays of ice, and a tub of it, loose
   const cube = (s = 1) => box(0.036 * s, 0.026 * s, 0.034 * s, { r: 0.006 * s, seg: 1 }), water = () => new THREE.MeshStandardMaterial({ color: '#e3f2f7', transparent: true, opacity: 0.72, roughness: 0.06, metalness: 0.05 })
   const ice = (g, list, geo) => { const o = new THREE.InstancedMesh(geo, water(), list.length), t = new THREE.Object3D(); list.forEach(([p, r], i) => { t.position.set(...p); t.rotation.set(...r); t.updateMatrix(); o.setMatrixAt(i, t.matrix) }); o.receiveShadow = true; g.add(o); g.userData.left = (k) => { o.count = Math.round(list.length * k); o.visible = o.count > 0 }; return g }
-  for (const i of [0, 1]) put(`ice-${i + 1}`, 'tray of ice', Z(-0.07 + i * 0.14, 3, 0.28), ice(kit(M, (K) => { K.add(box(0.12, 0.006, 0.26, { r: 0.002 }), 'enamel', '#6f9bb0', { p: [0, 0.003, 0] }); for (const s of [-1, 0, 1]) K.add(box(0.004, 0.026, 0.26, { r: 0.001 }), 'enamel', '#6f9bb0', { p: [s * 0.058, 0.015, 0] }); for (let q = 0; q < 7; q++) K.add(box(0.12, 0.026, 0.004, { r: 0.001 }), 'enamel', '#6f9bb0', { p: [0, 0.015, (q - 3) * 0.0427] }) }), Array.from({ length: 12 }, (_, q) => [[(q % 2 - 0.5) * 0.058, 0.021, (Math.floor(q / 2) - 2.5) * 0.0427], [0, 0, 0]]), cube()), { cold: 'ice', keep: 6, was: 'empty ice tray', ry: 0 })
-  { const r = rng(17), n = 46; put('ice-3', 'tub of ice', Z(0, 0, 0.32), ice(kit(M, (K) => K.add(lathe([[0, 0], [0.088, 0], [0.104, 0.13], [0.107, 0.133], [0.101, 0.13], [0.085, 0.005], [0, 0.005]], { seg: 40 }), 'enamel', '#dfe6e6')), Array.from({ length: n }, (_, i) => { const a = r(6.28), d = Math.sqrt(r()) * 0.074; return [[Math.cos(a) * d, 0.02 + (i / n) * 0.125 - (d > 0.05 ? 0.006 : 0), Math.sin(a) * d], [r(3), r(3), r(3)]] }), cube(0.92)), { cold: 'ice', keep: 12, was: 'empty tub' }) }
+  for (const i of [0, 1]) put(`ice-${i + 1}`, 'tray of ice', Z(-0.09 + i * 0.18, 2, 0.28), ice(kit(M, (K) => { K.add(box(0.12, 0.006, 0.26, { r: 0.002 }), 'enamel', '#6f9bb0', { p: [0, 0.003, 0] }); for (const s of [-1, 0, 1]) K.add(box(0.004, 0.026, 0.26, { r: 0.001 }), 'enamel', '#6f9bb0', { p: [s * 0.058, 0.015, 0] }); for (let q = 0; q < 7; q++) K.add(box(0.12, 0.026, 0.004, { r: 0.001 }), 'enamel', '#6f9bb0', { p: [0, 0.015, (q - 3) * 0.0427] }) }), Array.from({ length: 12 }, (_, q) => [[(q % 2 - 0.5) * 0.058, 0.021, (Math.floor(q / 2) - 2.5) * 0.0427], [0, 0, 0]]), cube()), { cold: 'ice', keep: 6, was: 'empty ice tray', ry: HALF })
   // ice cream, for a hot day
-  for (const [i, k] of ['vanilla', 'mango'].entries()) { const col = i ? '#f7b544' : '#fbf0d2', g = kit(M, (K) => K.add(lathe([[0, 0], [0.05, 0], [0.062, 0.1], [0.064, 0.103], [0.06, 0.1], [0.048, 0.004], [0, 0.004]], { seg: 36 }), 'paper', LABEL[k][1])), tag = new THREE.CylinderGeometry(0.0605, 0.0545, 0.056, 24, 1, true, -0.9, 1.8), top = new THREE.Mesh(new THREE.SphereGeometry(0.058, 30, 10, 0, 6.2832, 0, HALF).scale(1, 0.2, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); tag.translate(0, 0.05, 0); g.add(stick(tag, k), top); g.userData.left = (q) => { top.visible = q > 0.01; top.position.y = 0.012 + 0.08 * q; top.scale.setScalar(0.86 + 0.14 * q) }; g.userData.left(1); put(`icecream-${i + 1}`, `${k} ice cream`, Z(-0.08 + i * 0.15, 2, 0.3), g, { keep: 6, was: 'empty tub', ry: HALF }) }
+  for (const [i, k] of ['vanilla', 'mango'].entries()) { const col = i ? '#f7b544' : '#fbf0d2', g = kit(M, (K) => K.add(lathe([[0, 0], [0.05, 0], [0.062, 0.1], [0.064, 0.103], [0.06, 0.1], [0.048, 0.004], [0, 0.004]], { seg: 36 }), 'paper', LABEL[k][1])), tag = new THREE.CylinderGeometry(0.0605, 0.0545, 0.056, 24, 1, true, -0.9, 1.8), top = new THREE.Mesh(new THREE.SphereGeometry(0.058, 30, 10, 0, 6.2832, 0, HALF).scale(1, 0.2, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); tag.translate(0, 0.05, 0); g.add(stick(tag, k), top); g.userData.left = (q) => { top.visible = q > 0.01; top.position.y = 0.012 + 0.08 * q; top.scale.setScalar(0.86 + 0.14 * q) }; g.userData.left(1); put(`icecream-${i + 1}`, `${k} ice cream`, Z(-0.09 + i * 0.18, 5, 0.33), g, { keep: 6, was: 'empty tub', ry: HALF }) }
   await breathe()
-  // the bottom of the dresser
-  ;['tomatoes', 'chickpeas', 'beans', 'corn', 'tomatoes', 'beans'].forEach((k, i) => put(`tin-${i + 7}`, `tin of ${k === 'corn' ? 'sweetcorn' : k}`, on(-0.3 + (i % 3) * 0.095, 0.0795 + Math.floor(i / 3) * 0.1085, 0.2), tin(M, k), { cook: k, keep: 1, was: 'empty tin', way: 'Empty', metal: true, ry: PI + i * 0.2, on: i > 2 ? [`tin-${i + 4}`] : [] }))
-  ;['rice', 'pasta', 'lentils'].forEach((k, i) => put(`${k}-2`, `jar of ${k}`, on(-0.3 + i * 0.13, 0.4685, 0.2), jar(M, k), { cook: k, keep: 6, was: 'empty jar', way: 'Shake', up: 'clink', ry: PI }))
-  // the dresser: plates standing at the back, jars below them
-  const back = E(0, PI, 0).multiply(E(HALF - 0.14, 0, 0))
-  for (let i = 0; i < 8; i++) { const s = i > 3; china(`plate-${i + 11}`, 'plate', on(-0.32 + (i % 4) * 0.21, s ? 1.697 : 1.372, 0.074), (i % 2) !== s ? '#d8ccb6' : s ? '#b08e7e' : '#8f9a88', { r: s ? 0.08 : 0.105, q: back }) }
   return out
 }

@@ -17,6 +17,7 @@ import { solidBox } from './aim'
 import { tasty } from './materials'
 import * as P from './props'
 import { edible, bitable, peeled } from './eat'
+import { jet } from './water'
 import { COOK, bakes, MOST as FULL, becomes, broth, cooks, ready, named, pieces, eater, shell } from './cook'
 import { single } from './plants'
 import { ONE as GROWN } from '../services/growth'
@@ -37,6 +38,8 @@ const within = ([, a, b], x, y, z) => x > a[0] && x < b[0] && y > a[1] && y < b[
 
 // arranged things and the cake are kept the right way up
 // what your hands do in the world: filling and pouring stop short when you walk off, moving about just finishes
+/** Where a glass stands under the panel in the freezer door. */
+const ICE = [0.676, 1.044, 2.958]
 const HALF = new Set(['draw', 'wash', 'pour', 'milk', 'empty', 'fill', 'stir']), WHOLE = new Set(['hand', 'level', 'tip', 'back', 'lie', 'tap', 'over', 'drip', 'fall', 'slide'])
 const ONEWAY = (it) => Boolean(it.decor) || /cake$/.test(it.id)
 /** What things can lie in or on: how wide it is inside, how high its floor, and how far a heap may stand above the brim. */
@@ -64,15 +67,19 @@ export class Hands {
   /* ------------------------------------------------------------ what there is */
   /** Finds what can be lifted in a room that has just been built. */
   async learn(o) { const all = []; let t = performance.now(); o.root.traverse((g) => { if (g.userData.loose) all.push(g) }); for (const g of all) { this.add(g, o.id, g.userData.loose); if (performance.now() - t > 6) { await new Promise((ok) => setTimeout(ok)); t = performance.now() } } const still = []; for (const it of all.map((g) => this.items.get(g.userData.loose.id)).sort((a, b) => a.home.p.y - b.home.p.y)) { if (it.on.length) { const y = this.#lie(it, it.home.p, it.home.q, o.id, still.filter((k) => Math.hypot(k.home.p.x - it.home.p.x, k.home.p.z - it.home.p.z) < 0.35)); if (Math.abs(y - it.home.p.y) < 0.09) { it.home.p.y = it.g.position.y = y; it.base.copy(it.home.p); this.#box(it) } } still.push(it) } // each fruit settles on the bowl and on the ones below it
-    for (const p of Object.values(this.w.parts)) if (p.travel && p.room === o.id) this.slide(p.id, p.k); this.settle() }
+    for (const p of Object.values(this.w.parts)) if ((p.travel || p.swing) && p.room === o.id) this.slide(p.id, p.k); this.settle() }
   /** What lies in a drawer goes in and out with it, and so does the place it belongs. */
   slide(id, k) {
-    const t = this.w.parts[id]?.travel; if (!t) return
-    for (const it of this.items.values()) if (it.drawer === id) { it.home.p.copy(it.base).add(V3(...t).multiplyScalar(k)); if (!it.away && it.room) { it.g.position.copy(it.home.p); this.moved(it) } }
+    const { travel: t, swing: s } = this.w.parts[id] ?? {}; if (!t && !s) return
+    const turn = s && new THREE.Quaternion().setFromAxisAngle(UP, s.max * k), pin = s && V3(s.at[0], 0, s.at[1]) // on a door it goes round the hinge
+    for (const it of this.items.values()) if (it.drawer === id) {
+      if (s) { it.home.p.copy(it.base).sub(pin).applyQuaternion(turn).add(pin); it.home.q.copy(turn).multiply(it.baseQ) } else it.home.p.copy(it.base).add(V3(...t).multiplyScalar(k))
+      if (!it.away && it.room) { it.g.position.copy(it.home.p); if (s) it.g.quaternion.copy(it.home.q); this.moved(it) }
+    }
   }
   add(g, room, { id, name, on = [], ...rest }) {
     const it = { id, name, on, g, room, away: false, ...(USES[id] ?? USES[id.replace(/-s?\d+$/, '')]), ...rest }; if (!it.list) tasty(g, food(it)?.airy ? 'bread' : Boolean(food(it) || cooks(it)))
-    this.#lift(g, this.w.rooms[room].root); it.home = { room, p: g.position.clone(), q: g.quaternion.clone() }; it.base = it.home.p.clone()
+    this.#lift(g, this.w.rooms[room].root); it.home = { room, p: g.position.clone(), q: g.quaternion.clone() }; it.base = it.home.p.clone(); it.baseQ = it.home.q.clone()
     g.traverse((m) => { if (m.isMesh) m.userData.cast = m.castShadow })
     this.#measure(it); this.items.set(id, it); this.#box(it)
     if (it.dish) this.#soil(it, this.grime[id] ?? it.mess ?? 0)
@@ -232,7 +239,7 @@ export class Hands {
   }
   #scatter(it, v) { const list = it.riders; it.riders = null; for (const { it: k } of list ?? []) this.#launch(k, () => V3(Math.random() - 0.5, 0.3 + Math.random() * 0.5, Math.random() - 0.5).multiplyScalar(0.9).add(v ?? V3()), 5) }
   /** Would this lie in that? */
-  #fits(it, o) { const h = o !== it && !o.gone && !o.fly && !it.tool && !it.decor && !it.riders && !['can', 'hose', 'kettle', 'cake', 'teapot', 'bucket'].includes(it.id) && hollow(o); return h && (h.on ? it.r < h.r * 1.2 : it.r < h.r * 0.98) && !(it.soft && it.list) }
+  #fits(it, o) { const h = o !== it && !o.gone && !o.fly && !it.tool && !it.decor && !it.riders && !['can', 'hose', 'kettle', 'cake', 'bucket'].includes(it.id) && hollow(o); return h && (h.on ? it.r < h.r * 1.2 : it.r < h.r * 0.98) && !(it.soft && it.list) }
   /** The lowest place left in it, or null when it is full. */
   #inside(it, o) {
     const h = hollow(o), { x, z } = o.g.position, all = this.#riders(o).filter((k) => k !== it), base = o.box.min.y + h.y, most = Math.max(0, h.r - it.r * (h.on ? 0.8 : 1)); let best = null
@@ -340,7 +347,7 @@ export class Hands {
   #box(it) { this.#towelPose(it, this.#onHook(it)); it.g.updateWorldMatrix(true, true); it.box = solidBox(new THREE.Box3(), it.g); it.mid = it.box.getCenter(V3())
     const p = it.g.position, c = it.room === 'kitchen' && SHUT.kitchen.find((q) => q[0] && q[0] !== 'oven' && within(q, p.x, p.y + 0.02, p.z)); it.shut = c ? c[0] : null; it.oven = it.room === 'kitchen' && within(OVEN, p.x, p.y + 0.02, p.z); if (!c && !it.gone && !it.g.visible) it.g.visible = true }
   /** What is behind a shut door is not drawn at all. */
-  #hide() { if (this.w.rooms.kitchen?.ready) for (const it of this.items.values()) if (it.shut && it.room === 'kitchen' && !it.fly) { const on = !it.gone && this.w.parts[it.shut]?.k > 0.002; if (it.g.visible !== on) it.g.visible = on } }
+  #hide() { if (this.w.rooms.kitchen?.ready) for (const it of this.items.values()) if (it.shut && it.room === 'kitchen' && !it.fly) { const on = !it.gone && this.w.parts[it.shut.startsWith('crisper') ? 'fridge' : it.shut]?.k > 0.002; /* those drawers are clear */ if (it.g.visible !== on) it.g.visible = on } }
   /** Something else shifted it: remember where it is now. */
   moved(it) { this.#box(it); const p = it.g.position.clone(); if (it.away) it.last = { ...(it.last ?? { room: it.room, q: it.g.quaternion.clone(), away: true }), p }; else it.home.p = p }
   /** Arranged things you can carry too: plants, candles, a letter. */
@@ -602,7 +609,7 @@ export class Hands {
       const at = p.g.getWorldPosition(V3()); w.loops.set('microwave', { name: 'microwave', at, room: 'kitchen' }); p.light(0.8)
       const t0 = this.warmth(it), t1 = Math.min(92, t0 + 74), m = { mid: at, room: 'kitchen', box: { max: { y: at.y + 0.17 } } }; await w.animate(5, (k) => { p.turn.rotation.y = k * 12.566; it.temp = t0 + (t1 - t0) * k; w.recipe.dial(m, Math.min(1, it.temp / 70), 0, `${Math.round(it.temp)}°`); if (k >= 1) setTimeout(() => { m.dial.removeFromParent(); m.dial.material.map.dispose(); m.dial.material.dispose() }, 1600); w.wake() }, 'turntable'); p.turn.rotation.y = 0; p.light(0); w.loops.delete('microwave'); w.hooks.sound?.('beep') })
       if (it.in?.length) { for (const c of it.in) if (!COOK[c[0]].cold && !COOK[c[0]].dish) c[1] = Math.max(c[1], Math.min(1, c[1] + 0.7)); this.#dish(it, it.in, it.portion) }
-      if (!here) { w.hooks.did?.('warmed'); this.#leave(it, 'kitchen', [0.36, 0.9, 1.3]); return this.#steam(it, it.temp) }
+      if (!here) { w.hooks.did?.('warmed'); this.#leave(it, 'kitchen', [0.36, 0.9, 1.86]); return this.#steam(it, it.temp) }
       await w.toggle('microwave', true); await go(mid, door, 0.45); this.#lift(g, w.rooms.kitchen.root); w.toggle('microwave', false); this.#steam(it, it.temp); w.hooks.did?.('warmed'); w.hooks.say?.(it.temp > 56 ? `Hot now, ${Math.round(it.temp)}°` : `Only ${Math.round(it.temp)}° yet. Once more would do it`)
     } finally { w.loops.delete('microwave'); p.light(0); if (it.room === null) { this.busy = false; g.quaternion.copy(q); this.#again(it) } w.emit() }
   }
@@ -614,12 +621,12 @@ export class Hands {
   async brown() {
     const w = this.w, { it } = this.held; if (this.busy || this.apart || w.busyWith?.('toast')) return
     this.busy = true; this.held = null; this.ring(null); w.emit(); const g = it.g, root = w.rooms.kitchen.root; this.#lift(g, root)
-    const q = g.quaternion.clone(), up = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0))), x = 0.285, z = 1.87, Y = 1.082
+    const q = g.quaternion.clone(), up = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0))).premultiply(new THREE.Quaternion().setFromAxisAngle(UP, -Math.PI / 2)), x = 1.63, z = 0.285, Y = 1.082
     try {
       await Promise.all([this.#along(g, [[x, 1.2, z], [x, Y, z]], [0.5, 0.3]), w.animate(0.45, (k) => g.quaternion.slerpQuaternions(q, up, ease(k)), 'level')])
-      await w.toggle('toaster', true); await this.#along(g, [[x, Y - 0.055, z]], [0.18])
+      await w.toggle('toaster', true); this.#shade(it, true); await this.#along(g, [[x, Y - 0.055, z]], [0.18])
       const here = await this.#alone(it, () => w.animate(5, (k) => { it.g.userData.toast(ease(k)); w.wake() }, 'brown'))
-      w.toggle('toaster', false); await this.#along(g, [[x, Y + 0.02, z], [x, Y, z]], [0.1, 0.12]); it.toasted = true; it.name = 'slice of toast'; it.thing = null; this.#steam(it); if (!here) return this.#leave(it, 'kitchen', [0.36, 0.9, 1.4]); await this.#along(g, [[x, 1.2, z]], [0.3])
+      w.toggle('toaster', false); await this.#along(g, [[x, Y + 0.02, z], [x, Y, z]], [0.1, 0.12]); it.toasted = true; it.name = 'slice of toast'; it.thing = null; this.#steam(it); if (!here) return this.#leave(it, 'kitchen', [0.36, 0.9, 1.86]); await this.#along(g, [[x, 1.2, z]], [0.3])
     } finally { if (it.room === null) { this.busy = false; this.#again(it) } w.emit() }
   }
   /** Straight from the bottle, or a few of them in your fingers. */
@@ -651,6 +658,39 @@ export class Hands {
       await this.#spoon(h, (k, m) => fork.eat(k, m, it.dish === 'bowl' ? 0.03 : 0.018), () => { const left = it.portion - 0.25; if (left > 0.05) this.#dish(it, it.in, left); else { this.#dish(it, []); if (!(it.full > 0.02)) this.#soil(it, 1); w.hooks.did?.('ate') } })
     } finally { fork.off(); this.utensil = null; this.busy = false; w.keep(); w.emit() }
   }
+  /** What a fork, a spoon or a knife can do with that, in words. */
+  #eats(it, o) {
+    if (o === it || o.gone || o.stove || o.pail) return null
+    if (o.in?.length) return it.eats === 'knife' || ['mug', 'glass'].includes(o.dish) || (it.eats === 'fork' && o.wet) ? null : `Eat some with the ${it.name}`
+    const e = food(o); if (!e || e.sip || cooks(o)) return null
+    if (it.eats === 'knife') return o.id === 'loaf' ? 'Cut a slice of bread' : e.keep || o.keep || e.pick || e.thin || e.bunch ? null : `Cut a piece of the ${o.name}`
+    if (o.keep) return (o.done ?? 0) < o.keep && it.eats === 'spoon' && !e.crisp ? `Eat some ${/yogurt/.test(o.id) ? 'yogurt' : o.name.replace(/^(bowl|jar|tub|pot|box) of /, '')} with the spoon` : null
+    return e.wedge || e.stack || it.eats === 'fork' ? (e.bunch ? null : `Eat some ${o.name} with the ${it.name}`) : null
+  }
+  /** From where it stands, with what is in your hand: down into it, and up to your mouth. */
+  async #dine(o) {
+    const w = this.w, h = this.held, { it } = h, e = food(o), full = o.in?.length; if (this.busy || !this.#eats(it, o)) return
+    if (it.eats === 'knife' && o.id === 'loaf') return this.#cutBread(o)
+    this.busy = true; const words = full ? named(o.in, o.wet) : e.with; if (words && !this.told.has(words)) { this.told.add(words); w.hooks.say?.(words) }
+    const deep = o.keep || o.dish === 'bowl', R = deep ? o.r : o.r * 0.8, level = full ? (deep ? 0.03 : 0.018) : o.low + o.tall * (deep ? 0.6 : 0.8)
+    const T = eater(w.rooms.kitchen.M, o.g, /yogurt/.test(o.id) ? 'yogurt' : 'plate', { food: full ? o.in[0][0] : undefined, R, rim: level, tool: it.eats, col: e?.pick ?? e?.crumb }), m = V3(); this.utensil = T.tool; it.g.visible = false
+    let had = false
+    const bite = () => {
+      if (full) { const left = o.portion - 0.25; if (left > 0.05) this.#dish(o, o.in, left); else { this.#dish(o, []); this.#soil(o, 1); w.hooks.did?.('ate') } return w.keep() }
+      if (o.keep) { o.done = (o.done ?? 0) + 1; return this.#finish(o) }
+      const { u } = this.#open(o), { n } = e; if (!o.done && e.wedge) { const d = V3().copy(w.cam.position).sub(o.mid).applyQuaternion(o.g.getWorldQuaternion(new THREE.Quaternion()).invert()); o.from = Math.atan2(d.z, d.x) - 3.1416 / n; u.uFrom.value = o.from }
+      o.done++; if (e.wedge) u.uLo.value = (o.done / n) * 6.2832; else u.uEnd.value = o.half * (0.92 - (o.done * 1.6) / n); w.dirty.add(w.place); this.#finish(o)
+    }
+    try {
+      await w.animate(2.6, (k) => { if (!had && k > 0.64) { had = true; chomp(w, null, null); bite() } o.g.updateWorldMatrix(true, false); T.eat(Math.max(0.001, Math.min(0.999, k)), o.g.worldToLocal(w.cam.localToWorld(m.set(-0.03, -0.17, -0.235))), level); w.wake() }, 'eat')
+    } finally { T.off(); this.utensil = null; it.g.visible = true; this.busy = false; w.keep(); w.emit() }
+  }
+  /** The loaf gets shorter and a slice you had eaten is there again, on top of the others. */
+  async #cutBread(o) {
+    const w = this.w, s = [1, 2, 3, 4].map((i) => this.items.get(`slice-${i}`)).find((i) => i?.gone); if (!s) return w.hooks.say?.('There are four slices cut already')
+    this.busy = true; w.hooks.sound?.('slice'); await w.animate(1.1, (k) => { this.held.over = Math.sin(k * Math.PI) * 0.6 + Math.sin(k * 38) * 0.05; w.wake() }, 'over'); this.held.over = 0; this.busy = false
+    o.done = Math.min(food(o).n - 1, (o.done ?? 0) + 1); this.#open(o); delete this.eaten[s.id]; s.done = null; s.cut = null; s.toasted = false; this.#dish(s, []); s.gone = false; s.g.visible = true; this.drop(s.id, true); w.keep(); w.emit()
+  }
   /** The bowl comes up level, the cutlery does the travelling. */
   async #spoon(h, eat, then) {
     const w = this.w, g = h.it.g, m = V3(); let had = false
@@ -659,9 +699,9 @@ export class Hands {
     await w.animate(0.45, (k) => { h.lift = 0.74 * (1 - ease(k)); w.wake() }, 'sip')
   }
   /** The nearest clean, empty one of these kinds that you could reach for. */
-  clean(kinds) {
-    const m = this.w.me
-    return [...this.items.values()].filter((i) => kinds.includes(i.dish) && i.g.userData.level && i.room === this.w.place && !(i.dirt > 0.02) && !this.#closed(i.room, i.g.position.x, i.g.position.y + i.low + 0.01, i.g.position.z)).sort((a, b) => kinds.indexOf(a.dish) - kinds.indexOf(b.dish) || Math.hypot(a.mid.x - m.x, a.mid.z - m.z) - Math.hypot(b.mid.x - m.x, b.mid.z - m.z))[0] ?? null
+  clean(kinds, plastic) {
+    const m = this.w.me, near = (i) => (plastic && i.plastic ? 0 : 1)
+    return [...this.items.values()].filter((i) => kinds.includes(i.dish) && i.g.userData.level && i.room === this.w.place && !(i.dirt > 0.02) && !this.#closed(i.room, i.g.position.x, i.g.position.y + i.low + 0.01, i.g.position.z)).sort((a, b) => near(a) - near(b) || kinds.indexOf(a.dish) - kinds.indexOf(b.dish) || Math.hypot(a.mid.x - m.x, a.mid.z - m.z) - Math.hypot(b.mid.x - m.x, b.mid.z - m.z))[0] ?? null
   }
   /** The first free place in the rack for what is in your hand. */
   #slot(it) {
@@ -784,7 +824,7 @@ export class Hands {
       }
       return out
     }
-    const { it } = this.held, room = w.place, tap = { box: [[1.2, 0.72, 0.02], [1.72, 1.24, 0.56]], stand: [1.45, 0.98] }
+    const { it } = this.held, room = w.place, tap = { box: [[2.44, 0.72, 0.02], [2.94, 1.24, 0.56]], stand: [2.69, 0.98] }
     for (const o of this.items.values()) if (o.room === room && !it.on.includes(o.id) && !this.#mix(it, o) && this.#fits(it, o) && !this.#closed(room, o.g.position.x, o.g.position.y + o.low + 0.01, o.g.position.z)) out.push(Object.assign((o.nestT ??= { id: `nest-${o.id}`, act: `nest-${o.id}` }), { room, label: `Put the ${it.name} ${hollow(o).on ? 'on' : 'in'} the ${o.name}`, target: o.box }))
     if (it.riders) { /* both hands full: it can only be put down, or thrown */ } else {
     if (room === 'kitchen' && it.id === 'kettle') out.push((this.fillT ??= { id: 'fill', room, act: 'fill', label: 'Fill the kettle', ...tap }))
@@ -794,16 +834,18 @@ export class Hands {
       else if (it.id === 'cup' || it.dirt > 0.02 || (it.wash && !it.g.userData.level) || (it.dish && !it.g.userData.level)) sink('washT', 'wash', `Wash the ${it.name}`)
       else if ((it.dish || it.pail) && it.g.userData.level) sink('wetT', 'draw', `Fill the ${it.name}`)
       if (it.dish && !(it.dirt > 0.02) && !(it.full > 0.02) && !it.in?.length && this.#slot(it)) out.push(Object.assign((this.rackT ??= { id: 'rack', room, act: 'rack', box: [[RACK.x - 0.19, 0.89, 0.14], [RACK.x + 0.19, 1.12, 0.45]], stand: [RACK.x, 0.98] }), { label: `Put the ${it.name} in the rack` }))
-      if (it.dish && !it.stove && !(it.dirt > 0.02) && it.g.userData.level && !(it.full > 0.98)) out.push(Object.assign((this.pourT ??= { id: 'pour', room, act: 'pour', box: [[0, 0.55, 3.04], [0.36, 1.36, 3.36]], stand: [0.95, DISP.z] }), { label: `Fill the ${it.name} with water` }))
+      if (it.dish && !it.stove && !(it.dirt > 0.02) && it.g.userData.level && !(it.full > 0.98)) out.push(Object.assign((this.pourT ??= { id: 'pour', room, act: 'pour', box: [[0, 0.55, 3.34], [0.36, 1.36, 3.66]], stand: [0.95, DISP.z] }), { label: `Fill the ${it.name} with water` }))
+      if (it.dish && !it.stove && !(it.dirt > 0.02) && it.g.userData.level && !(it.full > 0.98) && it.tall < 0.165 && !(this.w.parts.freezer?.k > 0.01)) out.push(Object.assign((this.chillT ??= { id: 'chill', room, act: 'chill', box: [[0.6, 1.0, 2.84], [0.72, 1.4, 3.07]], stand: [1.35, ICE[2]] }), { label: `Fill the ${it.name} with ${it.in?.length ? '' : 'ice and '}cold water` }))
     }
+    if (it.eats) for (const o of this.items.values()) if (o.room === room && this.#eats(it, o) && !this.#closed(room, o.g.position.x, o.g.position.y + o.low + 0.01, o.g.position.z)) out.push(Object.assign((o.dineT ??= { id: `dine-${o.id}` }), { act: `dine-${o.id}`, room, label: this.#eats(it, o), target: o.box }))
     // food goes into a pan, and from the pan onto a plate, whichever of the two you are holding
     for (const o of this.items.values()) {
       if (o.room !== room || o === it || this.#closed(room, o.g.position.x, o.g.position.y + o.low + 0.01, o.g.position.z)) continue
       const m = this.#mix(it, o); if (m) out.push(Object.assign((o.intoT ??= { id: `into-${o.id}` }), { act: `${m[0]}-${o.id}`, room, label: m[1], target: o.box }))
     }
-    if (room === 'kitchen' && it.r < 0.125 && it.tall < 0.19 && !it.decor && !it.tool && !it.stove && (it.dish || food(it) || it.keep || it.id === 'cup')) out.push(Object.assign((this.waveT ??= { id: 'warm', room, act: 'warm', look: 'microwave', box: [[0.14, 0.9, 0.14], [0.56, 1.18, 0.56]], stand: [0.98, 0.98] }), { label: `Warm the ${it.name}, ${Math.round(this.warmth(it))}° now` }))
+    if (room === 'kitchen' && it.r < 0.125 && it.tall < 0.19 && !it.decor && !it.tool && !it.stove && (it.dish || food(it) || it.keep || it.id === 'cup')) out.push(Object.assign((this.waveT ??= { id: 'warm', room, act: 'warm', look: 'microwave', box: [[0.84, 0.9, 0.04], [1.32, 1.16, 0.4]], stand: [1.08, 1.0] }), { label: `Warm the ${it.name}, ${Math.round(this.warmth(it))}° now` }))
     if (room === 'kitchen' && this.bakeable) out.push(Object.assign((this.bakeT ??= { id: 'bake', room, act: 'bake', look: 'oven', box: [[0.56, 0.12, 1.08], [0.62, 0.72, 1.62]], stand: [1.35, 1.35] }), { label: `Put the ${it.name} in the oven` }))
-    if (room === 'kitchen' && it.slice && !it.toasted && !it.done && !it.in?.length) out.push((this.toastT ??= { id: 'brown', room, act: 'brown', box: [[0.16, 0.9, 1.72], [0.34, 1.1, 2.02]], stand: [1.0, 1.85], label: 'Toast it' }))
+    if (room === 'kitchen' && it.slice && !it.toasted && !it.done && !it.in?.length) out.push((this.toastT ??= { id: 'brown', room, act: 'brown', box: [[1.48, 0.9, 0.16], [1.78, 1.1, 0.34]], stand: [1.62, 1.0], label: 'Toast it' }))
     if (room === 'kitchen' && it.stove) HOB.forEach(([n, x, z], i) => !this.#on(i) && out.push(Object.assign(((this.ringT ??= [])[i] ??= { id: `on-${i}`, room, act: `on-${i}`, box: [[z - 0.12, 0.9, -x - 0.12], [z + 0.12, 0.96, -x + 0.12]], stand: [1.0, 1.4] }), { label: `Put the ${it.name} on the ${n} ring` })))
     }
     if (it.pail && room === 'bath' && !(it.full > 0.95)) out.push({ ...(this.runT ??= { id: 'run', act: 'run', box: [[0.46, 0.6, 0.42], [1.0, 1.0, 0.7]], stand: [0.9, 1.3] }), room, label: `Fill the ${it.name}` })
@@ -873,13 +915,14 @@ export class Hands {
     if (act === 'hang-towel') return this.hangTowel()
     if (/^milk-/.test(act)) return this.milk(this.items.get(act.slice(5)))
     if (/^chai-/.test(act)) return this.#pourTea(this.items.get(act.slice(5)))
+    if (/^dine-/.test(act)) return this.#dine(this.items.get(act.slice(5)))
     if (/^into-/.test(act)) return this.#into(this.items.get(act.slice(5)))
     if (/^nest-/.test(act)) { const s = this.#inside(this.held.it, this.items.get(act.slice(5))); return s ? this.put(s) : this.w.hooks.say?.('It’s full') }
     if (/^on-/.test(act)) { const i = +act.at(-1), [, x, z] = HOB[i]; return this.#down('kitchen', V3(z, 0.9365, -x), new THREE.Quaternion().setFromAxisAngle(UP, this.held.it.id === 'pan' ? -Math.PI / 2 - (i % 2 ? 0.5 : 0.2) : Math.PI / 2), true) }
     return { warm: () => this.warm(), bake: () => this.bake(), brown: () => this.brown(), sip: () => this.sip(), spray: () => this.w.spray(), fill: () => this.fill(), wash: () => this.wash(), draw: () => this.draw(), run: () => this.run(), tipin: () => this.tip(), bubbles: () => this.bubbles(), refill: () => this.refill(), empty: () => this.empty(), pour: () => this.pour(), rack: () => {
       const s = this.#slot(this.held.it)
       return s && this.#down('kitchen', s.p, s.q, true)
-    }, back: () => this.back0(), place: () => this.put(this.spot) }[act]?.()
+    }, chill: () => this.chill(), back: () => this.back0(), place: () => this.put(this.spot) }[act]?.()
   }
 
   /* ------------------------------------------------------------ doing it */
@@ -1093,6 +1136,20 @@ export class Hands {
     } finally { this.busy = false }
     return this.#again(it)
   }
+  /** The panel in the freezer door: ice first, then water on top of it. */
+  async chill() {
+    const w = this.w, { it } = this.held, root = w.rooms.kitchen.root, [x, y, z] = ICE, front = [x + 0.22, y + 0.03, z], f = it.full ?? 0; if (this.busy) return
+    const J = (this.spout ??= jet([x, y + 0.182, z], 0.15, 0.004)); if (!J.parent) root.add(J)
+    this.busy = true; this.held = null; this.ring(null); this.#lift(it.g, root); w.emit(); const b = it.g.quaternion.clone(); w.animate(0.5, (k) => it.g.quaternion.slerpQuaternions(b, new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2), ease(k)), 'level')
+    try {
+      await this.#along(it.g, [front, [x, y - it.low, z]], [0.55, 0.35])
+      if (!it.in?.length && !f) { w.hooks.sound?.('clink'); this.#dish(it, [['ice', 1]]); await w.animate(0.3, (k) => { it.pieces.position.y = 0.012 + 0.09 * (1 - k * k); w.wake() }, 'fall'); this.#look(it) }
+      w.hooks.sound?.('pour', { dur: 1.8 * (1 - f) + 0.2, gain: 0.4 })
+      await w.animate(1.8 * (1 - f) + 0.2, (k) => { const u = f + (1 - f) * k; J.userData.run(Math.min(1, k * 12, (1 - k) * 12)); J.userData.drop = 0.178 - it.tall * 0.85 * u; this.#level(it, u); w.wake() }, 'pour')
+      it.temp = 3; await this.#along(it.g, [front], [0.35])
+    } finally { J.userData.run(0); this.busy = false }
+    return this.#again(it)
+  }
   /** A mouthful of what you are carrying. */
   async sip() {
     const w = this.w; if (this.busy) return
@@ -1140,7 +1197,7 @@ export class Hands {
   /** Some of what is in the bottle in your hand, into something in front of you. to: where it lands. */
   async #tipOut(sec, look, to, each) {
     const w = this.w, h = this.held, b = w.body; this.busy = true; w.emit(); w.glance(to)
-    try { await w.animate(sec, (k) => { h.over = ease(clamp(Math.min(k * 4, (1 - k) * 4), 0, 1)); const on = k > 0.2 && k < 0.82; b.stream = on ? { ...look, to } : null; each(clamp((k - 0.2) / 0.62, 0, 1), on); w.wake() }, 'over') } finally { h.over = 0; b.stream = null; this.busy = false; w.emit() }
+    try { await w.animate(sec, (k) => { h.over = ease(clamp(Math.min(k * 4, (1 - k) * 4), 0, 1)); const on = k > 0.2 && k < 0.82; b.stream = on && look ? { ...look, to } : null; each(clamp((k - 0.2) / 0.62, 0, 1), on); w.wake() }, 'over') } finally { h.over = 0; b.stream = null; this.busy = false; w.emit() }
   }
   /** Bubble bath, from the bottle in your hand. If it still stands on its shelf you fetch it first. */
   async bubbles() {
@@ -1153,6 +1210,12 @@ export class Hands {
   async refill() {
     const w = this.w, a = w.soapful; if (this.busy) return; if (a > 0.95) return w.hooks.say?.('The handwash is full already')
     w.hooks.sound?.('pour', { dur: 1.6, gain: 0.45 }); await this.#tipOut(3, GEL.soap, point('bath', [0.14, 0.92, 2.16]), (k) => w.setSoap(a + (1 - a) * k)); w.keep()
+  }
+  /** Some of what you carry, or all that is in the dish, goes down into something at your feet. */
+  async tipInto(to) {
+    const { it } = this.held, f = it.full ?? 0, wet = f > 0.02 || food(it)?.sip
+    await this.#tipOut(1.8, wet ? { c: it.white || food(it)?.sip ? '#f3eee2' : '#cfe3e4', a: it.white || food(it)?.sip ? 1 : 0.6, w: 0.01, h: 0.01, thick: true } : null, to, (k) => f && this.#level(it, f * (1 - k)))
+    if (it.in?.length) { this.#dish(it, []); this.#soil(it, 1) } else if (it.keep) { it.done = (it.done ?? 0) + 1; this.#finish(it, true) } else if (f) this.#level(it, 0)
   }
   /** A squeeze into your palm and the bottle goes back; or the sponge itself. Then you wash with it. */
   async #lather(it) {
@@ -1450,4 +1513,4 @@ function chomp(w, e, crumbs = e?.crumb) {
 /** Over the near edge of the sink, down in front of the tap, then in under it with the lid open. */
 export const FILL = [[SINK.x, 1.03, 0.52], [SINK.x, 0.712, 0.41], [SINK.x, 0.712, 0.262]]
 // pressed again while it was already leaving your hand: there is nothing left to do it with
-for (const k of ['warm', 'brown', 'milk', 'away', 'over', 'fill', 'wash', 'draw', 'run', 'tip', 'empty', 'pour']) { const f = Hands.prototype[k]; Hands.prototype[k] = async function (...a) { if (this.held) return f.apply(this, a) } }
+for (const k of ['warm', 'brown', 'milk', 'away', 'over', 'fill', 'wash', 'draw', 'run', 'tip', 'empty', 'pour', 'chill']) { const f = Hands.prototype[k]; Hands.prototype[k] = async function (...a) { if (this.held) return f.apply(this, a) } }

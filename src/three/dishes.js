@@ -5,6 +5,7 @@ import { bowlGeo, mug } from './set'
 import { kit, part } from './fittings'
 import { jet, water } from './water'
 import { KITCHEN_TABLE } from './plan'
+import { bay, BAYS } from './kitchen'
 
 const PI = Math.PI, HALF = PI / 2
 export const plate = (r) => lathe([[0, 0.004], [r * 0.6, 0.004], [r * 0.64, 0], [r * 0.7, 0.006], [r, 0.017], [r * 0.99, 0.02], [r * 0.68, 0.0105], [0, 0.009]], { seg: 44 })
@@ -41,7 +42,7 @@ export function soil(g, r, y) {
 /** A dish of one kind; r and h size plates and bowls. */
 export function dish(M, kind, col, r = 0.105, h = 0.05) {
   const K0 = KIND[kind], g = kit(M, (K) => {
-    if (kind === 'plate') K.add(plate(r), 'ceramic', col); else if (kind === 'bowl') K.add(bowlGeo(r, h), 'ceramic', col); else if (kind === 'mug') mug(K, [0, 0, 0], col); else K.add(lathe([[0, 0], [0.026, 0], [0.028, 0.003], [0.031, 0.1], [0.0298, 0.1], [0.026, 0.008], [0, 0.008]], { seg: 28 }), 'glass', '#fff')
+    if (kind === 'plate') K.add(plate(r), 'ceramic', col); else if (kind === 'bowl') K.add(bowlGeo(r, h), 'ceramic', col); else if (kind === 'mug') mug(K, [0, 0, 0], col); else K.add(lathe([[0, 0], [0.026, 0], [0.028, 0.003], [0.031, 0.1], [0.0298, 0.1], [0.026, 0.008], [0, 0.008]], { seg: 28 }), 'glass', col ?? '#fff')
   })
   const out = new THREE.Group(); out.add(g)
   if (K0.dirt) soil(out, kind === 'mug' ? K0.dirt[0] : r * K0.dirt[0], K0.dirt[1])
@@ -66,7 +67,7 @@ export function holds(out, [y0, y1, a, b], clear) {
 export const SERVED = Object.fromEntries([['mug', ['tea', 'cocoa', 'milk', 'matcha'], KIND.mug.dirt, KIND.mug.hold], ['bowl', ['ramen', 'soup', 'yogurt', 'salad'], [0.03, 0.0135]], ['plate', ['toast'], [0.062, 0.0112]], ['glass', ['lemon'], null, [0.012, 0.118, 0.0315, 0.0352]]].flatMap(([d, ks, dirt, hold]) => ks.map((k) => [k, { dish: d, dirt, hold }])))
 
 /* ------------------------------------------------------------ where they dry */
-export const RACK = { x: 0.86, y: 0.9, z: 0.3 }
+export const RACK = { x: 2.1, y: 0.9, z: 0.3 }
 export function rack(K) {
   K.at({ p: [RACK.x, RACK.y, RACK.z] }, () => {
     for (const a of [-1, 1]) K.add(tube([[-0.17, 0.012, a * 0.12], [0, 0.012, a * 0.12], [0.17, 0.012, a * 0.12]], 0.004, { seg: 8, rs: 6 }), 'iron', '#8d8a84')
@@ -83,7 +84,7 @@ export function slot(it, i) {
 }
 
 /* ------------------------------------------------------------ the dispenser */
-export const DISP = { x: 0, z: 3.2, tap: [0.262, 0.83], cup: [0.262, 0.6345, 3.155] }
+export const DISP = { x: 0, z: 3.5, tap: [0.262, 0.83], cup: [0.262, 0.6345, 3.455] }
 export function dispenser(M) {
   const g = new THREE.Group(); g.position.set(0.17, 0, DISP.z); g.rotation.y = HALF // faces into the room
   g.add(kit(M, (K) => {
@@ -122,7 +123,7 @@ export function dispenser(M) {
     return t
   })
   g.add(j)
-  const P = part(g, (k) => { tabs[1].rotation.x = 0.5 * k; j.userData.run(k) }, { sec: 0.2, on: 'tap', off: 'tap', loop: 'water', limit: 12, live: false })
+  const P = part(g, (k) => { tabs[1].rotation.x = 0.5 * k; j.userData.run(k) }, { sec: 0.2, on: 'tap', off: 'tap', loop: 'dispense', limit: 12, live: false })
   P.jet = j; P.full = 0.86
   P.level = () => { const top = 1.06 + 0.26 * P.full; body.scale.y = top - 1.06; face.position.y = top }; P.level()
   P.glug = (t) => {
@@ -137,16 +138,23 @@ export function dispenser(M) {
   }
   return P
 }
+/** A bottle to fill and take along: a wide neck, a strap to carry it by, and it stands under the tap. */
+function waterBottle(M) {
+  const g = kit(M, (K) => { K.add(lathe([[0, 0], [0.03, 0], [0.034, 0.005], [0.034, 0.125], [0.024, 0.15], [0.022, 0.172], [0.0205, 0.172], [0.0225, 0.149], [0.0322, 0.124], [0.0322, 0.008], [0, 0.007]], { seg: 36 }), 'glass', '#a9d8e6').add(lathe([[0.0235, 0.15], [0.0255, 0.152], [0.0255, 0.158], [0.0235, 0.16]], { seg: 30 }), 'enamel', '#3f7f86').add(tube([[0.025, 0.155, 0], [0.043, 0.152, 0], [0.047, 0.12, 0], [0.036, 0.1, 0]], 0.0028, { seg: 18, rs: 8 }), 'enamel', '#3f7f86') }), o = new THREE.Group()
+  o.add(g); holds(o, [0.009, 0.122, 0.0315, 0.0315], true); return o
+}
+/** Clear plastic: softer than glass, with its colour all through it. */
+const plastic = (g, c) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.32, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }); g.traverse((q) => { if (q.isMesh && q.name === 'glass') { q.material = m; q.name = 'plastic'; q.castShadow = true } }); return g }
 export function glassShelf(K) { // on the wall beside it
-  K.add(box(0.15, 0.022, 0.36, { r: 0.004 }), 'wood', '@wood*0.74', { p: [0.078, 1.15, 3.6] })
-  for (const z of [3.47, 3.73]) K.add(tube([[0.004, 1.04, z], [0.03, 1.06, z], [0.1, 1.12, z], [0.13, 1.138, z]], 0.005, { seg: 16, rs: 6 }), 'iron', '#4a4540')
+  K.add(box(0.15, 0.022, 0.36, { r: 0.004 }), 'wood', '@wood*0.74', { p: [0.078, 1.15, 3.95] })
+  for (const z of [3.82, 4.08]) K.add(tube([[0.004, 1.04, z], [0.03, 1.06, z], [0.1, 1.12, z], [0.13, 1.138, z]], 0.005, { seg: 16, rs: 6 }), 'iron', '#4a4540')
 }
 
 /* ------------------------------------------------------------ the loose things themselves */
 /** Everything you can wash up or drink from, each a thing of its own. */
 export function dishes(M) {
   const out = [], put = (id, name, kind, p, col, { r, h, ry = 0, q, ...rest } = {}) => {
-    const g = dish(M, kind, col, r, h)
+    const g = dish(M, kind, col, r, h); if (rest.plastic) plastic(g, col)
     g.position.set(...p)
     if (q) g.quaternion.copy(q); else g.rotation.y = ry
     g.userData.loose = { id, name, dish: kind, level: true, ...rest }
@@ -156,12 +164,13 @@ export function dishes(M) {
   for (let i = 0; i < 2; i++) put(`plate-${i + 1}`, 'plate', 'plate', [x - 0.135 + i * 0.04, y + 0.121, z], ['#c8bca6', '#8f9a88'][i], { q: EDGE, rack: i })
   put('bowl-1', 'bowl', 'bowl', [x + 0.06, y + 0.074, z - 0.062], '#a9786a', { r: 0.065, h: 0.05, q: OVER, rack: 0 })
   // breakfast, not washed up yet
-  put('plate-3', 'plate', 'plate', [KITCHEN_TABLE.x, KITCHEN_TABLE.y + 0.0008, KITCHEN_TABLE.z - 0.24], '#d8ccb6', { mess: 1 }); put('plate-4', 'plate', 'plate', [1.4, 0.7125, 0.33], '#c8bca6', { mess: 1, r: 0.1 }); put('bowl-2', 'bowl', 'bowl', [1.6, 0.7095, 0.3], '#8f9a88', { r: 0.068, h: 0.05, mess: 1 })
+  put('plate-3', 'plate', 'plate', [KITCHEN_TABLE.x, KITCHEN_TABLE.y + 0.0008, KITCHEN_TABLE.z - 0.24], '#d8ccb6', { mess: 1 }); put('plate-4', 'plate', 'plate', [2.64, 0.7125, 0.33], '#c8bca6', { mess: 1, r: 0.1 }); put('bowl-2', 'bowl', 'bowl', [2.84, 0.7095, 0.3], '#8f9a88', { r: 0.068, h: 0.05, mess: 1 })
   // in the cupboard
-  ;[['#8f9a88', 0, 0], ['#b99c8c', 1, 0], ['#4c5158', 0, 1], ['#d3c8b2', 1, 1]].forEach(([c, a, b], i) => put(`mug-${i + 1}`, 'mug', 'mug', [2.2 + a * 0.1, 1.539, 0.1 + b * 0.1], c, { ry: 0.6 }))
-  put('bowl-3', 'bowl', 'bowl', [2.6, 1.59, 0.15], '#b08e7e', { r: 0.068, h: 0.045 }); put('plate-5', 'plate', 'plate', [2.6, 1.809, 0.16], '#d8ccb6', { r: 0.09 })
+  ;[['#8f9a88', 0, 0], ['#b99c8c', 1, 0], ['#4c5158', 0, 1], ['#d3c8b2', 1, 1]].forEach(([c, a, b], i) => put(`mug-${i + 1}`, 'mug', 'mug', [3.43 + a * 0.125, 1.539, 0.09 + b * 0.12], c, { ry: 0.6 }))
+  put('bowl-3', 'bowl', 'bowl', [3.84, 1.59, 0.15], '#b08e7e', { r: 0.068, h: 0.045 }); put('plate-5', 'plate', 'plate', [3.84, 1.804, 0.16], '#d8ccb6', { r: 0.09 })
   // by the water
-  for (let i = 0; i < 3; i++) put(`glass-${i + 1}`, 'glass', 'glass', [0.078, 1.1615, 3.48 + i * 0.115], '#fff')
+  ;['#f2a48c', '#8fcfc0', '#f3cf7a'].forEach((c, i) => put(`glass-${i + 1}`, 'plastic glass', 'glass', [0.078, 1.1615, 3.82 + i * 0.085], c, { plastic: true }))
+  { const g = plastic(waterBottle(M), '#7fc4d8'); g.position.set(0.078, 1.1615, 4.08); g.userData.loose = { id: 'waterbottle', name: 'water bottle', dish: 'glass', level: true, plastic: true, hold: 0.5 }; out.push(g) }
   return out
 }
 
@@ -192,6 +201,5 @@ export function fruits(M) {
     g.userData.loose = { id, name: k }
     return g
   }
-  // along the window sill, ripening
-  return [lay('orange-1', 'orange', [1.3, 1.176, 0.02]), lay('orange-2', 'orange', [1.395, 1.176, -0.005], [0.3, 1, 0.2]), lay('peach-1', 'peach', [1.75, 1.175, 0.02], [0, 0.6, 0])]
+  return [...[0, 1, 2].map((i) => [lay(`orange-${i + 1}`, 'orange', bay(2, 0, (i - 1) * 0.055, i % 2 ? 0.08 : 0), [0.3 * i, i, 0.2]), BAYS[2]]), ...[0, 1].map((i) => [lay(`peach-${i + 1}`, 'peach', bay(2, 1, (i - 0.5) * 0.075, i * 0.03), [0, 0.6 + i * 2, 0]), BAYS[2]])]
 }

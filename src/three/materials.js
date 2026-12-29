@@ -275,6 +275,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
     soil: vary(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true, userData: out ? { lift: [1.42, 1.32, 1.14] } : {} }), 3),
     liquid: vary(new THREE.MeshStandardMaterial({ roughness: 0.06, vertexColors: true }), 0),
     plastic: vary(new THREE.MeshStandardMaterial({ roughness: 0.3, vertexColors: true, envMapIntensity: 1.3 }), 0),
+    steel: vary(new THREE.MeshStandardMaterial({ metalness: 0.78, roughness: 0.38, vertexColors: true, envMapIntensity: 1.25 }), 0), // brushed: the fridge
     chrome: vary(new THREE.MeshStandardMaterial({ metalness: 0.92, roughness: 0.13, vertexColors: true, envMapIntensity: 1.7 }), 0),
     // thin glass: no refraction pass, just reflections over a faint body
     glass: new THREE.MeshStandardMaterial({ color: '#dfe9e6', roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.2 }),

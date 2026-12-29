@@ -5,7 +5,7 @@ import { paper } from './clothes'
 import { closet, closetParts, closetThings, inRobe } from './closet'
 import { plantPot, spider, basket } from './set'
 import { shellOf, floorPlane, casement } from './shell'
-import { kit, part, hinged, jet, spray, wallSwitch, bottle, running, pool, hops, plug, drain, bubbles, spill, film, raft, flask, beads } from './fittings'
+import { kit, part, hinged, jet, spray, wallSwitch, bottle, running, pool, hops, plug, drain, bubbles, spill, film, raft, flask, beads, mixer } from './fittings'
 import { flame, steam, canvasTex, time } from './fx'
 import { halo } from './cosy'
 import { BATH_BASKET, ROOMS, WINDOWS } from './plan'
@@ -38,19 +38,6 @@ const showerNozzles = [8, 14, 20].flatMap((count, row) => Array.from({ length: c
 
 /** One tap for all three: a round column, a short curved spout, and a flat lever on top. Lift the lever and it runs; turn it to the red side and it runs warm.
  *  h: how tall the column is. spout: points from the column to where the water leaves, z being forward. */
-function mixer(M, at, rot, h, spout) {
-  const g = new THREE.Group(), turn = new THREE.Group(), lever = new THREE.Group(), R = 0.021
-  g.position.set(...at); g.rotation.set(...rot); turn.position.y = h
-  g.add(kit(M, (K) => {
-    K.add(lathe([[0, 0], [R + 0.009, 0], [R + 0.009, 0.004], [R + 0.004, 0.008], [R, 0.009], [R, h - 0.0015], [R - 0.0015, h], [0, h]], { seg: 40 }), 'chrome', steel)
-    if (spout) { K.add(tube(spout, 0.0125, { seg: 40, rs: 18 }), 'chrome', steel); const e = spout.at(-1); K.add(cyl(0.0137, 0.0137, 0.01, 24), 'chrome', steel, { p: [e[0], e[1] + 0.004, e[2]] }); K.add(cyl(0.0095, 0.0095, 0.002, 20), 'iron', '#35322d', { p: [e[0], e[1] - 0.0016, e[2]] }) }
-    for (const [s, c] of [[-1, '#c23a2c'], [1, '#2f74b5']]) K.add(new THREE.CircleGeometry(0.0048, 20, s < 0 ? PI / 2 : -PI / 2, PI), 'plastic', c, { p: [s * 0.0002, h - 0.014, R + 0.0004] }) // half red, half blue
-  }), turn)
-  turn.add(kit(M, (K) => K.add(lathe([[0, 0.0012], [R - 0.0015, 0.0012], [R, 0.0028], [R, 0.017], [R * 0.9, 0.0225], [R * 0.55, 0.0265], [0, 0.0275]], { seg: 40 }), 'chrome', steel)), lever)
-  lever.position.set(0, 0.021, -0.008)
-  lever.add(kit(M, (K) => { K.add(box(0.03, 0.0085, 0.088, { r: 0.004, seg: 4 }), 'chrome', steel, { p: [0, 0.006, 0.036] }); K.add(box(0.022, 0.014, 0.026, { r: 0.005, seg: 3 }), 'chrome', steel, { p: [0, 0, 0.008] }) }))
-  return { g, flow: (k) => { lever.rotation.x = -k * 0.4 }, heat: (k) => { turn.rotation.y = 0.5 - k } }
-}
 
 /** The outline of the bath: between an ellipse and a box. How far out it is in this direction. */
 const bulge = (c, s) => Math.pow(Math.abs(c) ** 2.7 + Math.abs(s) ** 2.7, -1 / 2.7)

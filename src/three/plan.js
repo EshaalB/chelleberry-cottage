@@ -3,7 +3,11 @@
 // so a doorway in one room lines up with the same doorway in the next.
 import * as THREE from 'three'
 
-export const KITCHEN_TABLE = { x: 3.6, z: 3.5, y: 0.745, seat: 4.12 }
+export const KITCHEN_TABLE = { x: 3.9, z: 3.85, y: 0.745, seat: 4.47, w: 1.5, d: 0.82 }
+/** The kitchen grew towards the hill and the hall took 46 cm of what it left. The run under the window stands this much further along its wall, so the windows are where they were in the garden's. */
+export const ALONG = 1.24, HALL = 0.46
+/** Where the hot pot for the rotis stands, on the dresser. */
+export const HOTPOT = [0.74, 0.9055, 5.16]
 export const BATH_BASKET = [5.17, 0.26]
 export const T = 0.16 // wall thickness
 /** The living room grew at the fire end: everything past the window moved over by this much. */
@@ -27,8 +31,8 @@ export const POSTS = [-4.8, -3.2, -1.45, 1.45, 3.62]
 export const SWING = { x: 0, z: 1.12, y: 2.62, seat: 0.47 }
 /** size: [x0, z0, x1, z1] in the room's own frame. solids: rects [x0,z0,x1,z1] or ovals [cx,cz,rx,rz,'o']. */
 export const ROOMS = {
-  hall: { name: 'The hall', p: [-0.6, 0], r: 0, size: [0, 0, 2.04, 5.4], h: 2.72, floor: 'stone', spill: 0.8,
-    solids: [[1.76, 0.42, 0.15, 0.15, 'o'], [0, 0.16, 0.32, 1.65], [1.72, 0.95, 2.04, 2.0], [0.04, 4.6, 0.28, 4.84]] },
+  hall: { name: 'The hall', p: [-0.6, 0], r: 0, size: [0, 0, 2.5, 5.4], h: 2.72, floor: 'stone', spill: 0.8,
+    solids: [[2.22, 0.42, 0.15, 0.15, 'o'], [0, 0.04, 0.44, 0.96], [0, 3.0, 0.32, 4.1], [2.18, 0.95, 2.5, 2.0], [0.04, 4.6, 0.28, 4.84]] },
   // coming in: the kitchen is on the left, and this on the right, turned round so that its door meets the hall
   // one long room: the bed at one end, the fire and the television at the other
   living: { name: 'The living room', p: [-1.16, 5.4], r: PI, size: [-0.4, 0, 7.9 + MORE, 5.4], h: 3.6, floor: 'stone',
@@ -37,8 +41,8 @@ export const ROOMS = {
   bath: { name: 'The bathroom', p: [-7.36, -4.0], r: 0, size: [0, 0, 6.4, 3.84], h: 2.7, floor: 'tile',
     gate: [5.46, 0.9, 6.4, 0.97], // the shower door, while it is shut
     solids: [[0.45, 0.1, 2.4, 1.0], [0, 1.41, 0.44, 2.43], [2.8, 0, 4.48, 0.58], [5.76, 1.86, 6.4, 2.34], [5.4, 0, 5.46, 0.94], [5.01, 0.1, 5.33, 0.42]] },
-  kitchen: { name: 'The kitchen', p: [6.42, 5.4], r: PI, size: [0, 0, 4.82, 4.8], h: 2.72, floor: 'stone',
-    solids: [[0, 0, 2.75, 0.64], [0, 0, 0.64, 3.01], [0.25, 4.36, 1.15, 4.8], [3.6, 3.5, 0.46, 0.46, 'o'], [3.38, 2.7, 3.82, 3.11], [3.38, 3.9, 3.82, 4.31], [0, 3.02, 0.36, 3.38], [4.4, 0.08, 4.82, 1.0], [2.76, 4.61, 0.15, 0.15, 'o']] },
+  kitchen: { name: 'The kitchen', p: [7.66, 5.4], r: PI, size: [0, 0, 5.6, 5.4], h: 2.72, floor: 'stone',
+    solids: [[0, 0, 4.0, 0.64], [0, 0, 0.64, 2.07], [0, 2.07, 0.68, 3.15], [0, 3.32, 0.36, 3.68], [0.5, 4.96, 1.4, 5.4], [1.58, 4.98, 2.52, 5.4], [3.15, 3.44, 4.65, 4.26], [3.68, 3.05, 4.12, 3.46], [3.68, 4.25, 4.12, 4.66]] },
   garden: { name: 'The garden', p: [2.92, 5.56], r: 0, size: [-5.72, 0, 5.72, 15.5], h: 9, floor: 'grass', out: true,
     soft: [[-3.3, 8.9, 2.05, 1.9, 'o']], // the pond: you can walk in, but nobody is led through it
     solids: [...POSTS.map((x) => [x - 0.09, 2.11, x + 0.09, 2.29]), [-4.8, 2.16, -3.2, 2.24], [-5, 5.85, -4.9, 5.95], [1.45, 2.16, 3.62, 2.24], [-0.8, 0.8, 0.8, 1.4], [1.1, 8.6, 0.16, 0.16, 'o'], [2.42, 3.1, 4.18, 4.1], [2.42, 5.0, 4.18, 6.0], [2.42, 6.9, 4.18, 7.9], [-4.25, 4.1, -3.0, 5.0], [-1.95, 0, -1.1, 0.72], [1.15, 0.2, 2.5, 0.7], [3.68, 0.18, 5.02, 0.72], [-3.8, 0, -3.1, 0.74], [-4.95, 3.3, 0.06, 0.06, 'o'], [2.53, 0.15, 3.67, 0.95],
@@ -53,13 +57,13 @@ export const ROOMS = {
  */
 export const BACK = 1.5
 /** The cold cupboards, side by side: what is behind each door, the middle of it along the wall, and how high each shelf stands. */
-export const COLD = { fridge: { box: [[0, 0.05, 2.07], [0.67, 1.8, 2.625]], z: 2.355, w: 0.54, y: [0.105, 0.42, 0.7, 0.97, 1.24, 1.5] }, freezer: { box: [[0, 0.05, 2.625], [0.67, 1.8, 3.012]], z: 2.815, w: 0.38, y: [0.105, 0.56, 0.9, 1.22, 1.5] } }
+export const COLD = { fridge: { box: [[0, 0.05, 2.07], [0.67, 1.83, 2.7]], z: 2.39, w: 0.62, y: [0.105, 0.315, 0.52, 0.78, 1.02, 1.26, 1.5] }, freezer: { box: [[0, 0.05, 2.7], [0.67, 1.83, 3.15]], z: 2.92, w: 0.44, y: [0.105, 0.42, 0.72, 1.0, 1.28, 1.52] } }
 /** In front of one: x across it, y up, z out from the wall. */
 export const inCold = (k) => (x, y, z) => [z, COLD[k].y[y] ?? y, COLD[k].z - x]
 export const DOORS = {
   living: { a: 'hall', b: 'living', mid: [-0.68, 2.35], n: [-1, 0], along: [0, 1], w: 0.9, h: 2.04, hinge: -1, max: 1.75, name: 'living room door' },
   bath: { a: 'living', b: 'bath', mid: [-5.06, -0.08], n: [0, -1], along: [1, 0], w: 0.82, h: 2.04, hinge: 1, max: 1.6, name: 'bathroom door' },
-  kitchen: { a: 'hall', b: 'kitchen', mid: [1.52, 3.05], n: [1, 0], along: [0, 1], w: 0.9, h: 2.04, hinge: 1, max: 1.7, name: 'kitchen door' },
+  kitchen: { a: 'hall', b: 'kitchen', mid: [1.98, 3.05], n: [1, 0], along: [0, 1], w: 0.9, h: 2.04, hinge: 1, max: 1.7, name: 'kitchen door' },
   back: { a: 'hall', b: 'garden', mid: [0.42, 5.48], n: [0, 1], along: [1, 0], w: 0.92, h: 2.08, hinge: 1, max: 1.5, name: 'front door', glass: true }, // the only way in. Called "back" since it was one of two: saved houses know it by that name
 }
 for (const [id, d] of Object.entries(DOORS)) d.id = id
@@ -70,8 +74,8 @@ export const WINDOWS = {
   /** The living room's big window, as it stands in the garden's own wall: the view from that window is taken from here. */
   back: { x0: -4.62, x1: -3.16, y0: 0.96, y1: 2.24 },
   bath: { x0: 0.95, x1: 2.05, y0: 1.32, y1: 2.12 },
-  kitchen: { x0: 0.92, x1: 1.98, y0: 1.14, y1: 2.12 },
-  table: { x0: 2.9, x1: 4.1, y0: 0.84, y1: 2.12 }, // the kitchen's other one, by the table, looking out over the porch
+  kitchen: { x0: 0.92 + ALONG, x1: 1.98 + ALONG, y0: 1.14, y1: 2.12 },
+  table: { x0: 2.9 + ALONG, x1: 4.1 + ALONG, y0: 0.84, y1: 2.12 }, // the kitchen's other one, by the table, looking out over the porch
   hall: { x0: 0.62, x1: 1.62, y0: 1.1, y1: 2.2 }, // at the end away from the door, over the valley
 }
 

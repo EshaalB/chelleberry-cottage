@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm, baked } from './geo'
 import { kit } from './fittings'
-import { COLD } from './plan'
+import { COLD, HOTPOT } from './plan'
 import { roti as rotiTop } from './desi'
 
 const PI = Math.PI, HALF = PI / 2
@@ -61,21 +61,17 @@ const roti = (M, i) => {
   const o = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ map: rotiTop(), roughness: 0.85 })); o.castShadow = o.receiveShadow = true; g.add(o); return g
 }
 
-/** put, china and F as in stores.js: this fills the fridge and the dresser's top. */
-export function meals(M, put, china, F) {
-  const hot = (id, name, p, g, o) => put(id, name, p, g, o)
-  // burgers beside the yogurts; two plates of fried things on the shelf under them, one kind to a side
-  hot('burger-chicken', 'chicken burger', F(-0.06, 4, 0.4), burger(M, false)); hot('burger-beef', 'beef burger', F(0.09, 4, 0.4), burger(M, true))
-  const plate = (id, at, col) => china(id, 'plate', F(...at), col, { r: 0.112 }), Y = COLD.fridge.y[3] + 0.0125
-  plate('plate-21', [-0.115, 3, 0.29], '#f0e6d2'); plate('plate-22', [0.115, 3, 0.29], '#f0e6d2')
-  for (let i = 0; i < 3; i++) hot(`tender-${i + 1}`, 'chicken tender', F(-0.16 + i * 0.045, Y, 0.245), tender(M, i), { on: ['plate-21'], ry: 0.08 - i * 0.08 })
-  for (let i = 0; i < 4; i++) hot(`strip-${i + 1}`, 'chicken strip', F(-0.158 + i * 0.029, Y, 0.345), strip(M, i), { on: ['plate-21'], ry: 0.05 })
-  for (let i = 0; i < 2; i++) { hot(`drumstick-${i + 1}`, 'piece of fried chicken', F(0.085 + i * 0.06, Y, 0.235), drumstick(M, i), { on: ['plate-22'], ry: 0.1 - i * 0.2 }); hot(`samosa-${i + 1}`, 'samosa', F(0.078 + i * 0.078, Y, 0.345), samosa(M), { on: ['plate-22'], ry: HALF + i * 0.3 }) }
+/** put, china, F and Z as in stores.js. Cooked dishes keep in the fridge; what was fried, the pizza and the burgers in the freezer; the rotis in the hot pot. */
+export function meals(M, put, china, F, Z) {
+  const plate = (id, i, col) => china(id, 'plate', Z(0, i, 0.28), col, { r: 0.112 }), Y = (i) => COLD.freezer.y[i] + 0.0125
+  plate('plate-21', 3, '#f0e6d2'); plate('plate-22', 4, '#f0e6d2')
+  for (let i = 0; i < 3; i++) put(`tender-${i + 1}`, 'chicken tender', Z(-0.045 + i * 0.045, Y(3), 0.235), tender(M, i), { on: ['plate-21'], ry: 0.08 - i * 0.08 })
+  for (let i = 0; i < 4; i++) put(`strip-${i + 1}`, 'chicken strip', Z(-0.043 + i * 0.029, Y(3), 0.335), strip(M, i), { on: ['plate-21'], ry: 0.05 })
+  for (let i = 0; i < 2; i++) { put(`drumstick-${i + 1}`, 'piece of fried chicken', Z(-0.03 + i * 0.06, Y(4), 0.225), drumstick(M, i), { on: ['plate-22'], ry: 0.1 - i * 0.2 }); put(`samosa-${i + 1}`, 'samosa', Z(-0.037 + i * 0.078, Y(4), 0.335), samosa(M), { on: ['plate-22'], ry: HALF + i * 0.3 }) }
+  put('burger-chicken', 'chicken burger', Z(-0.09, 5, 0.17), burger(M, false)); put('burger-beef', 'beef burger', Z(0.09, 5, 0.17), burger(M, true)); put('pizza', 'chicken pizza', Z(0, 1, 0.27), pizza(M))
   // bowls that are full in the morning, two and two
-  const full = (id, name, x, z, col, k) => china(id, 'bowl', F(x, 2, z), col, { r: 0.082, h: 0.052, holds: [k], full0: name })
-  full('bowl-21', 'bowl of qeema aloo', -0.11, 0.17, '#f0e6d2', 'qeema'); full('bowl-22', 'bowl of boneless chicken karahi', 0.09, 0.17, '#c8bca6', 'karahi')
-  full('bowl-23', 'bowl of daal', -0.11, 0.38, '#f0e6d2', 'daal'); full('bowl-24', 'bowl of chicken biryani', 0.09, 0.38, '#8f9a88', 'biryani')
-  // on the dresser, ready for the table
-  hot('pizza', 'chicken pizza', [1.0, 0.9055, 4.57], pizza(M))
-  china('plate-23', 'plate', [0.755, 0.9055, 4.55], '#f0e6d2', { r: 0.092 }); for (let i = 0; i < 4; i++) hot(`roti-${i + 1}`, 'roti', [0.755 + (i % 2) * 0.004, 0.9175 + i * 0.0052, 4.55], roti(M, i), { on: [i ? `roti-${i}` : 'plate-23'], ry: i * 1.3 })
+  const full = (id, name, x, z, col, k) => china(id, 'bowl', F(x, 3, z), col, { r: 0.082, h: 0.052, holds: [k], full0: name })
+  full('bowl-21', 'bowl of qeema aloo', -0.13, 0.17, '#f0e6d2', 'qeema'); full('bowl-22', 'bowl of boneless chicken karahi', 0.12, 0.17, '#c8bca6', 'karahi')
+  full('bowl-23', 'bowl of daal', -0.13, 0.36, '#f0e6d2', 'daal'); full('bowl-24', 'bowl of chicken biryani', 0.12, 0.36, '#8f9a88', 'biryani')
+  for (let i = 0; i < 4; i++) put(`roti-${i + 1}`, 'roti', [HOTPOT[0] + (i % 2) * 0.004, HOTPOT[1] + 0.0175 + i * 0.0052, HOTPOT[2]], roti(M, i), { on: i ? [`roti-${i}`] : [], ry: i * 1.3 })
 }

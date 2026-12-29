@@ -228,6 +228,11 @@ class AudioEngine {
       run('white', [F('highpass', 3600)], 0.018)
       again(() => this.#tick(out, 500 + Math.random() * 900, 0.05, 0.04, 0, 3), 30, 110)
     }
+    else if (name === 'dispense') { // a thin stream into a glass, and over it the big bottle breathing in: round bubbles, each a little higher as it climbs
+      run('pink', [F('bandpass', 1900, 1.1)], 0.32); run('white', [F('highpass', 5200)], 0.006)
+      again(() => this.#tick(out, 900 + Math.random() * 1500, 0.035, 0.07, 0, 6), 25, 80)
+      again(() => { const f = 150 + Math.random() * 90, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.#tick(out, f * (1 + i * 0.22), 0.5 - i * 0.07, 0.2, i * (0.07 + Math.random() * 0.035), 7) }, 260, 620)
+    }
     else if (name === 'shower') { run('white', [F('bandpass', 3400, 0.5)], 0.12); run('pink', [F('bandpass', 900, 0.6)], 0.16) }
     else if (name === 'gas') { run('pink', [F('bandpass', 760, 0.5)], 0.07); run('brown', [F('lowpass', 300)], 0.12) }
     else if (name === 'sizzle') { run('white', [F('bandpass', 5600, 0.5)], 0.045); again(() => this.#tick(out, 2600 + Math.random() * 4200, 0.05 + Math.random() * 0.08, 0.014), 18, 120) }
