@@ -20,9 +20,11 @@ export async function acts(room, { secs = 25, only, from = 0 } = {}) {
       const s = (n[0] === 'a' ? new P3().copy(J).applyMatrix4(inv) : new P3().copy(J).sub(w.cam.position)), was = last.get(n); last.set(n, s); if (was && hz >= 60) { const d = was.distanceTo(s); if (d > limbs.jump) { limbs.jump = +d.toFixed(3); limbs.at = `${now} ${n}` } if (d > 0.12) limbs.jumps.push(`${now} ${n} ${d.toFixed(2)}`) }
     }
   }
-  const t0 = performance.now(), run = async (t, hz = rate) => { for (let i = 0, n = Math.ceil(t * hz); i < n; i++) { w.blind = true; w.wake(); w.step(1 / hz); joints(hz); if (i % 3 === 0) await next() } w.blind = false }
+  // the page's own loop goes on in between: a step of its own is not a jump, so what was measured before it doesn't count
+  let mine = false; w.step = function (dt) { if (!mine) last.clear(); return Object.getPrototypeOf(w).step.call(w, dt) }
+  const t0 = performance.now(), run = async (t, hz = rate) => { for (let i = 0, n = Math.ceil(t * hz); i < n; i++) { w.blind = true; w.wake(); mine = true; w.step(1 / hz); mine = false; joints(hz); if (i % 3 === 0) await next() } w.blind = false }
   const say = (type, k) => dispatchEvent(new KeyboardEvent(type, { key: k, code: k.length === 1 ? `Key${k.toUpperCase()}` : k, bubbles: true, cancelable: true }))
-  const k = { down: (c) => say('keydown', c), up: (c) => say('keyup', c), press: (c) => { say('keydown', c); say('keyup', c) }, stall: () => { last.clear(); for (let i = 0; i < 4; i++) w.step(0.1) }, leave: () => [...document.querySelectorAll('.dollbar .btn')].at(-1)?.click() }
+  const k = { down: (c) => say('keydown', c), up: (c) => say('keyup', c), press: (c) => { say('keydown', c); say('keyup', c) }, stall: () => { last.clear(); for (let i = 0; i < 4; i++) w.step(0.1) }, leave: () => document.querySelector('.shop .primary')?.click() }
   const still = () => !H.busy && !w.path && !w.busyDoor && !w.bin?.busy && ![...w.tweens].some((t) => t.key && !['ink', 'tv-fade', 'doll-back'].includes(t.key))
   /** Back on your feet with nothing in your hands. Answers what would not let go. */
   const clear = async () => {
@@ -58,7 +60,7 @@ export async function acts(room, { secs = 25, only, from = 0 } = {}) {
       const things = H.items.size; k.press('e'); await run(0.12 + ((n * 7) % 5) * 0.09); const undo = BREAKS[b](k); await run(0.5); undo?.(); await run(1.2); res.did++; await clear(); whole(); if (H.items.size < things - 1) wrong.add(`${now}: ${things - H.items.size} things went missing`)
     }
   }
-  now = 'the end'; await clear(); whole(); removeEventListener('error', hear); removeEventListener('unhandledrejection', hear); console.error = was
+  now = 'the end'; await clear(); whole(); removeEventListener('error', hear); removeEventListener('unhandledrejection', hear); console.error = was; delete w.step
   limbs.jumps = [...new Set(limbs.jumps.map((q) => q.replace(/ [\d.]+$/, '')))].slice(0, 30)
   return { room, ...res, limbs, of: ids.length, wrong: [...wrong], took: Math.round((performance.now() - t0) / 1000), at: toLocal(room, w.me.x, w.me.z).map((v) => +v.toFixed(2)) }
 }

@@ -649,9 +649,6 @@ body:has(.gset) .toasts { bottom: 20px; } body:has(.shop) .toasts { top: 24px; b
 .doll-layer { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .doll-tag { position: absolute; left: 14px; top: 16px; padding: 4px 10px; border-radius: 6px; background: var(--bg); color: var(--text); font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms linear; }
 .doll-tag.is-on { opacity: 1; }
-.dollbar { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 24px; max-width: calc(100vw - 32px); padding: 8px 8px 8px 20px; border-radius: 10px; background: var(--bg); color: var(--text); }
-.dollbar .tabs { flex-wrap: nowrap; gap: 0 16px; white-space: nowrap; }
-.dollbar .btn { white-space: nowrap; }
 .shop { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(980px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 10px; background: var(--bg); color: var(--text); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .shop-rooms { flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
 .shop-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -665,10 +662,3 @@ body:has(.gset) .toasts { bottom: 20px; } body:has(.shop) .toasts { top: 24px; b
 .shop-list button:hover, .shop-list button:focus-visible { background: var(--over); }
 .shop-gap { width: 72px; height: 72px; }
 .shop-price { color: var(--soft); font-variant-numeric: tabular-nums; }
-.doll-hint { top: calc(20px + env(safe-area-inset-top)); bottom: auto; max-width: min(620px, calc(100vw - 32px)); }
-@media (max-width: 1080px) {
-  .dollbar { left: 0; right: 0; bottom: 0; transform: none; max-width: none; flex-wrap: wrap; gap: 0 24px; border-radius: 10px 10px 0 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
-  .dollbar .tabs { overflow-x: auto; scrollbar-width: none; }
-  .dollbar .tabs button { min-height: 44px; }
-  .dollbar .btn { margin-left: auto; }
-}

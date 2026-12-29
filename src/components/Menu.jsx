@@ -36,7 +36,7 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
       <Card title="Walk to a room" also="go hall living kitchen bathroom garden">
         <div className="rooms">{HOUSE.map((id) => <button key={id} type="button" className="btn" aria-current={id === place ? 'location' : undefined} onClick={() => { onClose(); world?.visit(id) }}>{ROOMS[id].name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())}</button>)}</div>
         {things.length > 0 && <details><summary>Something in this room</summary><div className="rooms">{things.map((t) => <button key={t.id} type="button" className="btn" onClick={async () => { onClose(); if (await world.approach(t)) onOpen(t) }}>{world.label(t)}</button>)}</div></details>}
-        {line('See the house from above', 'Turn it round, move things and step into any room', () => onOpen({ id: 'doll', now: true }))}
+        {line('Arrange the house', 'Move furniture, small things and pets from above, or buy more', () => onOpen({ id: 'doll', now: true }))}
         {line('Take a photo', null, () => onOpen({ id: 'photo' }))}
       </Card>
   )
