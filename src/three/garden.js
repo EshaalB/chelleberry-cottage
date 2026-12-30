@@ -155,7 +155,7 @@ function veranda(K) {
     for (let i = 1; i < n; i++) K.add(box(0.034, 0.74, 0.026, { r: 0.005, seg: 1, grain: 'y' }), 'wood', '#a87c50', { p: [a + (w * i) / n, 0.53, 2.2] }) }
   for (let i = 0; i < 90; i++) { const x = M + r(-X, X), l = r(0.05, 0.14); K.add(tube([[x, y(z1) + 0.1, z1 - 0.05], [x + r(-0.03, 0.03), y(z1) + 0.095, z1 + 0.04], [x + r(-0.05, 0.05), y(z1) + 0.09 - l, z1 + 0.05]], 0.0016, { seg: 5, rs: 3 }), 'wood', i % 3 ? '#a5713f' : '#7c5634') }
 }
-/** An open tool shed against the stone wall: two shelves, a bay for the broom, and the hose on its far side. */
+/** An open tool shed: two shelves and a bay for the broom. */
 function shed(K) {
   const wood = '#8b7a60', x = 5.25, z0 = 2.75, z1 = 3.95, m = (z0 + z1) / 2
   K.add(box(0.64, 0.05, z1 - z0, { r: 0.006 }), 'wood', '#7d684c', { p: [x, 0.035, m] })
@@ -344,7 +344,7 @@ export function* gardenSet(K) {
   for (const [list, R] of [[TIPS, 0.42], [HIGH, 0.46]]) for (const [p] of list) for (let i = 0; i < 5; i++) { const a = i * 2.4 + r(0.8), up = r(-0.25, 0.7), l = R * r(0.7, 1.05), q = V(Math.cos(a) * l, up * l, Math.sin(a) * l); K.add(tube([p, p.clone().addScaledVector(q, 0.5).add(V(r(-0.04, 0.04), r(0.05), r(-0.04, 0.04))), p.clone().add(q)], 0.0065, { seg: 5, rs: 5, taper: (t) => 1 - t * 0.7 }), 'bark', '#d8cdb8') }
   yield
   gym(K); yield
-  K.at({ p: [0.03, 0, 4.73], r: [0, Math.PI, 0] }, () => shed(K)) // on the porch's end, by the dryer, its back to the edge
+  K.at({ p: [-0.1, 0, 16.25], r: [0, Math.PI, 0] }, () => shed(K)) // on the lawn past the washing line, its back to the west edge
 }
 const TIPS = [], HIGH = [], step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** The lawn at a point: how tall, the height of the ground, how sunny a green. Long in drifts and where nobody walks, worn by the path. */
@@ -354,7 +354,7 @@ function turf(x, z) {
   let k = off(Math.max(z - PORCH.z1 - 0.08, x - PORCH.x1 - 0.06, PORCH.x0 - 0.06 - x)) * off((pondQ(x, z) - 1.13) * 1.8, 0.12) * (z < GARDEN.z1 - 1.6 ? 0.12 + 0.88 * step(0.2, 0.75, path + wild * 0.12) : 1) * (z < GARDEN.z1 - 1.6 ? step(0.13, 0.26, path + wild * 0.08) : 1)
   k *= off(Math.min(...SPUR.map(([a, b]) => Math.hypot(x - a, z - b))) - 0.3, 0.14)
   for (const [a, b] of beds) k *= off(Math.max(Math.abs(x - a) - 0.87, Math.abs(z - b) - 0.49), 0.07)
-  k *= off(Math.max(GYM.x0 - x, x - GYM.x1, GYM.z0 - z, z - GYM.z1), 0.12)
+  k *= off(Math.max(GYM.x0 - x, x - GYM.x1, GYM.z0 - z, z - GYM.z1), 0.12) * off(Math.max(x + 5.0, -5.7 - x, 12.25 - z, z - 13.55), 0.08) // nor through the shed's floor
   const shade = Math.min(Math.hypot(x - GARDEN.tree[0], z - GARDEN.tree[1]), Math.hypot(x - GARDEN.mango[0], z - GARDEN.mango[1])), under = 1 - step(0.4, 2.1, shade + wild * 0.8), c = clover(x, z)
   k *= off(shade - 0.3, 0.2)
   const worn = Math.max(...TREAD.map(([ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return 1 - step(0.12, 0.62, Math.hypot(x - ax - dx * t, z - az - dz * t) + wild * 0.35) }))
@@ -460,7 +460,7 @@ export function foliage(M, tier) {
 }
 
 /** The watering can, with its spout along +x and its handle where you would hold it. */
-const CAN = [-5.21, 0.064, 1.75]
+const CAN = [-5.34, 0.064, 13.27]
 export function can(body) {
   const g = new THREE.Group(); body.rotation.y = Math.PI / 2; body.scale.setScalar(1.25); g.add(body); g.position.set(...CAN); g.rotation.y = Math.PI / 2
   // water leaving the rose: a handful of drops that fall for real

@@ -55,8 +55,10 @@ export default function Mat({ onClose }) {
       <>
         <h2 aria-live="polite">{state === 'idle' ? 'On the mat' : state === 'paused' ? 'Paused' : P[phase][0]}</h2>
         {state !== 'idle' && <p className="count" aria-hidden="true">{left}</p>}
-        <div className="tabs" role="radiogroup" aria-label="What to do">{Object.entries(PATTERNS).map(([id, p]) => <button key={id} type="button" role="radio" aria-checked={pat === id} onClick={() => setPat(id)}>{p.name}</button>)}</div>
-        <p>{PATTERNS[pat].about}</p>
+        {state === 'idle' && <>
+          <div className="tabs" role="radiogroup" aria-label="What to do">{Object.entries(PATTERNS).map(([id, p]) => <button key={id} type="button" role="radio" aria-checked={pat === id} onClick={() => setPat(id)}>{p.name}</button>)}</div>
+          <p>{PATTERNS[pat].about}</p>
+        </>}
         <div className="row">
           {state === 'running' ? <button type="button" className="btn" onClick={() => {
             cancelAnimationFrame(raf.current)
@@ -64,8 +66,10 @@ export default function Mat({ onClose }) {
           }}>Pause</button> : <button type="button" className="btn primary" onClick={start}>{state === 'paused' ? 'Continue' : 'Start'}</button>}
           {state !== 'idle' && <button type="button" className="btn" onClick={stop}>Stop</button>}
         </div>
-        <Check checked={cues} onChange={setCues}>Hear the breath</Check>
-        <p className="note">Stop if you feel dizzy or uncomfortable, and breathe normally.</p>
+        {state === 'idle' && <>
+          <Check checked={cues} onChange={setCues}>Hear the breath</Check>
+          <p className="note">Stop if you feel dizzy.</p>
+        </>}
       </>
     } />
   )

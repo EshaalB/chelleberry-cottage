@@ -17,9 +17,8 @@ export default function Alarm({ onClose }) {
         <h2>{a.on ? `It rings at ${a.at}` : 'The alarm is off'}</h2>
         <label className="field">Ring at <input type="time" value={a.at} required onChange={(e) => e.target.value && put({ at: e.target.value, on: true })} /></label>
         <Check checked={a.on} onChange={(on) => put({ on })}>Alarm on</Check>
-        <p>It rings every day at this time by the clock in the house, and it wakes you if you’re asleep in the bed.</p>
         <div className="row"><button type="button" className="btn" onClick={() => { audio.ensure(); beep(world) }}>Hear it</button></div>
-        <p className="note">It can only ring while the game is open.</p>
+        <p className="note">Rings daily by the house clock, while the game is open.</p>
       </>
     } />
   )

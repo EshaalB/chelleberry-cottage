@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Closeup, Check } from './Shell'
+import { Closeup } from './Shell'
 import { useWorld, Spot } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
 import { useStoredState } from '../hooks/usePersistentState'
@@ -7,7 +7,7 @@ import { saveDiary, deleteDiary } from '../services/storage'
 import { audio } from '../services/audio'
 import { DESK_DEFAULT } from '../three/world'
 import { DESK } from '../three/set'
-import { CARE, COVERS, RIBBON, EMBLEM } from '../three/props'
+import { COVERS, RIBBON, EMBLEM } from '../three/props'
 import { DRINK } from './Kitchen'
 import Notebook from './Notebook'
 import Focus from './Focus'
@@ -17,7 +17,7 @@ const NAMES = { lamp: 'Lamp', mug: 'Mug', succulent: 'Succulent', pens: 'Pens', 
 const ORDER = ['lamp', 'succulent', 'pens', 'care', 'tape', 'candle', 'mug', 'pencil']
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
-export default function Desk({ onClose, diaries, refresh, care, toggleCare, served, setServed }) {
+export default function Desk({ onClose, diaries, refresh, served, setServed }) {
   const { world } = useWorld()
   const { key, reportError } = useApp()
   const [layout, setLayout] = useStoredState('desk-3d', DESK_DEFAULT, { onError: reportError })
@@ -87,9 +87,6 @@ export default function Desk({ onClose, diaries, refresh, care, toggleCare, serv
             }}><i className="cloth" style={{ background: COVERS[d.color] ?? COVERS.sage }} aria-hidden="true" />{d.title}</button></li>)}
             <li><button type="button" className="is-new" onClick={() => setForm({ title: '', color: 'sage', icon: 'moon', ribbon: 'rose', paper: 'lined' })}>New diary</button></li>
           </ul>
-          <h3>Today</h3>
-          <div className="checks">{CARE.map((c, i) => <Check key={c} checked={care.done.includes(i)} onChange={() => toggleCare(i)}>{c}</Check>)}</div>
-          <h3>On the desk</h3>
           <div className="row">
             <button type="button" className="btn" onClick={() => setFocus(true)}>Light the focus candle</button>
             {served && DRINK[served.kind] && <button type="button" className="btn" onClick={sip}>{DRINK[served.kind].verb}</button>}

@@ -158,11 +158,11 @@ export const PLACE = {
     const r = rng(12), some = (l, tilt = 0.12) => l.map(([x, z, s]) => [[x, ground(x, z) - 0.02, z], [r(-tilt, tilt), r(6.28), r(-tilt, tilt)], s * r(0.85, 1.15)])
     return Promise.all([
       // ferns where it is damp and shaded, flowers round the feet of the trees, clover by the path
-      many('fern', 'a', some([[-5.45, 7.5, 0.85], [-5.4, 12.6, 1], [13.9, 13.7, 0.95], [1.55, 14.95, 0.8], [-5.35, 3.4, 0.8]]), { out: true }), many('fern', 'b', some([[-5.5, 10.9, 0.9], [14.0, 9.9, 0.9], [0.4, 18.0, 0.85], [-4.6, 18.1, 1]]), { out: true }), many('fern', 'c', some([[-4.75, 6.3, 0.9], [12.6, 18, 1], [-5.3, 9.6, 1], [1.45, 8.95, 0.7]]), { out: true }),
+      many('fern', 'a', some([[-5.45, 7.5, 0.85], [13.9, 13.7, 0.95], [1.55, 14.95, 0.8], [-5.35, 3.4, 0.8]]), { out: true }), many('fern', 'b', some([[-5.5, 10.9, 0.9], [14.0, 9.9, 0.9], [0.4, 18.0, 0.85], [-4.6, 18.1, 1]]), { out: true }), many('fern', 'c', some([[-4.75, 6.3, 0.9], [12.6, 18, 1], [-5.3, 9.6, 1], [1.45, 8.95, 0.7]]), { out: true }),
       many('sorrel', 'body', some([[0.95, 4.2, 1.1], [-0.35, 5.3, 1], [-0.5, 7.2, 1.2], [1.1, 10.6, 1.1], [0.95, 12.1, 1], [-0.75, 9.6, 1.1], [1.55, 6.6, 1]], 0.04), { out: true }),
-      Promise.resolve(pail(M)).then((g) => (g.position.set(-5.17, 0.061, 1.27), (g.userData.loose = { id: 'pail', name: 'bucket', deep: true, metal: true, pail: true, level: true }), g)),
-      prop('trowel', { p: [-5.15, 0.7, 1.68], r: [0, 3.26, 0], out: true, loose: { id: 'trowel', name: 'trowel' } }), prop('garden-gloves', { p: [-5.17, 0.656, 1.31], r: [0, 4.89, 0], out: true, s: 0.92, loose: { id: 'gloves', name: 'gardening gloves' } }),
-      prop('broom', { p: [-5.27, 0.176, 0.95], r: [0, 3.26, 0], out: true }),
+      Promise.resolve(pail(M)).then((g) => (g.position.set(-5.3, 0.061, 12.79), (g.userData.loose = { id: 'pail', name: 'bucket', deep: true, metal: true, pail: true, level: true }), g)),
+      prop('trowel', { p: [-5.28, 0.7, 13.2], r: [0, 3.26, 0], out: true, loose: { id: 'trowel', name: 'trowel' } }), prop('garden-gloves', { p: [-5.3, 0.656, 12.83], r: [0, 4.89, 0], out: true, s: 0.92, loose: { id: 'gloves', name: 'gardening gloves' } }),
+      prop('broom', { p: [-5.4, 0.176, 12.47], r: [0, 3.26, 0], out: true }),
     ])
   },
 }

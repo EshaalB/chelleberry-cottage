@@ -24,7 +24,7 @@ export default function Bowl({ onClose }) {
     <Closeup shot="bowl" dim={0.3} label="Worry bowl" onClose={onClose} side={
       <>
         <h2>{burning ? 'Burning' : gone ? 'Gone' : 'Burn a worry'}</h2>
-        {burning ? <p role="status">Watch it go.</p> : gone ? <p role="status">{gone === 1 ? 'That one is ash.' : `All ${gone} are ash.`} If one comes back later, you can burn it again.</p> : <p>Write one down, fold it and drop it in. Add as many as you like, then light them. The words are gone once you fold the paper, and nothing is saved.</p>}
+        {burning ? <p role="status">Watch it go.</p> : gone ? <p role="status">{gone === 1 ? 'That one is ash.' : `All ${gone} are ash.`} If one comes back later, you can burn it again.</p> : <p>Write it, fold it, drop it in. Nothing is kept.</p>}
         {!burning && <>
           <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) fold()

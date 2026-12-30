@@ -59,7 +59,7 @@ function Home({ to, onLeave }) {
   const [panel, setPanel] = useState(null)
   const [decor, setDecor, ready] = useStoredState('decor-3d', null, { onError: reportError })
   const [served, setServed] = useLocalState('served', null)
-  const [care, setCare] = useLocalState('care', { date: today(), done: [] })
+  const [care] = useLocalState('care', { date: today(), done: [] })
   const [diaries, setDiaries] = useState([])
   const [style, setStyle] = useStoredState('style', null, { onError: reportError })
   const [house, setHouse, houseReady] = useStoredState('house', null, { onError: reportError })
@@ -142,7 +142,6 @@ function Home({ to, onLeave }) {
   const now = care.date === today() ? { ...care, done: care.done.filter((x) => typeof x === 'number') } : { date: today(), done: [] }
   const ticks = now.done.join()
   useEffect(() => { world?.setCare(ticks ? ticks.split(',').map(Number) : []) }, [world, ticks])
-  const toggleCare = (i) => setCare({ date: today(), done: now.done.includes(i) ? now.done.filter((x) => x !== i) : [...now.done, i] })
 
   // leaving: nothing personal stays on show outside
   useEffect(() => () => {
@@ -201,7 +200,7 @@ function Home({ to, onLeave }) {
           {scene === 'photo' && <Photo {...p} />}
           {scene === 'doll' && <DollView {...p} first={picked} setDecor={setDecor} />}
           {scene === 'desk' && !key && <DeskShut onClose={leaveDesk} />}
-          {scene === 'desk' && key && <Desk onClose={leaveDesk} diaries={diaries} refresh={refresh} care={now} toggleCare={toggleCare} served={onDesk(served)} setServed={setServed} />}
+          {scene === 'desk' && key && <Desk onClose={leaveDesk} diaries={diaries} refresh={refresh} served={onDesk(served)} setServed={setServed} />}
           {scene === 'mat' && <Mat {...p} />}
           {scene === 'alarm' && <Alarm {...p} />}
           {scene === 'window' && <Window {...p} />}

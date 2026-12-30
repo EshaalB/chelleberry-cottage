@@ -926,7 +926,7 @@ export class World {
       // it still has to throw its shadow there: those are drawn first, through a camera that sees nothing
       if (stale && hid[s.id]) { for (const g of hid[s.id]) g.visible = true; r.render(this.rooms[s.id].scene, NOWHERE); for (const g of hid[s.id]) g.visible = false }
       this.#own(s.id, !D.out)
-      if (s.id === 'garden') { const hid = (id) => !s.slide && (this.shut || !this.rooms[id]?.ready); this.sash.visible = hid('living'); for (const q of this.panes) q.visible = hid(q.userData.room) }
+      if (s.id === 'garden') { const hid = (id) => !s.slide && ((this.shut && id !== 'hall') /* the hall is built before you can start: no curtain over the front door */ || !this.rooms[id]?.ready); this.sash.visible = hid('living'); for (const q of this.panes) q.visible = hid(q.userData.room) }
       const back = this.#slid(s); keep.value.set(...(D.out && !back && ROOMS[s.id].out ? D.yard(s.id) : [-1e3, -1e3, 1e3, 1e3])); cut.value = D.out && !ROOMS[s.id].out ? D.cut : 99; const F = this.rooms[s.id].scene.fog, fd = F.density; if (D.out) F.density = fd * 0.3
       const wide = part && this.#narrow(box, W, H); if (part) { rt.viewport.set(...box); r.setRenderTarget(rt); inkFor(this.w, (this.h * box[3]) / H) }
       r.render(this.rooms[s.id].scene, this.cam); F.density = fd; back?.(); if (part) { wide(); rt.viewport.set(0, 0, W, H); inkFor(this.w, this.h) }
@@ -1151,10 +1151,10 @@ export class World {
     if (this.turning && this.hands.held) { this.turning = 2; return this.hands.turn(-dx * k * 3, dy * k * 3) }
     { const A = this.body.act; if (A?.kind === 'stroke' && A.t > 0.8) { A.hand = clamp((this.lookedAt > performance.now() - 1200 ? A.hand : A.u0) - dx * 0.0035, 0, 0.98); this.lookedAt = performance.now(); A.end = Math.max(A.end, A.t + 3); return this.wake() } } // your hand, not your head
     const m = this.me, off = () => { const d = m.yaw - (this.body.yaw ?? m.yaw); return Math.atan2(Math.sin(d), Math.cos(d)) }, on = this.opt.body !== false
-    let d = dx * k; if (this.seat && on) { const o = off(); if (Math.abs(o + d) > 1.85 && Math.sign(d) === Math.sign(o)) d = Math.max(0, 1.85 - Math.abs(o)) * Math.sign(d) } // sitting, a neck goes only so far round
+    let d = dx * k; if (this.seat && on) { const o = off(), far = this.seat === SEATS.bed ? 1.2 : 1.85; if (Math.abs(o + d) > far && Math.sign(d) === Math.sign(o)) d = Math.max(0, far - Math.abs(o)) * Math.sign(d) } // sitting, a neck goes only so far round; in bed less, or your head is in the pillow
     m.yaw += d
     // and only so far down: the lower edge of what you see comes to just behind your own feet, less when you look over a shoulder
-    const low = on && this.seat === SEATS.bed ? 0.42 : on ? clamp(1.75 - (this.cam.fov * Math.PI) / 360, 0.96, 1.3) * (1 - 0.6 * clamp((Math.abs(off()) - 1.1) / 0.9, 0, 1)) : 1.45
+    const low = on && this.seat === SEATS.bed ? 0.42 * (1 - clamp((Math.abs(off()) - 0.4) / 0.6, 0, 1)) : on ? clamp(1.75 - (this.cam.fov * Math.PI) / 360, 0.96, 1.3) * (1 - 0.6 * clamp((Math.abs(off()) - 1.1) / 0.9, 0, 1)) : 1.45
     m.pitch = clamp(m.pitch + dy * k, -low, 1.4)
     this.lookedAt = performance.now()
     this.wake()

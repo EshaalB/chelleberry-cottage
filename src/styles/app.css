@@ -279,25 +279,12 @@ kbd { font: 700 14px/1 var(--sans); min-width: 24px; height: 24px; padding: 0 6p
 .lids.is-shut i { transform: none; }
 .look { position: absolute; inset: 0; cursor: grab; touch-action: none; }
 .recipes { display: grid; gap: 10px; width: 100%; max-width: 960px; margin: 0 auto; min-width: 0; grid-template-columns: minmax(0, 1fr); }
-.carousel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.more { display: flex; justify-content: space-between; }
-.more .btn { padding: 0 14px; gap: 6px; }
-.more .btn:disabled { visibility: hidden; }
-.dishes { min-width: 0; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pan-y; }
-.dish { flex: 0 0 calc((100% - 28px) / 3); min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; margin-top: 34px; padding: 0 14px 14px; border-radius: 16px; background: var(--page); color: #43302e; }
-.dish svg { width: 100%; height: 112px; margin-top: -34px; filter: drop-shadow(0 4px 5px rgb(40 24 20 / .3)); }
-.dish h3 { font: 700 18px/1.25 var(--sans); }
-.dish ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.dish li { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #c9d6a8; }
-.dish li:nth-child(2) { background: #efdcd8; }
-.dish li:nth-child(3) { background: #f4d9a0; }
-.dish p { font-size: 13px; line-height: 1.4; }
-.dish footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
-.dish footer span { display: grid; font-size: 20px; font-weight: 700; line-height: 1.1; }
-.dish footer small { font-size: 12px; font-weight: 500; }
-.dish footer .btn { padding: 0 12px; }
-@media (max-width: 700px) { .recipes .row { gap: 6px; } .recipes .row .btn { padding: 0 11px; font-size: 15px; } .dishes { gap: 10px; } .dish { flex-basis: calc((100% - 10px) / 2); padding: 0 10px 10px; } .dish h3 { font-size: 16px; } .dish footer .btn { width: 100%; justify-content: center; } }
-@media (max-height: 480px) { .recipes { gap: 4px; } .recipes > p { display: none; } .dish { margin-top: 18px; gap: 4px; padding: 0 12px 8px; } .dish svg { height: 46px; margin-top: -18px; } .dish h3 { font-size: 16px; } .dish p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .dish footer small { display: none; } }
+.dishgrid { display: grid; grid-auto-rows: max-content; align-content: start; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; max-height: 36dvh; overflow-y: auto; padding: 4px; }
+.dishtile { height: auto; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 6px; line-height: 1.2; }
+.dishtile svg { width: 100%; height: 54px; }
+.dishtile b { font-size: 14px; }
+.dishtile small { font-size: 12px; opacity: 0.75; }
+@media (max-height: 480px) { .recipes > p { display: none; } .dishtile svg { height: 34px; } }
 .own { width: 32px; height: 32px; border-radius: 50%; }
 .own { position: relative; overflow: hidden; border: 1px solid var(--faint); background: conic-gradient(#a8665f, #b98f45, #6d7452, #4f6d73, #6b4a5e, #a8665f); }
 .own input { position: absolute; inset: -8px; width: 60px; height: 60px; opacity: 0; cursor: pointer; }
@@ -626,30 +613,11 @@ body:has(.gset) .toasts { bottom: 20px; } body:has(.shop) .toasts { top: 24px; b
 }
 .btn.is-theme { gap: 10px; min-height: 48px; } .btn.is-theme i { width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px var(--page); }
 
-/* Touch browser controls sit outside the centre of the scene. */
-.thumb-context {
-  display: grid;
-  justify-items: end;
-  gap: 5px;
-  width: min(190px, calc(100vw - 152px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-  max-height: min(28dvh, 144px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 2px;
-  pointer-events: auto;
-}
-.thumb-context .btn { min-height: 44px; width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 @media (pointer: coarse) {
   .thumb { gap: 6px; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
   .thumb-row { gap: 6px; }
   .stick { left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 94px; height: 94px; }
   .prompt.is-hint { top: auto; bottom: calc(118px + env(safe-area-inset-bottom)); left: calc(12px + env(safe-area-inset-left)); max-width: min(140px, 38vw); margin: 0; transform: none; text-align: left; }
-  body:has(.thumb-context) .line { opacity: 0; }
-}
-@media (pointer: coarse) and (max-height: 480px) {
-  .thumb { grid-template-columns: auto auto; align-items: end; }
-  .thumb-context { grid-row: span 2; align-self: end; max-height: 38dvh; }
-  .thumb-row { grid-column: 2; }
 }
 
 /* the house from above */

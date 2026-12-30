@@ -23,7 +23,6 @@ export default function Seeds({ plant, hours, grown, onSow, onClear, onClose }) 
       ) : (
         <>
           <h2>What shall go in here?</h2>
-          <p>Pick one to put in the soil. The time is how long it takes to grow.</p>
           <ul>{SEEDS.map(([c, name, col], i) => <li key={c}><button type="button" autoFocus={!i} onClick={() => onSow(c)} style={{ '--seed': col }}><kbd>{i + 1}</kbd><b>{name}</b><small>{long(HOURS[c]).replace('in about ', '')}</small></button></li>)}</ul>
           <button type="button" className="btn" onClick={onClose}>Not now</button>
         </>

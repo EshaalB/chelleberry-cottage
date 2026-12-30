@@ -223,8 +223,8 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       {opt.dot && !free && (held || coarse || pads.on) && !still && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
       {coarse && world && !still && <Stick world={world} onUse={() => setWalked(true)} />}
       {fps !== null && <output className="fps" aria-hidden="true">{fps}</output>}
-      {coarse && !still && !free && world && !sheet && <Thumb world={world} near={near} more={more} name={name} use={use} />}
-      {!coarse && opt.hints && !sheet && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
+      {coarse && !still && !free && world && !sheet && <Thumb world={world} near={near} name={name} use={use} />}
+      {opt.hints && !sheet && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
       {opt.hints && !sheet && !free && !still && world && !near && !more.length && !world.hands.held && (ask && !pads.on ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : pads.on ? `Left stick to walk, right stick to look, ${keys.name('use')} to use or pick up.` : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
       {!free && !still && !sheet && opt.hud !== 'off' && <p key={place} className="place" aria-hidden="true">{ROOMS[place].name}</p>}
       {!free && !still && !sheet && (coarse || opt.hud !== 'off') && <Hud onPanel={onPanel} coarse={coarse} />}
@@ -289,16 +289,13 @@ function Hud({ onPanel, coarse }) {
 
 /** Small people, so it is plain which button does what. */
 const Body = ({ d, x, y }) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx={x} cy={y} r="2.1" fill="currentColor" stroke="none" /><path d={d} /></svg>
-/** Everything the right thumb does, always in the same place and only as pictures. What they would do is written on the thing itself (Actions). */
-function Thumb({ world, near, more, name, use }) {
+/** Everything the right thumb does, always in the same place and only as pictures. What they would do is written on the thing itself (Actions), and can be tapped there too. */
+function Thumb({ world, near, name, use }) {
   return (
     <div className="thumb" role="group" aria-label="Touch actions">
-      {(near || more.length > 0) && <div className="thumb-context">
-        {near && <button type="button" className="btn primary" onClick={() => use(near)}>{name(near)}</button>}
-        {more.map(t => <button key={t.label} type="button" className="btn" onClick={() => use(t)}>{t.label}</button>)}
-      </div>}
       {world.hands.movable && <div className="thumb-row">{[['Throw', 'paper-plane-tilt', () => world.hands.throw(0.4)], ['Turn', 'arrows-clockwise', () => world.hands.nudge()], ['Tip over', 'arrows-left-right', () => world.hands.flip()]].map(([t, icon, fn]) => <button key={t} type="button" className="tap" aria-label={t} onClick={fn}><Icon name={icon} /></button>)}</div>}
       <div className="thumb-row">
+        {near && <button type="button" className="tap is-use" aria-label={name(near)} onClick={() => use(near)}><Icon name="hand-pointing" /></button>}
         <button type="button" className="tap" aria-label="Crouch" aria-pressed={world.low} onClick={() => world.crouch()}><Body x={8.6} y={8.2} d="M8.2 12.2c-2 1.6-2.4 3.6-1.4 5h4.6v4M6.8 17.2l-2 4M9 12.4l3.6 2.4M19 7v7m-2.6-2.4L19 14.2l2.6-2.6" /></button>
         <button type="button" className="tap" aria-label="Jump" onClick={() => world.jump()}><Body x={9} y={4.4} d="M9 8.2v5.4M9 8.8 4.6 6.6M9 8.8l4-2.6M9 13.6l-4 1.2.4 3.6M9 13.6l3 2.6-1.8 3M19.4 14V7m-2.6 2.6 2.6-2.6L22 9.6" /></button>
       </div>

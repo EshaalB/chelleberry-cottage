@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { DishArt } from './dishArt'
 import { coinsFor, money, usePurse } from '../services/purse'
 import { Closeup } from './Shell'
@@ -30,36 +29,7 @@ const TABS = [['Drinks', ['q:tea', 'q:matcha', 'q:lemon', 'q:cocoa', 'h:chai', '
 const WORD = { tea: 'tea leaves', mince: 'minced beef', spice: 'spices', corn: 'sweetcorn', mangoes: 'mango', carrots: 'carrot', peppers: 'pepper', tomatoes: 'tomato', egg: 'egg' }
 const MANY = { tomatoes: 'tomatoes', egg: 'eggs' }
 const listed = (need) => need.map(([k, n]) => (n > 1 ? `${n} ${MANY[k] ?? k}` : WORD[k] ?? k)).join(', ')
-// three words for each dish. 'q:soup' is the vegetable soup made at the counter, 'h:soup' the carrot and lentil one
-const TRAITS = { 'q:tea': ['Warm', 'Floral', 'Calming'], 'q:matcha': ['Warm', 'Earthy', 'Fresh'], 'q:lemon': ['Cool', 'Zesty', 'Light'], 'q:cocoa': ['Warm', 'Sweet', 'Cosy'], 'h:chai': ['Warm', 'Spiced', 'Desi'], 'b:lassi': ['Cold', 'Creamy', 'Desi'], 'b:dateshake': ['Cold', 'Sweet', 'Filling'], 'b:berryshake': ['Cold', 'Fruity', 'Fresh'], 'q:soup': ['Warm', 'Veggie', 'Light'], 'q:ramen': ['Warm', 'Savoury', 'Filling'], 'h:tomato': ['Warm', 'Tangy', 'Light'], 'h:corn': ['Warm', 'Hearty', 'Mild'], 'h:soup': ['Warm', 'Veggie', 'Hearty'], 'h:qeema': ['Savoury', 'Spiced', 'Desi'], 'h:karahi': ['Spicy', 'Hearty', 'Desi'], 'h:daal': ['Comfort', 'Veggie', 'Desi'], 'h:biryani': ['Spiced', 'Filling', 'Desi'], 'h:rice': ['Veggie', 'Mild', 'Filling'], 'h:fry': ['Veggie', 'Quick', 'Light'], 'q:salad': ['Fresh', 'Crunchy', 'Light'], 'q:yogurt': ['Cool', 'Fruity', 'Quick'], 'h:eggs': ['Quick', 'Simple', 'Filling'] }
 
-/** A row of cards that slides sideways: by its arrows, a swipe, the wheel or Tab. */
-function Cards({ cards }) {
-  const row = useRef(null)
-  const [end, setEnd] = useState([true, true])
-  const look = () => { const r = row.current; if (r) setEnd([r.scrollLeft < 4, r.scrollLeft > r.scrollWidth - r.clientWidth - 4]) }
-  useEffect(() => { const r = row.current; r.scrollLeft = 0; look(); const o = new ResizeObserver(look); o.observe(r); return () => o.disconnect() }, [cards[0]?.key])
-  const slide = (way) => { audio.play('paper'); row.current.scrollBy({ left: way * (row.current.clientWidth + parseFloat(getComputedStyle(row.current).columnGap)), behavior: 'smooth' }) }
-  return (
-    <div className="carousel">
-      <div className="dishes" ref={row} onScroll={look}>
-        {cards.map((c) => (
-          <article key={c.key} className="dish">
-            <DishArt id={c.art} />
-            <h3>{c.name}</h3>
-            <ul>{TRAITS[c.key].map((t) => <li key={t}>{t}</li>)}</ul>
-            <p>Made with {c.with}.</p>
-            <footer><span><small>Earn</small>{money(c.coins)}</span><button type="button" className="btn primary" aria-label={`Make ${c.name}`} onClick={c.pick}>Make this</button></footer>
-          </article>
-        ))}
-      </div>
-      {!(end[0] && end[1]) && <div className="more">
-        <button type="button" className="btn" disabled={end[0]} onClick={() => slide(-1)}><ChevronLeft size={20} /> Previous</button>
-        <button type="button" className="btn" disabled={end[1]} onClick={() => slide(1)}>View more <ChevronRight size={20} /></button>
-      </div>}
-    </div>
-  )
-}
 export default function Kitchen({ onClose, setServed, onSit }) {
   const { world } = useWorld()
   const [kind, setKind] = useState(null)
@@ -99,8 +69,8 @@ export default function Kitchen({ onClose, setServed, onSit }) {
     <Closeup shot="kitchen" dim={0.6} label="Recipes" onClose={onClose} strip={
       !d ? <div className="recipes">
         <div className="row">{TABS.map(([t], i) => <button key={t} type="button" className="btn" aria-pressed={tab === i} onClick={() => { audio.play('paper'); setTab(i) }}>{t}</button>)}{world?.recipe.now && <button type="button" className="btn" onClick={() => { world.recipe.stop(); onClose() }}>Put the recipe away</button>}</div>
-        <Cards cards={cards} />
-        <p className="note">{paid ? 'Today’s dish money is already in your purse.' : 'The first dish you make today earns its money. It is play money for the furniture shop.'}</p>
+        <div className="dishgrid">{cards.map((c) => <button key={c.key} type="button" className="btn dishtile" aria-label={`Make ${c.name}`} title={`Made with ${c.with}`} onClick={c.pick}><DishArt id={c.art} /><b>{c.name}</b><small>{money(c.coins)}</small></button>)}</div>
+        <p className="note">{paid ? 'Today’s dish money is in your purse.' : 'Your first dish today earns play money.'}</p>
       </div>
         : step < 3 ? <><p role="status">{d.name}, step {step + 1} of 3 <span className="note">{d.with}</span></p><div className="row"><button type="button" className="btn primary" disabled={busy} onClick={go}>{d.steps[step]}</button><button type="button" className="btn" disabled={busy} onClick={again}>Make something else</button></div></>
           : <><p role="status">{d.name}, ready</p><div className="row"><button type="button" className="btn primary" onClick={() => take(world ? 'hand' : 'desk')}>Take it with you</button><button type="button" className="btn" onClick={() => take('table')}>Sit at the table with it</button><button type="button" className="btn" onClick={again}>Make something else</button></div></>
