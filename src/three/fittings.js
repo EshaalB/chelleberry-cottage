@@ -10,12 +10,12 @@ export const kit = (M, fn, o) => { const K = new Kit(M); fn(K); return K.build(o
 export const part = (g, set, opts = {}) => { set(0); return { sec: 0.55, live: true, ...opts, g, set, k: 0 } }
 
 /** A framed cupboard front, x from 0 to w, y from 0 to h, face at z = 0. */
-export function front(K, w, h, col, { x = 0, y = 0, z = 0, f = 0.05, knob, pull } = {}) {
+export function front(K, w, h, col, { x = 0, y = 0, z = 0, f = 0.05, knob, pull, mat = 'painted', panel = mat } = {}) {
   const g = 0.003, W = w - g * 2, H = h - g * 2, cx = x + w / 2, cy = y + h / 2
-  K.add(box(W - f, H - f, 0.01, { r: 0.001 }), 'painted', col, { p: [cx, cy, z - 0.013] })
+  K.add(box(W - f, H - f, 0.01, { r: 0.001 }), panel, col, { p: [cx, cy, z - 0.013] })
   for (const s of [-1, 1]) {
-    K.add(box(f, H, 0.02, { r: 0.0012, seg: 1, grain: 'y' }), 'painted', col, { p: [cx + s * (W / 2 - f / 2), cy, z - 0.01] })
-    K.add(box(W - f * 2, f, 0.02, { r: 0.0012, seg: 1 }), 'painted', col, { p: [cx, cy + s * (H / 2 - f / 2), z - 0.01] })
+    K.add(box(f, H, 0.02, { r: 0.0012, seg: 1, grain: 'y' }), mat, col, { p: [cx + s * (W / 2 - f / 2), cy, z - 0.01] })
+    K.add(box(W - f * 2, f, 0.02, { r: 0.0012, seg: 1 }), mat, col, { p: [cx, cy + s * (H / 2 - f / 2), z - 0.01] })
   }
   if (knob) K.add(lathe([[0, 0], [0.007, 0], [0.006, 0.01], [0.013, 0.019], [0, 0.026]], { seg: 16 }), 'brass', '#96764a', { p: [x + knob[0], y + knob[1], z], r: [PI / 2, 0, 0] })
   if (pull) K.add(new THREE.SphereGeometry(0.03, 18, 9, 0, PI, 0, PI / 2), 'brass', '#96764a', { p: [cx, cy, z], s: [1.2, 0.8, 0.75] })

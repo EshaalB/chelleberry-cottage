@@ -25,11 +25,13 @@ export const COOK = {
   // for the teapan: these need water under them
   tea: { n: 46, sec: 12, brew: true, name: 'tea leaves', col: ['#2e1a10', '#4a2410', '#1c100a'], piece: (r) => new THREE.SphereGeometry(r(0.0014, 0.0024), 5, 4).scale(1.6, 0.6, 1) }, sugar: { n: 0, sec: 4, brew: true, name: 'sugar', col: ['#ffffff', '#ffffff', '#6a3a1a'] }, milk: { n: 0, sec: 9, brew: true, name: 'milk', col: ['#f3eee2', '#f3eee2', '#8a6a4a'] },
   ice: { n: 4, cold: true, name: 'ice', col: ['#e4f0f4', '#e4f0f4', '#e4f0f4'], piece: () => box(0.02, 0.018, 0.02, { r: 0.004, seg: 2 }) },
+  crushed: { n: 30, cold: true, name: 'crushed ice', col: ['#e4f0f4', '#e4f0f4', '#e4f0f4'], piece: (r) => new THREE.IcosahedronGeometry(r(0.004, 0.0065), 0) }, crisps: { n: 16, cold: true, sec: 5, name: 'crisps', col: ['#f2c552', '#e0a838', '#5a3514'], piece: (r) => new THREE.SphereGeometry(r(0.012, 0.016), 10, 4, 0, PI * 2, 0, 0.8).scale(1.2, 0.8, 0.9) }, biscuits: { n: 4, cold: true, sec: 9, name: 'biscuits', col: ['#d19a55', '#b97a36', '#3e2612'], piece: () => cyl(0.018, 0.018, 0.005, 22) },
+  noodles: { n: 46, sec: 9, name: 'noodles', col: ['#f0d58c', '#f3dc9c', '#5a3c1c'], piece: (r) => tube([0, 1, 2, 3, 4].map((i) => [(i - 2) * 0.011, 0.003 * Math.sin(i * 2.6 + r(3)), 0.006 * Math.cos(i * 2.4 + r(3))]), 0.0015, { seg: 14, rs: 5 }) },
   rice: { n: 60, sec: 20, name: 'rice', col: ['#e4dcc6', '#f6f1e4', '#5a4022'], piece: () => new THREE.SphereGeometry(0.0034, 6, 4).scale(2, 0.8, 0.8) }, lentils: { n: 44, sec: 18, name: 'lentils', col: ['#c4622a', '#d08a3e', '#4a2812'], piece: () => new THREE.SphereGeometry(0.0042, 7, 4).scale(1, 0.45, 1) }, pasta: { n: 16, sec: 20, name: 'pasta', col: ['#e6c47a', '#f0dcaa', '#5a3c1c'], piece: () => tube([[-0.011, 0, 0], [-0.004, 0.003, 0], [0.004, -0.003, 0], [0.011, 0, 0]], 0.0038, { seg: 10, rs: 7 }) }, oats: { n: 40, sec: 14, name: 'oats', col: ['#e0cfa6', '#d8c090', '#54381c'], piece: () => new THREE.SphereGeometry(0.005, 7, 4).scale(1.2, 0.3, 1) },
   lettuce: { n: 8, sec: 6, name: 'lettuce', col: ['#8fb95c', '#587a34', '#2f3414'], piece: (r) => leaf(r(0.026, 0.036), 0.02, { nu: 4, nv: 5, droop: 0.5, cup: 0.6 }) },
 }
 export const MOST = 5
-const dry = new Set(['rice', 'pasta', 'oats', 'egg', 'mince', 'biryani', 'qeema', 'karahi'])
+const dry = new Set(['rice', 'pasta', 'noodles', 'oats', 'egg', 'mince', 'biryani', 'qeema', 'karahi'])
 /** What these have turned into, now that they are all cooked: a dish of its own, or nothing. */
 export function becomes(list, wet) {
   const has = (...ks) => ks.every((k) => list.some(([q]) => q === k))

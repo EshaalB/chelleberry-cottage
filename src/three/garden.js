@@ -134,11 +134,11 @@ export function* gardenSet(K) {
     K.add(rock(i + 100, { size: [s, s * r(0.6, 0.85), s * r(0.7, 1)], n: s > 0.1 ? 12 : 7, moss: r(0.25, 0.85), sunk: 0 }), 'stone', '#fff', { p: [x, ground(x, z) + s * 0.16, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
   // the back of the house: grey render over a slate foot, with the door you came out of
-  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 5.9, x1: 7.1, y0: WINDOWS.table.y0, y1: WINDOWS.table.y1 }, { x0: 3.54, x1: 4.46, y0: 0, y1: 2.08 }, /* the door */ { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }, { ...WINDOWS.back, x0: WINDOWS.back.x0 + 6.5, x1: WINDOWS.back.x1 + 6.5 }], { col: '#e8ccd6', bmat: 'slate', bcol: '#dcd0d8', trimCol: '#8d8b84', tall: 0.9 }))
+  K.at({ p: [-6.5, 0, 0] }, () => wall(K, 13, 3.4, [{ x0: 3.54, x1: 4.46, y0: 0, y1: 2.08 }, /* the door */ { x0: 8.02, x1: 9.08, y0: 1.14, y1: 2.12 }, { ...WINDOWS.back, x0: WINDOWS.back.x0 + 6.5, x1: WINDOWS.back.x1 + 6.5 }], { col: '#e8ccd6', bmat: 'slate', bcol: '#dcd0d8', trimCol: '#8d8b84', tall: 0.9 }))
   yield
   for (const x of [-3.01, -1.99]) K.add(box(0.1, 2.16, 0.1, { r: 0.008 }), 'wood', FRAME, { p: [x, 1.08, 0.02] })
   K.add(box(1.14, 0.11, 0.14, { r: 0.008 }), 'wood', FRAME, { p: [-2.5, 2.14, 0.03] })
-  for (const [x, w, y] of [[2.05, 1.24, WINDOWS.kitchen.y0], [0, 1.38, WINDOWS.table.y0]]) K.add(box(w, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [x, y - 0.04, 0.06] }).add(box(w, 0.1, 0.06, { r: 0.006 }), 'wood', FRAME, { p: [x, 2.17, 0.03] })
+  for (const [x, w, y] of [[2.05, 1.24, WINDOWS.kitchen.y0]]) K.add(box(w, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [x, y - 0.04, 0.06] }).add(box(w, 0.1, 0.06, { r: 0.006 }), 'wood', FRAME, { p: [x, 2.17, 0.03] })
   { const { x0: a, x1: b, y0: c, y1: d } = WINDOWS.back, m = (a + b) / 2, w = b - a
     K.add(box(w + 0.18, 0.08, 0.16, { r: 0.008 }), 'slab', '#fff', { p: [m, c - 0.04, 0.06] }); K.add(box(w + 0.18, 0.1, 0.06, { r: 0.006 }), 'wood', FRAME, { p: [m, d + 0.05, 0.03] }) }
   K.add(box(13, 0.12, 0.3, { r: 0.02 }), 'painted', '#5b574f', { p: [0, 3.42, 0.12] })
@@ -379,7 +379,7 @@ export function panes() {
     q.fillStyle = '#5d5146'; q.fillRect(0, 0, 256, 272); q.fillStyle = '#74685a'; q.fillRect(0, 0, 256, 60)
     for (let x = 0; x < 256; x += 2) { const k = Math.sin(x * 0.23) * 0.5 + Math.sin(x * 0.61) * 0.2; q.fillStyle = `hsl(36 34% ${72 + k * 9}%)`; q.fillRect(x, 0, 2, 272) }
   }), mat = new THREE.MeshStandardMaterial({ map, roughness: 0.9 }), D = DOORS.back, [dx] = toLocal('garden', D.mid[0], D.mid[1])
-  return [['living', WINDOWS.back], ['kitchen', worldWindow('kitchen')], ['kitchen', worldWindow('table')], ['hall', { x0: dx - D.w / 2, x1: dx + D.w / 2, y0: 0.02, y1: D.h }]].map(([room, { x0, x1, y0, y1 }]) => {
+  return [['living', WINDOWS.back], ['kitchen', worldWindow('kitchen')], ['hall', { x0: dx - D.w / 2, x1: dx + D.w / 2, y0: 0.02, y1: D.h }]].map(([room, { x0, x1, y0, y1 }]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.11); m.userData = { room, moves: true, air: true }; return m
   })
 }

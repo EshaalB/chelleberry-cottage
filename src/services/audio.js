@@ -29,14 +29,19 @@ const REC = {
 const STEPS = { wood: ['wood', 0.5], rug: ['carpet', 0.5], tile: ['stone', 0.34], stone: ['stone', 0.42], grass: ['grass', 0.4] }
 
 const VOICES = new Set(['meow', 'mew', 'trill', 'purr', 'bark', 'whine', 'pant', 'sniff', 'thump-foot'])
-const DEFAULTS = { master: 0.7, sfx: 0.8, pets: 0.8, steps: 0.6, rain: 0.6, fire: 0.6, wind: 0.5, clock: 0.35, brown: 0.35, birds: 0.4, crickets: 0.4, muted: false }
+const DEFAULTS = { master: 0.65, sfx: 0.6, pets: 0.6, steps: 0.42, rain: 0.45, fire: 0.5, wind: 0.25, clock: 0.22, brown: 0.35, birds: 0.3, crickets: 0.25, muted: false }
+// what they were before everything was made softer: a level still at one of these was never chosen, so it moves with the rest
+const LOUD = { master: 0.7, sfx: 0.8, pets: 0.8, steps: 0.6, rain: 0.6, fire: 0.6, wind: 0.5, clock: 0.35, birds: 0.4, crickets: 0.4 }
+const levels = ({ v, ...was } = {}) => ({ ...DEFAULTS, ...(v === 2 ? was : Object.fromEntries(Object.entries(was).filter(([k, x]) => x !== LOUD[k]))), v: 2 })
+/** How each recording is voiced: how fast it runs (lower is deeper and heavier), where its top is rolled off in Hz, and how loud. The thin bright ones come down most. */
+const TONE = { tin: [0.8, 3000, 0.7], metal: [0.78, 2800, 0.7], plate: [0.86, 3600, 0.75], glass: [0.9, 4400, 0.75], smash: [0.9, 4600, 0.7], pot: [0.84, 2800, 0.7], coins: [0.88, 4200, 0.6], latch: [0.86, 3000, 0.7], shut: [0.9, 2600, 0.75], click: [0.84, 3200, 0.65], creak: [0.84, 1900, 0.6], tapwood: [0.88, 2600, 0.8], knock: [0.9, 2400, 0.8], chop: [0.88, 2800, 0.75], slice: [0.92, 4200, 0.7], crunch: [0.88, 3600, 0.65], slurp: [0.92, 3800, 0.6], wood: [0.88, 2400, 0.85], thump: [0.92, 1600, 0.6], flop: [0.92, 2200, 0.75], stone: [0.88, 2600, 0.85], grass: [0.9, 4000, 0.8], page: [0.94, 5000, 0.75], cloth: [0.92, 4000, 0.8], pencil: [0.94, 4200, 0.7] }, PLAINLY = [0.94, 4200, 0.85]
 const EXTRAS = ['rain', 'brown', 'birds', 'crickets'] // ones you can leave playing wherever you are
 const FLOOR = { wood: [820, 0.06, 0.05, 150, 0.32], rug: [380, 0.03, 0.07, 95, 0.2], tile: [2000, 0.05, 0.03, 210, 0.2], stone: [1600, 0.05, 0.04, 170, 0.24], grass: [3000, 0.035, 0.13, 90, 0.08] }
 
 class AudioEngine {
   constructor() {
     this.ctx = null
-    this.levels = { ...DEFAULTS, ...settings.get('audio', {}) }
+    this.levels = levels(settings.get('audio', {}))
     this.active = {}; this.air_ = {}; this.buffers = {}; this.listeners = new Set()
     document.addEventListener('visibilitychange', () => this.#onVisibility())
   }
@@ -58,10 +63,11 @@ class AudioEngine {
         g.connect(this.master)
       }
       // every short sound goes through one small desk: a little more body, less hiss, never a sudden peak. Then the room answers it
-      const low = this.#filter('lowshelf', 190), high = this.#filter('highshelf', 4800), even = this.ctx.createDynamicsCompressor(); low.gain.value = 2.5; high.gain.value = -5
-      even.threshold.value = -22; even.ratio.value = 3; even.attack.value = 0.004; even.release.value = 0.18
-      this.desk = low; low.connect(high).connect(even).connect(this.master); this.rooms = {}
-      for (const [n, sec, dark] of [['room', 0.42, 2600], ['tiles', 1.1, 5200]]) { const c = this.ctx.createConvolver(), g = this.ctx.createGain(); c.buffer = this.#echo(sec, dark); g.gain.value = 0; even.connect(c).connect(g).connect(this.master); this.rooms[n] = g }
+      const low = this.#filter('lowshelf', 200), high = this.#filter('highshelf', 3600), even = this.ctx.createDynamicsCompressor(); low.gain.value = 3.5; high.gain.value = -7
+      even.threshold.value = -28; even.knee.value = 24; even.ratio.value = 2.5; even.attack.value = 0.008; even.release.value = 0.35 // slow to let go, or a row of small sounds pumps
+      this.desk = low; const calm = this.ctx.createGain(); calm.gain.value = 0.62 // the compressor lifts everything back up by itself; this takes that off again
+      low.connect(high).connect(even).connect(calm).connect(this.master); this.rooms = {}
+      for (const [n, sec, dark] of [['room', 0.42, 2600], ['tiles', 1.1, 5200]]) { const c = this.ctx.createConvolver(), g = this.ctx.createGain(); c.buffer = this.#echo(sec, dark); g.gain.value = 0; calm.connect(c).connect(g).connect(this.master); this.rooms[n] = g }
       for (const n of ['sfx', 'pets', 'steps']) { this.bus[n].disconnect(); this.bus[n].connect(this.desk) }
       this.#applyLevels()
     }
@@ -84,7 +90,7 @@ class AudioEngine {
     for (const [n, g] of Object.entries(this.bus)) g.gain.setTargetAtTime(this.levels[n], t, 0.1)
   }
   setLevel(name, value) { this.levels[name] = value; this.#applyLevels(); this.#emit() }
-  reset() { this.levels = { ...DEFAULTS }; this.stopAllAmbient(); this.#applyLevels(); this.#emit() }
+  reset() { this.levels = levels(); this.stopAllAmbient(); this.#applyLevels(); this.#emit() }
   toggleMute() { this.levels.muted = !this.levels.muted; this.#applyLevels(); this.#emit() }
   #onVisibility() {
     if (!this.ctx) return
@@ -102,8 +108,8 @@ class AudioEngine {
   }
   #clip(out, name, gain = 1, when = 0, rate = 1) {
     const list = CLIPS[name]; let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === this.last?.[name]) i = (i + 1) % list.length; (this.last ??= {})[name] = i // never the same one twice running
-    const [at, len] = list[i], s = this.ctx.createBufferSource(), g = this.ctx.createGain(), f = this.#filter('lowpass', 5200 + Math.random() * 7000, 0.4); s.buffer = this.pack; s.playbackRate.value = rate * (0.91 + Math.random() * 0.18); g.gain.value = gain * (0.78 + Math.random() * 0.4) // no two alike: higher or lower, brighter or duller, nearer or further
-    s.connect(f).connect(g).connect(out); s.start(this.ctx.currentTime + when, this.mark + at, len); s.onended = () => [s, f, g].forEach((n) => n.disconnect())
+    const [at, len] = list[i], [slow, top, soft] = TONE[name] ?? PLAINLY, s = this.ctx.createBufferSource(), g = this.ctx.createGain(), f = this.#filter('lowpass', top * (0.9 + Math.random() * 0.25), 0.4), v = gain * soft * (0.88 + Math.random() * 0.24), run = rate * slow * (0.95 + Math.random() * 0.1), t = this.ctx.currentTime + when, end = t + len / run, out_ = Math.min(0.09, (len / run) * 0.45); s.buffer = this.pack; s.playbackRate.value = run; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.setValueAtTime(v, end - out_); g.gain.linearRampToValueAtTime(0, end) // eased in and out: a recording cut off dead is what sounds choppy // no two alike: higher or lower, brighter or duller, nearer or further
+    s.connect(f).connect(g).connect(out); s.start(t, this.mark + at, len); s.onended = () => [s, f, g].forEach((n) => n.disconnect())
   }
 
   /* ---------- building blocks ---------- */
@@ -125,16 +131,16 @@ class AudioEngine {
   #tick(out, freq, peak, decay, when = 0, q = 1.2) {
     const ctx = this.ctx, t = ctx.currentTime + when, src = ctx.createBufferSource(), bp = this.#filter('bandpass', freq * (0.93 + Math.random() * 0.14), q), g = ctx.createGain()
     src.buffer = this.#noise('white')
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + decay + 0.01)
-    src.connect(bp).connect(g).connect(out); src.start(t, Math.random() * 2, decay + 0.05)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * 0.8, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + decay * 1.5 + 0.02)
+    src.connect(bp).connect(g).connect(out); src.start(t, Math.random() * 2, decay * 1.5 + 0.06)
     src.onended = () => [src, bp, g].forEach((n) => n.disconnect())
   }
   /** Weight: something heavy landing. Low noise with no pitch to it. */
   #thud(out, freq, peak, decay = 0.12, when = 0) {
     const ctx = this.ctx, t = ctx.currentTime + when, src = ctx.createBufferSource(), lp = this.#filter('lowpass', freq, 0.6), g = ctx.createGain()
     src.buffer = this.#noise('brown')
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + decay)
-    src.connect(lp).connect(g).connect(out); src.start(t, Math.random() * 3, decay + 0.05)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + decay * 1.3)
+    src.connect(lp).connect(g).connect(out); src.start(t, Math.random() * 3, decay * 1.3 + 0.05)
     src.onended = () => [src, lp, g].forEach((n) => n.disconnect())
   }
   /** Air, water or cloth, moving from one colour to another. */
@@ -182,7 +188,7 @@ class AudioEngine {
       return g
     }
     const again = (fn, lo, hi) => { const go = () => { if (!on) return; fn(); const id = setTimeout(() => { timers.delete(id); go() }, lo + Math.random() * (hi - lo)); timers.add(id) }; go() }
-    const F = (a, b, c) => this.#filter(a, b, c), drift = (p, amt, lo, hi) => again(() => p.setTargetAtTime(amt[0] + Math.random() * (amt[1] - amt[0]), ctx.currentTime, 1.6), lo, hi)
+    const F = (a, b, c) => this.#filter(a, b, c), drift = (p, amt, lo, hi, slow = 1.6) => again(() => p.setTargetAtTime(amt[0] + Math.random() * (amt[1] - amt[0]), ctx.currentTime, slow), lo, hi)
     if (LOOPS[name]) { // the recording takes over from the made one as soon as it is here
       const [url, vol] = LOOPS[name], made = ctx.createGain(); made.connect(out); const real = out; out = made; nodes.push(made)
       ;(this.loops_ ??= {})[name] ??= this.#fetch(url).catch(() => null)
@@ -199,11 +205,10 @@ class AudioEngine {
       again(() => this.#tick(out, 2400 + Math.random() * 2600, 0.04 + Math.random() * 0.05, 0.03), 50, 260)
     }
     else if (name === 'wind') {
-      const f = F('bandpass', 420, 0.5), g = run('pink', [f], 0.4)
-      drift(g.gain, [0.12, 0.6], 1600, 5000)
-      drift(f.frequency, [280, 640], 1600, 5000)
-      const h = run('white', [F('bandpass', 4200, 0.5)], 0.012)
-      drift(h.gain, [0.004, 0.028], 1200, 4200)
+      // low, slow air with no hiss in it: it leans and eases off over many seconds, it never gusts
+      const f = F('lowpass', 260, 0.3), g = run('pink', [f, F('highpass', 70)], 0.3)
+      drift(g.gain, [0.2, 0.42], 5000, 11000, 4)
+      drift(f.frequency, [190, 360], 5000, 11000, 4)
     }
     else if (name === 'waves') {
       const f = F('lowpass', 700), g = run('pink', [f], 0.3), h = run('white', [F('bandpass', 2600, 0.4)], 0.02)
@@ -224,27 +229,26 @@ class AudioEngine {
     }
     else if (name === 'brown') run('brown', [F('lowpass', 900)], 0.9)
     else if (name === 'water') {
-      run('pink', [F('bandpass', 1300, 0.6)], 0.26)
-      run('white', [F('highpass', 3600)], 0.018)
-      again(() => this.#tick(out, 500 + Math.random() * 900, 0.05, 0.04, 0, 3), 30, 110)
+      run('pink', [F('bandpass', 900, 0.5)], 0.19)
+      run('pink', [F('bandpass', 2400, 0.6)], 0.05)
+      again(() => this.#tick(out, 380 + Math.random() * 600, 0.04, 0.1, 0, 3), 60, 160)
     }
     else if (name === 'dispense') { // a thin stream into a glass, and over it the big bottle breathing in: round bubbles, each a little higher as it climbs
-      run('pink', [F('bandpass', 1900, 1.1)], 0.32); run('white', [F('highpass', 5200)], 0.006)
-      again(() => this.#tick(out, 900 + Math.random() * 1500, 0.035, 0.07, 0, 6), 25, 80)
-      again(() => { const f = 150 + Math.random() * 90, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.#tick(out, f * (1 + i * 0.22), 0.5 - i * 0.07, 0.2, i * (0.07 + Math.random() * 0.035), 7) }, 260, 620)
+      run('pink', [F('bandpass', 1900, 1.1)], 0.32); again(() => this.#tick(out, 700 + Math.random() * 1000, 0.035, 0.1, 0, 5), 50, 130)
+      again(() => { const f = 150 + Math.random() * 90, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.#tick(out, f * (1 + i * 0.22), 0.4 - i * 0.07, 0.22, i * (0.07 + Math.random() * 0.035), 7) }, 260, 620)
     }
-    else if (name === 'shower') { run('white', [F('bandpass', 3400, 0.5)], 0.12); run('pink', [F('bandpass', 900, 0.6)], 0.16) }
+    else if (name === 'shower') { run('pink', [F('bandpass', 2300, 0.5)], 0.17); run('pink', [F('bandpass', 700, 0.6)], 0.17) }
     else if (name === 'gas') { run('pink', [F('bandpass', 760, 0.5)], 0.07); run('brown', [F('lowpass', 300)], 0.12) }
-    else if (name === 'sizzle') { run('white', [F('bandpass', 5600, 0.5)], 0.045); again(() => this.#tick(out, 2600 + Math.random() * 4200, 0.05 + Math.random() * 0.08, 0.014), 18, 120) }
+    else if (name === 'sizzle') { run('pink', [F('bandpass', 3600, 0.5)], 0.06); again(() => this.#tick(out, 1800 + Math.random() * 2400, 0.03 + Math.random() * 0.05, 0.022), 40, 170) }
     else if (name === 'simmer') { run('brown', [F('lowpass', 420)], 0.2); again(() => this.#tick(out, 240 + Math.random() * 420, 0.14, 0.06, 0, 3), 40, 150) }
-    else if (name === 'spray') run('white', [F('bandpass', 4600, 0.7)], 0.13)
+    else if (name === 'spray') run('pink', [F('bandpass', 3000, 0.6)], 0.16)
     else if (name === 'drain') { run('brown', [F('bandpass', 260, 0.9)], 0.7); again(() => this.#tick(out, 220 + Math.random() * 380, 0.35, 0.07, 0, 4), 50, 190) }
     else if (name === 'falls') { run('white', [F('bandpass', 1500, 0.35)], 0.16); run('brown', [F('lowpass', 500)], 0.35) }
     else if (name === 'deep') { drift(run('brown', [F('lowpass', 170)], 0.55).gain, [0.35, 0.6], 2500, 6000); again(() => this.#tick(out, 420 + Math.random() * 700, 0.1, 0.05, 0, 5), 900, 4200) }
     else if (name === 'rails') { drift(run('brown', [F('lowpass', 230)], 0.55).gain, [0.45, 0.65], 1500, 4000); run('pink', [F('bandpass', 900, 0.5)], 0.03) }
     else if (name === 'washer') { run('brown', [F('lowpass', 190)], 0.55); run('pink', [F('bandpass', 620, 0.7)], 0.07); again(() => this.#swell(out, 0.5, { from: 420, to: 900, q: 0.6, gain: 0.3, attack: 0.2 }), 700, 1500) }
     else if (name === 'fan') { run('brown', [F('lowpass', 240)], 0.3); run('pink', [F('bandpass', 700, 0.6)], 0.05) }
-    else if (name === 'microwave') { run('brown', [F('bandpass', 150, 0.8)], 0.7); run('pink', [F('bandpass', 520, 0.5)], 0.05) }
+    else if (name === 'microwave') { run('brown', [F('bandpass', 140, 0.6)], 0.42); run('pink', [F('bandpass', 420, 0.5)], 0.04) }
     else if (name === 'birds' || name === 'crickets') {
       const g = run('pink', [F('lowpass', name === 'birds' ? 700 : 420)], 0.12); g.gain.value = 0.12
       if (name === 'birds') again(() => {
@@ -265,7 +269,7 @@ class AudioEngine {
     g.gain.value = 0; lp.connect(g).connect(p).connect(bus)
     return { name, lp, g, p, stop: this.#source(name, lp) }
   }
-  #close(e) { e.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.18); setTimeout(() => { e.stop(); [e.lp, e.g, e.p].forEach((n) => n.disconnect()) }, 1100) }
+  #close(e) { e.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.32); setTimeout(() => { e.stop(); [e.lp, e.g, e.p].forEach((n) => n.disconnect()) }, 1900) }
   #set(e, { gain = 1, pan = 0, muffle = 0 }, k = 0.18) {
     const t = this.ctx.currentTime
     e.g.gain.setTargetAtTime(gain, t, k)
@@ -324,6 +328,9 @@ class AudioEngine {
       case 'drawer': case 'cutlery': S(0.5, { from: 360, to: 620, q: 0.8, gain: 0.1, kind: 'brown', type: 'lowpass' }); H(260, 0.16, 0.07, 0.48); if (name === 'cutlery') for (let i = 0; i < 9; i++) T(r(3200, 6200), r(0.02, 0.07), r(0.02, 0.05), r(0.1, 0.62), 7); break
       case 'drawer-shut': S(0.4, { from: 560, to: 340, q: 0.8, gain: 0.1, kind: 'brown', type: 'lowpass' }); H(210, 0.45, 0.1, 0.4); break
       case 'switch': T(2100, 0.2, 0.012); T(1200, 0.12, 0.016, 0.012); break
+      case 'crush': S(1.15, { from: 210, to: 300, q: 0.7, gain: 0.34, kind: 'brown', attack: 0.12 }); for (let i = 0; i < 24; i++) T(r(600, 1500), r(0.04, 0.09), 0.035, 0.08 + i * 0.042 + r(0, 0.02), 2); break
+      case 'crushed': for (let i = 0; i < 12; i++) T(r(1300, 2300), r(0.04, 0.09), 0.03, i * 0.022 + r(0, 0.02), 3); break
+      case 'cubes': for (let i = 0; i < 4; i++) { T(r(1200, 1700), 0.11, 0.05, i * 0.07 + r(0, 0.02), 6); H(330, 0.1, 0.05, i * 0.07) } break
       case 'lever': T(1400, 0.16, 0.03); S(0.16, { from: 900, to: 500, gain: 0.05, attack: 0.02 }); H(240, 0.2, 0.06, 0.16); break
       case 'pop': T(1700, 0.24, 0.02); H(320, 0.3, 0.07); T(2600, 0.06, 0.05, 0.04); break
       case 'tap': S(0.2, { from: 1500, to: 2100, q: 2, gain: 0.03, attack: 0.03 }); T(1700, 0.06, 0.02); break

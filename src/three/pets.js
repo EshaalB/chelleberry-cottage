@@ -17,7 +17,7 @@ const PI = Math.PI
 const VOICE = { kitten: 'purr', rabbit: 'sniff', puppy: 'pant' }
 // what each says when it greets you, comes when called, is hungry, wakes up, or just feels like it. Rabbits don't call: they sniff, and thump a foot
 const SAYS = { kitten: { hi: 'mew', come: 'meow', want: 'meow', wake: 'trill', any: 'mew' }, rabbit: { hi: 'sniff', come: 'sniff', want: 'thump-foot', wake: 'sniff', any: 'sniff' }, puppy: { hi: 'bark', come: 'bark', want: 'whine', wake: 'sniff', any: 'bark' } }
-const HOME = ['living', 'hall', 'kitchen', 'garden'], BOWL = [5.1, 5.1], WATER = [4.66, 5.14], SEATED = ['sofa', 'bed', 'windowseat', 'bench']
+const HOME = ['living', 'hall', 'kitchen', 'garden'], BOWL = [4.96, 0.3], WATER = [4.52, 0.26], SEATED = ['sofa', 'bed', 'windowseat', 'bench']
 /** How wide each one's bed is, and its colour. There is a bed for whoever sleeps indoors and no more. */
 const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], BEDZ = 0.47, SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
 /** The rabbit's house on the lawn: where it stands, and where it hops out. */
@@ -185,7 +185,7 @@ export class Pets {
     // what you bring them yourself lies there in its own colour
     this.treat = kit(o.M, (K) => { const r = rng(9); for (let i = 0; i < 34; i++) { const a = r(6.283), q = Math.sqrt(r()) * 0.052; K.add(new THREE.IcosahedronGeometry(r(0.007, 0.012), 1), 'wax', '#fff', { p: [Math.cos(a) * q, 0.004 + (1 - q / 0.06) * 0.016, Math.sin(a) * q], r: [r(3), r(3), 0], s: [1, 0.75, 1] }) } }); this.treat.userData.air = true; this.treat.traverse((m) => { m.userData.moves = true; if (m.isMesh) m.material = m.material.clone() }); g.add(this.treat)
     const d = (this.dish = new THREE.Group()); d.position.set(WATER[0], 0, WATER[1]); o.root.add(d); d.add(kit(o.M, (K) => { K.add(lathe([[0, 0], [0.108, 0], [0.114, 0.006], [0.1, 0.066], [0.093, 0.068], [0.084, 0.058], [0.07, 0.014], [0, 0.012]], { seg: 44 }), 'ceramic', '#7f9fb0'); K.add(lathe([[0.106, 0.034], [0.108, 0.034], [0.104, 0.045], [0.102, 0.045]], { seg: 44 }), 'ceramic', '#e4ded1') })); holds(d, [0.016, 0.057, 0.069, 0.083])
-    o.root.add(kit(o.M, (K) => { K.add(box(0.86, 0.006, 0.4, { r: 0.003 }), 'knit', '#8a977a', { p: [(BOWL[0] + WATER[0]) / 2, 0.003, 5.13] }).add(box(0.8, 0.0065, 0.34, { r: 0.003 }), 'knit', '#e7dcc2', { p: [(BOWL[0] + WATER[0]) / 2, 0.0036, 5.13] }) })); g.position.y = d.position.y = 0.007; this.#fill()
+    o.root.add(kit(o.M, (K) => { K.add(box(0.86, 0.006, 0.4, { r: 0.003 }), 'knit', '#8a977a', { p: [(BOWL[0] + WATER[0]) / 2, 0.003, 0.27] }).add(box(0.8, 0.0065, 0.34, { r: 0.003 }), 'knit', '#e7dcc2', { p: [(BOWL[0] + WATER[0]) / 2, 0.0036, 0.27] }) })); g.position.y = d.position.y = 0.007; this.#fill()
   }
   #fill() { if (this.kibble) { this.dish?.userData.level(this.water, this.milk); if (this.treat) { this.treat.visible = Boolean(this.fare) && this.food > 0.03; this.treat.position.y = 0.018 + this.food * 0.02; this.treat.scale.setScalar(0.8 + this.food * 0.25); if (this.fare) this.treat.traverse((m) => m.material?.color?.set(this.fare)) } this.kibble.visible = !this.fare && this.food > 0.03; this.kibble.position.y = 0.018 + this.food * 0.024; this.kibble.scale.setScalar(0.82 + this.food * 0.18) } this.w.dirty.add('kitchen') }
   /** While one is in your arms, or you are playing with it, that is what your hands are for. */
@@ -272,14 +272,14 @@ export class Pets {
     out.push(...this.bring())
     // a bed calls the one who sleeps in it, and a full bowl calls them all: you stay where you are
     if (any && w.place === 'living' && !h && this.beds) for (const p of this.all) { const b = this.beds[p.i]; if (!b.visible || !this.shown(p) || p === this.arms || p === this.game?.p || (p.state === 'nap' && p.room === 'living' && p.h < 0.02)) continue; const r = BED[p.i][0], { x, z } = b.position, T = (p.bedT ??= { id: `pet-bed-${p.kind}`, room: 'living', calls: true, do: () => { w.hooks.sound?.('call'); this.toBed(p) } }); T.stand = [x, z + 0.75]; T.target = worldBox('living', [x - r, 0, z - r], [x + r, 0.12, z + r]); T.pet = b; T.label = `Call ${this.name(p.kind)} to bed`; out.push(T) }
-    if (any && w.place === 'kitchen' && !h && this.food > 0.7) { const T = (this.eatT ??= { id: 'pet-eat', room: 'kitchen', calls: true, stand: [BOWL[0], BOWL[1] - 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), label: 'Call them to eat', do: () => { w.hooks.sound?.('call'); for (const p of this.all) if (this.shown(p) && !this.outside(p.kind) && p !== this.arms) setTimeout(() => { p.full = 0; this.#eat(p) }, 200 + p.i * 500) } }); T.pet = this.bowl; out.push(T) }
-    if (any && w.place === 'kitchen' && !h && this.food <= 0.7) { const T = (this.bowlT ??= { id: 'pet-bowl', room: 'kitchen', stand: [BOWL[0], BOWL[1] - 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), do: () => this.serve() }); T.label = 'Fill the pets’ bowl'; T.pet = this.bowl; out.push(T) }
+    if (any && w.place === 'kitchen' && !h && this.food > 0.7) { const T = (this.eatT ??= { id: 'pet-eat', room: 'kitchen', calls: true, stand: [BOWL[0], BOWL[1] + 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), label: 'Call them to eat', do: () => { w.hooks.sound?.('call'); for (const p of this.all) if (this.shown(p) && !this.outside(p.kind) && p !== this.arms) setTimeout(() => { p.full = 0; this.#eat(p) }, 200 + p.i * 500) } }); T.pet = this.bowl; out.push(T) }
+    if (any && w.place === 'kitchen' && !h && this.food <= 0.7) { const T = (this.bowlT ??= { id: 'pet-bowl', room: 'kitchen', stand: [BOWL[0], BOWL[1] + 0.75], target: worldBox('kitchen', [BOWL[0] - 0.1, 0, BOWL[1] - 0.1], [BOWL[0] + 0.1, 0.07, BOWL[1] + 0.1]), do: () => this.serve() }); T.label = 'Fill the pets’ bowl'; T.pet = this.bowl; out.push(T) }
     return out
   }
   /** What you carry goes in: anything to eat into the one bowl, anything to drink into the other. */
   bring() {
     const w = this.w, H = w.hands, it = H.held?.it, out = []; if (!it || w.place !== 'kitchen' || it.riders) return out
-    const say = (id, at, label, go) => out.push(Object.assign((this[id] ??= { id, room: 'kitchen', bin: true, stand: [at[0], at[1] - 0.75], target: worldBox('kitchen', [at[0] - 0.13, 0, at[1] - 0.13], [at[0] + 0.13, 0.12, at[1] + 0.13]) }), { label, do: go }))
+    const say = (id, at, label, go) => out.push(Object.assign((this[id] ??= { id, room: 'kitchen', bin: true, stand: [at[0], at[1] + 0.75], target: worldBox('kitchen', [at[0] - 0.13, 0, at[1] - 0.13], [at[0] + 0.13, 0.12, at[1] + 0.13]) }), { label, do: go }))
     const e = edible(it.crop ?? it.id), left = !it.keep || (it.done ?? 0) < it.keep
     if ((it.in?.length && !it.full) || (e && left && !e.sip)) say('pet-food', BOWL, `Put ${it.keep || it.in?.length ? 'some of it' : `the ${it.name}`} in the pets’ bowl`, () => this.give(it, e))
     if ((it.full > 0.02 && it.g.userData.level) || (e?.sip && left)) say('pet-water', WATER, `Pour ${it.white || e?.sip ? 'some milk' : 'it'} into the water bowl`, () => this.pour(it))
@@ -288,7 +288,7 @@ export class Pets {
   async give(it, e) {
     const w = this.w, H = w.hands; if (H.busy) return; if (/berry-cake|^onion/.test(it.id)) return w.hooks.say?.(`${it.id === 'berry-cake' ? 'Chocolate' : 'Onion'} makes them ill. Anything else is fine`)
     const col = it.in?.length ? COOK[it.in[0][0]]?.col?.[1] ?? '#a5683a' : e.pick ?? e.crumb ?? '#c98a4e'
-    if (it.in?.length || it.keep) await H.tipInto(point('kitchen', [BOWL[0], 0.05, BOWL[1]])); else { await H.over_(it, 'kitchen', [[BOWL[0], 0.35, BOWL[1] - 0.05], [BOWL[0], 0.05, BOWL[1]]]); it.crop || it.made ? H.lose(it) : H.shelve(it, 'eaten') }
+    if (it.in?.length || it.keep) await H.tipInto(point('kitchen', [BOWL[0], 0.05, BOWL[1]])); else { await H.over_(it, 'kitchen', [[BOWL[0], 0.35, BOWL[1] + 0.05], [BOWL[0], 0.05, BOWL[1]]]); it.crop || it.made ? H.lose(it) : H.shelve(it, 'eaten') }
     this.fare = col; this.food = 1; this.#fill(); w.hooks.sound?.('kibble'); w.keep(); w.emit(); this.#come2()
   }
   async pour(it) {
@@ -297,7 +297,7 @@ export class Pets {
   }
   #come2() { for (const p of this.all) if (this.shown(p) && !this.outside(p.kind)) setTimeout(() => this.#eat(p), 500 + p.i * 900) }
   async serve() { const w = this.w; if (this.food > 0.7) return w.hooks.say?.('There’s plenty in it'); w.hooks.sound?.('kibble'); const a = this.food; await w.animate(1.1, (k) => { this.fare = null; this.food = a + (1 - a) * k; this.#fill(); w.wake() }, 'kibble'); w.keep(); w.emit(); this.#come2() }
-  #eat(p) { const a = [-1.1, 0, 1.1][p.i], r = p.m.s.neck[2] + 0.05; p.at = toWorld('kitchen', BOWL[0] + Math.sin(a) * r, BOWL[1] - Math.cos(a) * r); return this.#go(p, toWorld('kitchen', BOWL[0] + Math.sin(a) * 0.32, BOWL[1] - Math.cos(a) * 0.32), 'eat') }
+  #eat(p) { const a = [-1.1, 0, 1.1][p.i], r = p.m.s.neck[2] + 0.05; p.at = toWorld('kitchen', BOWL[0] + Math.sin(a) * r, BOWL[1] + Math.cos(a) * r); return this.#go(p, toWorld('kitchen', BOWL[0] + Math.sin(a) * 0.32, BOWL[1] + Math.cos(a) * 0.32), 'eat') }
   /** You kneel down beside it, and a hand goes along its back from the head to the tail, again and again, for as long as you like. */
   stroke(p) {
     const w = this.w, B = w.body, A = B.act; if (p === this.arms) { A.rub = 2.6; w.hooks.sound?.(VOICE[p.kind]); w.hooks.did?.('stroked', p.kind); w.hooks.did?.('cuddled'); return w.wake() }
@@ -443,6 +443,8 @@ export class Pets {
       else {
         const dx = P[0] - p.x, dz = P[1] - p.z, l = Math.hypot(dx, dz); if (l < 0.09) q.i++
         else { const aim = turn(p.yaw, Math.atan2(dx, dz)); p.yaw += aim * (1 - Math.exp(-9 * dt)); v = s.speed * (q.fast ?? (q.then === 'grab' || q.then === 'come' ? 1.6 : 1)) * (Math.abs(aim) > 1 ? 0.25 : 1) * (p.room !== w.place ? 1.4 : 1); const st = Math.min(l, v * dt); let x = p.x + (dx / l) * st, z = p.z + (dz / l) * st
+          // called, or on its way to a full bowl: it noses a shut door open, and waits for it. Never the front door
+          const door = (p.long || ['eat', 'come'].includes(q.then)) && w.house.between([p.x, p.z], P), leaf = door && door.id !== 'back' && w.doors[door.id]; if (leaf && leaf.k < 0.8 && Math.hypot(door.mid[0] - p.x, door.mid[1] - p.z) < 0.8) { w.setDoor(door.id, true); q.stuck = 0 }
           // a ball or a shoe on the way: round it, for a few seconds at most
           if (!this.#ok(x, z, p) && (q.round = (q.round ?? 0) + dt) < 5) { const to = Math.atan2(dx, dz); for (const s of [q.way ?? 1, -(q.way ?? 1)]) { const a = [0.6, 1.1, 1.6].find((a) => this.#ok(p.x + Math.sin(to + a * s) * (st + 0.02), p.z + Math.cos(to + a * s) * (st + 0.02), p)); if (a) { q.way = s; x = p.x + Math.sin(to + a * s) * st; z = p.z + Math.cos(to + a * s) * st; break } } }
           if (q.stuck > 0.35 || Math.hypot(x - m.x, z - m.z) > 0.24) { // waits for you, then squeezes past

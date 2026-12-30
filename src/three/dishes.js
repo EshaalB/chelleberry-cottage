@@ -67,20 +67,32 @@ export function holds(out, [y0, y1, a, b], clear) {
 export const SERVED = Object.fromEntries([['mug', ['tea', 'cocoa', 'milk', 'matcha'], KIND.mug.dirt, KIND.mug.hold], ['bowl', ['ramen', 'soup', 'yogurt', 'salad'], [0.03, 0.0135]], ['plate', ['toast'], [0.062, 0.0112]], ['glass', ['lemon'], null, [0.012, 0.118, 0.0315, 0.0352]]].flatMap(([d, ks, dirt, hold]) => ks.map((k) => [k, { dish: d, dirt, hold }])))
 
 /* ------------------------------------------------------------ where they dry */
-export const RACK = { x: 2.1, y: 0.9, z: 0.3 }
+export const RACK = { x: 2.1, y: 0.9, z: 0.3, w: 0.5, cup: 0.225 }
+/** Coated wire, dull enough not to glare under the window, on a wooden tray that catches the drips: plates on edge on the left with a pot for cutlery in front, bowls low on the right and cups over them. */
 export function rack(K) {
+  const S = '#c3c7c8', wire = (pts, r = 0.0026) => K.add(tube(pts, r, { seg: 14, rs: 6 }), 'iron', S), { cup } = RACK, B = 0.17
   K.at({ p: [RACK.x, RACK.y, RACK.z] }, () => {
-    for (const a of [-1, 1]) K.add(tube([[-0.17, 0.012, a * 0.12], [0, 0.012, a * 0.12], [0.17, 0.012, a * 0.12]], 0.004, { seg: 8, rs: 6 }), 'iron', '#8d8a84')
-    for (let i = 0; i < 9; i++) K.add(tube([[-0.16 + i * 0.04, 0.012, -0.12], [-0.16 + i * 0.04, i > 4 ? 0.03 : 0.1, -0.09], [-0.16 + i * 0.04, 0.012, 0.12]], 0.0025, { seg: 12, rs: 5 }), 'iron', '#8d8a84')
+    K.add(box(0.49, 0.006, 0.42, { r: 0.003 }), 'wood', '@wood*1.1', { p: [0, 0.004, 0.02] }); for (const s of [-1, 1]) K.add(box(0.49, 0.014, 0.01, { r: 0.004 }), 'wood', '@wood*1.1', { p: [0, 0.007, 0.02 + s * 0.205] }).add(box(0.01, 0.014, 0.42, { r: 0.004 }), 'wood', '@wood*1.1', { p: [s * 0.24, 0.007, 0.02] })
+    // plates stand between hoops
+    for (let i = 0; i < 6; i++) { const x = -0.235 + i * 0.04; wire([[x, 0.014, -0.13], [x, 0.085, -0.1], [x, 0.016, -0.05], [x, 0.016, 0.05], [x, 0.085, 0.1], [x, 0.014, 0.13]]) }
+    for (const z of [-0.13, 0.13]) wire([[-0.235, 0.014, z], [-0.1, 0.014, z], [0.235, 0.014, z]], 0.004)
+    // two shelves on the right
+    for (const x of [-0.005, 0.235]) for (const z of [-B, B]) K.add(cyl(0.004, 0.004, cup + 0.03, 10), 'iron', S, { p: [x, (cup + 0.03) / 2 + 0.008, z] })
+    for (const y of [0.017, cup]) { for (const z of [-B, B]) wire([[-0.005, y, z], [0.115, y, z], [0.235, y, z]], 0.0034); for (let i = 0; i < 7; i++) wire([[0.005 + i * 0.0367, y, -B], [0.005 + i * 0.0367, y, 0], [0.005 + i * 0.0367, y, B]], 0.002) }
+    for (const z of [-B, B]) wire([[-0.005, cup + 0.03, z], [0.115, cup + 0.03, z], [0.235, cup + 0.03, z]], 0.003)
+    // forks and spoons stand in here
+    K.at({ p: [-0.13, 0.01, 0.175] }, () => { K.add(box(0.16, 0.004, 0.056, { r: 0.001 }), 'ceramic', '#d9d3c4', { p: [0, 0.002, 0] }); for (const s of [-1, 1]) K.add(box(0.16, 0.1, 0.005, { r: 0.002 }), 'ceramic', '#d9d3c4', { p: [0, 0.05, s * 0.028] }).add(box(0.005, 0.1, 0.056, { r: 0.002 }), 'ceramic', '#d9d3c4', { p: [s * 0.0775, 0.05, 0] }) })
   })
 }
-/** Slots in it: plates stand on edge, everything else is upside down. */
-const EDGE = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -HALF + 0.05)), OVER = new THREE.Quaternion().setFromEuler(new THREE.Euler(PI, 0, 0))
+/** Slots in it: plates stand on edge, cutlery stands in its pot, everything else is upside down. How many it holds: 5 plates, 6 pieces of cutlery, 2 bowls, 4 cups. */
+const EDGE = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -HALF + 0.05)), OVER = new THREE.Quaternion().setFromEuler(new THREE.Euler(PI, 0, 0)), UPRIGHT = new THREE.Quaternion()
 export function slot(it, i) {
   if (it.stove) return null
-  const { x, y, z } = RACK
-  if (it.dish === 'plate') return i < 4 ? { p: V(x - 0.135 + i * 0.04, y + 0.016 + it.r / 0.92, z), q: EDGE.clone() } : null
-  const s = [[0.06, -0.062], [0.13, 0.058]][i]; return s ? { p: V(x + s[0], y + 0.024 + it.tall, z + s[1]), q: OVER.clone() } : null
+  const { x, y, z, cup } = RACK
+  if (it.dish === 'plate') return i < 5 && it.r < 0.13 ? { p: V(x - 0.215 + i * 0.04, y + 0.016 + it.r / 0.92, z), q: EDGE.clone() } : null
+  if (it.eats) return i < 6 ? { p: V(x - 0.19 + i * 0.024, y + 0.018, z + 0.175 + (i % 2 ? 0.008 : -0.008)), q: UPRIGHT.clone() } : null
+  if (it.dish === 'bowl') return i < 2 ? { p: V(x + (i ? 0.13 : 0.06), y + 0.024 + it.tall, z + (i ? 0.09 : -0.062)), q: OVER.clone() } : null
+  const s = [[0.06, -0.1], [0.17, -0.1], [0.06, 0.06], [0.17, 0.06]][i]; return s ? { p: V(x + s[0], y + cup + 0.004 + it.tall, z + s[1]), q: OVER.clone() } : null
 }
 
 /* ------------------------------------------------------------ the dispenser */

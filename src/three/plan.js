@@ -75,7 +75,6 @@ export const WINDOWS = {
   back: { x0: -4.62, x1: -3.16, y0: 0.96, y1: 2.24 },
   bath: { x0: 0.95, x1: 2.05, y0: 1.32, y1: 2.12 },
   kitchen: { x0: 0.92 + ALONG, x1: 1.98 + ALONG, y0: 1.14, y1: 2.12 },
-  table: { x0: 2.9 + ALONG, x1: 4.1 + ALONG, y0: 0.84, y1: 2.12 }, // the kitchen's other one, by the table, looking out over the porch
   hall: { x0: 0.62, x1: 1.62, y0: 1.1, y1: 2.2 }, // at the end away from the door, over the valley
 }
 

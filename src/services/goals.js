@@ -3,7 +3,7 @@
 import { secureGet, savePersonal } from './storage'
 import { purse } from './purse'
 
-const WARM = ['tea', 'matcha', 'cocoa', 'milk']
+const WARM = ['tea', 'matcha', 'cocoa']
 const CROPS = ['tomatoes', 'lettuce', 'carrots', 'apples', 'mangoes', 'strawberries', 'peppers', 'marigolds']
 /** on: the event that counts. n: how many times. of: every one of these once. ok: only when this is true of it. */
 export const READY = [
