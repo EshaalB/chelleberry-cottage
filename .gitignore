@@ -27,3 +27,9 @@ src-tauri/target/
 # the body model as it came (CC0). The game uses src/assets/models/you.bin
 assets-src/makehuman/*
 !assets-src/makehuman/LICENCE.md
+
+# working notes and design pages, kept on this computer only (docs/look is what the README shows)
+/*.md
+!/README.md
+docs/*
+!docs/look/

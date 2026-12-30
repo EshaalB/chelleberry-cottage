@@ -5,7 +5,6 @@
 A small, private house you walk around in first person: a garden with a wooden porch, a hall, one big room to live and sleep
 in, a kitchen, a bathroom and a garden. It runs in a web browser, works offline, and keeps everything on the device.
 
-New to 3D? Read [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md). It explains how all of this works.
 
 The name and the note in the hall drawer are in [`src/content/personal.js`](src/content/personal.js).
 
@@ -92,7 +91,6 @@ src/content/      personal.js (name and drawer note), guides.js
 src/assets/models Optimised models, made by `npm run models`
 src/assets/textures Textures, made by `npm run textures`
 assets-src/       Licences and the list of originals (the originals are too big to keep here; the game doesn't need them)
-docs/             Technical guide, directions, and test and speed reports
 ```
 
 ## Credits
