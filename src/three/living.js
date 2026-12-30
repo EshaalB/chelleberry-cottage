@@ -1,50 +1,69 @@
-// The living room: the bed at one end, a desk and a wardrobe; at the other a fire, a sofa, a wall of books and the big window.
+// The living room: a fire, the television and a sofa by the door; at the far end the bed loft over the desk, and a window seat.
 import * as THREE from 'three'
 import { V, box, cyl, lathe, round, tube, sheet, pillow, fbm, rng, xf } from './geo'
-import { windowSet, bookshelf, hearth, sofaRug } from './set'
+import { windowSet, windowSeat, bookshelf, hearth, sofaRug } from './set'
 import { shellOf, floorPlane, vault, casement } from './shell'
-import { carcass, drawer, hinged, kit, tray } from './fittings'
-import { ROOMS, WINDOWS, MORE, SWAP, ROOMY, SCREEN } from './plan'
+import { carcass, drawer, hinged, kit, tray, part } from './fittings'
+import { ROOMS, WINDOWS, MORE, SWAP, ROOMY, LOFT } from './plan'
 import * as BD from './bedroom'
 import { living as lived, halo } from './cosy'
 
 const [, , L, D] = ROOMS.living.size
 /** Shelves and hearth were drawn against one long wall; a zone turns them onto the wall they live on. */
-export const ZONE = { n: { p: [0, 0, 0], r: 0 }, books: { p: [L, 0, -5.75], r: -Math.PI / 2 }, fire: { p: [L, 0, -7.43], r: -Math.PI / 2 }, bed: { p: [-0.4, 0, 0], r: 0 }, desk: { p: [7.13 + SWAP, 0, D], r: Math.PI } }
+export const ZONE = { n: { p: [0, 0, 0], r: 0 }, books: { p: [12.85, 0, D], r: Math.PI }, fire: { p: [-9.28, 0, 0], r: 0 }, bed: { p: [-0.4, LOFT.top, 0], r: 0 }, desk: { p: [7.13 + SWAP, 0, D], r: Math.PI }, nook: { p: [0, 0, 0], r: 0 }, loft: { p: [6.8, 0, D], r: Math.PI } }
 const m4 = new THREE.Matrix4(), yAx = V(0, 1, 0)
 export function zoned(zone, [x, y, z]) { const o = ZONE[zone]; return V(x, y, z).applyMatrix4(m4.makeRotationAxis(yAx, o.r).setPosition(...o.p)) }
 export const zdir = (zone, [x, y, z]) => V(x, y, z).applyAxisAngle(yAx, ZONE[zone].r)
 
 function livingShell(K) {
-  floorPlane(K, ROOMS.living.size, 'slate', '@floor')
+  floorPlane(K, ROOMS.living.size, 'pine', '@floor')
   shellOf(K, 'living', { ceiling: false, finish: 'oak', mat: 'pine' })
-  corner(K); frame(K)
 }
-/** The end you sleep in: an open oak screen between it and the rest of the room.
- *  The screen stops short of the line from the pillow to the television. */
-function corner(K) {
-  const { x, z0, z1, h } = SCREEN
-  for (const z of [z0 + 0.03, z1 - 0.03]) K.add(box(0.07, h, 0.06, { r: 0.006, grain: 'y' }), 'wood', '#d8b083', { p: [x, h / 2, z] })
-  for (const y of [0.09, h - 0.04]) K.add(box(0.06, 0.07, z1 - z0, { r: 0.006, grain: 'z' }), 'wood', '#d8b083', { p: [x, y, (z0 + z1) / 2] })
-  for (let i = 1; i < 11; i++) K.add(box(0.045, h - 0.16, 0.026, { r: 0.004, grain: 'y', seg: 1 }), 'wood', '#e6c398', { p: [x, h / 2 + 0.02, z0 + 0.03 + (i * (z1 - z0 - 0.06)) / 11] })
+/** The bed loft: a plank floor on beams, one post, an open rail with a gap for the ladder, a bright blanket over it and a lantern underneath. */
+function loft(K) {
+  const { top, x1, z1, ladder: A } = LOFT, x0 = -0.4, PI = Math.PI, w = x1 - x0, OAK = '#b98a5c', STICK = '#c99c6c', RAIL = 0.66, gap = [A.x0 - 0.03, A.x1 + 0.03]
+  K.add(box(w, 0.045, z1, { r: 0.004 }), 'wood', '#d3a97a', { p: [x0 + w / 2, top - 0.0225, z1 / 2] })
+  for (const z of [0.09, 0.79, 1.56, z1 - 0.06]) K.add(box(w, 0.11, 0.1, { r: 0.012 }), 'wood', OAK, { p: [x0 + w / 2, top - 0.1, z] })
+  K.add(box(0.1, 0.13, z1, { r: 0.012, grain: 'z' }), 'wood', OAK, { p: [x1 - 0.05, top - 0.09, z1 / 2] })
+  K.add(box(0.14, top - 0.15, 0.14, { r: 0.012, grain: 'y' }), 'wood', OAK, { p: [x1 - 0.07, (top - 0.15) / 2, z1 - 0.07] })
+  const stick = (x, z, h = RAIL, r = 0.019) => K.add(cyl(r * 0.85, r, h, 10), 'wood', STICK, { p: [x, top + h / 2, z] })
+  for (let x = x0 + 0.1; x < x1 - 0.1; x += 0.19) if (x < gap[0] - 0.05 || x > gap[1] + 0.05) stick(x, z1 - 0.04)
+  for (let z = 0.12; z < z1 - 0.1; z += 0.19) stick(x1 - 0.04, z)
+  for (const x of [x1 - 0.04, ...gap]) stick(x, z1 - 0.04, RAIL + 0.08, 0.032)
+  for (const [a, b] of [[x0 + 0.01, gap[0]], [gap[1], x1 - 0.01]]) if (b - a > 0.05) K.add(cyl(0.028, 0.028, b - a, 10), 'wood', OAK, { p: [(a + b) / 2, top + RAIL, z1 - 0.04], r: [0, 0, PI / 2] })
+  K.add(cyl(0.028, 0.028, z1 - 0.04, 10), 'wood', OAK, { p: [x1 - 0.04, top + RAIL, (z1 - 0.04) / 2], r: [PI / 2, 0, 0] })
+  // the ladder: part of the loft itself. Two square posts straight up its front edge into the rail, and flat steps between
+  for (const x of [A.x0 + 0.04, A.x1 - 0.04]) K.add(box(0.07, top + RAIL + 0.08, 0.07, { r: 0.014, grain: 'y' }), 'wood', OAK, { p: [x, (top + RAIL + 0.08) / 2, z1 + 0.035] })
+  for (let y = 0.27; y < top + 0.01; y += 0.27) K.add(box(A.x1 - A.x0 - 0.1, 0.038, 0.075, { r: 0.012 }), 'wood', STICK, { p: [(A.x0 + A.x1) / 2, Math.min(y, top - 0.02), z1 + 0.035] })
+  // a blanket hung over the rail: a short side to the bed, a long one to the room
+  K.add(sheet(48, 40, (u, v) => {
+    const t = v * 0.9 - 0.3, a = Math.max(-1, Math.min(1, t / 0.07)), out = Math.max(0, Math.abs(t) - 0.07)
+    return V(0.1 + u * 1.1 + fbm(u * 4, v * 3, 6, 2) * 0.015, top + RAIL + 0.036 - (1 - Math.cos(a * 1.4)) * 0.045 - out, z1 - 0.04 + Math.sin(a * 1.4) * 0.045 + Math.sin(u * 17) * out * 0.035)
+  }, { lu: 1.1, lv: 0.9 }), 'knit', '#d9795d')
 }
-/** What holds the roof up where the bed ends and the room begins: two posts, the beam they carry, and a brace in each corner. You walk through it from one part to the other. */
-const FRAME = { x: SCREEN.x, W: 0.14, C: '#cfa678', Y: 2.5, a: 1.22, b: D - 0.07 }
-function frame(K) {
-  const { x, W, C, a, b } = FRAME
-  for (const [z, h] of [[a, 3.0], [b, 3.5]]) K.add(box(W, h, W, { r: 0.012, grain: 'y' }), 'wood', C, { p: [x, h / 2, z] }).add(box(W + 0.05, 0.07, W + (z === b ? 0.025 : 0.05), { r: 0.008 }), 'wood', C, { p: [x, 0.035, z - (z === b ? 0.0125 : 0)] })
+/** The window in the far wall, by the desk. Its curtains move, so world.js hangs them. */
+function farWindows(K) {
+  K.at({ p: [L, 0, 0], r: [0, -Math.PI / 2, 0] }, () => {
+    casement(K, WINDOWS.desk, { sill: 0.18 })
+  })
 }
-/** The beam and its braces come off with the roof. */
-function tie(K) {
-  const { x, W, C, Y, a, b } = FRAME
-  K.add(box(W, 0.17, b - a, { r: 0.012, grain: 'z' }), 'wood', C, { p: [x, Y, (a + b) / 2] })
-  for (const [z, s] of [[a, 1], [b, -1]]) { const n = 14, curve = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, q = t * Math.PI / 2; return [0.05 + 0.6 * (1 - Math.cos(q)), Y - 0.72 + 0.66 * Math.sin(q)] }), o = new THREE.Shape([...curve.map(([u, v]) => new THREE.Vector2(u, v)), ...curve.reverse().map(([u, v]) => new THREE.Vector2(u - 0.02, v + 0.115))]) // sawn from a bent branch: thick in the middle, thin where it is let in
-    const g = new THREE.ExtrudeGeometry(o, { depth: 0.07, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 1 }); K.add(g, 'wood', C, { p: [x - s * 0.035, 0, z], r: [0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0] }) }
+/** The pets' corner: a low wooden fence against the far wall, with a soft mat inside. The gap in the front takes the gate. */
+function pen(K) {
+  K.add(box(1.62, 0.008, 2.38, { r: 0.003 }), 'knit', '#cdbb97', { p: [6.37, 0.004, 1.75] })
+  for (const [x0, z0, x1, z1] of [[5.55, 0.55, 7.18, 0.55], [5.55, 2.95, 7.18, 2.95], [5.55, 0.55, 5.55, 1.68], [5.55, 2.32, 5.55, 2.95]]) fence(K, x0, z0, x1, z1)
 }
-/** Over the desk: the wall there is an outside one. */
-function deskWindow(K) { const w = WINDOWS.desk; K.at({ p: [L, 0, D], r: [0, Math.PI, 0] }, () => casement(K, { ...w, x0: L - w.x1, x1: L - w.x0 }, { sill: 0.18 })) }
-export const roof = (M) => kit(M, (K) => { vault(K, ROOMS.living.size[0], L); tie(K) })
-export const jobs = [[livingShell], [windowSet], [deskWindow], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug, 'rug'], [lowTable, 'low'], [standLamp, 'lamp'], [lounge], [lived], ...BD.jobs]
+function fence(K, x0, z0, x1, z1) {
+  const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 0.14)), ry = Math.atan2(x1 - x0, z1 - z0)
+  for (const y of [0.1, 0.4]) K.add(box(0.026, 0.036, len, { r: 0.008 }), 'wood', '@wood', { p: [(x0 + x1) / 2, y, (z0 + z1) / 2], r: [0, ry, 0] })
+  for (let i = 0; i <= n; i++) { const end = i === 0 || i === n; K.add(box(end ? 0.05 : 0.022, end ? 0.47 : 0.38, end ? 0.05 : 0.022, { r: 0.006 }), 'wood', '@wood', { p: [x0 + ((x1 - x0) * i) / n, end ? 0.235 : 0.23, z0 + ((z1 - z0) * i) / n] }) }
+}
+/** The gate swings out into the room. It starts open; shut is the part's "on". */
+export function penGate(M) {
+  const g = new THREE.Group(); g.position.set(5.55, 0, 1.68); g.add(kit(M, (K) => fence(K, 0, 0.03, 0, 0.61)))
+  return { 'pen-gate': part(g, (k) => { g.rotation.y = -1.5 * (1 - k) }, { sec: 0.6, on: 'close', off: 'open' }) }
+}
+export const roof = (M) => kit(M, (K) => vault(K, ROOMS.living.size[0], L))
+export const jobs = [[livingShell], [loft, 'loft'], [windowSet], [windowSeat, 'nook'], [farWindows], [pen], [bookshelf, 'books'], [hearth, 'fire'], [sofaRug, 'rug'], [lowTable, 'low'], [standLamp, 'lamp'], [lounge], [lived], ...BD.jobs]
 
 /* ------------------------------------------------------------------ sofa and what's in front of it */
 const S = { x: 4.58 + MORE - ROOMY, z: 3.5 }
@@ -95,7 +114,23 @@ export function sideboardParts(M) {
   return out
 }
 
-export const LAMP = { x: 8.76, z: 0.98 }
+/** Three drawers under the window seat, below the big window: they pull out into the room. */
+export const NOOK_X = [3.25, 3.75, 4.25]
+export function nookParts(M) {
+  const P = '#d6ccb8', out = {}
+  NOOK_X.forEach((x, i) => {
+    const q = drawer(M, [0, 0, 0], 0.3, (K) => {
+      K.add(box(0.466, 0.306, 0.018, { r: 0.004 }), 'painted', P, { p: [0, 0, 0.001] })
+      for (const s of [-1, 1]) { K.add(box(0.44, 0.045, 0.01, { r: 0.003 }), 'painted', P, { p: [0, s * 0.122, 0.014] }); K.add(box(0.045, 0.2, 0.01, { r: 0.003 }), 'painted', P, { p: [s * 0.1975, 0, 0.014] }) }
+      K.add(new THREE.SphereGeometry(0.014, 18, 12), 'brass', '#c79a5a', { p: [0, 0, 0.034] }).add(cyl(0.005, 0.007, 0.02, 10), 'brass', '#c79a5a', { p: [0, 0, 0.02], r: [Math.PI / 2, 0, 0] })
+      tray(K, 0.44, 0.22, 0.44)
+    })
+    const g = new THREE.Group(); g.position.set(x, 0.235, 0.54); g.add(q.g); out[`nook-${i + 1}`] = { ...q, g, travel: [0, 0, 0.3] }
+  })
+  return out
+}
+
+export const LAMP = { x: 0, z: 0.42 }
 /** A small round table at your left hand when you sit on the sofa; the fruit stands on it. */
 export const TABLE = { x: 5.78 + MORE - ROOMY, z: 3.5, y: 0.4 }
 function lowTable(K) {
@@ -122,9 +157,9 @@ function lounge(K) {
     })
   })
   // the stool the worry bowl stands on, by the fire
-  K.at({ p: [8.38, 0, 4.4] }, () => { K.add(round([[0, 0], [0.185, 0], [0.194, 0.008], [0.19, 0.03], [0, 0.026]], 48), 'wood', '@wood*0.9', { p: [0, 0.42, 0] }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; K.add(cyl(0.015, 0.011, 0.43, 14), 'wood', '@wood*0.8', { p: [Math.cos(a) * 0.135, 0.212, Math.sin(a) * 0.135], r: [Math.sin(a) * -0.13, 0, Math.cos(a) * 0.13] }) } })
+  K.at({ p: [2.55, 0, 0.62] }, () => { K.add(round([[0, 0], [0.185, 0], [0.194, 0.008], [0.19, 0.03], [0, 0.026]], 48), 'wood', '@wood*0.9', { p: [0, 0.42, 0] }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; K.add(cyl(0.015, 0.011, 0.43, 14), 'wood', '@wood*0.8', { p: [Math.cos(a) * 0.135, 0.212, Math.sin(a) * 0.135], r: [Math.sin(a) * -0.13, 0, Math.cos(a) * 0.13] }) } })
 }
-/** In the corner beside the bookcase, across the room from the desk, until you move it. */
+/** In the corner between the door and the fire, until you move it. */
 function standLamp(K) {
   K.at({ p: [LAMP.x, 0, LAMP.z] }, () => {
     K.add(lathe([[0, 0], [0.14, 0], [0.142, 0.012], [0.03, 0.028], [0, 0.03]], { seg: 40 }), 'iron', '#3a3632')

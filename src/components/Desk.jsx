@@ -43,7 +43,7 @@ export default function Desk({ onClose, diaries, refresh, care, toggleCare, serv
   const hands = (id) => ({
     onPointerDown: (e) => {
       setSel(id)
-      const p = world.hitPlane(e.clientX, e.clientY, DESK.y)
+      const p = world.onDeskTop(e.clientX, e.clientY)
       if (!p) return
       drag.current = { id, p, a: at(id), x: e.clientX, y: e.clientY }
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -52,7 +52,7 @@ export default function Desk({ onClose, diaries, refresh, care, toggleCare, serv
       const g = drag.current
       if (!g || g.id !== id || (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 5)) return
       g.moved = true
-      const p = world.hitPlane(e.clientX, e.clientY, DESK.y)
+      const p = world.onDeskTop(e.clientX, e.clientY)
       if (p) move(id, { x: clamp(g.a.x + (p.x - g.p.x) / (DESK.x1 - DESK.x0), 0.04, 0.96), y: clamp(g.a.y + (p.z - g.p.z) / (DESK.z1 - DESK.z0), 0.1, 0.92) })
     },
     onPointerUp: () => { if (drag.current?.moved) { audio.play('knock'); setTimeout(() => (drag.current = null)) } else drag.current = null },

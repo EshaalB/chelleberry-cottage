@@ -18,6 +18,10 @@ export const SWAP = 5.93
 export const ROOMY = 0.75, seated = (room, [x, y, z]) => (room === 'living' && x > 5.2 && x < 7.35 && z > 1.98 && z < 4.6 ? [x - ROOMY, y, z] : [x, y, z])
 /** The oak screen beside the bed. */
 export const SCREEN = { x: 2.14, z0: 0.02, z1: 1.14, h: 2.46 }
+/** The bed loft, as it is drawn (living.js turns it into the far corner): how high its floor is, how far it reaches, and the ladder on its front edge. */
+export const LOFT = { top: 2.16, x1: 2.14, z1: 2.36, ladder: { foot: 2.43, x0: 1.5, x1: 1.98 },
+  /** In the living room's own measure: the boards you can walk on up there, where the ladder sets you down, and where you stand at its foot. */
+  walk: [4.85, 3.2, 6.45, 3.86], landing: [5.06, 3.3], below: [5.06, 2.15], eye: 1.25 }
 /** How far the window seat stands from the wall: it is built against it. The wool is on one side of it and the plant on the other. */
 export const OUT = 0
 const PI = Math.PI
@@ -29,15 +33,25 @@ export const PORCH = { x0: -4.95, x1: 3.78, z1: 2.42 }
 export const POSTS = [-4.8, -3.2, -1.45, 1.45, 3.62]
 /** The swing: where it hangs from, and how high its seat is. */
 export const SWING = { x: 0, z: 1.12, y: 2.62, seat: 0.47 }
+/** A solid that no set carries off when it is moved. */
+export const still = (q) => Object.assign(q, { still: true })
+/** Where the living room's turned furniture stands (sets.js), and where each was drawn: old saves are moved by these too. */
+export const START = { sofa: { x: 1.7, z: 2.3, rot: 90 }, low: { x: 3.15, z: 2.2, rot: 0 }, study: { x: 6.66, z: 4.3, rot: 90 } }
+export const DRAWN = { sofa: [[4.51, 2.6, 5.35, 4.4]], low: [[6.13, 3.5, 0.4, 0.4, 'o']], study: [[6.45, 4.62, 8.05, 5.4], [7.04, 4.4, 7.52, 4.65]] }
 /** size: [x0, z0, x1, z1] in the room's own frame. solids: rects [x0,z0,x1,z1] or ovals [cx,cz,rx,rz,'o']. */
 export const ROOMS = {
   hall: { name: 'The hall', p: [-0.6, 0], r: 0, size: [0, 0, 2.5, 5.4], h: 2.72, floor: 'stone', spill: 0.8,
-    solids: [[2.22, 0.42, 0.15, 0.15, 'o'], [0, 0.04, 0.44, 0.96], [0, 3.0, 0.32, 4.1], [2.18, 0.95, 2.5, 2.0], [0.04, 4.6, 0.28, 4.84]] },
+    solids: [[0.79, 0, 1.71, 0.44], [0, 3.0, 0.34, 4.1], [0.04, 4.6, 0.28, 4.84]] },
   // coming in: the kitchen is on the left, and this on the right, turned round so that its door meets the hall
   // one long room: the bed at one end, the fire and the television at the other
-  living: { name: 'The living room', p: [-1.16, 5.4], r: PI, size: [-0.4, 0, 7.9 + MORE, 5.4], h: 3.6, floor: 'stone',
-    solids: [[2.92, 0, 4.58, OUT + 0.56], [2.5, OUT + 0.12, 2.88, OUT + 0.5], [8.67, 1.22, 9, 2.28], [8.5, 2.86, 9, 4.24], [8.45, 2.42, 8.85, 2.82], [8.76, 0.98, 0.17, 0.17, 'o'], [0.57, 4.96, 2.07, 5.4], [4.51, 2.6, 5.35, 4.4], [6.13, 3.5, 0.4, 0.4, 'o'],
-      [-0.4, 0, 1.86, 1.42], [2.07, 0, 2.21, 1.29], [2.07, 5.26, 2.21, 5.4], [-0.24, 1.48, 0.28, 1.96], [6.45, 4.62, 8.05, 5.4], [7.04, 4.4, 7.52, 4.65], [8.38, 4.4, 0.18, 0.18, 'o']] },
+  living: { name: 'The living room', p: [-1.16, 5.4], r: PI, size: [-0.4, 0, 7.2, 5.4], h: 3.6, floor: 'wood',
+    solids: [
+      // fixed: the hearth, the log, the stool, the window seat, the ladder, the post, the pet pen's fence (its gate comes and goes)
+      still([1.01, 0, 2.39, 0.5]), still([0.57, 0.15, 0.97, 0.55]), still([2.55, 0.62, 0.18, 0.18, 'o']), still([2.93, 0, 4.57, 0.58]), still([5.51, 0.52, 7.2, 0.58]), still([5.51, 2.92, 7.2, 2.98]), still([5.52, 0.55, 5.58, 1.68]), still([5.52, 2.32, 5.58, 2.95]), still([4.82, 2.96, 5.3, 3.04]), still([4.66, 3.04, 4.8, 3.18]),
+      // wool basket, bookcase, floor lamp, sideboard
+      [4.54, 0.12, 4.92, 0.5], [4.82, 5.07, 5.88, 5.4], [0, 0.42, 0.17, 0.17, 'o'], [0.57, 4.96, 2.07, 5.4],
+      // sofa, low table, desk and its chair: written where they were first drawn (sets.js moves them)
+      ...DRAWN.sofa, ...DRAWN.low, ...DRAWN.study] },
   bath: { name: 'The bathroom', p: [-7.36, -4.0], r: 0, size: [0, 0, 6.4, 3.84], h: 2.7, floor: 'tile',
     gate: [5.46, 0.9, 6.4, 0.97], // the shower door, while it is shut
     solids: [[0.45, 0.1, 2.4, 1.0], [0, 1.41, 0.44, 2.43], [2.8, 0, 4.48, 0.58], [5.76, 1.86, 6.4, 2.34], [5.4, 0, 5.46, 0.94], [5.01, 0.1, 5.33, 0.42]] },
@@ -70,12 +84,11 @@ for (const [id, d] of Object.entries(DOORS)) d.id = id
 
 export const WINDOWS = {
   living: { x0: 3.02, x1: 4.48, y0: 0.96, y1: 2.24 },
-  desk: { x0: 7.08, x1: 8.12, y0: 1.02, y1: 2.12 }, // in the living room's south wall
+  desk: { x0: 3.65, x1: 4.95, y0: 0.92, y1: 1.88 }, // in the living room's far wall, under the loft: x is along that wall (z)
   /** The living room's big window, as it stands in the garden's own wall: the view from that window is taken from here. */
   back: { x0: -4.62, x1: -3.16, y0: 0.96, y1: 2.24 },
   bath: { x0: 0.95, x1: 2.05, y0: 1.32, y1: 2.12 },
   kitchen: { x0: 0.92 + ALONG, x1: 1.98 + ALONG, y0: 1.14, y1: 2.12 },
-  hall: { x0: 0.62, x1: 1.62, y0: 1.1, y1: 2.2 }, // at the end away from the door, over the valley
 }
 
 const spin = (r, x, z) => (r ? [-x, -z] : [x, z]) // rooms are only ever turned by half a circle

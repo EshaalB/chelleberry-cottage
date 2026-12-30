@@ -21,7 +21,6 @@ export const READY = [
   { id: 'breathe', text: 'Take ten slow breaths on the mat outside', on: 'breath', n: 10, where: 'garden', at: 'mat' },
   { id: 'sleep', text: 'Sleep until the evening', on: 'slept', ok: (k) => k === 'evening', where: 'living', at: 'bed' },
   { id: 'swing', text: 'Swing on the porch for a while', on: 'swung', where: 'garden', at: 'swing' },
-  { id: 'bounce', text: 'Jump on the bed until it throws you', on: 'bounce', where: 'living', at: 'bed' },
   { id: 'rest', text: 'Lie down and close your eyes', on: 'rest', where: 'living', at: 'bed' },
   { id: 'teeth', text: 'Brush your teeth', on: 'brush', where: 'bath', at: 'brush' },
   { id: 'dishes', text: 'Do the washing up', on: 'washed', n: 3, where: 'kitchen', at: 'kitchen-tap' },

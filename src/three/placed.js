@@ -16,7 +16,6 @@ import { sundries } from './cosy'
 import { umbrella } from './hall'
 import { tasty } from './materials'
 import { dishes, fruits, soil } from './dishes'
-import { stems } from './hall'
 import { solidBox } from './aim'
 
 const PI = Math.PI
@@ -115,14 +114,13 @@ const volumes = async (x, y, z, n) => {
   return g
 }
 
-const [, , HW] = ROOMS.hall.size, KD = ROOMS.kitchen.size[3]
+const KD = ROOMS.kitchen.size[3]
 export const PLACE = {
   hall: async (o) => Promise.all([umbrella(o.M),
-    prop('wellies', { piece: 'left', p: [0.17, 0, 4.2], r: [0, PI / 2 + 0.06, 0], loose: { id: 'boot-l', name: 'left boot' } }), prop('wellies', { piece: 'right', p: [0.165, 0, 4.32], r: [0, PI / 2 - 0.12, 0], loose: { id: 'boot-r', name: 'right boot' } }),
-    prop('vase', { p: [HW - 0.14, 0.833, 1.435], s: 0.62, r: [0, 0.7, 0], loose: { id: 'vase', name: 'vase' } }).then((g) => { const s = stems(o.M); s.scale.setScalar(1 / 0.62); g.add(s); return g }),
+    prop('wellies', { piece: 'left', p: [0.17, 0.671, 3.32], r: [0, PI / 2 + 0.06, 0], loose: { id: 'boot-l', name: 'left boot' } }), prop('wellies', { piece: 'right', p: [0.165, 0.671, 3.46], r: [0, PI / 2 - 0.12, 0], loose: { id: 'boot-r', name: 'right boot' } }),
   ]),
   living: async (o, w) => {
-    const [x, y, z] = [ST.x - 0.18, ST.y, ST.z + 0.14]
+    const [x, y, z] = [ST.x + 0.18, ST.y, ST.z - 0.04] // the fruit on the far side of the table, clear of everything else
     return Promise.all([...sundries(o.M),
       // fruit, piled the way fruit settles
       prop('wooden-bowl', { p: [x, y, z], s: 2.05, loose: { id: 'bowl', name: 'fruit bowl' } }),
@@ -164,7 +162,7 @@ export const PLACE = {
       many('shrub', 'a', some([[-5.5, 5.1, 1.7], [5.5, 12.3, 1.6], [2.6, 15.1, 1.7], [-2.2, 15.15, 1.6]], 0.06), { out: true }), many('shrub', 'b', some([[-5.55, 14.1, 1.7], [5.5, 8.6, 1.5], [3.6, 15.1, 1.6], [-0.9, 15.15, 1.5]], 0.06), { out: true }),
       many('daisybush', 'a', some([[0.72, 8.35, 0.8], [1.5, 8.25, 0.7], [3.9, 11.5, 0.9], [-1.2, 6.9, 0.8], [2.3, 12.2, 0.8]]), { out: true }), many('daisybush', 'b', some([[0.85, 9, 0.9], [4.65, 12.2, 1], [-1.45, 7.05, 0.9], [2.55, 12.35, 0.9], [-0.6, 12.5, 0.9]]), { out: true }),
       many('sorrel', 'body', some([[0.95, 4.2, 1.1], [-0.35, 5.3, 1], [-0.5, 7.2, 1.2], [1.1, 10.6, 1.1], [0.95, 12.1, 1], [-0.75, 9.6, 1.1], [1.55, 6.6, 1]], 0.04), { out: true }),
-      many('clay-pot', 'body', [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]].map(([x, z, s], i) => [[x, 0.012, z], [0, i * 1.7, 0], s * 0.92]), { out: true }),
+      many('clay-pot', 'body', [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-4.3, 0.42, 1.2]].map(([x, z, s], i) => [[x, 0.012, z], [0, i * 1.7, 0], s * 0.92]), { out: true }),
       // small pots nested and waiting, tools left on the edge of the first bed
       many('clay-pot', 'body', [[[2.34, 0.013, 0.34], [0, 1, 0], 0.62], [[2.34, 0.05, 0.342], [0, 2.4, 0], 0.62], [[2.34, 0.087, 0.34], [0, 4, 0.02], 0.62], [[2.56, 0.075, 0.4], [PI / 2, 0, 0.7], 0.55]], { out: true }),
       Promise.resolve(pail(M)).then((g) => (g.position.set(-2.25, 0.013, 0.42), (g.userData.loose = { id: 'pail', name: 'bucket', deep: true, metal: true, pail: true, level: true }), g)),

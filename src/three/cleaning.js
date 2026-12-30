@@ -1,19 +1,19 @@
 // The tall cupboard in the hall with the cleaning things in it, and the bin under the kitchen sink.
 import * as THREE from 'three'
 import { rng, box, cyl, lathe, tube, folded } from './geo'
-import { kit, part, front, hinged, carcass, bottle } from './fittings'
+import { kit, part, hinged, carcass, bottle } from './fittings'
 import { broom } from './props'
 import { worldBox } from './plan'
 import { edible } from './eat'
 import { holds } from './dishes'
 
-const PI = Math.PI, C = '@cabinet', BACK = 0.02, MID = 0.5, WIDE = 0.88, DEEP = 0.4, TALL = 1.92 // in the corner by the front window, facing across the hall
+const PI = Math.PI, C = '@cabinet', BACK = 0.02, MID = 1.25, WIDE = 0.88, DEEP = 0.4, TALL = 1.92 // square against the end wall, facing you as you come in
 /** The bin rides on a runner behind the left door under the sink: z when that is shut, `out` when it is open. */
 const BIN = { x: 2.44, z: 0.36, out: 0.72, r: 0.13, h: 0.45, y: 0.115 }
 const FULL = 14
 
 export function cleaningCupboard(K) {
-  K.at({ p: [BACK, 0, MID], r: [0, PI / 2, 0] }, () => {
+  K.at({ p: [MID, 0, BACK] }, () => {
     K.add(box(WIDE, 0.07, DEEP - 0.04, { r: 0 }), 'painted', `${C}*0.6`, { p: [0, 0.035, DEEP / 2 - 0.02] })
     K.at({ p: [0, 0.07, 0] }, () => carcass(K, WIDE, TALL, DEEP, C, [1.56])); K.add(box(WIDE + 0.04, 0.03, DEEP + 0.03, { r: 0.006 }), 'painted', C, { p: [0, 0.07 + TALL + 0.015, DEEP / 2] })
     for (const x of [-0.28, 0]) K.add(tube([[x, 1.52, 0.06], [x, 1.5, 0.1], [x, 1.53, 0.12]], 0.004, { seg: 10, rs: 6 }), 'brass', '#96764a')
@@ -36,7 +36,7 @@ const spray = (M) => kit(M, (K) => {
 })
 /** Everything you clean with, each a thing you can pick up. tool: what it does (grub.js). */
 export function cleaningThings(M) {
-  const at = (x, y, z) => [BACK + z, y, MID - x], floor = 0.088, put = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry - PI / 2; g.userData.loose = loose; return g }
+  const at = (x, y, z) => [MID + x, y, BACK + z], floor = 0.088, put = (g, p, ry, loose) => { g.position.set(...p); g.rotation.y = ry - PI; g.userData.loose = loose; return g }
   return [
     put(broom(M), at(-0.28, floor, 0.17), 0, { id: 'broom', name: 'broom', tool: 'broom', level: true, thin: 0.13 }), put(mop(M), at(0, floor, 0.17), 0, { id: 'mop', name: 'mop', tool: 'mop', level: true, thin: 0.13 }),
     put(bucket(M), at(0.27, floor, 0.2), 0.4, { id: 'bucket', name: 'bucket', level: true, pail: true }),
@@ -47,8 +47,9 @@ export function cleaningThings(M) {
   ]
 }
 export function cleaningParts(M) {
-  const g = new THREE.Group(); g.position.set(BACK, 0.072, MID); g.rotation.y = PI / 2
-  const h = hinged(M, [WIDE / 2, 0, DEEP + 0.002], -1, WIDE, 1.75, (K) => { front(K, WIDE, TALL - 0.004, C, { z: 0.02, f: 0.07, knob: [0.05, 0.98] }) })
+  const g = new THREE.Group(); g.position.set(MID, 0.072, BACK)
+  const h = hinged(M, [WIDE / 2, 0, DEEP + 0.002], -1, WIDE, 1.75, (K) => { K.add(box(WIDE - 0.006, TALL - 0.01, 0.02, { r: 0.006 }), 'painted', C, { p: [WIDE / 2, (TALL - 0.004) / 2, 0.01] }) // one smooth slab: the thin lines round a sunk panel crawled as it swung
+    K.add(lathe([[0, 0], [0.007, 0], [0.006, 0.01], [0.013, 0.019], [0, 0.026]], { seg: 16 }), 'brass', '#96764a', { p: [0.05, 0.98, 0.02], r: [PI / 2, 0, 0] }) })
   g.add(h.g)
   return { cleaning: { ...h, g, sec: 0.9 } }
 }

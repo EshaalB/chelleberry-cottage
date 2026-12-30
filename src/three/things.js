@@ -1,3 +1,4 @@
+import { OUT } from './plan'
 // Everything in the house that answers to you, in one list.
 //   room, stand   where it is, and where your feet go (the room's own coordinates)
 //   box           [low corner, high corner], or `at` for a named object in the world
@@ -7,42 +8,45 @@
 // Loose things that can be picked up are not here: they are tagged where they stand (placed.js) and kept by hands.js.
 //   when(w)       only there some of the time
 //   go            worth a line in the "Go to" menu
-import { ROOMS, DOORS, OUT, COLD, TOWEL_HOOK, HOB, HOTPOT } from './plan'
+import { ROOMS, DOORS, COLD, TOWEL_HOOK, HOB, HOTPOT, LOFT } from './plan'
 
 const it = (room, id, stand, rest) => ({ id, room, stand, ...rest })
 export const THINGS = [
   // the hall
-  it('hall', 'hall-light', [1.72, 4.55], { part: 'hall-light', say: ['Turn on the light', 'Turn off the light'], box: [[1.66, 1.1, 5.37], [1.78, 1.22, 5.4]] }),
-  it('hall', 'hall-drawer', [1.76, 1.45], { part: 'hall-drawer', say: ['Open the drawer', 'Close the drawer'], box: [[2.16, 0.68, 1.26], [2.24, 0.81, 1.69]] }),
-  it('hall', 'note', [1.71, 1.45], { scene: 'note', label: 'Read what’s in the drawer', box: [[2.02, 0.7, 1.3], [2.18, 0.78, 1.66]], when: (w) => w.isOn('hall-drawer') }),
-  it('hall', 'cleaning', [1.12, 0.6], { part: 'cleaning', say: ['Open the cleaning cupboard', 'Close the cleaning cupboard'], box: [[0.4, 0.08, 0.06], [0.44, 1.98, 0.94]], go: 1 }),
+  it('hall', 'hall-light', [0.6, 4.7], { part: 'hall-light', say: ['Turn on the light', 'Turn off the light'], box: [[0.26, 1.1, 5.35], [0.42, 1.3, 5.4]] }),
+  it('hall', 'cleaning', [1.25, 1.15], { part: 'cleaning', say: ['Open the cleaning cupboard', 'Close the cleaning cupboard'], box: [[0.81, 0.08, 0.4], [1.69, 1.98, 0.45]], go: 1 }),
   it('hall', 'clock', [0.75, 1.42], { run: 'clock', label: 'Clock', at: 'clock3' }),
 
   // the living room
   it('living', 'sofa', [5.6, 2.75], { scene: 'sofa', label: 'Sit by the fire', box: [[4.55, 0.2, 2.62], [5.35, 0.85, 4.38]], go: 1 }),
-  it('living', 'fire', [7.65, 3.3], { part: 'fire', say: ['Light the fire', 'Let the fire die down'], box: [[8.65, 0.1, 3.2], [8.8, 0.7, 3.88]] }),
-  it('living', 'log', [7.95, 2.95], { run: 'log', label: 'Put a log on', box: [[8.45, 0.0, 2.42], [8.85, 0.45, 2.82]], when: (w) => w.isOn('fire') }),
-  it('living', 'window', [3.75, 1.5], { scene: 'window', label: 'Write on the window', box: [[3.0, 0.96, 0.05], [4.5, 2.26, 0.05]], go: 1 }),
-  it('living', 'curtains', [3.75, 2.0], { part: 'curtains', say: ['Close the curtains', 'Open the curtains'], box: [[3.0, 1.6, 0.05], [4.5, 2.4, 0.05]], go: 1 }),
-  it('living', 'windowseat', [4.0, 1.5], { scene: 'windowseat', label: 'Sit and look out', box: [[2.98, 0.38, OUT + 0.08], [4.52, 0.56, OUT + 0.54]] }),
-  it('living', 'knit', [2.75, 1.65], { scene: 'knit', label: 'Knit', box: [[2.52, 0.02, OUT + 0.14], [2.86, 0.42, OUT + 0.48]], go: 1 }),
-  it('living', 'books', [8.3, 1.75], { scene: 'books', label: 'Books', box: [[8.68, 0.1, 1.25], [8.72, 2.06, 2.25]], go: 1 }),
-  it('living', 'stand-light', [8.15, 1.0], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
-  it('living', 'string-light', [2.6, 1.2], { part: 'string-light', tone: true, say: ['Turn on the string of lights', 'Turn off the string of lights'], box: [[-0.34, 2.24, 0], [2.95, 2.56, 0.1]] }),
-  it('living', 'handheld', [5.75, 4.15], { scene: 'handheld', label: 'Play the handheld', at: 'handheld', go: 1 }),
-  it('living', 'tv', [7.5, 3.5], { part: 'tv', say: ['Turn on the television', 'Turn off the television'], box: [[8.64, 1.0, 2.83], [8.7, 1.8, 4.27]], go: 1 }),
+  it('living', 'fire', [1.7, 1.2], { part: 'fire', say: ['Light the fire', 'Let the fire die down'], box: [[1.36, 0.1, 0.2], [2.04, 0.7, 0.35]] }),
+  it('living', 'log', [0.9, 1.1], { run: 'log', label: 'Put a log on', box: [[0.57, 0, 0.15], [0.97, 0.45, 0.55]], when: (w) => w.isOn('fire') }),
+  it('living', 'window', [3.75, 1.2], { scene: 'window', label: 'Write on the window', box: [[3.0, 0.96, 0.05], [4.5, 2.26, 0.05]], go: 1 }),
+  it('living', 'curtains', [4.0, 1.7], { part: 'curtains', say: ['Close the curtains', 'Open the curtains'], box: [[3.0, 1.6, 0.05], [4.5, 2.4, 0.05]], go: 1 }),
+  it('living', 'curtains-desk', [6.1, 4.3], { part: 'curtains-desk', say: ['Close the curtains', 'Open the curtains'], box: [[7.0, 1.25, 3.55], [7.2, 1.98, 5.05]], go: 1 }),
+  it('living', 'pen-gate', [5.2, 2.0], { part: 'pen-gate', say: ['Shut the gate', 'Open the gate'], box: [[5.51, 0.05, 1.68], [5.59, 0.45, 2.32]] }),
+  it('living', 'windowseat', [3.75, 0.9], { scene: 'windowseat', label: 'Sit and look out', box: [[2.98, 0.38, 0.08], [4.52, 0.56, 0.54]] }),
+  it('living', 'knit', [4.75, 1.3], { scene: 'knit', label: 'Knit', box: [[4.56, 0.02, OUT + 0.14], [4.9, 0.42, OUT + 0.48]], go: 1 }),
+  it('living', 'books', [5.35, 4.6], { scene: 'books', label: 'Books', box: [[4.85, 0.1, 5.08], [5.85, 1.95, 5.12]], go: 1 }),
+  it('living', 'stand-light', [0.05, 1.0], { part: 'stand-light', say: ['Turn on the lamp', 'Turn off the lamp'], at: 'standLamp' }),
+  it('living', 'string-light', [5.9, 2.35], { part: 'string-light', tone: true, say: ['Turn on the string of lights', 'Turn off the string of lights'], box: [[5.32, 1.9, 2.96], [7.15, 2.12, 3.04]] }),
+  it('living', 'handheld', [6.5, 4.15], { scene: 'handheld', label: 'Play the handheld', at: 'handheld', go: 1 }),
+  it('living', 'tv', [1.7, 1.45], { part: 'tv', say: ['Turn on the television', 'Turn off the television'], box: [[0.98, 1.0, 0.3], [2.42, 1.8, 0.36]], go: 1 }),
   it('living', 'tv-next', [6.15, 2.8], { run: 'tv', label: 'Next view on the television', at: 'remote', when: (w) => w.isOn('tv') }),
   ...[['side-left', [[1.575, 0.17, 4.94], [2.07, 0.62, 4.98]], 1.77, 'cupboard'], ['side-right', [[0.57, 0.17, 4.94], [1.065, 0.62, 4.98]], 0.87, 'cupboard'], ['side-drawer', [[1.07, 0.42, 4.93], [1.57, 0.62, 4.98]], 1.32, 'drawer']].map(([id, box, x, n]) => it('living', id, [x, 4.3], { part: id, say: [`Open the ${n}`, `Close the ${n}`], box })),
-  it('living', 'bowl', [7.92, 4.38], { scene: 'bowl', label: 'Worry bowl', at: 'bowl', go: 1 }),
+  ...[3.25, 3.75, 4.25].map((x, i) => it('living', `nook-${i + 1}`, [x, 1.1], { part: `nook-${i + 1}`, say: ['Open the drawer', 'Close the drawer'], box: [[x - 0.23, 0.08, 0.52], [x + 0.23, 0.39, 0.58]] })),
+  it('living', 'bowl', [2.55, 1.25], { scene: 'bowl', label: 'Worry bowl', at: 'bowl', go: 1 }),
 
   // the bed end of it
-  it('living', 'bed', [2.15, 1.72], { scene: 'bed', label: 'Lie down', box: [[-0.2, 0.45, 0.1], [0.85, 0.64, 1.34]], wide: [[-0.27, 0.3, 0.06], [1.86, 0.6, 1.42]], look: 'covers', go: 1 }),
+  it('living', 'bed', [1.74, 3.25], { climb: 1, label: 'Climb up the ladder', box: [[1.5, 0.25, 2.36], [1.98, 2.4, 2.46]], go: 1 }),
+  it('living', 'lie', [1.95, 1.72], { scene: 'bed', label: 'Lie down', box: [[-0.2, LOFT.top + 0.2, 0.1], [1.85, LOFT.top + 0.75, 1.4]], when: (w) => w.aloft && !w.seat }), // the bed, once you are up there
+  it('living', 'ladder-down', [1.74, 2.15], { climb: -1, label: 'Climb down', box: [[1.5, LOFT.top - 0.05, 2.36], [1.98, LOFT.top + 0.5, 2.62]], when: (w) => w.aloft && !w.seat }),
   it('living', 'covers', [1.95, 1.72], { part: 'covers', say: ['Throw back the blanket', 'Spread the blanket'], box: [[0.85, 0.3, 0.1], [1.85, 0.7, 1.4]], when: () => false }), // a second key while you point at the bed (world.here)
-  it('living', 'alarm', [0.65, 1.95], { scene: 'alarm', label: 'Set the alarm', at: 'alarm', go: 1 }),
+  it('living', 'alarm', [0.65, 1.95], { scene: 'alarm', label: 'Set the alarm', at: 'alarm', go: 1, when: (w) => w.upstairs }),
   it('living', 'desk', [7.85, 4.25], { scene: 'desk', label: 'Desk', box: [[6.48, 0.6, 4.68], [8.08, 1.0, 5.2]], go: 1 }),
   it('living', 'deskchair', [6.72, 4.3], { scene: 'deskchair', label: 'Sit at the desk', look: 'deskchair', box: [[7.04, 0, 4.32], [7.52, 1.02, 4.8]] }),
   it('living', 'lamp-light', [7.85, 4.25], { part: 'lamp-light', say: ['Turn on the desk lamp', 'Turn off the desk lamp'], at: 'deskLamp' }),
-  it('living', 'bedside', [0.75, 1.9], { part: 'bedside', say: ['Open the bedside drawer', 'Close the bedside drawer'], box: [[0.2, 0.45, 1.52], [0.26, 0.59, 1.92]] }),
+  it('living', 'bedside', [0.75, 1.9], { part: 'bedside', say: ['Open the bedside drawer', 'Close the bedside drawer'], box: [[0.2, 0.45 + LOFT.top, 1.52], [0.26, 0.59 + LOFT.top, 1.92]], when: (w) => w.upstairs }),
 
   // the bathroom
   it('bath', 'bath-light', [1.64, 3.1], { part: 'bath-light', say: ['Turn on the light', 'Turn off the light'], box: [[1.54, 1.3, 3.8], [1.66, 1.42, 3.84]] }),
@@ -121,7 +125,7 @@ export const THINGS = [
   ...['seed', 'middle', 'far'].map((n, i) => it('garden', `water-${i}`, [2.2, 3.6 + i * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[2.45, 0.1, 3.2 + i * 1.9], [4.1, 0.5, 4.0 + i * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
 ]
 /** Where "Go to" takes you in each room, and which way you end up facing. */
-export const PLACES = { hall: [[1.02, 2.8], [1.02, 1.3, 0]], living: [[0.75, 2.6], [8.3, 1.1, 3.0]], bath: [[1.9, 2.1], [1.4, 0.7, 0.3]], kitchen: [[3.4, 2.4], [2.6, 1.2, 0.2]], garden: [[0.2, 2.0], [-0.6, 1.0, 8]] }
+export const PLACES = { hall: [[1.02, 2.8], [1.02, 1.3, 0]], living: [[0.2, 3.1], [5.2, 1.4, 3.6]], bath: [[1.9, 2.1], [1.4, 0.7, 0.3]], kitchen: [[3.4, 2.4], [2.6, 1.2, 0.2]], garden: [[0.2, 2.0], [-0.6, 1.0, 8]] }
 export const DOOR_THINGS = Object.values(DOORS).map((d) => ({ id: `door-${d.id}`, door: d.id }))
 const ids = THINGS.map((t) => t.id)
 if (import.meta.env?.DEV && new Set(ids).size !== ids.length) throw new Error('Two things share an id')
@@ -129,8 +133,8 @@ if (import.meta.env?.DEV) for (const t of THINGS) if (!ROOMS[t.room]) throw new 
 
 // closed fronts: nothing goes in, or comes out, until they are open. No part: never.
 export const SHUT = {
-  hall: [[null, [2.01, 0.67, 1.24], [2.5, 0.82, 1.71]], ['cleaning', [0, 0.02, 0.05], [0.42, 2, 0.95]]],
+  hall: [['cleaning', [0.8, 0.02, 0.02], [1.7, 2, 0.43]]],
   kitchen: [['crisper-1', [0.05, 0.3, 2.14], [0.6, 0.51, 2.7]], ['crisper-2', [0.05, 0.06, 2.14], [0.6, 0.3, 2.7]], [null, [0, 0, 0], [0.64, 0.862, 0.62]], ['cup-left', [0.64, 0.05, 0], [1.42, 0.862, 0.61]], ['cup-slim', [1.42, 0.05, 0], [2.19, 0.862, 0.61]], ['cup-sink', [2.19, 0.05, 0], [3.19, 0.68, 0.61]], ['cup-corner', [0, 0.05, 0.62], [0.61, 0.862, 1.05]], ['cup-bread', [0, 0.05, 1.65], [0.61, 0.862, 2.07]], [null, [0, 0, 3.32], [0.36, 1.5, 3.68]], ['fridge', ...COLD.fridge.box], ['freezer', ...COLD.freezer.box], ['spices', [0, 1.49, 0.18], [0.28, 2.23, 0.96]], ['cupboard', [3.33, 1.51, 0], [4.01, 2.27, 0.37]], ['cupboard-low', [3.18, 0.08, 0], [4.0, 0.67, 0.61]], ['cutlery', [3.18, 0.67, 0], [4.0, 0.862, 0.61]], ['pantry', [0.5, 0.05, 4.95], [1.4, 0.86, 5.4]], ['hotpot', [HOTPOT[0] - 0.13, 0.9, HOTPOT[2] - 0.13], [HOTPOT[0] + 0.13, 1.07, HOTPOT[2] + 0.13]], ['oven', [0, 0.09, 1.04], [0.61, 0.75, 1.66]], [null, [0.8, 0.88, 0], [1.34, 1.15, 0.42]], [null, [3.6, 0, 4.27], [4.2, 0.9, 5.0]], [null, [3.6, 0, 2.7], [4.2, 0.9, 3.43]]],
-  living: [['side-left', [1.57, 0.16, 4.96], [2.07, 0.62, 5.4]], ['side-right', [0.57, 0.16, 4.96], [1.07, 0.62, 5.4]], ['side-drawer', [1.07, 0.42, 4.96], [1.57, 0.61, 5.4]], ['bedside', [-0.2, 0.44, 1.5], [0.26, 0.6, 1.94]]],
+  living: [['side-left', [1.57, 0.16, 4.96], [2.07, 0.62, 5.4]], ['side-right', [0.57, 0.16, 4.96], [1.07, 0.62, 5.4]], ['side-drawer', [1.07, 0.42, 4.96], [1.57, 0.61, 5.4]], ['bedside', [-0.2, 0.44 + LOFT.top, 1.5], [0.26, 0.6 + LOFT.top, 1.94]], ...[1.6, 2.1, 2.6].map((z, i) => [`nook-${i + 1}`, [6.66, 0.06, z - 0.24], [7.2, 0.4, z + 0.24]])],
   bath: [['sink-left', [0, 0.2, 1.92], [0.44, 0.78, 2.43]], ['sink-right', [0, 0.2, 1.41], [0.44, 0.78, 1.92]], ['shower-door', [5.46, 0.06, 0], [6.4, 2.1, 0.94]], ['cabinet', [0, 1.28, 1.46], [0.23, 1.96, 2.38]], ['wardrobe', [2.84, 0.38, 0], [3.8, 2.2, 0.58]], ['robe-drawer', [2.84, 0.08, 0], [4.44, 0.38, 0.6]], ['robe-under', [3.8, 0.38, 0], [4.44, 0.695, 0.6]], ['robe-socks', [3.8, 0.695, 0], [4.44, 1.012, 0.6]], [null, [5.65, 0, 1.79], [6.4, 0.9, 2.44]]],
 }

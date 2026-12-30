@@ -11,7 +11,7 @@ export const SWATCH = {
 export const SEE = { bedFrame: 'see-bed', bed: 'see-bed', bedding: 'see-bed', throw: 'see-bed', sofaStyle: 'see-sofa', sofa: 'see-sofa', rug: 'see-sofa', wood: 'see-wood', cabinet: 'see-kitchen', curtain: 'see-window', wall: 'see-walls', boards: 'see-walls', door: 'see-door', floor: 'see-floor', tiles: 'see-bath' }
 export const PARTS = [
   { id: 'bed', name: 'Bed', rows: [
-    { kind: 'shape', key: 'bedFrame', name: 'Frame', options: { spindle: 'Spindles', panel: 'Panelled', padded: 'Padded' } },
+    { kind: 'shape', key: 'bedFrame', name: 'Frame', options: { spindle: 'Soft nest', panel: 'Panelled', padded: 'Padded' } },
     { slot: 'bed', name: 'Frame wood', set: 'wood' }, { slot: 'bedding', name: 'Bedspread', set: 'cloth', pattern: true }, { slot: 'throw', name: 'Blanket', set: 'cloth' } ] },
   { id: 'sofa', name: 'Sofa', rows: [ { kind: 'shape', key: 'sofaStyle', name: 'Shape', options: { loose: 'Loose cushions', buttoned: 'Buttoned' } }, { slot: 'sofa', name: 'Cover', set: 'cloth', pattern: true }, { slot: 'rug', name: 'Rug', set: 'cloth' } ] },
   { id: 'wood', name: 'Furniture', rows: [ { slot: 'wood', name: 'Wood', set: 'wood' }, { slot: 'cabinet', name: 'Kitchen', set: 'paint' }, { slot: 'curtain', name: 'Curtains', set: 'cloth', pattern: true } ] },
@@ -25,5 +25,5 @@ export const STYLE_DEFAULT = {
 /** Pigments for a room made by hand, used for whatever still has its original colour. */
 export const PIGMENT = { wood: '#b98f66', bed: '#9c7755', bedding: '#ece5d8', throw: '#8f9f94', curtain: '#d9cbae', sofa: '#8d947c', rug: '#94392d', wall: '#eee5d2', boards: '#bcbd98', cabinet: '#989f86', tiles: '#d3c6ae', floor: '#ffffff' } 
 /** What one room does differently: every room has walls of its own. */
-export const ROOM_PIGMENT = { living: { wall: '#dec4a2', floor: '#fff4e6', curtain: '#9fae8d' }, hall: { wall: '#e9ddc6', curtain: '#9fae8d', boards: '#dfc29d', floor: '#ffe3c4' }, kitchen: { wall: '#f0e9dc', floor: '#ffe3c4' }, bath: { wall: '#eeeae0', wood: '#b98f64' } }
+export const ROOM_PIGMENT = { living: { wall: '#e6bd84', floor: '#e3b17a', curtain: '#9fae8d' }, hall: { wall: '#e9ddc6', curtain: '#9fae8d', boards: '#dfc29d', floor: '#ffe3c4' }, kitchen: { wall: '#f0e9dc', floor: '#ffe3c4' }, bath: { wall: '#eeeae0', wood: '#b98f64' } }
 export const fullStyle = (s) => ({ ...STYLE_DEFAULT, ...s, color: { ...STYLE_DEFAULT.color, ...s?.color }, pattern: { ...STYLE_DEFAULT.pattern, ...s?.pattern } })

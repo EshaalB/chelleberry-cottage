@@ -172,6 +172,7 @@ function Home({ to, onLeave }) {
     setPanel(null)
     if (t.door) return void world.setDoor(t.door, !world.doors[t.door].open)
     if (t.do) return void t.do()
+    if (t.climb) return void world.climb(t.climb)
     if (t.item) return void world.hands.take(t.item)
     if (t.act) return void world.hands.do(t.act)
     if (t.part) return void world.toggle(t.part)

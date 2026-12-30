@@ -5,7 +5,7 @@ import { V, sheet, noise, box, cyl, lathe, tube, folded, mesh, ell, cap, sm, cla
 import { kit, garment, hinged, part } from './fittings'
 import { BATH_BASKET as BASKET, point, worldBox, toLocal } from './plan'
 import { ROBE, inRobe } from './closet'
-import { SHOES, shoes, coat } from './hall'
+import { SHOES, shoes } from './hall'
 import { wx } from './weather'
 import { time } from './fx'
 import { KNITS, options } from '../services/options'
@@ -48,7 +48,6 @@ export class Laundry {
       if (f.room !== room) return
       const g = ((this.pairs ??= [])[i] = kit(M, (K) => (f.soft ? [-1, 1].forEach((s) => K.add(slipper(), 'fur', f.c, { p: [s * 0.075, 0, 0], r: [0, s * -0.12, 0] })) : shoes(K, SHOES[i])))); g.position.set(...f.p); g.rotation.y = f.ry; g.userData.air = true; o.root.add(g)
     })
-    if (room === 'hall') { this.peg = kit(M, coat); this.peg.position.set(0, 0, 3.76); this.peg.rotation.y = PI / 2; this.peg.userData.air = true; o.root.add(this.peg) }
     if (room === 'bath') {
       const g = new THREE.Group(); g.position.set(ROBE.x, 0, ROBE.z); o.root.add(g)
       S.rail = CLOTHES.map((_, i) => { const m = hang(i); m.position.set(PEG(i), ROBE.rail, 0.27); g.add(m); return m })
@@ -60,7 +59,7 @@ export class Laundry {
     const { M } = o, [x, z] = MACHINE, white = '#e4e0d6', g = new THREE.Group(); g.position.set(x, 0, z); o.root.add(g)
     g.add(kit(M, (K) => {
       K.add(box(0.8, 0.05, 0.76, { r: 0.008 }), 'slab', '#cfc8ba', { p: [0, 0.02, 0] })
-      for (const s of [-1, 1]) { K.add(box(0.018, 0.83, 0.56, { r: 0.004 }), 'enamel', white, { p: [s * 0.291, 0.47, 0] }); K.add(box(0.03, 0.03, 0.4, { r: 0.004 }), 'wood', '#6d5a44', { p: [s * 0.34, 1.5, -0.12], r: [-0.5, 0, 0] }) }
+      for (const s of [-1, 1]) { K.add(box(0.018, 0.83, 0.56, { r: 0.004 }), 'enamel', white, { p: [s * 0.291, 0.47, 0] }) }
       K.add(box(0.6, 0.022, 0.58, { r: 0.006 }), 'enamel', white, { p: [0, 0.891, 0] }); K.add(box(0.58, 0.82, 0.016, { r: 0 }), 'enamel', white, { p: [0, 0.47, -0.27] }); K.add(box(0.58, 0.02, 0.54, { r: 0 }), 'iron', '#3a3a39', { p: [0, 0.07, 0] })
       // the front, with a round hole in it
       const f = new THREE.Shape(); f.moveTo(-0.3, 0.06); f.lineTo(0.3, 0.06); f.lineTo(0.3, 0.88); f.lineTo(-0.3, 0.88); f.closePath(); const h = new THREE.Path(); h.absarc(0, 0.45, 0.178, 0, PI * 2, true); f.holes.push(h)
@@ -95,7 +94,7 @@ export class Laundry {
   /** Puts what is seen in step with what is so. */
   #look() {
     const { bath, garden } = this.show, w = this.w, fill = (g, list, M) => { const k = list.join(); if (g.had === k) return; g.had = k; g.clear(); if (list.length) g.add(heap(M, list)) } // thrown in, not folded: it takes the shape of what it is in
-    this.pairs?.forEach((g, i) => (g.visible = this.feet !== i)); if (this.peg) this.peg.visible = !this.coat; for (const r of ['hall', 'living']) w.dirty.add(r)
+    this.pairs?.forEach((g, i) => (g.visible = this.feet !== i)); for (const r of ['hall', 'living']) w.dirty.add(r)
     bath?.rail.forEach((m, i) => (m.visible = this.at[i] === 'rail'))
     garden?.line.forEach((m, i) => (m.visible = this.at[i] === 'line'))
     if (w.tub?.towels) w.tub.towels[0].visible = this.at[TOWEL] === 'hook'
@@ -152,7 +151,6 @@ export class Laundry {
     if (w.hands.busy) return out
     const it = (id, label, fn, box, stand) => out.push({ id, room, label, do: fn, stand, target: (this.boxes[id] ??= worldBox(room, ...box)) }), key = (label, fn) => out.push({ id: 'sip', now: true, extra: true, label, do: fn })
     if (!full) FEET.forEach((f, i) => { if (f.room === room) { const b = f.p, near = f.soft ? [b[0], b[2] + 0.75] : [1.0, b[2]]; it(`feet-${i}`, `${this.feet === i ? 'Take off' : 'Put on'} the ${f.name}`, () => this.shoe(this.feet === i ? null : i), [[b[0] - 0.15, b[1], b[2] - 0.12], [b[0] + 0.15, b[1] + 0.2, b[2] + 0.12]], near) } })
-    if (!full && room === 'hall') it('coat', this.coat ? 'Hang up the coat' : 'Put on the coat', () => { this.coat = !this.coat; w.hooks.sound?.('cloth'); this.#look(); w.keep(); w.emit() }, [[0, 0.75, 3.57], [0.24, 1.72, 3.95]], [1.0, 3.76])
     if (h && h.list.length === 1 && this.wet[h.list[0]] <= 0.15 && (h.list[0] !== TOWEL || (this.bare && worn === null))) key(h.list[0] === TOWEL ? 'Wrap it round you' : 'Put it on', () => this.wear())
     if (room === 'bath' && w.isOn('wardrobe')) {
       const feet = [3.32, 1.05]
@@ -223,7 +221,7 @@ export class Laundry {
   }
   restore(s) {
     if (!Array.isArray(s?.at)) return
-    this.feet = FEET[s.feet] ? s.feet : null; this.coat = s.coat === true
+    this.feet = FEET[s.feet] ? s.feet : null; this.coat = false // nothing hangs in the hall any more, so nobody is left wearing what they can't take off
     const num = (a, i) => clamp(Number(a?.[i]) || 0), gone = Math.max(0, (Date.now() - s.t) / 1000) || 0
     CLOTHES.forEach((_, i) => { this.at[i] = PLACES.includes(s.at[i]) ? s.at[i] : home(i); this.dirt[i] = num(s.dirt, i); this.wet[i] = num(s.wet, i) })
     if (s.at.length <= HOME && this.worn === null) this.at[HOME] = 'worn' // kept before there was one

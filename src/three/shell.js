@@ -79,7 +79,7 @@ function reveal(K, win, finish, mat) {
 export function shellOf(K, room, { finish = 'boards', ceiling = true, clad = {}, bcol, mat = 'plaster', bmat } = {}) {
   const { size: [x0, z0, x1, z1], h } = ROOMS[room], win = [WINDOWS[room]].filter(Boolean)
   const walls = { n: { p: [x0, 0, z0], r: 0, len: x1 - x0, u: (x) => x - x0 }, e: { p: [x1, 0, z0], r: -PI / 2, len: z1 - z0, u: (_, z) => z - z0 }, s: { p: [x1, 0, z1], r: PI, len: x1 - x0, u: (x) => x1 - x }, w: { p: [x0, 0, z1], r: PI / 2, len: z1 - z0, u: (_, z) => z1 - z } }
-  const south = room === 'living' && WINDOWS.desk, cuts = { n: win.map((w) => ({ ...w, x0: w.x0 - x0, x1: w.x1 - x0 })), e: [], s: south ? [{ ...south, x0: x1 - south.x1, x1: x1 - south.x0 }] : [], w: [] }
+  const far = room === 'living' ? [WINDOWS.desk].map((w) => ({ ...w })) : [], cuts = { n: win.map((w) => ({ ...w, x0: w.x0 - x0, x1: w.x1 - x0 })), e: far, s: [], w: [] }
   for (const d of Object.values(DOORS)) {
     if (d.a !== room && d.b !== room) continue
     const [x, z] = toLocal(room, ...d.mid), k = z < z0 ? 'n' : z > z1 ? 's' : x < x0 ? 'w' : 'e', u = walls[k].u(x, z)
@@ -109,9 +109,9 @@ export function vault(K, x0, x1) {
   plaster(K, w, 2.8, { p: [cx, 3.12, 1.3], r: [PI / 2 - sl, 0, 0] }, CEIL, 'pine')
   plaster(K, w, 2.9, { p: [cx, H, 4.02], r: [PI / 2, 0, 0] }, CEIL, 'pine')
   // the frame of the roof: a rafter up the slope and its tie across the flat, and a purlin where they meet
-  const xs = [-1, 0, 1, 2, 3, 4].map((i) => SCREEN.x + i * 1.55) // set out from the oak frame, so that a rafter comes down on its posts
-  for (const x of xs) K.add(box(0.12, 0.15, 2.8, { r: 0.012, grain: 'z' }), 'wood', OAK, { p: [x, 3.055, 1.3], r: [-sl, 0, 0] })
-  beams(K, xs, 2.58, 5.4, H, 0.15)
+  const xs = [-1, 0, 1, 2, 3, 4].map((i) => SCREEN.x + i * 1.55) // evenly set out
+  for (const x of xs.filter((v) => v < x1 - 0.05)) K.add(box(0.12, 0.15, 2.8, { r: 0.012, grain: 'z' }), 'wood', OAK, { p: [x, 3.055, 1.3], r: [-sl, 0, 0] })
+  beams(K, xs.filter((v) => v < x1 - 0.05), 2.58, 5.4, H, 0.15)
   K.add(box(w, 0.2, 0.15, { r: 0.014 }), 'wood', OAK, { p: [cx, H - 0.09, 2.62] })
 }
 

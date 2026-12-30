@@ -1,7 +1,7 @@
 // Furniture that never moves, each piece drawn against the wall it was made for. Units are metres.
 import * as THREE from 'three'
 import { V, rng, box, cyl, lathe, tube, sheet, pillow, fbm, noise, leaf, xf, Kit, knob } from './geo'
-import { WINDOWS, SWAP, OUT } from './plan'
+import { WINDOWS, SWAP, OUT, LOFT } from './plan'
 import { drawer, tray } from './fittings'
 
 const OAK = '@wood', OAKD = '@wood*0.74', WALNUT = '@wood*0.55', DARK = '#45372c'
@@ -16,7 +16,6 @@ const wrinkle = (x, z, k = 1) => {
   const b = 1 - Math.abs(fbm(x * 4.6 - z * 2 + w, z * 5.2 + w, 9.1, 2)) * 2.8
   return (Math.max(-0.6, a) * 0.019 + Math.max(-0.5, b) * 0.006) * k + fbm(x * 1.1, z * 1.3, 7, 2) * 0.05
 }
-const bedTopLocal = (x, z) => BED.top + 0.045 + wrinkle(x, z)
 const SHIFT = -0.65 // the bed is modelled out in the room, then pushed back until the headboard meets the wall
 const IN = SHIFT - 0.4 // the same, in the room's own metres: the bed end is drawn that much further west (ZONE.bed)
 export const bed = (K) => K.at({ p: [SHIFT, 0, 0] }, () => bedParts(K))
@@ -25,20 +24,20 @@ export const bedFrame = (K, style) => K.at({ p: [SHIFT, 0, 0] }, () => framePart
 function bedParts(K) {
   const { x0, x1, z0, z1, top } = BED
   const mid = (z0 + z1) / 2, d = z1 - z0
-  for (const z of [z0 + 0.03, z1 - 0.03]) K.add(box(x1 - x0 + 0.06, 0.14, 0.03, { r: 0.006 }), 'wood', '@bed', { p: [(x0 + x1) / 2, 0.29, z] })
+  K.add(box(x1 - x0 + 0.04, 0.34, d, { r: 0.13, seg: 6 }), 'linen', '#cdb593', { p: [(x0 + x1) / 2, 0.19, mid] }) // a thick soft under-mattress down to the boards: no legs, no hard rails
   // mattress and the fitted sheet
   K.add(box(x1 - x0, 0.22, d - 0.02, { r: 0.05, seg: 4 }), 'linen', LINEN, { p: [(x0 + x1) / 2, top - 0.11 + 0.01, mid] })
 
 }
 
 /** What you sleep under: the duvet, the throw and the book you left on it. k: 0 spread over the bed, 1 thrown back to the foot. */
-const FAR = 0.4, folds = (x) => { const far = BED.x1 - x; return { x: BED.x1 - far * FAR, y: Math.min(1, Math.max(0, far * 5)) * (0.03 + 0.05 * Math.abs(Math.sin(far * 13))) } }
+const FAR = 0.22 /* rolled tight at the very foot, clear of your feet */, folds = (x) => { const far = BED.x1 - x; return { x: BED.x1 - far * FAR, y: Math.min(1, Math.max(0, far * 5)) * (0.03 + 0.05 * Math.abs(Math.sin(far * 13))) } }
 /** How far something lying on it is carried along, in the room's own metres. */
 export const carried = (x, k0, k1) => { const l = x - IN, x0 = k0 ? BED.x1 - (BED.x1 - l) / FAR : l; return x0 < 1.42 || x0 > BED.x1 ? null : [(folds(x0).x - x0) * (k1 - k0), 0.07 * (k1 - k0)] }
 /** How high you lie under it, here: hips, then two legs, then toes. */
-const you = (x, z) => { const s = (a, b, q) => { const t = Math.min(1, Math.max(0, (q - a) / (b - a))); return t * t * (3 - 2 * t) }, d = Math.abs(z - 0.74), hips = 0.2 * (1 - s(1.5, 2.1, x)), legs = (0.115 + 0.05 * Math.exp(-(((x - 2.02) / 0.2) ** 2))) * s(1.4, 1.8, x) * (1 - s(2.5, 2.72, x)), feet = 0.06 * Math.exp(-(((x - 2.48) / 0.07) ** 2)); return Math.max(hips * (1 - s(0.1, 0.36, d)), (legs + feet) * (1 - s(0.05, 0.27, Math.abs(d - 0.09)))) }
+const you = (x, z) => { const s = (a, b, q) => { const t = Math.min(1, Math.max(0, (q - a) / (b - a))); return t * t * (3 - 2 * t) }, d = Math.abs(z - 0.74), hips = 0.09 * (1 - s(1.5, 2.1, x)), legs = (0.055 + 0.03 * Math.exp(-(((x - 2.02) / 0.2) ** 2))) * s(1.4, 1.8, x) * (1 - s(2.5, 2.72, x)), feet = 0.035 * Math.exp(-(((x - 2.48) / 0.07) ** 2)); return Math.max(hips * (1 - s(0.1, 0.36, d)), (legs + feet) * (1 - s(0.05, 0.27, Math.abs(d - 0.09)))) }
 export function covers(M) {
-  const { x1, z0, z1, top } = BED, d = z1 - z0, K = new Kit(M), B = new Kit(M)
+  const { x1, z0, z1, top } = BED, d = z1 - z0, K = new Kit(M)
   // duvet: one sheet that lies on the bed, rolls over the edge and hangs in folds
   const dx0 = 1.42, dx1 = x1 + 0.0
   const drape = (dx, lift, seed, hang, over = 0) => (u, v) => {
@@ -50,7 +49,7 @@ export function covers(M) {
     if (t < flat) {
       z = z0 + 0.015 + t
       const e = Math.min(1, (flat - t) / 0.16)
-      y = top + lift + wrinkle(x + seed, z) * e - (1 - e) * (1 - e) * 0.018
+      y = top + lift + (wrinkle(x + seed, z) + 0.026 * Math.sqrt(Math.abs(Math.sin(x * 12) * Math.sin(z * 12)))) * e - (1 - e) * (1 - e) * 0.018 // quilted: soft puffs between the stitching
     } else {
       const s = t - flat
       const a = Math.min(1, s / (roll * 1.57))
@@ -84,19 +83,13 @@ export function covers(M) {
     const x = f.x + Math.sin(5) * 0.02 - 0.05
     K.add(tube([[x, f.y + 0.006, f.z], [x + r(-0.006, 0.006), f.y - 0.03, f.z + r(-0.004, 0.006)], [x + r(-0.012, 0.012), f.y - 0.065, f.z + r(-0.006, 0.01)]], 0.0028, { seg: 6, rs: 5 }), 'knit', '@throw')
   }
-  const by = bedTopLocal(1.72, 0.55) + 0.022
-  // a book half read, face down
-  for (const s of [-1, 1]) {
-    B.add(sheet(10, 2, (u, v) => V(s * u * 0.105, 0.03 - Math.pow(u, 1.5) * 0.034, (v - 0.5) * 0.165), { lu: 0.105, lv: 0.165 }), 'linen', '#5c3f38', { p: [1.72, by, 0.55], r: [0, 0.5, 0] })
-    B.add(sheet(10, 2, (u, v) => V(s * u * 0.1, 0.022 - Math.pow(u, 1.5) * 0.03, (v - 0.5) * 0.155), { lu: 0.1, lv: 0.155 }), 'paper', '#e9e0cd', { p: [1.72, by, 0.55], r: [0, 0.5, 0] })
-  }
-  const g = K.build(), bk = B.build(), all = []; g.userData.under = 0; g.position.x = IN; g.add(bk); bk.userData.air = true
-  g.traverse((m) => { if (!m.isMesh || bk.getObjectById(m.id)) return
+  const g = K.build(), all = []; g.userData.under = 0; g.position.x = IN
+  g.traverse((m) => { if (!m.isMesh) return
     m.userData.whole = true
     const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, a = { p: p.array.slice(), n: n.array.slice() }, b = m.geometry.clone(), q = b.attributes.position
     for (let i = 0; i < q.count; i++) { const f = folds(q.getX(i)), on = q.getY(i) > top - 0.03; q.setXYZ(i, f.x, q.getY(i) + (on ? f.y : 0), q.getZ(i) + (on ? 0 : f.y * 0.4)) }
     b.computeVertexNormals(); all.push({ p0: m.geometry, p, n, a, b: { p: q.array, n: b.attributes.normal.array } }) })
-  const to = folds(1.72), set = (k) => {
+  const set = (k) => {
     const changed = k !== set.last || g.userData.under !== set.under; set.last = k; set.under = g.userData.under
     for (const { p, n, a, b, p0 } of all) {
       for (let i = 0; i < p.array.length; i++) p.array[i] = a.p[i] + (b.p[i] - a.p[i]) * k // always from the start again, or the bed climbs every frame
@@ -106,7 +99,7 @@ export function covers(M) {
       if (up > 0.001) for (let i = 0; i < p.array.length; i += 3) if (p.array[i + 1] > top - 0.02) p.array[i + 1] += up * Math.min(1, (x1 - a.p[i]) * 1.2)
       p.needsUpdate = true; n.needsUpdate = changed
     }
-    bk.position.set((to.x - 1.72) * k, to.y * k + Math.sin(k * Math.PI) * 0.05 + g.userData.under * (1 - k) * you(1.72, 0.55), 0); g.userData.ride?.(k)
+    g.userData.ride?.(k)
   }
   return { g, set, sec: 0.95, on: 'rustle', off: 'rustle', k: 0 }
 }
@@ -124,11 +117,18 @@ export function pillows(M) {
   return [one('pillow-1', 'pillow', 0.42, 0.6, { t: 0.17, seed: 2 }, LINEN, [0.955, t + 0.2, 0.4], [0, 0, -1.12]), one('pillow-2', 'other pillow', 0.42, 0.6, { t: 0.17, seed: 5 }, LINEN, [0.955, t + 0.2, 1.02], [0, 0, -1.12]), one('pillow-3', 'small cushion', 0.34, 0.34, { t: 0.13, seed: 8, wrinkle: 0.012 }, '#8fae9a', [1.13, t + 0.165, 0.71], [0, 0, -1.0])]
 }
 /** The mattress, for standing and jumping on: [x0, z0, x1, z1] and how high. */
-export const MATTRESS = { box: [BED.x0 + IN, BED.z0, BED.x1 + IN, BED.z1], y: BED.top }
+export const MATTRESS = { box: [BED.x0 + IN, BED.z0, BED.x1 + IN, BED.z1], y: BED.top + LOFT.top }
 
 /** The part of the bed you can swap: headboard and foot. */
 function frameParts(K, style = 'spindle') {
   const { x0, x1, z0, z1 } = BED, mid = (z0 + z1) / 2, d = z1 - z0, B = '@bed'
+  if (style === 'spindle') { // the soft nest: fat padded rolls at your head and along the wall, and nothing to knock a knee on
+    const roll = (len, r, col, p, rot) => K.add(new THREE.CapsuleGeometry(r, len, 8, 24), 'knit', col, { p, r: rot })
+    roll(d - 0.22, 0.15, '#c7896a', [x0 - 0.02, 0.6, mid], [Math.PI / 2, 0, 0])
+    roll(x1 - x0 - 0.3, 0.1, '#9fae8d', [(x0 + x1) / 2 - 0.08, 0.58, z0 + 0.05], [0, 0, Math.PI / 2])
+    for (const [i, z] of [z0 + 0.3, mid, z1 - 0.3].entries()) K.add(pillow(0.4, 0.4, 0.15, { seed: 61 + i, wrinkle: 0.014 }), 'linen', ['#e9d9bd', '#d9b08c', '#b9c4a6'][i], { p: [x0 + 0.03, 0.85, z], r: [0, 0, -1.3] })
+    return
+  }
   for (const z of [z0 + 0.03, z1 - 0.03]) K.add(box(0.06, 0.52, 0.06, { r: 0.01 }), 'wood', B, { p: [x1 + 0.05, 0.26, z] })
   K.add(box(0.036, 0.16, d - 0.1, { r: 0.01 }), 'wood', B, { p: [x1 + 0.05, 0.38, mid] })
   if (style === 'padded') {
@@ -163,7 +163,7 @@ export function bedside(K) {
   })
 }
 export function bedsideDrawer(M) {
-  const g = new THREE.Group(); g.position.set(STAND[0] - 0.4, 0, STAND[1]); g.rotation.y = Math.PI / 2
+  const g = new THREE.Group(); g.position.set(STAND[0] - 0.4, LOFT.top, STAND[1]); g.rotation.y = Math.PI / 2
   const d = drawer(M, [0, 0.522, 0.188], 0.2, (K) => { K.add(box(0.37, 0.115, 0.016, { r: 0.004 }), 'wood', '@wood*1.08'); tray(K, 0.36, 0.09, 0.33); K.add(knob(), 'brass', '#a98652', { p: [0, 0, 0.008], r: [Math.PI / 2, 0, 0] }) })
   g.add(d.g); return { ...d, g, travel: [0.2, 0, 0] }
 }
@@ -209,12 +209,18 @@ export function windowSet(K) {
   K.add(box(w + 0.24, 0.034, 0.34, { r: 0.01 }), 'wood', OAK, { p: [cx, y0 - 0.017, 0.0] })
   K.add(box(0.012, 0.09, 0.02, { r: 0.004 }), 'brass', '#8f7448', { p: [cx, ty - 0.02, z + 0.04] })
 
-  // the window seat: built in under the sill, panelled in front, an arm at each end to lean on
+  mug(K, [x0 + 0.26, y0, 0.02], '#b99c8c', -0.7, '#3a2417')
+}
+/** The window seat, drawn under the garden window and stood against the far wall (living.js): panelled in front, an arm at each end to lean on. */
+export function windowSeat(K) {
+  const { x0, x1 } = WINDOWS.living, cx = (x0 + x1) / 2, P = '#d6ccb8'
   K.at({ p: [0, 0, OUT] }, () => {
   const bw = 1.56, bz = 0.3
   K.add(box(bw, 0.03, 0.5, { r: 0.008 }), 'wood', OAK, { p: [cx, 0.42, bz] })
-  K.add(box(bw, 0.03, 0.06, { r: 0.004 }), 'wood', OAK, { p: [cx, 0.42, 0.028] }); K.add(box(bw - 0.02, 0.34, 0.03, { r: 0.004 }), 'painted', P, { p: [cx, 0.235, 0.515] }); K.add(box(bw - 0.06, 0.065, 0.03, { r: 0.003 }), 'painted', '#b8ae9c', { p: [cx, 0.0325, 0.49] })
-  for (let i = 0; i < 3; i++) K.at({ p: [cx + (i - 1) * 0.5, 0.235, 0.532] }, () => { for (const s of [-1, 1]) { K.add(box(0.46, 0.05, 0.012, { r: 0.003 }), 'painted', P, { p: [0, s * 0.13, 0] }); K.add(box(0.05, 0.31, 0.012, { r: 0.003 }), 'painted', P, { p: [s * 0.205, 0, 0] }) } })
+  K.add(box(bw, 0.03, 0.06, { r: 0.004 }), 'wood', OAK, { p: [cx, 0.42, 0.028] }); K.add(box(bw, 0.34, 0.012, { r: 0 }), 'painted', P, { p: [cx, 0.235, 0.046] }); K.add(box(bw, 0.012, 0.47, { r: 0 }), 'painted', '#b8ae9c', { p: [cx, 0.071, 0.285] }) // its back and floor
+  for (const y of [0.0725, 0.3975]) K.add(box(bw, 0.015, 0.03, { r: 0.002 }), 'painted', P, { p: [cx, y, 0.515] }) // the frame round the drawers (living.js makes them)
+  for (const x of [-0.755, -0.25, 0.25, 0.755]) K.add(box(Math.abs(x) > 0.5 ? 0.05 : 0.03, 0.31, 0.03, { r: 0.002 }), 'painted', P, { p: [cx + x, 0.235, 0.515] })
+  K.add(box(bw - 0.06, 0.065, 0.03, { r: 0.003 }), 'painted', '#b8ae9c', { p: [cx, 0.0325, 0.49] })
   for (const s of [-1, 1]) { K.add(box(0.045, 0.74, 0.54, { r: 0.012 }), 'painted', P, { p: [cx + s * (bw / 2 + 0.02), 0.37, 0.28] }); K.add(box(0.07, 0.026, 0.56, { r: 0.01 }), 'wood', OAK, { p: [cx + s * (bw / 2 + 0.02), 0.752, 0.285] }) }
   // seat pad with piping and buttons pulled in
   const pad = sheet(110, 44, (u, v) => {
@@ -230,7 +236,7 @@ export function windowSet(K) {
   book(K, [cx - 0.52, 0.51, 0.3], { w: 0.15, h: 0.22, t: 0.032, c: '#3e4652', flat: true, ry: 0.35 })
   book(K, [cx - 0.5, 0.542, 0.3], { w: 0.135, h: 0.2, t: 0.024, c: '#a08d7a', flat: true, ry: 0.1 })
   // yarn basket, on the floor at the end of the bench
-  K.at({ p: [-0.68, 0, -0.31] }, () => {
+  K.at({ p: [1.36, 0, -0.31] }, () => {
   basket(K, [cx - 0.38, 0, 0.62], 0.17, 0.2)
   const yr = rng(3)
   for (const [x, y, zz, c, rr] of [[-0.43, 0.2, 0.6, '#75846f', 0.075], [-0.31, 0.205, 0.65, '#b98f80', 0.068], [-0.38, 0.26, 0.55, '#d3c5ab', 0.06]]) {
@@ -240,8 +246,6 @@ export function windowSet(K) {
   for (const s of [-1, 1]) K.add(cyl(0.003, 0.003, 0.3, 8), 'wood', OAK, { p: [cx - 0.36 + s * 0.02, 0.33, 0.6], r: [0.3 * s, 0, 0.4 + s * 0.2] })
   })
   })
-
-  mug(K, [x0 + 0.26, y0, 0.02], '#b99c8c', -0.7, '#3a2417')
 }
 export function basket(K, p, r, h) {
   K.add(lathe([[0, 0.004], [r * 0.8, 0.004], [r * 0.84, 0.02], [r, h * 0.6], [r * 0.98, h], [r * 0.93, h], [r * 0.95, h * 0.6], [r * 0.78, 0.03], [0, 0.03]], { seg: 40, wobble: 0.03 }), 'wicker', '#fff', { p })
@@ -345,7 +349,7 @@ export function trailing(K, p, seed, stems, reach) {
 }
 
 /* ---------------------------------------------------------------- bookshelf */
-export const SHELF = { x0: 7.0, x1: 8.0, z: 0.3, ys: [0.12, 0.52, 0.92, 1.3, 1.68], top: 2.06 }
+export const SHELF = { x0: 7.0, x1: 8.0, z: 0.3, ys: [0.12, 0.52, 0.92, 1.3, 1.68], top: 1.96 }
 export function bookshelf(K) {
   const { x0, x1, z, ys, top } = SHELF, cx = (x0 + x1) / 2, w = x1 - x0
   for (const x of [x0 + 0.014, x1 - 0.014]) K.add(box(0.028, top, z, { r: 0.004 }), 'wood', WALNUT, { p: [x, top / 2, z / 2] })
@@ -366,19 +370,10 @@ export function bookshelf(K) {
     }
     if (lean) book(K, [x + 0.034, y, z - 0.05], { w: 0.14, h: 0.21, t: 0.024, c: '#8a7a5e', rz: 0.2 })
   }
-  run(ys[4], x0 + 0.04, x0 + 0.52, true)
-  plantPot(K, [x1 - 0.17, ys[4], 0.16], 0.055, 0.09, '#8c8577')
-  trailing(K, [x1 - 0.17, ys[4] + 0.08, 0.17], 9, 9, 0.34)
-  run(ys[3], x0 + 0.62, x1 - 0.04)
-  run(ys[2], x0 + 0.04, x0 + 0.42)
-  // stoneware jar and a small bowl
-  K.add(lathe([[0, 0], [0.045, 0], [0.066, 0.04], [0.068, 0.09], [0.045, 0.14], [0.038, 0.155], [0.044, 0.165], [0.036, 0.165], [0.03, 0.15], [0, 0.15]], { smooth: 40, wobble: 0.02 }), 'ceramic', '#a79d88', { p: [x0 + 0.55, ys[2], 0.17] })
-  run(ys[2], x0 + 0.66, x1 - 0.04)
-  run(ys[1], x0 + 0.38, x1 - 0.32) // the encyclopedia stands before these
-  book(K, [x1 - 0.17, ys[1] - 0.0, 0.16], { w: 0.16, h: 0.23, t: 0.036, c: '#54414a', flat: true, ry: 0.05 })
-  book(K, [x1 - 0.17, ys[1] + 0.036, 0.16], { w: 0.15, h: 0.21, t: 0.03, c: '#8a7a5e', flat: true, ry: -0.1 })
-  K.add(box(0.44, 0.24, 0.24, { r: 0.02 }), 'wicker', '#fff', { p: [x0 + 0.27, ys[0] + 0.12, 0.16] })
-  K.add(box(0.44, 0.24, 0.24, { r: 0.02 }), 'wicker', '#e6d9c6', { p: [x0 + 0.735, ys[0] + 0.12, 0.16] })
+  // a few books on each of the upper shelves; the rest of the room is left for things you can take down (cosy.js)
+  run(ys[4], x0 + 0.04, x0 + 0.3, true)
+  run(ys[3], x1 - 0.28, x1 - 0.04)
+  run(ys[2], x0 + 0.04, x0 + 0.22)
 }
 
 /* ---------------------------------------------------------------- bowls */

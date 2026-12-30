@@ -165,7 +165,7 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
         #ifdef USE_MAP
         if (uPlaster > 1.5) { vec2 g = vMapUv * 6., f = abs(fract(g) - .5); roughnessFactor = mix(.92, .2 + .2 * vh(vec3(floor(g), 5.)), smoothstep(.012, .04, .5 - max(f.x, f.y))); }
         #endif
-        if (uWear > .01 && roughnessFactor > .1) roughnessFactor = clamp(roughnessFactor + (vn(vLp * vec3(9., 5., 9.)) - .5) * .22 + (vn(vLp * vec3(150., 14., 150.)) - .5) * .16 * (1. - smoothstep(.8, 2.6, length(vViewPosition))), .08, 1.);`)
+        if (uWear > .01 && roughnessFactor > .1) roughnessFactor = clamp(roughnessFactor + ((vn(vLp * vec3(9., 5., 9.)) - .5) * .22 + (vn(vLp * vec3(150., 14., 150.)) - .5) * .16 * (1. - smoothstep(.8, 2.6, length(vViewPosition)))) * (uGrain > .01 ? uGrain : 1.), .08, 1.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (poolK > .01) { vec2 g = rings(vWp.xz, uTime) * uFall * .3; normal = normalize(mix(normal, normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz), poolK)); }
         if (uPlaster > .5) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1), hx, hy;
@@ -252,7 +252,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
     drystone: std('drystone', { drawn: 9, grain: 1, lift: [1.22, 1.19, 1.15] }),
     kilim: std('kilim', { drawn: 10, sheen: 0.3 }),
     needles: std('needles', { drawn: 9, grain: 0.7, lift: [1.12, 1.2, 1.2] }),
-    painted: std('painted', { flat: 0.74, grain: 1 }),
+    painted: std('painted', { flat: 0.74, grain: 0.12 }), // doors and cupboards: a whisper of brush, or it reads as damp patches
     boarded: std('painted', { flat: 0.76, grain: 1 }),
     plaster: std('plaster', { shadowSide: THREE.DoubleSide }), // walls and ceilings are single sheets; both faces have to stop light
     linen: std('linen', { sheen: 0.35, side: THREE.DoubleSide }),

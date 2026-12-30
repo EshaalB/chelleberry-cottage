@@ -2,13 +2,13 @@
 import * as THREE from 'three'
 import { clock as house } from '../services/clock'
 import { V, rng, box, cyl, lathe, tube, sheet, knob } from './geo'
-import { runner, basket } from './set'
-import { shellOf, floorPlane, casement } from './shell'
-import { kit, drawer, tray, wallSwitch } from './fittings'
+import { basket } from './set'
+import { shellOf, floorPlane } from './shell'
+import { kit, wallSwitch } from './fittings'
 import { canvasTex } from './fx'
-import { ROOMS, WINDOWS } from './plan'
+import { ROOMS } from './plan'
 
-const PI = Math.PI, [, , W] = ROOMS.hall.size
+const PI = Math.PI
 /** The coat on the pegs, hung from its own hook. */
 export function coat(K) {
   const c = COAT[1], x = 0, w = 0.36, h = 0.88
@@ -40,52 +40,27 @@ export function umbrella(M) {
 export function hall(K) {
   floorPlane(K, ROOMS.hall.size, 'slate', '@floor')
   shellOf(K, 'hall', { bmat: 'pine' })
-  casement(K, WINDOWS.hall, { sill: 0.2 })
-  runner(K)
   // doormat
   K.add(box(0.74, 0.018, 0.44, { r: 0.006 }), 'rug', '#8a6f4c', { p: [1.02, 0.009, 5.04] })
   K.add(box(0.7, 0.003, 0.4, { r: 0 }), 'rug', '#6d5638', { p: [1.02, 0.0185, 5.04] })
 
-  // pegs on the left, a bench under them; the coat and the shoes can be put on (clothes.js)
+  // the shoe rack on the left: three slatted shelves between two sides; shoes stand on the bottom one, and anything can be put on the others
   K.at({ p: [0, 0, 3.55], r: [0, PI / 2, 0] }, () => {
-    K.add(box(1.06, 0.1, 0.022, { r: 0.005 }), 'wood', '@wood*0.74', { p: [0, 1.66, 0.012] })
-    for (let i = 0; i < 5; i++) {
-      const x = -0.42 + i * 0.21
-      K.add(tube([[x, 1.66, 0.02], [x, 1.655, 0.07], [x, 1.675, 0.095], [x, 1.705, 0.098]], 0.0055, { seg: 16, rs: 8 }), 'brass', '#96764a')
-      K.add(new THREE.SphereGeometry(0.009, 12, 10), 'brass', '#96764a', { p: [x, 1.708, 0.098] })
+    for (const a of [-1, 1]) K.add(box(0.035, 0.72, 0.32, { r: 0.008, grain: 'y' }), 'wood', '@wood*0.8', { p: [a * 0.53, 0.36, 0.165] })
+    for (const y of [0.13, 0.39, 0.66]) {
+      for (let i = 0; i < 4; i++) K.add(box(1.03, 0.02, 0.064, { r: 0.004 }), 'wood', '@wood', { p: [0, y, 0.05 + i * 0.076] })
+      K.add(box(1.03, 0.03, 0.014, { r: 0.004 }), 'wood', '@wood*0.8', { p: [0, y + 0.012, 0.325] }) // a lip, so nothing slides off
     }
-    K.add(box(1.06, 0.035, 0.3, { r: 0.007 }), 'wood', '@wood', { p: [0, 0.44, 0.16] }); K.add(box(1.0, 0.02, 0.27, { r: 0.004 }), 'wood', '@wood', { p: [0, 0.13, 0.16] })
-    for (const a of [-1, 1]) K.add(box(0.035, 0.43, 0.28, { r: 0.005, grain: 'y' }), 'wood', '@wood', { p: [a * 0.5, 0.215, 0.16] })
-    K.add(box(0.5, 0.05, 0.27, { r: 0.022, seg: 4 }), 'linen', '#8b8068', { p: [-0.2, 0.478, 0.16] })
   })
-
-  // console on the right; the drawer is a part
-  K.at({ p: [W, 0, 1.475], r: [0, -PI / 2, 0] }, () => {
-    K.add(box(1.02, 0.026, 0.3, { r: 0.006 }), 'wood', '@wood', { p: [0, 0.82, 0.155] })
-    for (const a of [-1, 1]) for (const c of [0.03, 0.28]) K.add(cyl(0.017, 0.012, 0.81, 14), 'wood', '@wood', { p: [a * 0.47, 0.405, c] })
-    for (const a of [-1, 1]) K.add(box(0.27, 0.13, 0.27, { r: 0.002 }), 'wood', '@wood*0.94', { p: [a * 0.355, 0.742, 0.15] })
-    K.add(box(0.98, 0.13, 0.012, { r: 0.002 }), 'wood', '@wood*0.94', { p: [0, 0.742, 0.02] })
-    K.add(lathe([[0, 0.003], [0.07, 0.003], [0.085, 0.012], [0.09, 0.02], [0.086, 0.021], [0.07, 0.009], [0, 0.008]], { seg: 40 }), 'brass', '#8f7448', { p: [0.32, 0.833, 0.16] }) // tray for the keys
-  })
+  // a little board with hooks by the front door, for the keys
+  K.add(box(0.22, 0.07, 0.018, { r: 0.006 }), 'wood', '@wood*0.74', { p: [1.86, 1.45, 5.39] })
+  for (const x of [1.8, 1.92]) K.add(tube([[x, 1.45, 5.38], [x, 1.445, 5.35], [x, 1.465, 5.34]], 0.004, { seg: 10, rs: 6 }), 'brass', '#96764a')
   // umbrella stand by the bathroom door
   basket(K, [0.16, 0, 4.72], 0.12, 0.36)
   // the cord of the ceiling light
   K.add(cyl(0.004, 0.004, 0.36, 8), 'linen', '#3b3430', { p: [1.02, 2.56, 2.75] }); K.add(cyl(0.05, 0.05, 0.02, 24), 'brass', '#8f7448', { p: [1.02, 2.71, 2.75] })
 }
 
-/** What stands in the vase, from the vase's own foot. It goes wherever the vase goes. */
-export function stems(M) {
-  const g = kit(M, (K) => {
-    const r = rng(8)
-    for (let i = 0; i < 7; i++) {
-      const a = r(-0.5, 0.5), h = r(0.2, 0.34), z = r(-0.05, 0.05)
-      K.add(tube([[0, 0.05, 0], [0, 0.167, 0], [a * 0.05, 0.207 + h * 0.6, r(-0.03, 0.03)], [a * 0.3, 0.207 + h, z]], 0.0013, { seg: 12, rs: 5 }), 'wicker', '#b89b6a')
-      K.add(new THREE.SphereGeometry(0.011, 10, 8), 'wicker', '#cbb285', { p: [a * 0.3, 0.207 + h, z], s: [0.8, 1.7, 0.8] })
-    }
-  })
-  g.userData.air = true // too light to be in anything's way
-  return g
-}
 /** A clock that tells the time. Faces +z. */
 export function clock(M, R = 0.15) {
   const g = kit(M, (K) => {
@@ -124,20 +99,8 @@ export const globe = (r, bright = 2.2) => {
   return m
 }
 
-export function hallParts(M, note) {
-  const parts = {}
-  parts['hall-light'] = wallSwitch(M, [1.72, 1.16, 5.397], PI)
-  // drawer with a letter in it
-  const con = new THREE.Group(); con.position.set(W, 0, 1.475); con.rotation.y = -PI / 2
-  const dr = drawer(M, [0, 0.742, 0.288], 0.2, (K) => {
-    K.add(box(0.43, 0.122, 0.016, { r: 0.004 }), 'wood', '@wood*1.06'); tray(K, 0.41, 0.09, 0.25)
-    K.add(knob(), 'brass', '#a98652', { p: [0, 0, 0.008], r: [PI / 2, 0, 0] })
-    K.add(box(0.17, 0.003, 0.12, { r: 0 }), 'paper', '#e2d6bd', { p: [-0.06, -0.036, -0.12], r: [0, 0.2, 0] })
-    K.add(box(0.05, 0.02, 0.09, { r: 0.004 }), 'paper', '#7a4b40', { p: [0.12, -0.028, -0.1], r: [0, -0.3, 0] })
-  })
-  con.add(dr.g); parts['hall-drawer'] = { ...dr, g: con, move: dr.g }
-  return parts
-}
+export function hallParts(M) { return { 'hall-light': wallSwitch(M, [0.34, 1.2, 5.397], PI) } } // beside the handle of the front door
+
 /** Your keys: a ring and three of them, to pick up and put back in the tray. */
 export function hallKeys(M) {
   const keys = new THREE.Group()
@@ -149,7 +112,7 @@ export function hallKeys(M) {
       K.add(box(0.006, 0.002, 0.01, { r: 0 }), 'brass', ['#a98652', '#9a9790', '#8f7448'][i], { p: [0.062, 0, 0.004] })
     })
   }))
-  keys.position.set(W - 0.16, 0.846, 1.795)
-  keys.rotation.y = 0.4; keys.userData.loose = { id: 'keys', name: 'keys', up: 'keys', down: 'keys', level: true }
+  keys.position.set(1.8, 1.447, 5.345)
+  keys.rotation.set(PI / 2, 0, -PI / 2, 'ZYX'); keys.userData.loose = { id: 'keys', name: 'keys', up: 'keys', down: 'keys' } // hung on the hook
   return keys
 }

@@ -9,7 +9,7 @@ import { TABLE as T } from './living'
 const SMALL = new THREE.Vector3(0.1, 0.1, 0.1), MOST = 6, SHOWN = 0.12 // spills at a time; less than this is clean
 // id, room, [x, height, z], [half width, half depth], what it is called
 const SPOTS = [
-  ['coffee', 'living', [T.x + 0.02, T.y, T.z + 0.02], [0.3, 0.26], 'coffee table'], ['mantel', 'living', [8.62, 0.95, 3.55], [0.05, 0.42], 'mantelpiece'], ['robe', 'living', [1.5, 0.003, 2.9], [0.6, 0.42], 'floor'], ['corner', 'living', [2.75, 0.003, 4.75], [0.5, 0.36], 'floor'],
+  ['coffee', 'living', [T.x + 0.02, T.y, T.z + 0.02], [0.3, 0.26], 'coffee table'], ['mantel', 'living', [1.7, 0.95, 0.38], [0.42, 0.05], 'mantelpiece'], ['robe', 'living', [1.7, 0.003, 3.7], [0.6, 0.42], 'floor'], ['corner', 'living', [2.75, 0.003, 4.75], [0.5, 0.36], 'floor'],
   ['dine', 'kitchen', [DINE.x, 0.745, DINE.z], [0.3, 0.3], 'table'], ['tiles', 'kitchen', [2.4, 0.003, 2.4], [0.6, 0.55], 'floor'], ['bathfloor', 'bath', [2.0, 0.004, 2.15], [0.55, 0.42], 'floor'], ['hallfloor', 'hall', [1.3, 0.004, 1.35], [0.5, 0.42], 'floor'],
 ]
 const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)

@@ -233,7 +233,7 @@ export function* gardenSet(K) {
   yield
   gym(K); yield
   // watering can, boots, pots by the door
-  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]]) K.add(new THREE.CircleGeometry(0.105 * s, 28), 'soil', '#33261d', { p: [x, 0.012 + 0.172 * s, z], r: [-Math.PI / 2, 0, 0] }) // the pots themselves are in placed.js
+  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-4.3, 0.42, 1.2]]) K.add(new THREE.CircleGeometry(0.105 * s, 28), 'soil', '#33261d', { p: [x, 0.012 + 0.172 * s, z], r: [-Math.PI / 2, 0, 0] }) // the pots themselves are in placed.js
   // potting bench against the house: somewhere to put things down, with seed trays and a shelf below
   K.at({ p: [4.35, 0.012, 0.46] }, () => {
     const c = '#9a8262'
@@ -320,7 +320,7 @@ export function foliage(M, tier) {
     const t = i / 25, a = t * Math.PI
     small.push([[-3.12 + Math.sin(i * 1.7) * 0.1 + (t < 0.6 ? 0 : (t - 0.6) * 3.6), t < 0.6 ? t * 3.9 : 2.36 + Math.sin(a) * 0.08, 0.1], [0.19, 0.18, 0.1], '#526c42', '#8a9660'])
   }
-  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-3.35, 0.42, 1.2]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#567048', '#929e6a'])
+  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-4.3, 0.42, 1.2]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#567048', '#929e6a'])
   const leafM = windy(M.leaf, 'leaf')
   g.getObjectByName('eaves').add(crowns(edge, { size: 0.3, thick: 1.4, tier, seed: 35, swing: 0.5 }))
   g.add(crowns(wild, { size: 0.25, thick: 1.7, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.31, thick: 1.4, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.35, thick: 1.35, tier, cast: tier > 0, seed: 34 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))

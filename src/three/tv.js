@@ -17,7 +17,7 @@ export const VIEWS = [
   { id: 'orbit', name: 'Earth from above', sound: 'deep', gain: 0.4, col: [0.4, 0.6, 1] },
   { id: 'train', name: 'From a train', sound: 'rails', gain: 0.7, col: [1, 0.78, 0.55] },
 ]
-export const TV = { w: 1.44, h: 0.815, y: 1.4, z: 3.55 }
+export const TV = { w: 1.44, h: 0.815, x: 1.7, y: 1.4, z: 0.31 } // over the fire
 
 const FRAG = /* glsl */ `
 vec3 sea(vec2 p, float t){

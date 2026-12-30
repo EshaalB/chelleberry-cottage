@@ -768,7 +768,7 @@ export class Hands {
     if (room === 'garden') { const [px, pz, a, b] = GARDEN.pond; return ((x - px) / (a * 1.1)) ** 2 + ((z - pz) / (b * 1.1)) ** 2 < 1 }
     if (room === 'bath') return y > 0.1 && y < 0.6 && x > 0.45 && x < 2.4 && z < 1 && w.bathful > 0.02
     if (room === 'kitchen') return (x < 0.62 && z > 1.05 && z < 1.65 && y > 0.88 && y < 1) || (y < 1.3 && y > 0.88 && Math.abs(x - RACK.x) < 0.25 && z < 0.54) // the hob, and the rack: those have places of their own
-    if (room === 'living') return x > 8.35 && z > 3 && z < 4.1 && y < 0.95 && (w.fireK > 0.02 || x > 8.65)
+    if (room === 'living') return x > 1.05 && x < 2.35 && z < 0.65 && y < 0.95 && (w.fireK > 0.02 || z < 0.35)
     return false
   }
   /** A room's surfaces, once they have been read. They are read ahead in quiet moments, or as soon as you carry something in. */
@@ -852,6 +852,7 @@ export class Hands {
     if (!this.held) {
       for (const it of this.items.values()) {
         if (it.room !== w.place || it.gone || (it.id === 'kettle' && w.on_['kettle-switch'])) continue
+        if (it.soft && w.seat && w.upstairs) continue // lying down, the pillows are for your head: nothing asks to be picked up
         if (this.#closed(it.room, it.g.position.x, it.g.position.y + it.low + 0.01, it.g.position.z)) continue
         if (it.stove && it.g.userData.lid) out.push(this.#lidThing(it))
         it.thing ??= { id: `item-${it.id}`, item: it.id, label: `Pick up the ${it.name}`, go: it.id === 'can' ? 1 : 0 }; it.thing.room = it.room; { const f = this.feel(it); it.thing.label = `Pick up the ${it.name}${f && `, ${f}`}` } out.push(it.thing)
@@ -1262,6 +1263,8 @@ export class Hands {
     w.hooks.sound?.('pour', { dur: 1.6, gain: 0.45 }); await this.#tipOut(3, GEL.soap, point('bath', [0.14, 0.92, 2.16]), (k) => w.setSoap(a + (1 - a) * k)); w.keep()
   }
   /** Some of what you carry, or all that is in the dish, goes down into something at your feet. */
+  /** A splash from the little can: the can itself holds no tally of water. */
+  async sprinkle(to) { await this.#tipOut(1.8, { c: '#cfe3e4', a: 0.6, w: 0.01, h: 0.01, thick: true }, to, () => {}) }
   async tipInto(to) {
     const { it } = this.held, f = it.full ?? 0, wet = f > 0.02 || food(it)?.sip
     await this.#tipOut(1.8, wet ? { c: it.white || food(it)?.sip ? '#f3eee2' : '#cfe3e4', a: it.white || food(it)?.sip ? 1 : 0.6, w: 0.01, h: 0.01, thick: true } : null, to, (k) => f && this.#level(it, f * (1 - k)))
@@ -1435,7 +1438,7 @@ export class Hands {
     h.sway = damp(h.sway, w.vel, 4, dt)
     const size = Math.max(it.r * 2, it.tall), can = it.id === 'can', t = (this.v ??= V3())
     // low on the right, further off the bigger it is, and a little behind your steps
-    t.set((can ? 0.3 : 0.15 + size * 0.42) * narrow, (can ? -0.36 : -0.17 - it.tall * 0.42) + (w.bob ?? 0) * 0.7 - h.sway * 0.012 + h.pour * 0.1, can ? -0.66 : -(0.4 + size * 0.62) * off)
+    t.set((can ? 0.3 : 0.15 + size * 0.42) * narrow, (can ? -0.36 : -0.14 - it.tall * 0.28) /* high enough to see the hands that have it */ + (w.bob ?? 0) * 0.7 - h.sway * 0.012 + h.pour * 0.1, can ? -0.66 : -(0.4 + size * 0.62) * off)
     h.down = damp(h.down ?? 0, w.shot ? 1 : 0, 6, dt); t.y -= h.down * 0.7 // out of the way of a close look
     if (w.coarse && w.portrait && !can) { t.x *= 0.45; t.y += 0.05 } // clear of the thumb
     if (h.lift) {

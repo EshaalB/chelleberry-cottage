@@ -5,7 +5,7 @@ import { audio } from '../services/audio'
 import { alarm, clock, hhmm, nextAt } from '../services/clock'
 import { point } from '../three/plan'
 
-const beep = (world) => audio.play('alarm', world ? world.hear(point('living', [0.4, 0.66, 1.72]), 'living') : {})
+const beep = (world) => audio.play('alarm', world ? world.hear(point('living', [6.4, 2.82, 3.68]), 'living') : {})
 
 /** The clock by the bed, close up: when it should ring. */
 export default function Alarm({ onClose }) {

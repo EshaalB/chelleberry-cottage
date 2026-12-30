@@ -159,7 +159,7 @@ function Pets({ cage, done, setWho }) {
     {cage && birds}
     <Card title="Pets" also="cat kitten dog puppy rabbit name dress up">
       <Switch label="Pets" value={s.pets} onChange={(pets) => options.set({ pets })} />
-      {s.pets && <Switch label="More than one in the house" value={P.many} onChange={(v) => change(() => { P.many = v; P.one() })} />}
+      {s.pets && <Switch label="Two pets in the house" value={P.many} onChange={(v) => change(() => { P.many = v; P.one() })} />}
       {s.pets && !P.out.rabbit && <Switch label="The rabbit lives in the garden" value={P.yard} onChange={(v) => change(() => P.live(v))} />}
       {s.pets && <ul className="clothes">{P.all.map((p) => row(P, p.kind, p))}</ul>}
       <p className="note">They look after themselves. Stroke them, fill the bowl on the kitchen floor, or throw something small and soft for the puppy to fetch. The rabbit likes carrots and lettuce from the garden.</p>
