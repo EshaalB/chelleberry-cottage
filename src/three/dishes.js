@@ -61,7 +61,7 @@ export function holds(out, [y0, y1, a, b], clear) {
       top.scale.setScalar(q - 0.0006)
       if (side) { side.visible = k > 0.01; side.scale.set(q - 0.0008, y - y0, q - 0.0008) }
     }
-    out.userData.level(0)
+    out.userData.water = top.material; out.userData.level(0)
 }
 /** What each drink or meal is served in, as a dish: its kind, where dirt sits, how water stands in it. */
 export const SERVED = Object.fromEntries([['mug', ['tea', 'cocoa', 'milk', 'matcha'], KIND.mug.dirt, KIND.mug.hold], ['bowl', ['ramen', 'soup', 'yogurt', 'salad'], [0.03, 0.0135]], ['plate', ['toast'], [0.062, 0.0112]], ['glass', ['lemon'], null, [0.012, 0.118, 0.0315, 0.0352]]].flatMap(([d, ks, dirt, hold]) => ks.map((k) => [k, { dish: d, dirt, hold }])))
@@ -100,22 +100,22 @@ export const DISP = { x: 0, z: 3.5, tap: [0.262, 0.83], cup: [0.262, 0.6345, 3.4
 export function dispenser(M) {
   const g = new THREE.Group(); g.position.set(0.17, 0, DISP.z); g.rotation.y = HALF // faces into the room
   g.add(kit(M, (K) => {
-    const c = '#dcd7c8', d = '#3b3733'
-    K.add(box(0.3, 0.6, 0.31, { r: 0.018, seg: 4 }), 'enamel', c, { p: [0, 0.315, 0] }); K.add(box(0.27, 0.02, 0.28, { r: 0.004 }), 'iron', d, { p: [0, 0.01, 0] })
-    K.add(box(0.3, 0.3, 0.13, { r: 0.012, seg: 3 }), 'enamel', c, { p: [0, 0.76, -0.09] })
-    for (const s of [-1, 1]) K.add(box(0.026, 0.3, 0.2, { r: 0.008, seg: 3 }), 'enamel', c, { p: [s * 0.137, 0.76, 0.055] })
-    K.add(box(0.3, 0.09, 0.31, { r: 0.018, seg: 4 }), 'enamel', c, { p: [0, 0.93, 0] })
-    K.add(lathe([[0.1, 0], [0.105, 0.012], [0.075, 0.02], [0.05, 0.014]], { seg: 36 }), 'enamel', '#b9b4a6', { p: [0, 0.974, 0] })
+    const c = '#bfc3c6', d = '#2a2e31'
+    K.add(box(0.3, 0.6, 0.31, { r: 0.018, seg: 4 }), 'steel', c, { p: [0, 0.315, 0] }); K.add(box(0.27, 0.02, 0.28, { r: 0.004 }), 'iron', d, { p: [0, 0.01, 0] })
+    K.add(box(0.25, 0.23, 0.004, { r: 0.002 }), 'enamel', '#3a3f43', { p: [0, 0.755, -0.023] }); K.add(box(0.3, 0.3, 0.13, { r: 0.012, seg: 3 }), 'steel', c, { p: [0, 0.76, -0.09] })
+    for (const s of [-1, 1]) K.add(box(0.026, 0.3, 0.2, { r: 0.008, seg: 3 }), 'steel', c, { p: [s * 0.137, 0.76, 0.055] })
+    K.add(box(0.3, 0.09, 0.31, { r: 0.018, seg: 4 }), 'steel', c, { p: [0, 0.93, 0] }); K.add(box(0.2, 0.04, 0.003, { r: 0.001 }), 'enamel', '#14181b', { p: [0, 0.93, 0.1552] })
+    K.add(lathe([[0.1, 0], [0.105, 0.012], [0.075, 0.02], [0.05, 0.014]], { seg: 36 }), 'enamel', '#3a3f43', { p: [0, 0.974, 0] })
     // the tray that catches drips, and its slotted lid
     K.add(box(0.22, 0.014, 0.14, { r: 0.004 }), 'iron', d, { p: [0, 0.622, 0.075] })
-    for (let i = 0; i < 9; i++) K.add(box(0.2, 0.003, 0.005, { r: 0 }), 'iron', '#8d8a84', { p: [0, 0.631, 0.02 + i * 0.0138] })
+    for (let i = 0; i < 9; i++) K.add(box(0.2, 0.003, 0.005, { r: 0 }), 'chrome', '#c4c9ca', { p: [0, 0.631, 0.02 + i * 0.0138] })
     for (const [x, q] of [[-0.045, '#a4442f'], [0.045, '#3f6f96']]) {
-      K.add(cyl(0.013, 0.013, 0.05, 18), 'enamel', '#efeadd', { p: [x, 0.868, 0.092] })
-      K.add(cyl(0.0075, 0.0095, 0.022, 16), 'enamel', '#efeadd', { p: [x, 0.842, 0.092] })
-      K.add(cyl(0.007, 0.007, 0.002, 16), 'enamel', q, { p: [x, 0.93, 0.1555], r: [HALF, 0, 0] })
+      K.add(cyl(0.013, 0.013, 0.05, 18), 'chrome', '#d5dad9', { p: [x, 0.868, 0.092] })
+      K.add(cyl(0.0075, 0.0095, 0.022, 16), 'chrome', '#d5dad9', { p: [x, 0.842, 0.092] })
+      K.add(cyl(0.007, 0.007, 0.002, 16), 'enamel', q, { p: [x, 0.93, 0.1572], r: [HALF, 0, 0] })
     }
     // a cupboard front below, only drawn on
-    K.add(box(0.24, 0.5, 0.004, { r: 0.002 }), 'enamel', '#cfc9b9', { p: [0, 0.32, 0.156] }); K.add(box(0.06, 0.012, 0.012, { r: 0.004 }), 'brass', '#a98652', { p: [0, 0.53, 0.162] })
+    K.add(box(0.24, 0.5, 0.004, { r: 0.002 }), 'steel', '#b3b7ba', { p: [0, 0.32, 0.156] }); K.add(box(0.12, 0.012, 0.014, { r: 0.005, seg: 3 }), 'chrome', '#d5dad9', { p: [0, 0.53, 0.163] })
   }))
   const bottle = new THREE.Mesh(lathe([[0.03, 0], [0.032, 0.03], [0.09, 0.07], [0.125, 0.1], [0.128, 0.16], [0.122, 0.17], [0.128, 0.18], [0.128, 0.25], [0.122, 0.26], [0.128, 0.27], [0.128, 0.345], [0.11, 0.375], [0, 0.382]], { seg: 48 }), new THREE.MeshStandardMaterial({ color: '#9cc3d6', roughness: 0.05, transparent: true, opacity: 0.3, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide }))
   bottle.position.y = 0.965; bottle.renderOrder = 3; g.add(bottle)
@@ -152,7 +152,7 @@ export function dispenser(M) {
 }
 /** A bottle to fill and take along: a wide neck, a strap to carry it by, and it stands under the tap. */
 function waterBottle(M) {
-  const g = kit(M, (K) => { K.add(lathe([[0, 0], [0.03, 0], [0.034, 0.005], [0.034, 0.125], [0.024, 0.15], [0.022, 0.172], [0.0205, 0.172], [0.0225, 0.149], [0.0322, 0.124], [0.0322, 0.008], [0, 0.007]], { seg: 36 }), 'glass', '#a9d8e6').add(lathe([[0.0235, 0.15], [0.0255, 0.152], [0.0255, 0.158], [0.0235, 0.16]], { seg: 30 }), 'enamel', '#3f7f86').add(tube([[0.025, 0.155, 0], [0.043, 0.152, 0], [0.047, 0.12, 0], [0.036, 0.1, 0]], 0.0028, { seg: 18, rs: 8 }), 'enamel', '#3f7f86') }), o = new THREE.Group()
+  const g = kit(M, (K) => { K.add(lathe([[0, 0], [0.03, 0], [0.034, 0.005], [0.034, 0.125], [0.024, 0.15], [0.022, 0.172], [0.0205, 0.172], [0.0225, 0.149], [0.0322, 0.124], [0.0322, 0.008], [0, 0.007]], { seg: 36 }), 'glass', '#a9d8e6').add(lathe([[0.0235, 0.15], [0.0255, 0.152], [0.0255, 0.158], [0.0235, 0.16]], { seg: 30 }), 'enamel', '#5f7a5c').add(tube([[0.025, 0.155, 0], [0.043, 0.152, 0], [0.047, 0.12, 0], [0.036, 0.1, 0]], 0.0028, { seg: 18, rs: 8 }), 'enamel', '#5f7a5c') }), o = new THREE.Group()
   o.add(g); holds(o, [0.009, 0.122, 0.0315, 0.0315], true); return o
 }
 /** Clear plastic: softer than glass, with its colour all through it. */
@@ -181,8 +181,8 @@ export function dishes(M) {
   ;[['#8f9a88', 0, 0], ['#b99c8c', 1, 0], ['#4c5158', 0, 1], ['#d3c8b2', 1, 1]].forEach(([c, a, b], i) => put(`mug-${i + 1}`, 'mug', 'mug', [3.43 + a * 0.125, 1.539, 0.09 + b * 0.12], c, { ry: 0.6 }))
   put('bowl-3', 'bowl', 'bowl', [3.84, 1.59, 0.15], '#b08e7e', { r: 0.068, h: 0.045 }); put('plate-5', 'plate', 'plate', [3.84, 1.804, 0.16], '#d8ccb6', { r: 0.09 })
   // by the water
-  ;['#f2a48c', '#8fcfc0', '#f3cf7a'].forEach((c, i) => put(`glass-${i + 1}`, 'plastic glass', 'glass', [0.078, 1.1615, 3.82 + i * 0.085], c, { plastic: true }))
-  { const g = plastic(waterBottle(M), '#7fc4d8'); g.position.set(0.078, 1.1615, 4.08); g.userData.loose = { id: 'waterbottle', name: 'water bottle', dish: 'glass', level: true, plastic: true, hold: 0.5 }; out.push(g) }
+  ;['#d99a80', '#a3bda0', '#e6cf96'].forEach((c, i) => put(`glass-${i + 1}`, 'plastic glass', 'glass', [0.078, 1.1615, 3.82 + i * 0.085], c, { plastic: true }))
+  { const g = plastic(waterBottle(M), '#9dbcae'); g.position.set(0.078, 1.1615, 4.08); g.userData.loose = { id: 'waterbottle', name: 'water bottle', dish: 'glass', level: true, plastic: true, hold: 0.5 }; out.push(g) }
   return out
 }
 

@@ -13,9 +13,10 @@ new THREE.TextureLoader().loadAsync(BRUSH).then((t) => { t.wrapS = t.wrapT = THR
 // sunlight never wear a surface evenly, and it hides the repeat.
 const VARY = /* glsl */ `
 float vh(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
-  return mix(mix(mix(vh(i), vh(i+vec3(1,0,0)), f.x), mix(vh(i+vec3(0,1,0)), vh(i+vec3(1,1,0)), f.x), f.y),
-             mix(mix(vh(i+vec3(0,0,1)), vh(i+vec3(1,0,1)), f.x), mix(vh(i+vec3(0,1,1)), vh(i+vec3(1,1,1)), f.x), f.y), f.z); }
+// all eight corners at once: the same numbers as asking for each, for a fraction of the work, and it compiles much sooner
+float vn(vec3 x){ vec3 i = floor(x), f = fract(x), a = fract(i * .3183099 + .1) * 17., b = fract((i + 1.) * .3183099 + .1) * 17.; f = f*f*(3.-2.*f);
+  vec4 X = vec4(a.x, b.x, a.x, b.x), Y = vec4(a.y, a.y, b.y, b.y), S = X + Y, P = X * Y, h = mix(fract(P * a.z * (S + a.z)), fract(P * b.z * (S + b.z)), f.z);
+  vec2 q = mix(h.xz, h.yw, f.x); return mix(q.x, q.y, f.y); }
 `
 /** Soft shade round the foot of everything that stands in a room, from the floor plan: what corner shading does on the strong settings, for one look at a small picture. */
 export const base = { map: { value: null }, at: { value: new THREE.Vector4() }, k: { value: 0 } }
@@ -98,21 +99,23 @@ export const FLAT = {
   soft: `\n{ float l = dot(reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.04)), vec3(.3, .6, .1)); reflectedLight.directDiffuse *= 1.22 / (1. + .62 * l); reflectedLight.indirectDiffuse *= mix(1., crease, uPat > 8.5 && uPat < 9.5 ? .75 : .5);
   vec3 Pn = (vec4(normalize(normal), 0.) * viewMatrix).xyz; float up = Pn.y;
 #ifdef ROOMY
-  if (uPortK > .01) { float g = 0.; for (int i = 0; i < 2; i++) { vec3 d = uPort[i].xyz - vWp; float q = dot(d, d); g += uPort[i].w * (.4 + .6 * max(0., dot(Pn, d) * inversesqrt(q + .01))) / (1. + q * .16); } reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(.7, .69, .68) + g * vec3(1.12, 1.17, 1.22), uPortK); }
+  if (uPortK > .01) { float g = 0.; for (int i = 0; i < 2; i++) { vec3 d = uPort[i].xyz - vWp; float q = dot(d, d); g += uPort[i].w * (.3 + .8 * max(0., dot(Pn, d) * inversesqrt(q + .01))) / (1. + q * .16); } reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(.7, .69, .68) + g * vec3(1.12, 1.17, 1.22), uPortK); }
 #endif
   reflectedLight.indirectDiffuse *= mix(vec3(1., .985, .97), vec3(.97, .995, 1.05), up * .5 + .5); } // from above the shade takes the sky, from below the floor`,
   /** What you eat has to look good to eat: its own skin and crumb, light glowing a little way into it, a wet shine, and the thinnest brown edge. */
   food: `{ vec3 Vw = normalize(vViewPosition), Nw = normalize((vec4(normal, 0.) * viewMatrix).xyz); float v = dot(normal, Vw), fw = max(fwidth(v), .0001), d = length(vViewPosition);
-      float g = dot(outgoingLight, vec3(.3, .6, .1)); outgoingLight = max(vec3(0.), mix(vec3(g), outgoingLight, 1.42)) * .66 / (1. + .95 * max(0., g / max(dot(diffuseColor.rgb, vec3(.3, .6, .1)), .04) - .5)); // however bright the lamp, it keeps its colour
-      float wob = (texture2D(uBrush, vLp.xy * 1.7 + vLp.z).b - .5) * .08, sh = dot(Nw, vec3(.46, .74, .49)) + wob, sw = max(fwidth(sh), uEdge > .01 ? .045 : .2); // the shade has an edge, soft as wet paint; on cloth it only fades
-      outgoingLight *= mix(vec3(.84, .6, .47), vec3(1.05, 1., .94), smoothstep(-.6, .35, sh)); outgoingLight += diffuseColor.rgb * diffuseColor.rgb * vec3(1., .55, .3) * min(g, .7) * 1.15 * pow(1. - clamp(v, 0., 1.), 2.); // it lets light in: the edges glow with its own colour
-      { vec3 a = diffuseColor.rgb; float w = smoothstep(.08, .5, (a.r - a.b) / max(a.r, .02)), gr = smoothstep(.04, .3, (a.g - a.r) / max(a.g, .02)); outgoingLight *= mix(vec3(1.), vec3(1.05, .95, .62), w * (1. - gr)) * mix(vec3(1.), vec3(.86, .74, .62), gr); } // sauce and crust lean to amber, never to pink; herbs stay a quiet green
+      float g = dot(outgoingLight, vec3(.3, .6, .1)), eat = step(.01, uEdge); outgoingLight = max(vec3(0.), mix(vec3(g), outgoingLight, 1.08 + .34 * eat)) * .66 / (1. + .95 * max(0., g / max(dot(diffuseColor.rgb, vec3(.3, .6, .1)), .04) - .5)); // however bright the lamp, it keeps its colour
+      float wob = (texture2D(uBrush, vLp.xy * 1.7 + vLp.z).b - .5) * .08, sh = dot(Nw, normalize(mix(vec3(.46, .74, .49), normalize(uPort[0].xyz - vWp + vec3(0., .6, 0.)), uPortK))) + wob, sw = max(fwidth(sh), uEdge > .01 ? .045 : .2); // the shade has an edge, soft as wet paint; on cloth it only fades
+      outgoingLight *= mix(mix(vec3(.7, .7, .73), vec3(.84, .6, .47), eat), vec3(1.05, 1., .94), smoothstep(-.6, .35, sh)); outgoingLight += eat * diffuseColor.rgb * diffuseColor.rgb * vec3(1., .55, .3) * min(g, .7) * 1.15 * pow(1. - clamp(v, 0., 1.), 2.); // it lets light in: the edges glow with its own colour
+      { vec3 a = diffuseColor.rgb; float w = smoothstep(.08, .5, (a.r - a.b) / max(a.r, .02)), gr = smoothstep(.04, .3, (a.g - a.r) / max(a.g, .02)); outgoingLight *= mix(vec3(1.), vec3(1.05, .95, .62), eat * w * (1. - gr)) * mix(vec3(1.), vec3(.86, .74, .62), eat * gr); } // sauce and crust lean to amber, never to pink; herbs stay a quiet green
       vec2 h = normal.xy - vec2(-.36, .5); h = mat2(.81, -.59, .59, .81) * h; outgoingLight += vec3(1., .94, .82) * max(min(g, .5), .14) * uShine * (1. - smoothstep(-fw, .012 + fw, length(h * vec2(.5, 1.25)) - .1));
       outgoingLight = mix(outgoingLight, outgoingLight * vec3(.55, .4, .38), uEdge * (1. - smoothstep(1.4, 2.6, v / fw)) * (1. - smoothstep(.15, .4, fw)) * (1. - smoothstep(1.4, 3.2, d))); }`,
   env: `#if defined(USE_ENVMAP) && defined(STANDARD) && defined(ENVMAP_TYPE_CUBE_UV)
       iblIrradiance += getIBLIrradiance(geometryNormal); if (material.roughness < .78) radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);
     #endif`,
 }
+/** The parts of the shader this one can never need: rain, moss and snow indoors, plaster and tiles on a mug. Left in, they made each shader take two and a half times as long to compile, and a first visit a minute long. */
+const absent = ({ userData: { wet, trowel } }) => [...(wet ? [] : ['uOut > .5', 'uWet > .004', 'poolK > .01', 'uSnow > .01']), ...(trowel ? [] : ['uPlaster > .5 && uPlaster < 1.5', 'uPlaster > .5']), ...(trowel === 2 ? [] : ['uPlaster > 1.5'])]
 export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
   mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...(mat.userData.lift ?? [1, 1, 1])) }; const grain = mat.userData.grain ?? 0, food = mat.userData.food; if (pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
   mat.onBeforeCompile = (s) => {
@@ -179,8 +182,9 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
       .replace('#include <opaque_fragment>', `outgoingLight += reflectedLight.indirectDiffuse * (.3 + uNap * (1. + uCraft)) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6);
         ${food ? FLAT.food : ''}
         #include <opaque_fragment>`)
+    for (const c of absent(mat)) s.fragmentShader = s.fragmentShader.replaceAll(c, 'false')
   }
-  mat.customProgramCacheKey = () => (food ? 'food' + food.blur : 'flat')
+  mat.customProgramCacheKey = () => (food ? 'food' + food.blur : 'flat') + (mat.userData.wet ? 'wet' : '') + (mat.userData.trowel ?? '')
   return mat
 }
 const dished = new WeakMap(), GRAINY = ['wicker', 'cork', 'rug', 'knit', 'bark'] // what is woven keeps its weave
@@ -190,9 +194,9 @@ export function tasty(g, food = true, blur) {
     const was = m.isMesh && m.material; if (!was?.isMeshStandardMaterial || (!food && was.userData.adopted) || was.isMeshPhysicalMaterial || (was.transparent && !was.opacity) || was.userData.food || (was.transparent && was.opacity < 0.5)) return
     if (dished.has(was)) return void (m.material = dished.get(was))
     const { room } = was.userData, q = room ? was.clone() : was, scan = !room && was.map && !was.map.isCanvasTexture
-    Object.assign(q.userData, { food: { shine: room === 'leaf' ? 0 : was.roughness < 0.6 || scan ? 0.9 : 0.3, edge: room === 'leaf' || !food ? 0 : 0.3, blur: blur ?? (GRAINY.includes(room) ? '1.' : room ? '3.' : scan ? '0.' : '0.') }, room: undefined, lift: undefined })
+    Object.assign(q.userData, { food: { shine: room === 'leaf' ? 0 : was.roughness < 0.6 || scan ? 0.9 : 0.3, edge: room === 'leaf' || !food ? 0 : 0.3, blur: blur ?? (GRAINY.includes(room) || !food ? '1.' : room ? '3.' : scan ? '0.' : '0.') }, room: undefined, lift: undefined })
     if (scan) { q.metalnessMap = q.aoMap = null; q.metalness = 0 } if (scan && food === 'bread') { q.roughnessMap = null; q.userData.food.shine = 0.12; q.userData.food.blur = '2.1' } // a crust is dry, and paler than its photograph
-    if (food && room === 'wax') q.emissiveIntensity = 0.07; q.roughness = food ? (q.userData.food.shine > 0.5 ? 0.42 : 0.62) : 0.8; vary(q, 0); q.needsUpdate = true
+    if (food && room === 'wax') q.emissiveIntensity = 0.07; q.roughness = food ? (q.userData.food.shine > 0.5 ? 0.42 : 0.62) : 0.8; vary(q, food ? 0 : 0.7); q.needsUpdate = true // what you eat is painted smooth; pans, cups and machines keep their grain and their worn edges
     if (room) dished.set(was, q); m.material = q
   })
   return g
@@ -275,7 +279,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
     soil: vary(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true, userData: out ? { lift: [1.42, 1.32, 1.14] } : {} }), 3),
     liquid: vary(new THREE.MeshStandardMaterial({ roughness: 0.06, vertexColors: true }), 0),
     plastic: vary(new THREE.MeshStandardMaterial({ roughness: 0.3, vertexColors: true, envMapIntensity: 1.3 }), 0),
-    steel: vary(new THREE.MeshStandardMaterial({ metalness: 0.78, roughness: 0.38, vertexColors: true, envMapIntensity: 1.25 }), 0), // brushed: the fridge
+    steel: vary(new THREE.MeshStandardMaterial({ metalness: 0.78, roughness: 0.38, vertexColors: true, envMapIntensity: 1.25 }), 0.5), // brushed: the fridge
     chrome: vary(new THREE.MeshStandardMaterial({ metalness: 0.92, roughness: 0.13, vertexColors: true, envMapIntensity: 1.7 }), 0),
     // thin glass: no refraction pass, just reflections over a faint body
     glass: new THREE.MeshStandardMaterial({ color: '#dfe9e6', roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.2 }),

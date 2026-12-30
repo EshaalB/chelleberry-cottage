@@ -29,12 +29,12 @@ export default function Start({ onStart }) {
   const [full, setFull] = useState(Boolean(document.fullscreenElement))
   const [who, setWho] = useState(false), s = useOptions()
   const btn = useRef(null)
-  const ready = status === 'ready' && Boolean(world?.rooms[to]?.ready), view = Boolean(world?.rooms.garden?.ready) // only where you begin has to be there: the rest is put together behind the shut door
+  const ready = status === 'ready' && Boolean(world?.rooms[to]?.ready && world.rooms.hall?.ready), view = Boolean(world?.rooms.garden?.ready) // where you begin, and the first room behind the door: the rest is put together while you walk
   const [wait, setWait] = useState(false), [level, setLevel] = useState('auto')
   const enter = () => { begin(level); setWait(true) }
   const cut = (name) => { world.go(name); world.blend = null } // another place: there at once, not through the wall
   useEffect(() => { if (!world) return; world.outside(); return () => cut(null) }, [world])
-  useEffect(() => { if (wait && ready) { world.hurry = false; onStart(to) } }, [wait, ready])
+  useEffect(() => { if (wait && ready) onStart(to) }, [wait, ready])
   useEffect(() => { if (view) cut('home') }, [view])
   useEffect(() => { world?.setMode(time, sky, true) }, [world, time, sky])
   useEffect(() => { if (!page && !who) btn.current?.focus({ preventScroll: true }) }, [page, who])

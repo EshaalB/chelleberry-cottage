@@ -4,6 +4,7 @@ import { useWorld, Spot } from '../app/WorldProvider'
 import { audio } from '../services/audio'
 import { goals } from '../services/goals'
 import { RECIPES } from '../three/recipe'
+import { BLENDS } from '../three/blender'
 
 // `is` for one thing, `are` where the name is plural; `with` says exactly what is in it
 export const DRINK = {
@@ -26,7 +27,7 @@ export default function Kitchen({ onClose, setServed, onSit }) {
   const [kind, setKind] = useState(null)
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
-  useEffect(() => () => world?.scrap(), [world])
+  useEffect(() => { if (world && !world.on_['at:book']) { world.on_['at:book'] = 1; world.keep() } return () => world?.scrap() }, [world])
   const choose = (k) => { audio.ensure(); audio.play('set-down'); setKind(k); setStep(0); world?.cook(k) }
   const go = async () => {
     if (busy) return
@@ -47,8 +48,8 @@ export default function Kitchen({ onClose, setServed, onSit }) {
   const d = DRINK[kind]
   const target = step === 1 && !DRY.includes(kind) ? world?.kettle : world?.extra
   return (
-    <Closeup shot="kitchen" dim={0.6} label="Kitchen" onClose={onClose} strip={
-      !d ? <div className="courses">{MENU.map(([t, ks]) => <div key={t} className="row"><span className="note">{t}</span>{ks.map((k) => <button key={k} type="button" className="btn" onClick={() => choose(k)}>{DRINK[k].name}</button>)}</div>)}{world && <div className="row"><span className="note">On the hob</span>{Object.entries(RECIPES).map(([k, r]) => <button key={k} type="button" className="btn" onClick={() => { audio.ensure(); audio.play('paper'); world.recipe.start(k); onClose() }}>{r.name}</button>)}{world.recipe.now && <button type="button" className="btn" onClick={() => { world.recipe.stop(); onClose() }}>Put the recipe away</button>}</div>}</div>
+    <Closeup shot="kitchen" dim={0.6} label="Recipes" onClose={onClose} strip={
+      !d ? <div className="courses">{MENU.map(([t, ks]) => <div key={t} className="row"><span className="note">{t}</span>{ks.map((k) => <button key={k} type="button" className="btn" onClick={() => choose(k)}>{DRINK[k].name}</button>)}</div>)}{world && [['On the hob', RECIPES], ['In the blender', BLENDS]].map(([t, list]) => <div key={t} className="row"><span className="note">{t}</span>{Object.entries(list).map(([k, r]) => <button key={k} type="button" className="btn" onClick={() => { audio.ensure(); audio.play('paper'); world.recipe.start(k); onClose() }}>{r.name}</button>)}</div>)}{world?.recipe.now && <div className="row"><button type="button" className="btn" onClick={() => { world.recipe.stop(); onClose() }}>Put the recipe away</button></div>}</div>
         : step < 3 ? <><p role="status">{d.name}, step {step + 1} of 3 <span className="note">{d.with}</span></p><div className="row"><button type="button" className="btn primary" disabled={busy} onClick={go}>{d.steps[step]}</button><button type="button" className="btn" disabled={busy} onClick={again}>Make something else</button></div></>
           : <><p role="status">{d.name}, ready</p><div className="row"><button type="button" className="btn primary" onClick={() => take(world ? 'hand' : 'desk')}>Take it with you</button><button type="button" className="btn" onClick={() => take('table')}>Sit at the table with it</button><button type="button" className="btn" onClick={again}>Make something else</button></div></>
     }>

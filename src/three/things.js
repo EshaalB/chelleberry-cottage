@@ -78,7 +78,7 @@ export const THINGS = [
 
   // the kitchen
   it('kitchen', 'kitchen-light', [4.98, 2.9], { part: 'kitchen-light', say: ['Turn on the light', 'Turn off the light'], box: [[5.57, 1.1, 2.98], [5.6, 1.22, 3.1]] }),
-  it('kitchen', 'cook', [3.44, 1.0], { scene: 'kitchen', label: 'Make something', box: [[3.1, 0.89, 0.1], [3.99, 0.915, 0.6]], go: 1 }),
+  it('kitchen', 'cook', [3.44, 1.0], { scene: 'kitchen', look: 'book', label: 'Open the recipe book', name: 'Make something', box: [[3.32, 0.89, 0.08], [3.68, 1.13, 0.27]], go: 1 }),
   it('kitchen', 'boil', [3.74, 0.98], { run: 'boil', label: 'Switch the kettle on', box: [[3.79, 0.89, 0.38], [3.89, 0.94, 0.43]], when: (w) => w.hands.atHome('kettle') && !w.isOn('kettle-switch') && !w.busyWith('boil') }),
   it('kitchen', 'table', [3.25, 4.6], { scene: 'table', label: 'Sit down', look: 'chair', box: [[3.68, 0, 4.27], [4.12, 0.9, 4.9]], go: 1, name: 'The table' }),
   it('kitchen', 'table2', [3.25, 3.1], { scene: 'table2', label: 'Sit down', look: 'chair2', box: [[3.68, 0, 2.8], [4.12, 0.9, 3.43]] }),

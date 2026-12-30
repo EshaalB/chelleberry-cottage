@@ -1,13 +1,13 @@
 // The kitchen. Along the window wall: pans, food, sink, dishes. Along the next: spices over the corner, the cooker, the fridge, the water.
 // Behind you as you cook: the dresser, the fruit, and a table with room to walk round it.
 import * as THREE from 'three'
-import { V, rng, box, cyl, lathe, tube, leaf, sheet } from './geo'
+import { V, rng, box, cyl, lathe, tube, leaf, sheet, upright } from './geo'
 import { plantPot } from './set'
 import { shellOf, floorPlane, casement, beams } from './shell'
 import { tasty } from './materials'
 import { kit, part, front, hinged, drawer, tray, carcass, jet, drain, mixer, wallSwitch } from './fittings'
 import { KITCHEN_TABLE, ROOMS, WINDOWS, COLD, HOB, HOTPOT, ALONG } from './plan'
-import { gas, steam } from './fx'
+import { gas, steam, canvasTex } from './fx'
 import { binPart } from './cleaning'
 import { rack, glassShelf, soil, holds } from './dishes'
 
@@ -177,6 +177,28 @@ function iceKeys() {
   const mats = draw.map((list, i) => { const m = new THREE.MeshBasicMaterial(); for (const q of list) { const o = new THREE.Mesh(q, m); o.scale.z = 0.15; o.position.x = (i - 1) * 0.06; g.add(o) } return m })
   g.userData.pick = (i) => mats.forEach((m, j) => m.color.set(i === j ? '#c8ecff' : '#5b6d76')); g.userData.pick(0); return g
 }
+/** The recipe book, open on its stand under the window end of the worktop. An arrow points at it until you have opened it once. */
+function recipeBook(M) {
+  const g = new THREE.Group(), b = new THREE.Group(); g.position.set(3.5, Y, 0.15); g.add(b); b.position.set(0, 0.026, 0.045); b.rotation.x = -0.42
+  g.add(kit(M, (K) => { K.add(box(0.27, 0.018, 0.13, { r: 0.005 }), 'wood', '@wood', { p: [0, 0.009, 0.035] }).add(box(0.27, 0.016, 0.014, { r: 0.004 }), 'wood', '@wood*0.86', { p: [0, 0.026, 0.094] }) }))
+  b.add(kit(M, (K) => {
+    K.add(box(0.25, 0.19, 0.008, { r: 0.003 }), 'wood', '@wood*0.9', { p: [0, 0.095, -0.016] }); K.add(box(0.318, 0.216, 0.005, { r: 0.002 }), 'linen', '#a8553c', { p: [0, 0.109, -0.008] })
+    for (const s of [-1, 1]) K.add(box(0.146, 0.2, 0.009, { r: 0.002 }), 'paper', '#efe6d0', { p: [s * 0.075, 0.108, -0.001] })
+  }))
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(upright(sheet(14, 1, (u, v) => new THREE.Vector3((s < 0 ? u - 1 : u) * 0.148, 0.009 + (1 - v) * 0.2, 0.0045 + 0.011 * Math.sin(Math.PI * Math.pow(s < 0 ? 1 - u : u, 0.6))))), new THREE.MeshStandardMaterial({ map: page(s), roughness: 0.9, side: THREE.DoubleSide })); m.receiveShadow = true; b.add(m) }
+  b.add(kit(M, (K) => K.add(box(0.007, 0.235, 0.0012, { r: 0 }), 'linen', '#5f7a5c', { p: [0.012, 0.098, 0.0165] })))
+  g.traverse((m) => (m.userData.moves = true)); return part(g, () => {}, { live: false })
+}
+/** Its two pages: a drawing of a bowl on the left, what goes into it on the right. */
+const page = (s) => canvasTex(384, 512, (q) => {
+  const F = '"Klee One", "Zen Maru Gothic", sans-serif', ink = '#4a3a2c', text = (t, x, y, px, w = 600) => { q.font = `${w} ${px}px ${F}`; q.fillText(t, x, y) }; q.fillStyle = '#f7efdc'; q.fillRect(0, 0, 384, 512)
+  const g = q.createLinearGradient(s < 0 ? 384 : 0, 0, s < 0 ? 300 : 84, 0); g.addColorStop(0, 'rgba(120,92,60,.4)'); g.addColorStop(1, 'rgba(120,92,60,0)'); q.fillStyle = g; q.fillRect(0, 0, 384, 512); q.fillStyle = ink; q.textAlign = 'center'
+  if (s < 0) { text('Recipes', 184, 84, 58); q.strokeStyle = '#b5654a'; q.lineWidth = 5; q.beginPath(); q.moveTo(84, 108); q.quadraticCurveTo(184, 124, 284, 106); q.stroke()
+    q.fillStyle = '#b5654a'; q.beginPath(); q.ellipse(184, 296, 116, 30, 0, 0, 7); q.fill(); q.fillStyle = '#e2a24c'; q.beginPath(); q.ellipse(184, 294, 100, 22, 0, 0, 7); q.fill(); q.fillStyle = '#c87a58'; q.beginPath(); q.moveTo(68, 298); q.bezierCurveTo(76, 410, 292, 410, 300, 298); q.bezierCurveTo(280, 336, 88, 336, 68, 298); q.fill()
+    for (const [x, y, c] of [[140, 290, '#7f9a5c'], [186, 300, '#c9503a'], [228, 290, '#7f9a5c'], [168, 284, '#f4e3b4'], [206, 284, '#f4e3b4']]) { q.fillStyle = c; q.beginPath(); q.ellipse(x, y, 13, 6, 0.3, 0, 7); q.fill() }
+    q.strokeStyle = 'rgba(74,58,44,.45)'; q.lineWidth = 6; q.lineCap = 'round'; for (const x of [146, 184, 222]) { q.beginPath(); q.moveTo(x, 246); q.bezierCurveTo(x - 22, 222, x + 22, 198, x, 170); q.stroke() } text('hot, cold and in between', 184, 452, 25)
+  } else { q.textAlign = 'left'; for (const [i, t] of ['Chai', 'Daal', 'Biryani', 'Mango lassi', 'Garden salad'].entries()) { const y = 92 + i * 82; q.fillStyle = ['#b5654a', '#d9a441', '#7f9a5c'][i % 3]; q.beginPath(); q.arc(62, y - 11, 11, 0, 7); q.fill(); q.fillStyle = ink; text(t, 92, y, 38); q.fillStyle = 'rgba(74,58,44,.26)'; q.fillRect(92, y + 16, 230 - (i % 2) * 40, 5) } }
+})
 export function kitchenParts(M, mwave) {
   const P = { bin: binPart(M) }, w = new THREE.Group(); w.rotation.y = PI / 2
   const onWest = (o) => { const g = new THREE.Group(); g.rotation.y = PI / 2; g.add(o); return g }
@@ -303,12 +325,12 @@ export function kitchenParts(M, mwave) {
   // toaster, beside it
   const TX = 1.63
   const body = kit(M, (K) => {
-    K.add(box(0.27, 0.155, 0.15, { r: 0.036, seg: 6 }), 'ceramic', '#edcf8c', { p: [TX, Y + 0.1, 0.25] }); K.add(box(0.262, 0.03, 0.142, { r: 0.008 }), 'enamel', '#4a4c44', { p: [TX, Y + 0.016, 0.25] })
-    K.add(box(0.215, 0.006, 0.1, { r: 0.002 }), 'enamel', '#a9ab9c', { p: [TX, Y + 0.177, 0.25] }); for (const s of [-1, 1]) K.add(box(0.185, 0.004, 0.026, { r: 0 }), 'iron', '#141211', { p: [TX, Y + 0.1795, 0.25 + s * 0.027] })
+    K.add(box(0.27, 0.155, 0.15, { r: 0.036, seg: 6 }), 'enamel', '#e4dcc8', { p: [TX, Y + 0.1, 0.25] }); K.add(box(0.262, 0.03, 0.142, { r: 0.008 }), 'enamel', '#4a4c44', { p: [TX, Y + 0.016, 0.25] })
+    K.add(box(0.215, 0.006, 0.1, { r: 0.002 }), 'steel', '#bfc3c6', { p: [TX, Y + 0.177, 0.25] }); for (const s of [-1, 1]) K.add(box(0.185, 0.004, 0.026, { r: 0 }), 'iron', '#141211', { p: [TX, Y + 0.1795, 0.25 + s * 0.027] })
     K.add(box(0.004, 0.1, 0.01, { r: 0 }), 'iron', '#25221f', { p: [TX + 0.136, Y + 0.1, 0.25] }); K.add(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 16).rotateZ(PI / 2), 'enamel', '#4a4c44', { p: [TX + 0.137, Y + 0.045, 0.285] })
   })
   const lever = new THREE.Group()
-  lever.add(kit(M, (K) => K.add(box(0.03, 0.014, 0.03, { r: 0.004 }), 'enamel', '#c04a3c')))
+  lever.add(kit(M, (K) => K.add(box(0.03, 0.014, 0.03, { r: 0.004 }), 'enamel', '#b5654a')))
   const slices = kit(M, (K) => { for (const s of [-1, 1]) K.add(box(0.1, 0.1, 0.012, { r: 0.004 }), 'cork', '#c9975a', { p: [0, 0, s * 0.028] }) })
   const th = glow(0.186, 0.022, [1, 0.26, 0.05], 0.9)
   th.rotation.x = -PI / 2
@@ -322,6 +344,7 @@ export function kitchenParts(M, mwave) {
     th.visible = k > 0.5
   }, { sec: 0.25, on: 'lever', off: 'pop', live: false })
   P.toaster.slices = slices
+  P.book = recipeBook(M)
   // tap over the sink
   const j = jet([SINK.x, 1.118, 0.28], 0.41), head = mixer(M, [SINK.x, Y, 0.07], [0, 0, 0], 0.25, [[0, 0.19, 0.01], [0, 0.222, 0.05], [0, 0.238, 0.1], [0, 0.24, 0.15], [0, 0.234, 0.19], [0, 0.222, 0.21]]), tap = new THREE.Group(); tap.add(j, head.g); head.heat(0.5)
   P['kitchen-tap'] = part(tap, (k) => { head.flow(k); j.userData.run(k) }, { sec: 0.35, on: 'tap', off: 'tap', loop: 'water', limit: 25, live: false }); P['kitchen-tap'].jet = j

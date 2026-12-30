@@ -57,6 +57,21 @@ export function near(g, w, on = true) {
   })
 }
 const inHand = (it, g) => ({ it, k: 0, p: g.position.clone(), q: g.quaternion.clone(), pour: 0, sweep: 0, sway: 0, lift: 0, pull: 1 })
+/** How high a thing's top is over any point of the floor, below y: its faces sorted into squares of 8 mm once, so that asking hundreds of times costs nothing. */
+const CELL = 0.008
+function topOf(g) {
+  const cells = new Map(), T = [], a = V3(), b = V3(), c = V3(), key = (i, j) => i * 100003 + j
+  g.traverse((m) => {
+    if (!m.isMesh || m.isInstancedMesh) return; const { index: I, attributes: { position: P } } = m.geometry, two = [m.material].flat()[0].side === THREE.DoubleSide
+    for (let i = 0, n = I ? I.count : P.count; i + 2 < n; i += 3) {
+      for (const [k, q] of [[0, a], [1, b], [2, c]]) q.fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(m.matrixWorld)
+      const up = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z); if (Math.abs(up) < 1e-12 || (up < 0 && !two)) continue
+      const t = T.length; T.push([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, up]); const lo = (k) => Math.floor(Math.min(a[k], b[k], c[k]) / CELL), hi = (k) => Math.floor(Math.max(a[k], b[k], c[k]) / CELL)
+      for (let x = lo('x'); x <= hi('x'); x++) for (let z = lo('z'); z <= hi('z'); z++) { const k = key(x, z), l = cells.get(k); l ? l.push(t) : cells.set(k, [t]) }
+    }
+  })
+  return (x, z, under) => { let y = -Infinity; for (const i of cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) { const [ax, ay, az, bx, by, bz, cx, cy, cz, up] = T[i], u = ((bz - z) * (cx - x) - (bx - x) * (cz - z)) / up, v = ((cz - z) * (ax - x) - (cx - x) * (az - z)) / up, w = 1 - u - v; if (u < 0 || v < 0 || w < 0) continue; const h = u * ay + v * by + w * cy; if (h <= under && h > y) y = h } return y }
+}
 export class Hands {
   constructor(world) { this.w = world; this.items = new Map(); this.held = null; this.spaces = {}; this.saved = {}; this.eaten = {}; this.grime = {}; this.food = {}; this.told = new Set(); this.spot = null; this.tan = new THREE.Color() }
   get full() { return Boolean(this.held) }
@@ -252,11 +267,11 @@ export class Hands {
   }
   /** Lets it down, turned as it is, until its own skin touches what it is laid in or whatever already lies there. Answers how high it then stands. */
   #lie(it, p, q, room, list) {
-    const root = this.w.rooms[room].root, on = list.filter((k) => k !== it).map((k) => k.g), ray = new THREE.Raycaster(), v = V3(), n = V3(), down = V3(0, -1, 0), at = []
-    root.updateWorldMatrix(true, false); it.g.updateWorldMatrix(true, true); for (const g of on) g.updateWorldMatrix(true, true)
+    const root = this.w.rooms[room].root, on = list.filter((k) => k !== it).map((k) => k.g), v = V3(), n = V3(), at = []
+    root.updateWorldMatrix(true, false); it.g.updateWorldMatrix(true, true); if (!on.length) return p.y; const tops = on.map((g) => (g.updateWorldMatrix(true, true), topOf(g)))
     const to = new THREE.Matrix4().multiplyMatrices(root.matrixWorld, new THREE.Matrix4().compose(p, q, it.g.scale)).multiply(it.g.matrixWorld.clone().invert()), m = new THREE.Matrix4()
     it.g.traverse((k) => { if (!k.isMesh || k.isInstancedMesh || !k.geometry.attributes.normal) return; m.multiplyMatrices(to, k.matrixWorld); const P = k.geometry.attributes.position, N = k.geometry.attributes.normal, few = Math.max(1, Math.floor(P.count / 260)); for (let i = 0; i < P.count; i += few) if (n.fromBufferAttribute(N, i).transformDirection(m).y < -0.1) at.push(v.fromBufferAttribute(P, i).applyMatrix4(m).clone()) })
-    let gap = Infinity; for (const a of at) { ray.set(v.copy(a).setY(a.y + 0.25), down); const hit = ray.intersectObjects(on, true)[0]; if (hit) gap = Math.min(gap, hit.distance - 0.25) }
+    let gap = Infinity; for (const a of at) for (const top of tops) gap = Math.min(gap, a.y - top(a.x, a.z, a.y + 0.25))
     return Number.isFinite(gap) ? p.y - gap + 0.0006 : p.y
   }
   /** It has come down over something open. */
@@ -1144,6 +1159,12 @@ export class Hands {
       }, 'pour')
       await w.toggle('dispenser', false); D.glug(-1); await this.#along(it.g, [front], [0.4])
     } finally { this.busy = false }
+    return this.#again(it)
+  }
+  /** What you hold goes under something that fills it, and back into your hand. go(level): level(k, brew) says how full and of what. */
+  async under(it, [front, at], go) {
+    const w = this.w; this.busy = true; this.held = null; this.ring(null); this.#lift(it.g, w.rooms.kitchen.root); w.emit(); const b = it.g.quaternion.clone(), flat = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2); w.animate(0.5, (k) => it.g.quaternion.slerpQuaternions(b, flat, ease(k)), 'level')
+    try { await this.#along(it.g, [front, [at[0], at[1] - it.low, at[2]]], [0.55, 0.4]); await go((k, { name, col }) => { it.brew = { tea: true, name, col }; it.white = col; this.#level(it, k) }); await this.#along(it.g, [front], [0.4]) } finally { this.busy = false }
     return this.#again(it)
   }
   /** The panel in the freezer door. kind: 0 cold water, 1 ice cubes, 2 the same ice, crushed. */

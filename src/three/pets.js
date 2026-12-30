@@ -119,7 +119,7 @@ export class Pets {
   name(kind) { return this.names[kind]?.trim() || `the ${kind}` }
   shown(p) { return this.w.opt.pets !== false && !this.out[p.kind] }
   save() { return { names: this.names, looks: this.looks, out: this.out, with: this.with, many: this.many, yard: this.yard, food: +this.food.toFixed(2), fare: this.fare, water: +this.water.toFixed(2), milk: this.milk }  }
-  restore(s) { if (!s) return; for (const k of PETS) { if (typeof s.names?.[k] === 'string') this.names[k] = s.names[k].slice(0, 20); this.out[k] = Boolean(s.out?.[k]); this.with[k] = Boolean(s.with?.[k]); this.looks[k] = fullLook(k, s.looks?.[k]); this.#remake(k) } this.many = Boolean(s.many); this.yard = Boolean(s.yard); this.one(PETS.find((k) => !this.out[k] && !this.outside(k) && this.names[k]?.trim())); if (this.yard && !this.out.rabbit) { const p = this.all[1]; p.room = 'garden'; [p.x, p.z] = toWorld('garden', ...HUTCH.out) } this.#hutch(); this.food = clamp(Number(s.food) || 0); this.water = clamp(Number(s.water ?? 0.8) || 0); this.milk = Boolean(s.milk); this.fare = /^#[0-9a-f]{3,6}$/i.test(s.fare) ? s.fare : null; this.#fill() }
+  restore(s) { if (!s) return; for (const k of PETS) { if (typeof s.names?.[k] === 'string') this.names[k] = s.names[k].slice(0, 20); this.out[k] = Boolean(s.out?.[k]); this.with[k] = Boolean(s.with?.[k]); this.looks[k] = fullLook(k, s.looks?.[k]); this.#remake(k) } this.many = Boolean(s.many); this.yard = Boolean(s.yard); this.one(PETS.find((k) => !this.out[k] && !this.outside(k) && this.names[k]?.trim())); if (this.yard && !this.out.rabbit) { const p = this.all[1]; p.room = 'garden'; [p.x, p.z] = toWorld('garden', ...HUTCH.out) } this.#hutch(); this.food = clamp(Number(s.food) || 0); this.water = clamp(Number(s.water ?? 0.8) || 0); this.milk = /^#[0-9a-f]{6}$/i.test(s.milk) ? s.milk : s.milk === true; this.fare = /^#[0-9a-f]{3,6}$/i.test(s.fare) ? s.fare : null; this.#fill() }
   /** A word from one of them, from where it is. Not more than one every few seconds, whatever happens. */
   say(p, what) {
     const w = this.w, t = performance.now(); if (!this.shown(p) || !p.m || t < (p.hush ?? 0)) return; p.hush = t + 4000; p.chat = 25 + Math.random() * 50
@@ -184,7 +184,7 @@ export class Pets {
     this.kibble = kit(o.M, (K) => { const r = rng(4); for (let i = 0; i < 130; i++) { const a = r(6.283), q = Math.sqrt(r()) * 0.06; K.add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0055, 8), 'soil', ['#8a5a30', '#a06c3a', '#7a4a28'][i % 3], { p: [Math.cos(a) * q, (1 - q / 0.06) * 0.012 + r(0.006), Math.sin(a) * q], r: [r(-0.7, 0.7), r(6), r(-0.7, 0.7)] }) } }); this.kibble.userData.air = true; this.kibble.traverse((m) => (m.userData.moves = true)); g.add(this.kibble)
     // what you bring them yourself lies there in its own colour
     this.treat = kit(o.M, (K) => { const r = rng(9); for (let i = 0; i < 34; i++) { const a = r(6.283), q = Math.sqrt(r()) * 0.052; K.add(new THREE.IcosahedronGeometry(r(0.007, 0.012), 1), 'wax', '#fff', { p: [Math.cos(a) * q, 0.004 + (1 - q / 0.06) * 0.016, Math.sin(a) * q], r: [r(3), r(3), 0], s: [1, 0.75, 1] }) } }); this.treat.userData.air = true; this.treat.traverse((m) => { m.userData.moves = true; if (m.isMesh) m.material = m.material.clone() }); g.add(this.treat)
-    const d = (this.dish = new THREE.Group()); d.position.set(WATER[0], 0, WATER[1]); o.root.add(d); d.add(kit(o.M, (K) => { K.add(lathe([[0, 0], [0.108, 0], [0.114, 0.006], [0.1, 0.066], [0.093, 0.068], [0.084, 0.058], [0.07, 0.014], [0, 0.012]], { seg: 44 }), 'ceramic', '#7f9fb0'); K.add(lathe([[0.106, 0.034], [0.108, 0.034], [0.104, 0.045], [0.102, 0.045]], { seg: 44 }), 'ceramic', '#e4ded1') })); holds(d, [0.016, 0.057, 0.069, 0.083])
+    const d = (this.dish = new THREE.Group()); d.position.set(WATER[0], 0, WATER[1]); o.root.add(d); d.add(kit(o.M, (K) => { K.add(lathe([[0, 0], [0.108, 0], [0.114, 0.006], [0.1, 0.066], [0.093, 0.068], [0.084, 0.058], [0.07, 0.014], [0, 0.012]], { seg: 44 }), 'ceramic', '#eae3d3'); K.add(lathe([[0.106, 0.034], [0.108, 0.034], [0.104, 0.045], [0.102, 0.045]], { seg: 44 }), 'ceramic', '#8a9a94') })); holds(d, [0.016, 0.06, 0.069, 0.0845]); d.userData.water.color.set('#6f9aa3'); d.userData.water.opacity = 0.66 // deeper than in a glass: from up here you have to see there is something in it
     o.root.add(kit(o.M, (K) => { K.add(box(0.86, 0.006, 0.4, { r: 0.003 }), 'knit', '#8a977a', { p: [(BOWL[0] + WATER[0]) / 2, 0.003, 0.27] }).add(box(0.8, 0.0065, 0.34, { r: 0.003 }), 'knit', '#e7dcc2', { p: [(BOWL[0] + WATER[0]) / 2, 0.0036, 0.27] }) })); g.position.y = d.position.y = 0.007; this.#fill()
   }
   #fill() { if (this.kibble) { this.dish?.userData.level(this.water, this.milk); if (this.treat) { this.treat.visible = Boolean(this.fare) && this.food > 0.03; this.treat.position.y = 0.018 + this.food * 0.02; this.treat.scale.setScalar(0.8 + this.food * 0.25); if (this.fare) this.treat.traverse((m) => m.material?.color?.set(this.fare)) } this.kibble.visible = !this.fare && this.food > 0.03; this.kibble.position.y = 0.018 + this.food * 0.024; this.kibble.scale.setScalar(0.82 + this.food * 0.18) } this.w.dirty.add('kitchen') }
@@ -279,10 +279,10 @@ export class Pets {
   /** What you carry goes in: anything to eat into the one bowl, anything to drink into the other. */
   bring() {
     const w = this.w, H = w.hands, it = H.held?.it, out = []; if (!it || w.place !== 'kitchen' || it.riders) return out
-    const say = (id, at, label, go) => out.push(Object.assign((this[id] ??= { id, room: 'kitchen', bin: true, stand: [at[0], at[1] + 0.75], target: worldBox('kitchen', [at[0] - 0.13, 0, at[1] - 0.13], [at[0] + 0.13, 0.12, at[1] + 0.13]) }), { label, do: go }))
+    const say = (id, at, label, go) => out.push(Object.assign((this[id] ??= { id, room: 'kitchen', bin: true, stand: [at[0], at[1] + 0.75], target: worldBox('kitchen', [at[0] - 0.13, 0, at[1] - 0.13], [at[0] + 0.13, 0.12, at[1] + 0.13]) }), { label, do: go, pet: at === BOWL ? this.bowl : this.dish }))
     const e = edible(it.crop ?? it.id), left = !it.keep || (it.done ?? 0) < it.keep
     if ((it.in?.length && !it.full) || (e && left && !e.sip)) say('pet-food', BOWL, `Put ${it.keep || it.in?.length ? 'some of it' : `the ${it.name}`} in the pets’ bowl`, () => this.give(it, e))
-    if ((it.full > 0.02 && it.g.userData.level) || (e?.sip && left)) say('pet-water', WATER, `Pour ${it.white || e?.sip ? 'some milk' : 'it'} into the water bowl`, () => this.pour(it))
+    if ((it.full > 0.02 && it.g.userData.level) || (e?.sip && left)) say('pet-water', WATER, `Pour ${it.brew ? `the ${it.brew.name}` : it.white || e?.sip ? 'some milk' : 'the water'} into the water bowl`, () => this.pour(it))
     return out
   }
   async give(it, e) {
@@ -292,7 +292,8 @@ export class Pets {
     this.fare = col; this.food = 1; this.#fill(); w.hooks.sound?.('kibble'); w.keep(); w.emit(); this.#come2()
   }
   async pour(it) {
-    const w = this.w, a = this.water, white = Boolean(it.white || edible(it.id)?.sip); w.hooks.sound?.('pour', { dur: 1, gain: 0.5 })
+    const w = this.w; if (/chai|tea/.test(it.brew?.name)) return w.hooks.say?.('Tea isn’t good for them. Water, milk or something fruity is fine')
+    const a = this.milk === (it.white || Boolean(edible(it.id)?.sip)) ? this.water : 0.3, white = typeof it.white === 'string' ? it.white : Boolean(it.white || edible(it.id)?.sip); w.hooks.sound?.('pour', { dur: 1, gain: 0.5 })
     await w.hands.tipInto(point('kitchen', [WATER[0], 0.05, WATER[1]])); this.milk = white; await w.animate(0.5, (k) => { this.water = a + (1 - a) * k; this.#fill(); w.wake() }, 'pour'); w.keep(); w.emit(); this.#come2()
   }
   #come2() { for (const p of this.all) if (this.shown(p) && !this.outside(p.kind)) setTimeout(() => this.#eat(p), 500 + p.i * 900) }

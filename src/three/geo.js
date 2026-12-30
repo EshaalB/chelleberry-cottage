@@ -138,6 +138,8 @@ export function tube(points, r, { seg = 40, rs = 10, taper, closed = false } = {
   return g
 }
 /** Parametric sheet: f(u, v) -> Vector3. UVs measured in metres along the sheet. */
+/** The same sheet with its picture the right way up, for one that runs from the top down. */
+export const upright = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); return g }
 export function sheet(nu, nv, f, { lu = 1, lv = 1 } = {}) {
   nu = cut(nu, 2); nv = cut(nv, 4)
   const pos = [], uv = [], idx = []

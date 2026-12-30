@@ -40,6 +40,7 @@ import { SHOTS, SEATS, TOPS, grown, moved, swapped, outward, inward, flush, FACE
 import { Knitting } from './knit'
 import { Laundry, TOWEL } from './clothes'
 import { Grub, muddy } from './grub'
+import { Blender } from './blender'
 import { Bin, cleaningCupboard, cleaningParts, cleaningThings } from './cleaning'
 import { THINGS, DOOR_THINGS, PLACES } from './things'
 import { SETS, Sets, stood, unstood, quarter } from './sets'
@@ -198,7 +199,7 @@ export class World {
     this.hot = new Map(); this.listeners = new Set(); this.tweens = new Set(); this.hooks = {}
     this.rooms = {}; this.parts = {}; this.doors = makeDoors(); this.glass = []; this.dirty = new Set(); this.todo = new Set(); this.busyIds = new Set(); this.loops = new Map(); this.timers = {}
     this.on_ = { fire: true, 'bath-plug': true }; this.want = {}
-    this.laundry = new Laundry(this); this.grub = new Grub(this); this.bin = new Bin(this); this.knit = new Knitting(this); this.body = new Body(this); this.pets = new Pets(this); this.signs = new Signs(this); this.prints = new Prints(this); this.doll = new Doll(this); this.birds = new Birds(this); this.yard = new Yard(this)
+    this.laundry = new Laundry(this); this.grub = new Grub(this); this.bin = new Bin(this); this.jug = new Blender(this); this.knit = new Knitting(this); this.body = new Body(this); this.pets = new Pets(this); this.signs = new Signs(this); this.prints = new Prints(this); this.doll = new Doll(this); this.birds = new Birds(this); this.yard = new Yard(this)
     this.house = new House((id) => this.doors[id].k, () => (this.parts['shower-door']?.k ?? 0) < 0.6, (id) => this.doors[id].way)
     this.sets = new Sets(this)
     this.me = { ...GATE }
@@ -237,8 +238,8 @@ export class World {
     this.clock = performance.now()
     this.raf = requestAnimationFrame(this.#loop)
     // the rest of the house is put together quietly behind the shut doors
-    // … and only while you stand still, so it never costs you a step. A door that needs its room hurries it along.
-    const idle = async () => { await breathe(); for (let i = 0; i < 40 && !this.hurry && !this.gone && performance.now() - this.went < 350; i++) await new Promise((ok) => setTimeout(ok, 100)) }
+    // … a few milliseconds in every frame, without waiting for you to stand still: you reach the doors sooner than you would think. What comes after that can wait until you do.
+    const idle = async () => { await breathe(); for (let i = 0; i < 40 && this.whole && !this.gone && performance.now() - this.went < 350; i++) await new Promise((ok) => setTimeout(ok, 100)) }
     this.later = (async () => {
       for (const id of ORDER.slice(1)) { await this.#room(id, idle); if (this.gone) return; await this.#settle(id, idle); if (this.gone) return; this.#fit(id); this.emit() }
       this.whole = true; this.hurry = false; onProgress(1, 'Opening the door')
@@ -274,7 +275,7 @@ export class World {
     if (this.gone) return
     this.#lights(o)
     for (const d of Object.values(this.doors)) if (d.def.a === id || d.def.b === id) d.hang(id, scene, M)
-    this.laundry.build(id, o); this.grub.build(id); this.knit.build(id, o); this.pets.build(id, o); this.birds.build(id, o); root.updateMatrixWorld(true); this.sets.gather(id); await this.hands.learn(o); this.bin.settle()
+    this.laundry.build(id, o); this.grub.build(id); this.jug.build(id, o); this.knit.build(id, o); this.pets.build(id, o); this.birds.build(id, o); root.updateMatrixWorld(true); this.sets.gather(id); await this.hands.learn(o); this.bin.settle()
   }
   async #settle(id, rest) {
     const o = this.rooms[id]; this.tell?.(id, 0.66, `Lighting ${ROOMS[id].name.replace(/^The /, 'the ')}`)
@@ -726,7 +727,9 @@ export class World {
       F.position.lerpVectors(F.userData.home[0], WICK, q); F.color.copy(F.userData.home[1]).lerp(EMBER, q * 0.8)
       F.intensity = ((c.fill * 0.1 * soft + (this.bright ? 0.25 : 0.45) * k) * (1 - q) + q * (this.bright ? 0.9 : 1.7) * n(4, 3.6, 0.13) * n(6, 0.8, 0.06)) * d; this.tub?.candle(q)
     }
-    if (o.id === 'kitchen') { const k = on('kitchen-light'); L.main.intensity = c.pendant * k * d * (this.bright ? 0.6 : 1); L.fill.color.setHex(0xfdf3ea).lerp(NOON, soft * (1 - k * 0.7)); L.fill.intensity = (c.fill * 0.56 * soft * (1 - 0.35 * (this.parts.blind?.k ?? 0)) + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
+    if (o.id === 'kitchen') { // by day, with the lamp off, its light stands in the window instead, so whatever is on the worktop throws a shadow away from the glass
+      const k = on('kitchen-light'), shut = this.parts.blind?.k ?? 0; if (L.main.userData.at !== k) { L.main.userData.at = k; L.main.decay = k ? 2 : 1.1; L.main.position.set(...(k ? [KT.DINE.x, 1.71, KT.DINE.z] : [2.69, 1.95, 0.5])); L.main.color.setHex(k ? 0xffd2a0 : 0xf2f5ff).lerp(MILK, k ? 0.88 : 0); this.dirty.add('kitchen') }
+      L.main.intensity = (k ? c.pendant * (this.bright ? 0.6 : 1) : c.fill * 0.5 * this.cur.amb * (1 - 0.75 * shut)) * d; L.fill.color.setHex(0xfdf3ea).lerp(NOON, soft * (1 - k * 0.7)); L.fill.intensity = (c.fill * (k ? 0.5 : 0.4) * soft * (1 - 0.35 * shut) + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
       L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 2.6 + this.draught * 4, 0.08 + this.draught * 0.3) * n(5, 0.9, 0.05) * (this.shot === 'bowl' ? 1 : d)
@@ -1365,7 +1368,7 @@ export class World {
     if (open && d.k < 0.02) d.way = side(d.def, this.me.x, this.me.z) < 0 ? 1 : -1 // away from you, whichever side you are on
     if (open) {
       const wait = [d.def.a, d.def.b].map((r) => this.rooms[r]?.ready ? null : (this.#built(r)))
-      if (wait.some(Boolean)) { this.hooks.say?.('One moment'); await Promise.all(wait) }
+      const slow = wait.some(Boolean) && setTimeout(() => this.hooks.say?.('Almost ready in there'), 5000); await Promise.all(wait); clearTimeout(slow) // rooms are ready long before you get there; if not, it opens by itself as soon as they are
       if (!d.open) return
     }
     // step out of the doorway before shutting it
@@ -1388,7 +1391,7 @@ export class World {
     this.dirty.add(d.def.a); this.dirty.add(d.def.b); this.wake()
     this.emit(); this.#keep()
   }
-  #built(id) { this.hurry = true; return new Promise((ok) => { const t = setInterval(() => { if (this.rooms[id]?.ready || this.gone) { clearInterval(t); this.hurry = false; ok() } }, 60) }) }
+  #built(id) { return new Promise((ok) => { const t = setInterval(() => { if (this.rooms[id]?.ready || this.gone) { clearInterval(t); ok() } }, 60) }) }
   /** Back out in the garden, with the door shut. */
   outside() {
     this.wipe(); this.clear0(); if (this.pane) this.pane.userData.u.uInkOn.value = 0
@@ -1480,7 +1483,7 @@ export class World {
   #moved(p) { this.wake(); if (p.live !== false && this.tier === 2 && (this.castN = ((this.castN ?? 0) + 1) % 6) === 0) this.dirty.add(p.room) }
   keep() { this.#keep() }
   #keep() {
-    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 14, grub: this.grub.save(), bin: this.bin.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => /^(out|at|tone):|^decor-/.test(k))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
+    this.hooks.save?.({ loose: this.hands.save(), eaten: this.hands.eaten, grime: this.hands.grime, food: this.hands.food, clothes: this.laundry.save(), plan: 14, grub: this.grub.save(), bin: this.bin.save(), jug: this.jug.save(), knit: this.knit.save(), pets: this.pets.save(), birds: this.birds.save(), on: Object.fromEntries([...KEEP, ...Object.keys(this.on_).filter((k) => /^(out|at|tone):|^decor-/.test(k))].filter((k) => k in this.on_).map((k) => [k, this.on_[k]])), view: this.telly?.now.id, doors: Object.fromEntries(Object.values(this.doors).filter((d) => d.open && !d.def.glass && d.id !== 'bath').map((d) => [d.id, true])), air: this.sky.save() })
   }
   /** Put the house back the way it was left. */
   restore(s) {
@@ -1500,7 +1503,7 @@ export class World {
     if (s.plan < 7) { s = { ...s, loose: Object.fromEntries(Object.entries(s.loose ?? {}).filter(([, a]) => !(Array.isArray(a) && a[0] === 'kitchen' && a[1] < 0.68 && a[2] < 1.8 && a[3] > 2.05 && a[3] < 3.02))) }; if (s.plan === 6) s.plan = 7 } // the fridge has new shelves
     if (s.plan === 7) s = { ...s, plan: 8, loose: Object.fromEntries(Object.entries(s.loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...flush(a[0], a.slice(1, 4)), ...a.slice(4)] : a])) }
     { const i = VIEWS.findIndex((v) => v.id === s.view); if (i >= 0) { this.want.view = i; if (this.telly) this.telly.view = i } }
-    this.soapful = s.on?.['at:soap'] ?? 1; this.tub?.pump(this.soapful); Object.assign(this.on_, s.on ?? {}, { 'shower-heat': false, 'bath-heat': false, 'basin-heat': false }); /* water starts cold, whatever was saved */ this.sky.restore(s.air); const loose = s.plan >= 8 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).filter(([id, a]) => s.plan === 5 || id !== 'cushion-3' || !Array.isArray(a) || a[0] !== 'living' || a[3] > 0.6).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...inward(a[0], s.plan === 5 ? a.slice(1, 4) : outward(a[0], s.plan === 4 ? a.slice(1, 4) : swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4)))))), ...a.slice(4)] : a])); this.hands.restore(s.plan >= 9 ? loose : Object.fromEntries(Object.entries(loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...seated(a[0], a.slice(1, 4)), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
+    this.soapful = s.on?.['at:soap'] ?? 1; this.tub?.pump(this.soapful); Object.assign(this.on_, s.on ?? {}, { 'shower-heat': false, 'bath-heat': false, 'basin-heat': false }); /* water starts cold, whatever was saved */ this.sky.restore(s.air); const loose = s.plan >= 8 ? s.loose : Object.fromEntries(Object.entries(s.loose ?? {}).filter(([id, a]) => s.plan === 5 || id !== 'cushion-3' || !Array.isArray(a) || a[0] !== 'living' || a[3] > 0.6).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...inward(a[0], s.plan === 5 ? a.slice(1, 4) : outward(a[0], s.plan === 4 ? a.slice(1, 4) : swapped(a[0], s.plan === 3 ? a.slice(1, 4) : moved(a[0], s.plan === 2 ? a.slice(1, 4) : grown(a[0], a.slice(1, 4)))))), ...a.slice(4)] : a])); this.hands.restore(s.plan >= 9 ? loose : Object.fromEntries(Object.entries(loose ?? {}).map(([id, a]) => [id, Array.isArray(a) ? [a[0], ...seated(a[0], a.slice(1, 4)), ...a.slice(4)] : a])), s.eaten, s.grime, s.food); this.laundry.restore(s.clothes); this.grub.restore(s.grub); this.bin.restore(s.bin); this.jug.restore(s.jug); this.knit.restore(s.knit); this.pets.restore(s.pets); this.birds.restore(s.birds)
     for (const [id, p] of Object.entries(this.parts)) if (KEEP.includes(id) && id in (s.on ?? {})) { p.k = s.on[id] ? 1 : 0; p.set(p.k) }
     if (this.parts.curtains && this.on_['at:curtains'] !== undefined) this.parts.curtains.set((this.parts.curtains.k = this.on_['at:curtains'])); this.#apply()
     for (const k in this.on_) if (k.startsWith('out:') && this.on_[k]) this.flames0(k.slice(4))
@@ -1675,7 +1678,7 @@ export class World {
   async run_toast() {
     const p = this.parts.toaster; p.slices.visible = true; this.hooks.sound?.('pick'); await this.wait(0.5)
     await this.toggle('toaster', true); await this.wait(5); await this.toggle('toaster', false); await this.wait(0.7)
-    p.slices.visible = false; this.hands.drop('cup'); this.hands.leave = [0.48, 0.9, 1.86]; this.hooks.made?.('toast')
+    p.slices.visible = false; this.hands.drop('cup'); this.hands.leave = [0.48, 0.9, 1.8]; this.hooks.made?.('toast')
   }
   // water, steam and embers go on by themselves
   /** Far off, and not often. Never a flash. */
@@ -2099,7 +2102,7 @@ export class World {
     if (this.seat === SEATS.swing && !this.hands.full) return [{ id: 'sip', now: true, extra: true, label: 'Push off', do: () => this.pushOff() }]
     if (this.seat) return this.handy ? this.hands.things().filter((t) => { if (t.now) return true; const g = this.target(t); return g?.isBox3 && this.inReach(g) }) : []
     const pet = this.pets.mine() ?? this.birds.mine(); if (pet) return pet
-    return [...THINGS.filter((t) => t.room === id && (!t.when || t.when(this))), ...this.sets.seats(id), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(), ...heat, ...curtain, ...tone,
+    return [...THINGS.filter((t) => t.room === id && (!t.when || t.when(this))), ...this.sets.seats(id), ...this.hands.things(), ...this.laundry.things(), ...this.grub.things(), ...this.bin.things(), ...this.jug.things(), ...this.pets.things(), ...this.birds.things(), ...this.#hung(), ...this.#beds(), ...heat, ...curtain, ...tone,
       ...(id === 'bath' && this.body.foam > 0.08 && !this.hands.full && !this.hands.busy && !this.busyWith('scrub') ? [{ id: 'sip', now: true, extra: true, label: this.scrubbed === 'hair' ? 'Rub your hair again' : 'Wash some more', do: () => this.scrub() }] : []),
       ...(this.prompt?.startsWith('tub') ? [...(this.foam < 0.5 && !this.hands.full && this.hands.items.get('bubblebath')?.room === 'bath' ? [{ id: 'sip', now: true, extra: true, label: 'Pour in some bubble bath', do: () => this.hands.bubbles() }] : []), this.#also('bath-plug')] : []), ...(this.prompt === 'basin-tap' ? [this.#also('basin-plug')] : []),
       ...(this.prompt === 'toilet' && !this.hands.full ? [this.#also('flush'), { id: 'sip', now: true, extra: true, label: this.isOn('lid') ? 'Close the lid' : 'Lift the lid', do: () => this.toggle('lid') }, this.#also('shattaf')] : []),

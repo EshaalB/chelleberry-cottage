@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { readFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
 /**
@@ -52,11 +52,25 @@ function strictCsp() {
   }
 }
 
+/** While developing: crashes in the browser go into .claude/errors.log (see tools/errors.js). Emptied each time the server starts. */
+function errorLog() {
+  const file = '.claude/errors.log'
+  return {
+    name: 'sanctuary-error-log',
+    apply: 'serve',
+    configureServer(server) {
+      mkdirSync('.claude', { recursive: true })
+      writeFileSync(file, '')
+      server.ws.on('game:error', (text) => appendFileSync(file, `${new Date().toISOString()} ${String(text).slice(0, 1000)}\n`))
+    },
+  }
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), strictCsp(), offlineServiceWorker()],
+  plugins: [react(), tailwindcss(), strictCsp(), offlineServiceWorker(), errorLog()],
   // lets a Cloudflare quick tunnel show the built app (npm run preview) to someone else
   preview: { allowedHosts: ['.trycloudflare.com'] },
-  server: { watch: { ignored: ['**/src-tauri/**'] } },
+  server: { watch: { ignored: ['**/src-tauri/**', '**/.claude/**'] } },
   build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
 })

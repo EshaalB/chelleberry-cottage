@@ -4,6 +4,7 @@ import { HOB } from './plan'
 import { cooks } from './cook'
 import { point } from './plan'
 import { THINGS } from './things'
+import { BLENDS, blendKey } from './blender'
 
 /** need: [what, how many, the words for it, where it is kept]. */
 export const RECIPES = {
@@ -21,12 +22,13 @@ export const RECIPES = {
 }
 const box = (id) => { const t = THINGS.find((q) => q.room === 'kitchen' && q.id === id); return t?.box ? point('kitchen', t.box[0].map((v, i) => (v + t.box[1][i]) / 2)) : null }
 const canvas = (n) => { const c = Object.assign(document.createElement('canvas'), { width: n, height: n }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); s.userData.air = s.userData.moves = true; s.raycast = () => {}; s.renderOrder = 20; s.visible = false; s.q = c.getContext('2d'); return s }
+const NONE = 'None left. There’ll be more tomorrow'
 
 export class Recipe {
   constructor(w) { this.w = w; this.id = null; this.end = null }
   start(id) { this.id = id; this.end = this.over = null; this.n = -1; this.w.emit() }
   stop() { this.id = this.end = null; if (this.dot) this.dot.visible = false; this.w.emit() }
-  get now() { return RECIPES[this.id] ?? null }
+  get now() { return RECIPES[this.id] ?? BLENDS[this.id] ?? null }
   #vessel() {
     const H = this.w.hands, R = this.now, all = [...H.items.values()].filter((i) => i.stove && i.id.startsWith(R.into) && !i.gone && (i.room === 'kitchen' || H.held?.it === i))
     return all.sort((a, b) => (b.in?.length ? 4 : 0) + (H.ringOf(b) >= 0 ? 2 : 0) + (H.held?.it === b ? 1 : 0) - ((a.in?.length ? 4 : 0) + (H.ringOf(a) >= 0 ? 2 : 0) + (H.held?.it === a ? 1 : 0)))[0]
@@ -34,19 +36,32 @@ export class Recipe {
   /** What is still to do: [{ text, note, ok, k, at }]. k: how far along, 0 to 1. at: a place in the world. */
   steps() {
     const R = this.now, w = this.w, H = w.hands; if (!R) return []
-    const v = this.#vessel(), held = H.held?.it, ring = v ? H.ringOf(v) : -1, lit = ring >= 0 && w.on_[`hob-${ring}`], list = v?.in ?? [], low = list.length ? Math.min(...list.map((q) => q[1])) : 0, over = (it) => (it?.shut && !(w.parts[it.shut]?.k > 0.6) ? box(it.shut) : it?.mid) ?? null
-    const near = (f) => { const m = w.me, l = [...H.items.values()].filter((i) => i.room === 'kitchen' && !i.gone && f(i)); return over(l.sort((a, b) => Boolean(a.shut) - Boolean(b.shut) || Math.hypot(a.mid.x - m.x, a.mid.z - m.z) - Math.hypot(b.mid.x - m.x, b.mid.z - m.z))[0]) }, free = HOB.findIndex((_, i) => !H.onRing(i)), hob = point('kitchen', [HOB[Math.max(0, free)][2], 0.95, -HOB[Math.max(0, free)][1]])
+    if (BLENDS[this.id]) return this.#blending()
+    const v = this.#vessel(), held = H.held?.it, ring = v ? H.ringOf(v) : -1, lit = ring >= 0 && w.on_[`hob-${ring}`], list = v?.in ?? [], low = list.length ? Math.min(...list.map((q) => q[1])) : 0, over = (it) => this.#over(it)
+    const near = (f) => this.#near(f), free = HOB.findIndex((_, i) => !H.onRing(i)), hob = point('kitchen', [HOB[Math.max(0, free)][2], 0.95, -HOB[Math.max(0, free)][1]])
     const burning = HOB.findIndex((_, i) => w.on_[`hob-${i}`]); if (this.end) return [...R.need.map(([, , text]) => ({ text, ok: true })), { text: `Cook it and serve it`, ok: true }, { text: 'Turn the ring off', ok: burning < 0, at: burning < 0 ? null : H.onRing(burning) ? over(H.onRing(burning)) : point('kitchen', [HOB[burning][2], 0.95, -HOB[burning][1]]) }]
     const out = []
     if (R.wet) out.push({ text: `Fill the ${R.into} at the tap`, note: held === v ? 'Point at the sink' : `Pick the ${R.into} up first`, ok: v?.full > 0.02 || list.some((q) => q[0] === R.gives), at: held === v ? box('kitchen-tap') : over(v) })
     out.push({ text: `Stand the ${R.into} on the hob`, ok: ring >= 0, at: held === v ? hob : over(v) })
-    for (const [k, n, text, note] of R.need) { const got = R.gives && list.some((q) => q[0] === R.gives) ? n : Math.min(n, list.filter((q) => q[0] === k).length), mine = held && cooks(held) === k; out.push({ text, note: mine ? `Point at the ${R.into}` : held && got < n ? `Put the ${held.name} down first` : note, ok: got >= n, far: n > 1 ? `${got} of ${n}` : null, at: mine ? over(v) : near((i) => i !== held && cooks(i) === k) }) }
+    for (const [k, n, text, note] of R.need) { const got = R.gives && list.some((q) => q[0] === R.gives) ? n : Math.min(n, list.filter((q) => q[0] === k).length), mine = held && cooks(held) === k, spot = near((i) => i !== held && cooks(i) === k); out.push({ text, note: mine ? `Point at the ${R.into}` : held && got < n ? `Put the ${held.name} down first` : spot ? note : NONE, ok: got >= n, far: n > 1 ? `${got} of ${n}` : null, at: mine ? over(v) : spot }) }
     out.push({ text: 'Light the ring under it', note: `Point at the ${R.into} and press ${held ? 'E' : 'F'}`, ok: Boolean(lit) || low >= 0.75, at: over(v) })
     out.push({ text: 'Let it cook', note: low > 1.3 ? 'It’s catching. Serve it now' : 'You’ll hear it', ok: low >= 1, k: Math.min(1, low), at: over(v) })
     const ready = held && (R.on === 'mug' ? ['mug', 'glass', 'cup'] : [R.on, 'plate', 'bowl']).includes(held.dish) && !(held.dirt > 0.02)
     out.push({ text: R.serve ?? (R.on === 'bowl' ? 'Serve it into a clean bowl' : `Serve it onto a clean ${R.on}`), note: ready ? `Point at the ${R.into}` : held ? `Put the ${held.name} down first` : `Pick up a ${R.on}`, ok: false, at: ready ? over(v) : near((i) => i.dish === R.on && !(i.dirt > 0.02) && !i.in?.length) })
     return out
   }
+  /** Where a thing is, or the door it is behind. */
+  #over(it) { return (it?.shut && !(this.w.parts[it.shut]?.k > 0.6) ? box(it.shut) : it?.mid) ?? null }
+  /** The nearest thing of a kind, those in plain sight first. */
+  #near(f) { const m = this.w.me, l = [...this.w.hands.items.values()].filter((i) => i.room === 'kitchen' && !i.gone && f(i)); return this.#over(l.sort((a, b) => Boolean(a.shut) - Boolean(b.shut) || Math.hypot(a.mid.x - m.x, a.mid.z - m.z) - Math.hypot(b.mid.x - m.x, b.mid.z - m.z))[0]) }
+  /** The same list for a drink from the blender. */
+  #blending() {
+    const { need } = this.now, B = this.w.jug, held = this.w.hands.held?.it, at = B.T?.target.getCenter(new THREE.Vector3()), all = Boolean(this.end) // it has been poured
+    const out = need.map(([k, n, text, note]) => { const mine = held && blendKey(held) === k, spot = k === 'ice' ? box('freezer') : this.#near((i) => i !== held && blendKey(i) === k); return { text, note: mine ? 'Point at the blender' : held ? `Put the ${held.name} down first` : spot || k === 'mango' ? note : NONE, ok: all || B.in.includes(k), at: mine ? at : spot } })
+    return [...out, { text: 'Switch the blender on', note: held ? `Put the ${held.name} down first` : 'Point at the blender', ok: all || Boolean(B.done), at }, { text: 'Pour it into a clean glass', note: 'Point at the blender', ok: all, at }]
+  }
+  /** A drink has come out of the blender. */
+  poured(it) { const R = BLENDS[this.id]; this.cheer(it.mid); if (R) { this.end = 'good'; this.w.hooks.say?.(`${R.name}, cold and ready`, 'good') } this.w.emit() }
   next() { return this.steps().find((s) => !s.ok) }
   /** It is on the plate. How did it come out? */
   served(list, it) {
@@ -81,7 +96,8 @@ export class Recipe {
   /** The next thing has a small arrow over it. A step done makes a small sound. */
   step(dt) {
     const w = this.w; for (const it of w.hands.items.values()) if (it.dial?.visible && !(it.in?.length && it.hot > 0.05)) it.dial.visible = false
-    if (!this.id) return; if ((this.t = (this.t ?? 0) - dt) < 0) {
+    if (!this.id) { if (w.on_['at:book'] || !w.rooms.kitchen?.ready) { if (this.dot) this.dot.visible = false; return } this.at = w.place === 'kitchen' && !w.hands.held ? point('kitchen', [3.5, 1.0, 0.18]) : null } // not opened yet: point it out
+    else if ((this.t = (this.t ?? 0) - dt) < 0) {
       this.t = 0.2; const s = this.steps(), done = s.filter((q) => q.ok).length; this.at = w.place === 'kitchen' ? s.find((q) => !q.ok)?.at : null
       if (this.n >= 0 && done > this.n && !this.end) w.hooks.sound?.('tick-off'); if (done !== this.n) { this.n = done; w.emit() }
       const c = s.find((q) => !q.ok && q.k !== undefined)?.k, p = c === undefined ? -1 : Math.floor(c * 25); if (p !== this.p) { this.p = p; w.emit() }

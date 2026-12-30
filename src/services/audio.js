@@ -330,6 +330,7 @@ class AudioEngine {
       case 'switch': T(2100, 0.2, 0.012); T(1200, 0.12, 0.016, 0.012); break
       case 'crush': S(1.15, { from: 210, to: 300, q: 0.7, gain: 0.34, kind: 'brown', attack: 0.12 }); for (let i = 0; i < 24; i++) T(r(600, 1500), r(0.04, 0.09), 0.035, 0.08 + i * 0.042 + r(0, 0.02), 2); break
       case 'crushed': for (let i = 0; i < 12; i++) T(r(1300, 2300), r(0.04, 0.09), 0.03, i * 0.022 + r(0, 0.02), 3); break
+      case 'whirr': S(2.9, { from: 150, to: 240, q: 1.2, gain: 0.26, kind: 'brown', attack: 0.45 }); S(2.7, { from: 420, to: 520, q: 1.6, gain: 0.05, kind: 'brown', attack: 0.6 }); break
       case 'cubes': for (let i = 0; i < 4; i++) { T(r(1200, 1700), 0.11, 0.05, i * 0.07 + r(0, 0.02), 6); H(330, 0.1, 0.05, i * 0.07) } break
       case 'lever': T(1400, 0.16, 0.03); S(0.16, { from: 900, to: 500, gain: 0.05, attack: 0.02 }); H(240, 0.2, 0.06, 0.16); break
       case 'pop': T(1700, 0.24, 0.02); H(320, 0.3, 0.07); T(2600, 0.06, 0.05, 0.04); break
