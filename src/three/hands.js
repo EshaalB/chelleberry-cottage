@@ -4,7 +4,7 @@ import { ease, clamp, glide, damp } from './geo'
 import * as THREE from 'three'
 import { Space } from './space'
 import { inWay, shoulders, shut } from './ajar'
-import { HOB, TOWEL_HOOK, ROOMS, DOORS, toWorld, toLocal, vector, point, side } from './plan'
+import { HOB, TOWEL_HOOK, ROOMS, DOORS, toWorld, toLocal, vector, point, side , worldBox } from './plan'
 import { GARDEN } from './garden'
 import { BATH } from './bath'
 import { SINK } from './kitchen'
@@ -449,7 +449,18 @@ export class Hands {
   }
   #look(it) {
     if (it.pieces) { it.pieces.set ??= it.pieces.userData.set; it.pieces.set(it.in ?? [], it.portion); it.pieces.position.y = it.floor ? it.floor : it.id === 'pot' ? 0.0135 + 0.084 * (it.full ?? 0) : it.id === 'pan' ? 0.0095 : frosty(it) ? 0.004 + (it.full ?? 0) * it.tall * 0.72 : it.dish === 'bowl' ? (it.in?.some(([k]) => COOK[k].dish) ? it.tall - 0.011 : 0.02) + (it.full ?? 0) * it.tall * 0.6 : 0.0112 }
-    if (it.stove && it.g.userData.lid) { const open = it.in?.length || it.full > 0.02 ? 1 : 0; if (open !== (it.ajar ?? 0)) { it.ajar = open; this.w.animate(0.35, (k) => { it.g.userData.lid(open ? ease(k) : 1 - ease(k)); this.w.wake() }, 'pot-lid') } }
+    // the lid comes off by itself when something goes in; after that it is yours to put on and take off
+    if (it.stove && it.g.userData.lid) { const has = (it.in?.length ?? 0) + (it.full > 0.02 ? 1 : 0); if (has > (it.had ?? 0) && this.held?.it !== it) this.lidOff(it, true); it.had = has }
+  }
+  lidOff(it, off) {
+    if (off === Boolean(it.off)) return
+    it.off = off; this.w.hooks.sound?.(off ? 'pop' : 'lid-down'); const from = it.lidAt ?? 0; this.w.animate(0.45, (k) => { it.g.userData.lid((it.lidAt = from + ((off ? 1 : 0) - from) * ease(k))); this.w.wake() }, 'pot-lid'); this.w.emit()
+  }
+  /** The knob of a lid, or the lid where it leans: a small thing of its own, so the pot under it can still be picked up and its ring lit. */
+  #lidThing(it) {
+    const { x, y, z } = it.g.position, r = it.g.rotation.y, at = it.off ? [x - Math.sin(r) * 0.125, y + 0.165, z - Math.cos(r) * 0.125] : [x, y + 0.175, z], half = it.off ? [0.06, 0.05, 0.06] : [0.04, 0.035, 0.04]
+    const wide = [at.map((v, i) => v - half[i]), at.map((v, i) => v + half[i])], t = (it.lidT ??= { id: `lid-${it.id}` })
+    return Object.assign(t, { room: it.room, box: wide, wide, wideBox: null, target: worldBox(it.room, ...wide), label: it.off ? `Put the lid on the ${it.name}` : `Take the lid off the ${it.name}`, do: () => this.lidOff(it, !it.off) })
   }
   /** Degrees: what it has come to where it stands. 4 in the fridge, -18 in the freezer, 21 in the house. */
   #air(it) { return it.shut === 'fridge' ? 4 : it.shut === 'freezer' ? -18 : 21 }
@@ -842,6 +853,7 @@ export class Hands {
       for (const it of this.items.values()) {
         if (it.room !== w.place || it.gone || (it.id === 'kettle' && w.on_['kettle-switch'])) continue
         if (this.#closed(it.room, it.g.position.x, it.g.position.y + it.low + 0.01, it.g.position.z)) continue
+        if (it.stove && it.g.userData.lid) out.push(this.#lidThing(it))
         it.thing ??= { id: `item-${it.id}`, item: it.id, label: `Pick up the ${it.name}`, go: it.id === 'can' ? 1 : 0 }; it.thing.room = it.room; { const f = this.feel(it); it.thing.label = `Pick up the ${it.name}${f && `, ${f}`}` } out.push(it.thing)
         if (w.prompt === it.thing.id && it.stove) { const i = this.ringOf(it); if (i >= 0) out.push({ id: 'sip', now: true, extra: true, label: w.on_[`hob-${i}`] ? 'Turn the ring off' : 'Light the ring under it', do: () => w.toggle(`hob-${i}`) }) }
         if (w.prompt === it.thing.id && this.#edible(it)) out.push({ id: 'sip', act: 'sip', now: true, extra: true, label: this.#edible(it) })
@@ -967,6 +979,7 @@ export class Hands {
   }
   take(id) {
     const w = this.w, it = this.items.get(id); if (!it || this.held || this.busy || it.fly) return
+    if (it.off) this.lidOff(it, false) // a lifted pot has its lid on
     if (cooks(it) && !it.keep) { const over = this.#riders(it).at(-1); if (over) return this.take(over.id) } // from the top of the heap
     const g = it.g; g.visible = true; it.last = { room: it.room, p: g.position.clone(), q: g.quaternion.clone(), away: it.away }
     const on = this.#riders(it); if (food(it) && !it.holds && !hollow(it)) for (const k of on.splice(0)) if (k.box.min.y > it.mid.y) this.bat(k, V3(0, -0.1, 0), it.room) // an apple is no tray: what lay on it drops into the bowl
@@ -1065,8 +1078,8 @@ export class Hands {
     const flat = it.level ? new THREE.Quaternion() : it.home.q
     w.animate(0.5, (k) => it.g.quaternion.slerpQuaternions(b, flat, ease(k)), 'level')
     try {
-      await this.#along(it.g, path, [0.55, 0.4]); jet.userData.drop = drop; await ahead?.(it)
-      await w.toggle('kitchen-tap', true); await work(it); await w.toggle('kitchen-tap', false); jet.userData.drop = 0.41
+      await this.#along(it.g, path, [0.55, 0.4]); jet.userData.drop = drop - 0.058; await ahead?.(it)
+      await w.toggle('kitchen-tap', true); await work(it); await w.toggle('kitchen-tap', false); jet.userData.drop = 0.352
     } finally { this.busy = false }
     return { it, h }
   }

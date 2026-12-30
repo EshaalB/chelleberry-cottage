@@ -11,7 +11,7 @@ const FORMAT = 'm-hut-backup' // the first name of the game; it stays, or older 
 const VERSION = 2
 const preferences = [
   'garden', 'served', 'care', 'options', 'keys', 'audio', 'calm', 'time', 'sky',
-  'mouse-look', 'look-speed', 'look-invert', 'start-at', 'walked', 'purse', 'alarm', 'last-game',
+  'mouse-look', 'look-speed', 'look-invert', 'start-at', 'walked', 'purse', 'alarm', 'last-game', 'currency',
   ...['jar', 'cairn', 'ice', 'lamps', 'rings', 'shelf', 'skip'].map(id => 'best-' + id),
 ]
 const personal = ['goals', 'focus-tasks']

@@ -166,7 +166,7 @@ export function pot(M) {
     K.add(new THREE.SphereGeometry(0.014, 16, 12), 'wood', '#3b271a', { p: [0, 0.044, 0] })
   })
   const o = new THREE.Group(), s = steam(0.2, 0.34, 0); s.position.y = 0.134; s.visible = false; o.add(g, lid, s); soil(o, 0.09, 0.0125); holds(o, [0.013, 0.1, 0.1025, 0.107])
-  o.userData.lid = (k) => { lid.position.set(-0.115 * k, 0.126 + 0.03 * k, 0); lid.rotation.z = 0.62 * k } // pushed back, resting on the far rim
+  o.userData.lid = (k) => { lid.position.set(0, 0.126 - 0.022 * k + Math.sin(k * PI) * 0.09, -0.122 * k); lid.rotation.x = -1.27 * k } // off: its edge on what the pot stands on, stood up behind the pot, out of your way
   o.userData.lid(0); o.position.set(0.17, 0.9365, 1.49); o.rotation.y = PI / 2
   o.userData.warm = (v) => { s.visible = v > 0.02; s.userData.u.uA.value = v * 0.5 }; o.userData.loose = { id: 'pot', name: 'pot', dish: 'pot', level: true, stove: true, wash: true }
   return o
@@ -346,7 +346,7 @@ export function kitchenParts(M, mwave) {
   P.toaster.slices = slices
   P.book = recipeBook(M)
   // tap over the sink
-  const j = jet([SINK.x, 1.118, 0.28], 0.41), head = mixer(M, [SINK.x, Y, 0.07], [0, 0, 0], 0.25, [[0, 0.19, 0.01], [0, 0.222, 0.05], [0, 0.238, 0.1], [0, 0.24, 0.15], [0, 0.234, 0.19], [0, 0.222, 0.21]]), tap = new THREE.Group(); tap.add(j, head.g); head.heat(0.5)
+  const j = jet([SINK.x, 1.06, 0.28], 0.352), head = mixer(M, [SINK.x, Y, 0.07], [0, 0, 0], 0.15, [[0, 0.11, 0.01], [0, 0.15, 0.05], [0, 0.175, 0.1], [0, 0.18, 0.15], [0, 0.174, 0.19], [0, 0.164, 0.21]] /* short: all of it stays under the window sill */), tap = new THREE.Group(); tap.add(j, head.g); head.heat(0.5)
   P['kitchen-tap'] = part(tap, (k) => { head.flow(k); j.userData.run(k) }, { sec: 0.35, on: 'tap', off: 'tap', loop: 'water', limit: 25, live: false }); P['kitchen-tap'].jet = j
   // a linen blind over the sink: made at its full length and gathered up in folds, which get shallower as it comes down
   { const w = WINDOWS.kitchen, g = new THREE.Group(), cloth = kit(M, (K) => K.add(sheet(10, 90, (u, v) => V((u - 0.5) * 1.16, -v, Math.abs(Math.sin(v * PI * 5)) * 0.022 + v * 0.006), { lu: 1.1, lv: 1 }), 'linen', '#d8caa8')), bar = kit(M, (K) => K.add(box(1.16, 0.022, 0.014, { r: 0.004 }), 'wood', '@wood').add(cyl(0.0014, 0.0014, 0.09, 6), 'linen', '#e9dfc6', { p: [0, -0.05, 0.006] }).add(new THREE.SphereGeometry(0.009, 12, 9), 'wood', '@wood', { p: [0, -0.1, 0.006] }))

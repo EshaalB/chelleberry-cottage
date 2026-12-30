@@ -96,7 +96,7 @@ class Goals {
   }
   /** Something happened in the house. Goals count from the day they are chosen, not before. */
   did(on, what) {
-    purse.earn(on); this.seen?.(on); this.fresh()
+    purse.earn(on, what); this.seen?.(on); this.fresh()
     for (const id of this.s.active) {
       const g = BY[id]; if (!g || g.on !== on || this.s.done[id] || (g.ok && !g.ok(what)) || (g.of && !g.of.includes(what))) continue
       const got = [...new Set([...(this.s.got[id] ?? []), g.of ? what : (this.s.got[id]?.length ?? 0)])], full = got.length >= (g.of?.length ?? g.n ?? 1)

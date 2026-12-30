@@ -4,7 +4,7 @@ import { useApp } from '../app/AppProvider'
 import { useWorld } from '../app/WorldProvider'
 import { useGoals } from '../hooks/useGoals'
 import { goals, guess, READY, REPEATS, worth } from '../services/goals'
-import { usePurse } from '../services/purse'
+import { money, usePurse } from '../services/purse'
 import { useOptions } from '../hooks/useOptions'
 import { THEMES, options } from '../services/options'
 import { ROOMS } from '../three/plan'
@@ -75,19 +75,19 @@ export function Goals({ onWay }) {
     <form className="goalform" onSubmit={save}>
       <label><span>What</span><input value={form.text} maxLength={90} autoFocus autoComplete="off" placeholder="Read ten pages" onChange={(e) => setForm({ ...form, text: e.target.value })} /></label>
       <label><span>How often</span><select value={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.value })}>{REPEATS.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
-      <label><span>Coins</span><input type="number" inputMode="numeric" min={1} max={100} value={form.pts ?? ''} placeholder={`Leave empty and the game decides: ${guess(form.text, form.repeat)}`} onChange={(e) => setForm({ ...form, pts: e.target.value === '' ? null : Number(e.target.value) })} /></label>
+      <label><span>Reward in coins (1 coin shows as {money(1)})</span><input type="number" inputMode="numeric" min={1} max={100} value={form.pts ?? ''} placeholder={`Leave empty and the game decides: ${guess(form.text, form.repeat)}`} onChange={(e) => setForm({ ...form, pts: e.target.value === '' ? null : Number(e.target.value) })} /></label>
       <div className="row is-tight"><button type="submit" className="btn primary" disabled={!form.text.trim()}>{form.id ? 'Save' : 'Add it'}</button><button type="button" className="btn" onClick={() => setForm(null)}>Cancel</button>{form.id && <button type="button" className="btn" onClick={() => { goals.remove(form.id); setForm(null) }}>Delete</button>}</div>
     </form>
   )
   return (
     <>
       <Card title="Today">
-        <p>Three new ones every morning. They tick themselves when you do them. You have {coins} coins.</p>
+        <p>Three new ones every morning. They tick themselves when you do them. You have {money(coins)}.</p>
         <ul className="goals">{day.map((g) => (
           <li key={g.id} className={g.done ? 'is-done' : ''}>
             <i className="tickbox is-auto" aria-hidden="true">{box(g.done)}</i>
             <span>{g.text}{g.done ? <span className="sr-only">, done</span> : null}</span>
-            <em>{g.far && !g.done ? `${g.far[0]} of ${g.far[1]}, ` : ''}{g.pts} coins</em>
+            <em>{g.far && !g.done ? `${g.far[0]} of ${g.far[1]}, ` : ''}{money(g.pts)}</em>
             {onWay && !g.done && g.where && <button type="button" className="link" onClick={() => onWay(g)}>Show the way</button>}
             {!g.done && (g.daily ? <button type="button" className="icon" aria-label={`Another instead of ${g.text}`} title="Another one" onClick={() => { audio.play('paper'); goals.swap(g.id) }}><Shuffle size={18} strokeWidth={1.75} /></button> : <button type="button" className="icon" aria-label={`Remove ${g.text}`} onClick={() => goals.drop(g.id)}><X size={18} strokeWidth={1.75} /></button>)}
           </li>))}</ul>
@@ -96,7 +96,7 @@ export function Goals({ onWay }) {
         {mine.length > 0 && <ul className="goals">{mine.map((g) => (
           <li key={g.id} className={g.done ? 'is-done' : ''}>
             <button type="button" className="tickbox" role="checkbox" aria-checked={Boolean(g.done)} aria-label={g.text} onClick={() => { audio.play('soft'); goals.tick(g.id) }}>{box(g.done)}</button>
-            <span>{g.text}</span><em>{g.repeat && g.repeat !== 'once' ? `${REPEATS.find(([id]) => id === g.repeat)[1]}, ` : ''}{g.pts} coins</em>
+            <span>{g.text}</span><em>{g.repeat && g.repeat !== 'once' ? `${REPEATS.find(([id]) => id === g.repeat)[1]}, ` : ''}{money(g.pts)}</em>
             <button type="button" className="icon" aria-label={`Change ${g.text}`} onClick={() => { const o = s.own.find((q) => q.id === g.id); setForm({ id: o.id, text: o.text, repeat: o.repeat ?? 'once', pts: o.pts ?? null }) }}><Pencil size={18} strokeWidth={1.75} /></button>
           </li>))}</ul>}
         {editor ?? <button type="button" className="btn" onClick={() => setForm({ text: '', repeat: 'once', pts: null })}><Plus size={18} strokeWidth={2} /> Add a goal</button>}
@@ -105,7 +105,7 @@ export function Goals({ onWay }) {
       {[['More to try', rest.filter((g) => !g.long)], ['Takes a while', rest.filter((g) => g.long)]].map(([t, l]) => l.length > 0 && <details key={t} className="fold"><summary>{t}<em>{l.length}</em></summary><ul className="tries">{l.map((g) => <li key={g.id}><button type="button" onClick={() => {
         audio.play('paper')
         goals.choose(g.id)
-      }}><Plus size={18} strokeWidth={2} />{g.text}<em>{worth(g)}</em></button></li>)}</ul></details>)}
+      }}><Plus size={18} strokeWidth={2} />{g.text}<em>{money(worth(g))}</em></button></li>)}</ul></details>)}
       {later.length > 0 && <details className="fold"><summary>Finished, or for another day<em>{later.length}</em></summary><ul className="goals">{later.map((o) => <li key={o.id}><span>{o.text}</span><button type="button" className="icon" aria-label={`Delete ${o.text}`} onClick={() => goals.remove(o.id)}><X size={18} strokeWidth={1.75} /></button></li>)}</ul></details>}
       <Switch label="Show goals while I play" value={s.show} onChange={(v) => goals.show(v)} />
     </>

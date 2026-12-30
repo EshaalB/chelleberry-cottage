@@ -11,6 +11,7 @@ import { storageEstimate } from '../services/db'
 import { goals } from '../services/goals'
 import { ACTIONS, keys, KNITS, LOOKS, options, pads, PRESETS, TONES } from '../services/options'
 import { settings } from '../services/storage'
+import { CURRENCIES, currency } from '../services/purse'
 import { MODES, Pad, Touch } from './Pad'
 import { controller } from '../services/controller'
 import { OldPin } from './OldPin'
@@ -151,7 +152,7 @@ function Graphics() {
 }
 /** What you see and how it moves. */
 function Play() {
-  const { world } = useWorld(), { calm, setCalm } = useApp(), s = useOptions(), g = useGoals(), set = (v) => options.set(v), [full, setFull] = useState(Boolean(document.fullscreenElement))
+  const { world } = useWorld(), { calm, setCalm } = useApp(), s = useOptions(), g = useGoals(), set = (v) => options.set(v), [full, setFull] = useState(Boolean(document.fullscreenElement)), [shown, setShown] = useState(() => settings.get('currency', 'auto'))
   useEffect(() => { const f = () => setFull(Boolean(document.fullscreenElement)); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f) }, [])
   return (
     <>
@@ -163,6 +164,7 @@ function Play() {
       </Card>
       <Card title="Shown while you play">
         <Switch label="Goals list" value={g.show} onChange={(v) => goals.show(v)} />
+        <Pick label="Money shown as" note={`Play money for the furniture shop. Now ${CURRENCIES.find(([id]) => id === currency())[1]}`} value={shown} list={CURRENCIES} onChange={(v) => { settings.set('currency', v); setShown(v) }} />
         <Pick label="Menu button and goals" note="While you walk" value={s.hud} list={[['fade', 'Fade away'], ['stay', 'Stay'], ['off', 'Hidden']]} onChange={(hud) => set({ hud })} />
         <Switch label="Button hints" note="Names of things, and which key uses them" value={s.hints} onChange={(hints) => set({ hints })} />
         <Switch label="Centre dot" value={s.dot} onChange={(dot) => set({ dot })} />

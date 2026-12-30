@@ -1,13 +1,13 @@
 // Where the made things stand: everything from the model library, room by room, in each room's own metres.
 import * as THREE from 'three'
 import { alarm, clock, hhmm } from '../services/clock'
-import { box, rng } from './geo'
+import { box, cyl, lathe, tube, rng } from './geo'
 import { kit } from './fittings'
 import { TABLE as ST } from './living'
 import { prop, many } from './library'
 import { ROOMS, inCold } from './plan'
 import { SHELF } from './set'
-import { bunch, shells } from './eat'
+import { bunch } from './eat'
 import { egg, eggBox, eggAt } from './cook'
 import { stores, pail, carrotCake, chocolateCake, croissant } from './stores'
 import { GARDEN, ground } from './garden'
@@ -61,13 +61,20 @@ export function digital(M) {
   g.userData.tell(); return g
 }
 
-/** The kettle's lid is one of the shells it is made of. It swings up on the far side, clear of the handle. lid(0…1). */
-export async function kettle() {
-  const g = await prop('kettle'), m = g.children.find((q) => q.isMesh && !q.material.transparent), geo = m.geometry, b = new THREE.Box3(), v = new THREE.Vector3(), hinge = new THREE.Group()
-  const list = shells(geo), i = list.findIndex((s) => { b.makeEmpty(); for (const q of s) b.expandByPoint(v.fromBufferAttribute(geo.attributes.position, q).applyMatrix4(m.matrix)); return b.min.y > 0.15 && b.max.x - b.min.x > 0.07 && b.max.z - b.min.z > 0.07 })
-  const lid = m.clone(); lid.geometry = geo.clone().setIndex(list[i]); m.geometry = geo.clone().setIndex(list.filter((_, q) => q !== i).flat()); m.userData.whole = lid.userData.whole = true
-  hinge.position.set(0, 0.158, -0.042); g.add(hinge); lid.position.sub(hinge.position); hinge.add(lid)
-  g.userData.lid = (k) => { hinge.rotation.x = -1.3 * k }
+/** A rounded enamel kettle on a sage base, with a wooden handle over the top. Its spout tip is at TIP in kitchen.js and its switch sits on the front of the base. lid(0…1) swings the lid back. */
+export function kettle(M) {
+  const g = kit(M, (K) => {
+    K.add(lathe([[0, 0], [0.104, 0], [0.108, 0.006], [0.104, 0.022], [0.09, 0.026], [0, 0.026]], { seg: 48 }), 'enamel', '#7e9a76')
+    K.add(lathe([[0, 0.027], [0.082, 0.027], [0.096, 0.042], [0.1, 0.07], [0.093, 0.112], [0.074, 0.145], [0.048, 0.162], [0, 0.163]], { seg: 56 }), 'enamel', '#efe4cc')
+    K.add(cyl(0.097, 0.097, 0.006, 56), 'enamel', '#7e9a76', { p: [0, 0.043, 0] })
+    K.add(tube([[-0.082, 0.085, 0], [-0.106, 0.108, 0], [-0.118, 0.14, 0], [-0.132, 0.15, 0]], 0.012, { seg: 20, rs: 12, taper: (t) => 1.25 - 0.55 * t }), 'enamel', '#efe4cc')
+    for (const s of [-1, 1]) K.add(tube([[s * 0.072, 0.142, 0], [s * 0.082, 0.19, 0], [s * 0.06, 0.224, 0]], 0.0055, { seg: 14, rs: 8 }), 'chrome', '#c9ced0')
+    K.add(tube([[-0.064, 0.223, 0], [0, 0.243, 0], [0.064, 0.223, 0]], 0.012, { seg: 18, rs: 12 }), 'wood', '@wood')
+    K.add(cyl(0.017, 0.017, 0.006, 28).rotateX(PI / 2), 'chrome', '#c9ced0', { p: [0, 0.078, 0.098] }); K.add(cyl(0.013, 0.013, 0.002, 28).rotateX(PI / 2), 'enamel', '#f7f1e3', { p: [0, 0.078, 0.1015] }); K.add(box(0.0016, 0.011, 0.001, { r: 0 }), 'enamel', '#b5654a', { p: [0.003, 0.081, 0.103], r: [0, 0, -0.6] })
+  })
+  const hinge = new THREE.Group(); hinge.position.set(0, 0.163, -0.044)
+  hinge.add(kit(M, (K) => { K.add(lathe([[0, 0], [0.046, 0], [0.042, 0.008], [0.022, 0.016], [0, 0.017]], { seg: 40 }), 'enamel', '#7e9a76', { p: [0, 0, 0.044] }); K.add(new THREE.SphereGeometry(0.011, 16, 12), 'wood', '@wood', { p: [0, 0.026, 0.044] }) }))
+  g.add(hinge); g.userData.lid = (k) => { hinge.rotation.x = -1.1 * k }
   return g
 }
 

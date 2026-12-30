@@ -426,7 +426,7 @@ export class World {
     const M = o.M
     this.#parts(o, KT.kitchenParts(M, await microwave())); o.root.add(KT.pane(), (this.rafters = KT.rafters(M))); await rest()
     this.bin.look()
-    this.kettle = await kettle()
+    this.kettle = kettle(o.M)
     this.kettle.position.set(...KT.PREP.kettle)
     this.kettle.userData.loose = { id: 'kettle', name: 'kettle' }
     this.kettleHome = this.kettle.position.clone()
@@ -728,8 +728,8 @@ export class World {
       F.intensity = ((c.fill * 0.1 * soft + (this.bright ? 0.25 : 0.45) * k) * (1 - q) + q * (this.bright ? 0.9 : 1.7) * n(4, 3.6, 0.13) * n(6, 0.8, 0.06)) * d; this.tub?.candle(q)
     }
     if (o.id === 'kitchen') { // by day, with the lamp off, its light stands in the window instead, so whatever is on the worktop throws a shadow away from the glass
-      const k = on('kitchen-light'), shut = this.parts.blind?.k ?? 0; if (L.main.userData.at !== k) { L.main.userData.at = k; L.main.decay = k ? 2 : 1.1; L.main.position.set(...(k ? [KT.DINE.x, 1.71, KT.DINE.z] : [2.69, 1.95, 0.5])); L.main.color.setHex(k ? 0xffd2a0 : 0xf2f5ff).lerp(MILK, k ? 0.88 : 0); this.dirty.add('kitchen') }
-      L.main.intensity = (k ? c.pendant * (this.bright ? 0.6 : 1) : c.fill * 0.5 * this.cur.amb * (1 - 0.75 * shut)) * d; L.fill.color.setHex(0xfdf3ea).lerp(NOON, soft * (1 - k * 0.7)); L.fill.intensity = (c.fill * (k ? 0.5 : 0.4) * soft * (1 - 0.35 * shut) + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
+      const k = on('kitchen-light'), shut = this.parts.blind?.k ?? 0; if (L.main.userData.at !== k) { L.main.userData.at = k; L.main.decay = k ? 2 : 1.1; L.main.position.set(...(k ? [KT.DINE.x, 1.71, KT.DINE.z] : [2.69, 2.05, 0.07])); L.main.color.setHex(k ? 0xffd2a0 : 0xf2f5ff).lerp(MILK, k ? 0.88 : 0); this.dirty.add('kitchen') }
+      L.main.intensity = (k ? c.pendant * (this.bright ? 0.6 : 1) : c.fill * 0.8 * this.cur.amb * (1 - 0.75 * shut)) * d; L.fill.color.setHex(0xfdf3ea).lerp(NOON, soft * (1 - k * 0.7)); L.fill.intensity = (c.fill * (k ? 0.5 : 0.24) * soft * (1 - 0.35 * shut) + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
       L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 2.6 + this.draught * 4, 0.08 + this.draught * 0.3) * n(5, 0.9, 0.05) * (this.shot === 'bowl' ? 1 : d)
@@ -968,7 +968,6 @@ export class World {
     if (t.look0) return [t.look0]
     if (t.look) return [this.parts[t.look]?.g].filter(Boolean)
     if (t.at) return [this[t.at] ?? this.parts[t.at]?.g].filter(Boolean)
-    if (t.id === 'boil') return [this.kettle]
     if (t.hob !== undefined && this.hands.full) return [this.parts[t.part]?.g, this.hands.onRing(t.hob)?.g].filter(Boolean) // hands full: the pan is as good as the ring under it
     return t.part && this.parts[t.part] ? [this.parts[t.part].g] : null
   }
@@ -2528,8 +2527,8 @@ export class World {
       this.go('sink'); this.hooks.sound?.('pick')
       for (let i = 1; i < pts.length; i++) { await carry(pts[i - 1], pts[i], 0.45); if (!alive()) return }
       await this.lid(1)
-      const j = this.parts['kitchen-tap'].jet; j.userData.drop = 0.26
-      await this.toggle('kitchen-tap', true); await this.wait(1.6); await this.toggle('kitchen-tap', false); j.userData.drop = 0.41; this.lid(0); if (!alive()) return
+      const j = this.parts['kitchen-tap'].jet; j.userData.drop = 0.202
+      await this.toggle('kitchen-tap', true); await this.wait(1.6); await this.toggle('kitchen-tap', false); j.userData.drop = 0.352; this.lid(0); if (!alive()) return
       this.kettleFull = true
       this.go('kitchen'); for (let i = pts.length - 1; i > 0; i--) { await carry(pts[i], pts[i - 1], 0.45); if (!alive()) return }
       this.hooks.sound?.('set-down')

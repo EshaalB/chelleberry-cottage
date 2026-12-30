@@ -61,7 +61,7 @@ export class Recipe {
     return [...out, { text: 'Switch the blender on', note: held ? `Put the ${held.name} down first` : 'Point at the blender', ok: all || Boolean(B.done), at }, { text: 'Pour it into a clean glass', note: 'Point at the blender', ok: all, at }]
   }
   /** A drink has come out of the blender. */
-  poured(it) { const R = BLENDS[this.id]; this.cheer(it.mid); if (R) { this.end = 'good'; this.w.hooks.say?.(`${R.name}, cold and ready`, 'good') } this.w.emit() }
+  poured(it) { const R = BLENDS[this.id]; this.cheer(it.mid); if (R) { this.end = 'good'; this.w.hooks.did?.('blended', this.id); this.w.hooks.say?.(`${R.name}, cold and ready`, 'good') } this.w.emit() }
   next() { return this.steps().find((s) => !s.ok) }
   /** It is on the plate. How did it come out? */
   served(list, it) {
@@ -73,7 +73,7 @@ export class Recipe {
     w.hooks.say?.(message, success ? 'good' : 'bad')
     w.hooks.sound?.(success ? 'done' : 'knock')
     if (success) {
-      w.hooks.did?.('cooked')
+      w.hooks.did?.('cooked', mine ? this.id : undefined)
       this.cheer(it.mid)
     }
     if (mine) this.end = success ? 'good' : 'bad'

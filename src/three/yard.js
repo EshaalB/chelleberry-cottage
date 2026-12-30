@@ -1,6 +1,7 @@
 // The far end of the garden: a charpai in the shade of the mango tree, and a paved corner to use your body in.
 import * as THREE from 'three'
 import { AUTO, Rope, coins } from '../services/rope'
+import { money } from '../services/purse'
 import { purse } from '../services/purse'
 import { settings } from '../services/storage'
 import { V, box, cyl, lathe, tube, sheet, clamp, ease } from './geo'
@@ -102,7 +103,7 @@ export class Yard {
           if (R.over) w.animate(0.01, () => {}, 'groom')
         })
       } finally { this.rope = null; w.emit() }
-      if (!auto && R.n) { const c = coins(R.n, best); purse.add(c); if (R.n > best) settings.set('best-skip', R.n); w.hooks.did?.('skipped', R.n); w.hooks.say?.(`${R.n} jump${R.n > 1 ? 's' : ''} in ${Math.round(R.time)} seconds${R.n > best ? ', your best so far' : `. Your best is ${best}`}. ${c} coins`, R.n > best ? 'good' : undefined) }
+      if (!auto && R.n) { const c = coins(R.n, best); purse.add(c); if (R.n > best) settings.set('best-skip', R.n); w.hooks.did?.('skipped', R.n); w.hooks.say?.(`${R.n} jump${R.n > 1 ? 's' : ''} in ${Math.round(R.time)} seconds${R.n > best ? ', your best so far' : `. Your best is ${best}`}. ${money(c)}`, R.n > best ? 'good' : undefined) }
       return done || R.n > 9
     })
   }

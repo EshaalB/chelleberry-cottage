@@ -1,4 +1,5 @@
 import { DECOR_VERSION } from '../three/layout'
+import { money } from '../services/purse'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppProvider, useApp } from './AppProvider'
 import { WorldProvider, useWorld } from './WorldProvider'
@@ -65,7 +66,7 @@ function Home({ to, onLeave }) {
   const garden = useMemo(() => settled(kept), [kept]), grow = useCallback((fn) => setGarden((g) => fn(settled(g))), [setGarden])
   const [plot, setPlot] = useState(null)
   const { toast } = useApp()
-  const cheer = useCallback((text, pts) => { toast(`Done: ${text.charAt(0).toLowerCase()}${text.slice(1)}. ${pts} coins`, 'good'); audio.play('done') }, [toast])
+  const cheer = useCallback((text, pts) => { toast(`Done: ${text.charAt(0).toLowerCase()}${text.slice(1)}. ${money(pts)}`, 'good'); audio.play('done') }, [toast])
   useGoals(cheer)
   const place = world?.place ?? 'hall'
 

@@ -7,7 +7,7 @@ import { audio } from '../services/audio'
 import { listen } from './listen'
 import { Armchair, Check, ChevronLeft, ChevronRight, Coins, Layers, Minus, Plus, RotateCcw, RotateCw, Undo2, X } from 'lucide-react'
 import { uid } from '../services/db'
-import { purse, usePurse } from '../services/purse'
+import { money, purse, usePurse } from '../services/purse'
 import { DECOR } from '../three/props'
 import { DECOR_VERSION } from '../three/layout'
 import { pictures } from '../three/shop'
@@ -35,7 +35,7 @@ export default function DollView({ onClose, setDecor }) {
   const room = (way) => { const id = ROW[(ROW.indexOf(at) + way + ROW.length) % ROW.length]; pick(null); D.frame(id); setAt(id) }
   const buy = (kind) => {
     const T = DECOR[kind], c = D.centre, r = c ? c.room : world.place, room = T.where && !T.where.includes(r) ? (T.where.includes('garden') ? 'garden' : 'living') : r, [x0, z0, x1, z1] = ROOMS[room].size, p = { ...T, id: 'new' }
-    if (coins < T.price) return toast(`That costs ${T.price} coins and you have ${coins}`)
+    if (coins < T.price) return toast(`That costs ${money(T.price)} and you have ${money(coins)}`)
     const at = world.sets.find(p, room, ...(c?.room === room ? [c.x, c.z] : [(x0 + x1) / 2, room === 'garden' ? 6 : (z0 + z1) / 2])); if (!at) return toast(`There’s no free space for it in ${ROOMS[room].name.replace(/^The/, 'the')}`)
     if (!purse.pay(T.price)) return; const id = uid('d-')
     setDecor((l) => [...(l ?? []), { id, kind: 'preset', preset: kind, room, x: at.x, y: 0, z: at.z, rot: at.k * 90, scale: 1, v: DECOR_VERSION }]); audio.play('set-down'); if (c?.room !== room) { D.frame(room); setAt(room) } setShop(false); setTimeout(() => pick(id), 60)
@@ -108,7 +108,7 @@ export default function DollView({ onClose, setDecor }) {
         <header className="doll-top">
           <button type="button" className="btn primary" onClick={onClose}>Done</button>
           <div className="doll-room"><Do label="The room before" icon={ChevronLeft} onClick={() => room(-1)} /><h2 aria-live="polite">{r0(at)}</h2><Do label="The next room" icon={ChevronRight} onClick={() => room(1)} /></div>
-          <span className="shop-coins"><Icon of={Coins} /> {coins}<span className="sr-only"> coins</span></span>
+          <span className="shop-coins" title="Play money"><Icon of={Coins} /> {money(coins)}<span className="sr-only"> of play money</span></span>
         </header>
         <div className="doll-pad" role="group" aria-label="Your view">
           <Do label="Zoom in" icon={Plus} onClick={() => D.near(0.72)} />
@@ -120,7 +120,7 @@ export default function DollView({ onClose, setDecor }) {
         {(piece || small) && <div ref={bubble} className="doll-do" role="group" aria-label={cap(piece?.name ?? small.name)}>
           <span>{cap(piece?.name ?? small.name)}</span>
           <Do label="Turn it" icon={RotateCw} onClick={() => (piece ? no(D.turn1()) : D.turnIt(small))} />
-          {piece && (piece.set ? <Do label="Put it back where it first stood" icon={Undo2} onClick={back} /> : <button type="button" className="round is-wide" onClick={back}>Sell for {piece.price}</button>)}
+          {piece && (piece.set ? <Do label="Put it back where it first stood" icon={Undo2} onClick={back} /> : <button type="button" className="round is-wide" onClick={back}>Sell for {money(piece.price)}</button>)}
           <Do label="Leave it here" icon={Check} onClick={() => pick(null)} />
         </div>}
         {shop ? <div className="shop" role="group" aria-label="Buy furniture">
@@ -128,7 +128,7 @@ export default function DollView({ onClose, setDecor }) {
             <label>Show <select value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
             <Do label="Close the shop" icon={X} onClick={() => setShop(false)} />
           </div>
-          <ul className="shop-list">{SALE.filter(([, d]) => KINDS.find(([id]) => id === kind)[2](d)).map(([id, d]) => <li key={id}><button type="button" onClick={() => buy(id)} aria-disabled={coins < d.price}>{shots[id] ? <img src={shots[id]} alt="" width="72" height="72" draggable="false" /> : <span className="shop-gap" />}<span>{d.name}</span><span className="shop-price">{d.price}</span></button></li>)}</ul>
+          <ul className="shop-list">{SALE.filter(([, d]) => KINDS.find(([id]) => id === kind)[2](d)).map(([id, d]) => <li key={id}><button type="button" onClick={() => buy(id)} aria-disabled={coins < d.price}>{shots[id] ? <img src={shots[id]} alt="" width="72" height="72" draggable="false" /> : <span className="shop-gap" />}<span>{d.name}</span><span className="shop-price">{money(d.price)}</span></button></li>)}</ul>
         </div>
           : <footer className="doll-foot">
             <button type="button" className="btn" onClick={() => { pick(null); setShop(true) }}><Icon of={Armchair} /> Buy furniture</button>
