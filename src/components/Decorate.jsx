@@ -1,6 +1,6 @@
 import { DECOR_VERSION } from '../three/layout'
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, RotateCw } from 'lucide-react'
+import { ImagePlus, RotateCcw, RotateCw } from 'lucide-react'
 import { useApp } from '../app/AppProvider'
 import { useWorld, Spot } from '../app/WorldProvider'
 import { DECOR } from '../three/props'
@@ -10,6 +10,8 @@ import { processImage, ImageError } from '../services/imageProcessor'
 import { saveImage, deleteImage } from '../services/storage'
 import { uid } from '../services/db'
 import { audio } from '../services/audio'
+import { Snap } from './Tiles'
+import { ofPiece } from '../three/booth'
 
 const nameOf = (d) => (d.kind === 'photo' ? 'Your photo' : DECOR[d.preset]?.name ?? 'Decoration')
 const surface = (d) => (d.kind === 'photo' ? 'wall' : DECOR[d.preset]?.on ?? 'stand')
@@ -96,10 +98,10 @@ export default function Decorate({ decor, setDecor, onClose, first = null }) {
         ) : (
           <>
             <p className="note">Drag anything outlined to move it. Prints and photos go on any wall. You can walk to another room and carry on there.</p>
-            <div className="picks">
-              <button type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Preparing' : 'Your photo'}</button>
+            <div className="tiles">
+              <button type="button" className="tile" disabled={busy} onClick={() => file.current?.click()}><span className="snap"><ImagePlus size={40} strokeWidth={1.5} aria-hidden="true" /></span><span>{busy ? 'Preparing' : 'Your photo'}</span></button>
               <input ref={file} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
-              {Object.entries(DECOR).filter(([, d]) => !d.price).map(([id, d]) => <button key={id} type="button" className="btn" onClick={() => add(id)}>{d.name}</button>)}
+              {Object.entries(DECOR).filter(([, d]) => !d.price).map(([id, d]) => <button key={id} type="button" className="tile" onClick={() => add(id)}><Snap id={id} make={ofPiece(d)} /><span>{d.name}</span></button>)}
             </div>
             {sure ? <div className="row"><span>Take down your additions and hang everything where it was? Furniture stays.</span><button type="button" className="btn" onClick={reset}>Put it back</button><button type="button" className="link" onClick={() => setSure(false)}>Cancel</button></div>
               : <button type="button" className="link" onClick={() => setSure(true)}>Restore the original house</button>}

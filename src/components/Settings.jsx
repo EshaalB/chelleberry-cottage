@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
-import { ChevronRight, RotateCcw, Search, X } from 'lucide-react'
+import { ChevronRight, RotateCcw } from 'lucide-react'
+import { Icon } from './Icon'
 import { useApp } from '../app/AppProvider'
 import { useWorld } from '../app/WorldProvider'
 import { useAudio } from '../hooks/useAudio'
@@ -9,12 +10,13 @@ import { audio } from '../services/audio'
 import { exportEverything, readBackupFile, restoreBackup, BackupError } from '../services/backup'
 import { storageEstimate } from '../services/db'
 import { goals } from '../services/goals'
-import { ACTIONS, keys, KNITS, LOOKS, options, pads, PRESETS, TONES } from '../services/options'
+import { ACTIONS, keys, KNITS, LOOKS, options, pads, PRESETS, SKINS, TONES } from '../services/options'
 import { settings } from '../services/storage'
 import { CURRENCIES, currency } from '../services/purse'
 import { MODES, Pad, Touch } from './Pad'
 import { controller } from '../services/controller'
 import { OldPin } from './OldPin'
+import { Dots } from './Dots'
 
 /* what is being looked for. Lines that don't fit leave the page, and the cards that held only those go with them */
 const Find = createContext(''), ALSO = [[/frame|quality|slow|sharp|detail/i, 'fps lag performance speed smooth resolution'], [/bright/i, 'dark light gamma'], [/colours|style|grain/i, 'filter theme look'], [/field of view/i, 'fov zoom wide'], [/bob|reduce motion/i, 'sick dizzy shake sway comfort accessibility'], [/sensitivity|invert|mouse/i, 'camera look turn'], [/hints|dot|goals|menu button/i, 'hud crosshair interface labels'], [/volume|sound|rain|wind|birds|crickets/i, 'audio loud quiet mute noise'], [/time|weather/i, 'day night sunset snow sky clock'], [/full screen/i, 'fullscreen window'], [/pet|rabbit|more than one/i, 'cat kitten dog puppy animal'], [/skin|hair|hands|you are/i, 'body character avatar gender'], [/shadow|glow|edges|grass|corner/i, 'graphics antialiasing bloom']]
@@ -26,52 +28,50 @@ export const Line = ({ name, note, onClick }) => (fits(useContext(Find), `${name
 /* one line of a settings page: its name on the left, what it is set to on the right */
 const Row = ({ label, note, children, off, see }) => (fits(useContext(Find), `${label} ${note ?? ''}`) ? <div data-see={see} className={`opt ${off ? 'is-off' : ''}`}><span>{label}{note && <small>{note}</small>}</span>{children}</div> : null)
 export const Switch = ({ label, note, value, onChange, off, see }) => <Row label={label} note={note} off={off} see={see}><button type="button" className="switch" role="switch" aria-checked={Boolean(value)} aria-label={label} disabled={off} onClick={() => {
-  audio.play('tick')
+  audio.ensure(); audio.play('ui-sw')
   onChange(!value)
 }}><b aria-hidden="true">{value ? 'On' : 'Off'}</b><i /></button></Row>
 /* one of a few: buttons side by side while they are few and short, a dropdown when they are not */
 export const Pick = ({ label, note, value, list, onChange }) => {
-  const id = useId(), set = (v) => { audio.play('tick'); onChange(v) }, few = list.length < 4 && list.reduce((n, [, t]) => n + t.length, 0) < 27, on = list.some(([v]) => v === value)
+  const id = useId(), set = (v) => { audio.ensure(); audio.play('ui-sw'); onChange(v) }, few = list.length < 4 && list.reduce((n, [, t]) => n + t.length, 0) < 27, on = list.some(([v]) => v === value)
   return <Row label={label} note={note}>{few ? <div className="seg" role="radiogroup" aria-label={label}>{list.map(([v, n], i) => <label key={v}><input type="radio" name={id} checked={v === value} tabIndex={v === value || (!on && !i) ? 0 : -1} onChange={() => set(v)} /><span>{n}</span></label>)}</div>
     : <select className="drop" aria-label={label} value={list.findIndex(([v]) => v === value)} onChange={(e) => set(list[e.target.value][0])}>{list.map(([v, n], i) => <option key={v} value={i}>{n}</option>)}</select>}</Row>
 }
 /* a slider, and a box beside it to type the number in. k: what one is written as */
 export const Slide = ({ label, note, value, min = 0, max = 1, step = 0.01, see, k = 100, dp = 0, unit = '%', onChange, off }) => {
   const [text, setText] = useState(null), ok = (t) => { const v = parseFloat(t); setText(null); if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v / k))) }
-  return <Row see={see} label={label} note={note} off={off}><div className="slide"><input type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={off} onChange={(e) => onChange(Number(e.target.value))} />
+  return <Row see={see} label={label} note={note} off={off}><div className="slide"><input type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={off} onChange={(e) => { audio.play('ui-slide'); onChange(Number(e.target.value)) }} />
     <label className="num"><input type="text" inputMode="decimal" size={4} aria-label={`${label}, as a number`} disabled={off} value={text ?? (value * k).toFixed(dp)} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} onBlur={() => text !== null && ok(text)} onKeyDown={(e) => { if (e.key === 'Enter') ok(e.target.value); if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setText(null); e.target.closest('.slide').querySelector('input').focus() } }} />{unit}</label></div></Row>
 }
 
-/* the settings themselves: one page, in sections that open */
+/* the settings themselves, a tab for each */
 const OWN = [
-  { id: 'play', name: 'Gameplay', hint: 'View, motion and what is shown while you play' },
-  { id: 'controls', name: 'Controls', hint: 'Keys, mouse and touch' },
-  { id: 'sound', name: 'Sound', hint: 'Volume, footsteps, rain and birds' },
-  { id: 'graphics', name: 'Graphics', hint: 'Colours, quality and speed' },
-  { id: 'data', name: 'Backup and privacy', hint: 'Save, restore or delete what you made' },
+  { id: 'play', name: 'Gameplay' },
+  { id: 'controls', name: 'Controls' },
+  { id: 'sound', name: 'Sound' },
+  { id: 'graphics', name: 'Graphics' },
+  { id: 'data', name: 'Your data' },
 ]
-/** One short list; choosing a line opens its page beside it, or a list of its own (kids).
- *  more: the pause menu's own lines, put in front. { id, name, hint, node | kids, rows }; walk: what comes first under Gameplay; leave: the last line. */
-export default function Settings({ onClose, title = 'Settings', more = [], first = null, walk = null, leave = null }) {
-  const mine = (id) => OWN.some((t) => t.id === id), top = (id) => (mine(id) ? 'settings' : id), ALL = { id: 'settings', name: 'Settings', hint: 'Picture, sound, controls and your data', rows: true }, ROOT = [...more, ALL], home = more.find((t) => t.kids?.some((k) => k.id === first)), known = home || mine(first) || ROOT.some((t) => t.id === first)
-  const [q, setQ] = useState(''), [tab, setTab] = useState(known ? first : null), [sub, setSub] = useState(home?.id ?? null), [tip, setTip] = useState(null), [mode, setMode] = useState('walk'), [sure, setSure] = useState(false), [n, setN] = useState(0), ref = useRef(null), page = useRef(null), nav = useRef(null), from = useRef(null)
-  const group = ROOT.find((t) => t.id === sub), LIST = group ? group.kids : ROOT, PAGED = LIST.filter((t) => !t.kids).flatMap((t) => (t === ALL ? OWN : [t]))
-  const { world } = useWorld(), i = PAGED.findIndex((t) => t.id === tab), here = LIST.find((t) => t.id === top(tab)), extra = here?.node && here, rows = () => { if (!page.current) return [...nav.current.querySelectorAll('button')]; const l = [...page.current.querySelectorAll('.opt, summary')].filter((r) => r.offsetParent); return extra && !extra.rows && !q ? [...(page.current?.querySelectorAll('button:not(:disabled), input:not(:disabled)') ?? [])] : l }
-  const go = (id) => { audio.play('soft'); setTip(null); setTab(id); setSure(false); setQ('') }, turn = (d) => go(PAGED[(Math.max(i, d > 0 ? -1 : 0) + d + PAGED.length) % PAGED.length].id)
-  const land = (id) => requestAnimationFrame(() => (document.getElementById(`tab-${top(id)}`) ?? nav.current?.querySelector('button'))?.focus({ preventScroll: true }))
-  const pick = (t) => { if (!t.kids) return go(t.id); go(null); setSub(t.id); land() }
-  // one step back: out of the page, out of the list, out of the menu. Opened straight at a page, it closes from there
-  const back = () => { if (q) return setQ(''); if (tab && top(tab) !== top(first)) { const t = tab; go(null); return land(t) } if (sub && !tab) { const t = sub; setSub(null); audio.play('soft'); return land(t) } onClose() }
+/** One cream card on the left, with the house in view beside it: a name, a row of tabs, and the page you are on.
+ *  tabs: pages of its own, [{ id, name, node, rows }]. Left out, it is the options; more: tabs put before those; walk: what comes first under Gameplay.
+ *  onBack: one step back, to the pause menu. Without it there is only the way out. */
+export default function Settings({ title = 'Options', tabs = null, more = [], walk = null, first = null, onBack = null, onClose }) {
+  const LIST = tabs ?? [...more, ...OWN], [q, setQ] = useState(''), [tab, setTab] = useState(LIST.some((t) => t.id === first) ? first : LIST[0].id), [mode, setMode] = useState('walk'), [sure, setSure] = useState(false), [n, setN] = useState(0), ref = useRef(null), page = useRef(null), from = useRef(null)
+  const { world } = useWorld(), i = LIST.findIndex((t) => t.id === tab), here = LIST[i], extra = here.node && here
+  const rows = () => (extra && !extra.rows && !q ? [...page.current.querySelectorAll('button:not(:disabled), input:not(:disabled)')] : [...page.current.querySelectorAll('.opt, summary')].filter((r) => r.offsetParent))
+  const go = (id) => { audio.play('ui-press'); setTab(id); setSure(false); setQ('') }, turn = (d) => LIST.length > 1 && go(LIST[(i + d + LIST.length) % LIST.length].id)
+  const back = () => (q ? setQ('') : (onBack ?? onClose)())
+  const shut = () => { audio.play('ui-close'); onClose() }
   // the house shows what the line you are on changes; lines that change everything leave you where you were
   const see = (e) => { const r = e.target.closest?.('.opt'); if (r) world?.preview(r.dataset.see ?? null, -1) }
   useEffect(() => () => world?.preview(null), [world, tab])
-  useEffect(() => { const p = page.current; if (!p) return; const d = p.querySelector('.sect[open]'); p.scrollTop = d ? d.offsetTop - p.offsetTop - 8 : 0 }, [tab])
+  useEffect(() => { page.current.scrollTop = 0; ref.current?.querySelector(`#tab-${tab}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [tab])
   useEffect(() => { from.current = document.activeElement; ref.current?.focus({ preventScroll: true }); return () => { const f = from.current; requestAnimationFrame(() => { if (document.activeElement === document.body && f?.isConnected) f.focus({ preventScroll: true }) }) } }, []) // back to the button that opened it
   // this page as it came, or all of them
   const restore = (all) => {
-    audio.play('tick'); const t = all ? null : tab
+    audio.play('ui-tear'); const t = all ? null : tab
     if (!t || t === 'graphics') { options.preset('auto'); options.restore(['adapt', 'cap', 'look', 'bright', 'grain']) }
-    if (!t || t === 'play') { options.restore(['fps', 'fov', 'bob', 'hud', 'hints', 'dot']); setCalm(false); goals.show(true) }
+    if (!t || t === 'play') { options.restore(['fps', 'fov', 'bob', 'hud', 'hints', 'dot', 'body']); setCalm(false); goals.show(true) }
     if (!t) { options.restore(['wind', 'body', 'skin', 'knit']); setWhen('now'); setSky('clear') }
     if (!t || t === 'controls') { keys.reset(); options.restore(['pad', 'padlook', 'rumble']); for (const k of ['mouse-look', 'look-speed', 'look-invert']) settings.remove(k); if (world) { world.sensitivity = 1; world.invert = false } }
     if (!t || t === 'sound') audio.reset()
@@ -79,11 +79,11 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
   }
   const { calm, setCalm, setWhen, setSky } = useApp()
   const act = useRef(null); act.current = (e) => {
-    if (e.defaultPrevented || page.current?.closest('.gset').querySelector('.is-waiting') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input:not([type=range]):not([type=checkbox]), textarea') && !e.target.closest('.seg')) return
+    if (e.defaultPrevented || e.target.closest?.('dialog') || page.current?.closest('.gset').querySelector('.is-waiting') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input:not([type=range]):not([type=checkbox]), textarea') && !e.target.closest('.seg')) return
     const k = e.key.toLowerCase(), l = rows(), stop = () => { e.preventDefault(); e.stopPropagation() }
     if (k === 'escape') { stop(); return q || !e.isTrusted ? back() : onClose() } // one press and you are back in the game; Back goes a step at a time, as B on a controller does
     if (k === 'q' || k === 'e') { stop(); return e.repeat ? null : turn(k === 'q' ? -1 : 1) }
-    if (k === 'r' && !e.repeat && tab && !extra && !q && tab !== 'data') { stop(); return restore() }
+    if (k === 'r' && !e.repeat && !extra && !q && tab !== 'data') { stop(); return restore() }
     const at = document.activeElement, list = at?.matches?.('select'); if (list && CSS.supports('selector(:open)') && at.matches(':open')) return // it is open: the arrows are its own
     if (k !== 'arrowdown' && k !== 'arrowup') {
       const d = { arrowleft: -1, arrowright: 1 }[k], few = d && at?.closest?.('.seg'); if (!d || !(list || few)) return
@@ -94,28 +94,22 @@ export default function Settings({ onClose, title = 'Settings', more = [], first
     const c = to?.matches('button, input, summary') ? to : to?.querySelector('button:not(:disabled), input:checked, select, input:not(:disabled)'); if (c) c.focus(); else to?.scrollIntoView({ block: 'nearest' })
   }
   useEffect(() => { const k = (e) => act.current(e); window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) }, [])
-  const PAGES = { play: Play, controls: Controls, sound: Sound, graphics: Graphics, data: Data }, Page = PAGES[tab], touch = world?.coarse, open = Boolean(tab || q), said = LIST.find((t) => t.id === tip) ?? here
+  const PAGES = { play: Play, controls: Controls, sound: Sound, graphics: Graphics, data: Data }, Page = PAGES[tab], touch = world?.coarse, wide = tab === 'controls' && !q
   return (
-    <aside ref={ref} className={`gset ${open ? 'is-open' : ''} ${tab === 'controls' && !q ? 'is-solid' : ''} ${tab === 'graphics' && !q ? 'is-clear' : ''} ${calm ? 'is-calm' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-      <h2><span>{group ? group.name : title}</span>{here && <em>{here.name}</em>}</h2>
-      <label className="gset-find"><Search size={18} strokeWidth={2} aria-hidden="true" /><input type="text" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck="false" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); q ? setQ('') : onClose() }} />{q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><X size={18} strokeWidth={2} /></button>}</label>
-      <nav className="gset-tabs" ref={nav} aria-label={group?.name ?? title} onPointerLeave={() => setTip(null)}>
-        {LIST.map((t) => <button key={t.id} type="button" id={`tab-${t.id}`} aria-current={!q && top(tab) === t.id ? 'page' : undefined} onPointerEnter={() => setTip(t.id)} onFocus={() => setTip(t.id)} onClick={() => pick(t)}><span>{t.name}</span></button>)}
-        {leave && !group && <button type="button" onClick={leave}><span>Exit to start screen</span></button>}
-      </nav>
-      {open && <div className="gset-body">
-        <div className="gset-list">
-          <div className="opts" key={`${top(tab)}-${n}`} ref={page} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here?.name}>{q ? <Find.Provider value={q}><div className="cards">{more.flatMap((t) => t.kids ?? [t]).map((t) => <div key={t.id} className="found">{t.id === 'goals' ? <Line name={t.name} note={t.hint} onClick={() => go(t.id)} /> : t.node}</div>)}{walk}{Object.entries(PAGES).map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : here === ALL && OWN.map((t) => { const P = PAGES[t.id], on = t.id === tab; return <details key={t.id} className="sect" open={on}><summary onClick={(e) => { e.preventDefault(); go(on ? 'settings' : t.id) }}><span>{t.name}<small>{t.hint}</small></span></summary>{on && <div>{t.id === 'play' && walk}<P mode={mode} setMode={setMode} /></div>}</details> })}</div>}</div>
-        </div>
-        {tab === 'controls' && !q && (touch ? <Touch /> : <Pad mode={mode} />)}
-      </div>}
-      <footer>
-        <p className="gset-tip">{!sure && !q && said?.hint}</p>
-        {!Page || q ? null : sure ? <><span>Put every setting back?</span><button type="button" onClick={() => restore(true)}>Yes, all of it</button><button type="button" onClick={() => setSure(false)}>No</button></> : <button type="button" onClick={() => setSure(true)}>Reset everything</button>}
-        {Page && tab !== 'data' && !q && <button type="button" onClick={() => restore()}>Reset {OWN.find((t) => t.id === tab)?.name.toLowerCase()}{!touch && <kbd>R</kbd>}</button>}
-        {(open || group) && leave && <button type="button" onClick={onClose}>Continue{!touch && <kbd>Esc</kbd>}</button>}
-        <button type="button" onClick={back}>{open || group || !leave ? 'Back' : 'Continue'}{!touch && !((open || group) && leave) && <kbd>Esc</kbd>}</button>
-      </footer>
+    <aside ref={ref} className={`gset ${wide ? 'is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+      <header>
+        {onBack && <button type="button" className="icon" aria-label="Back" title="Back" onClick={back}><Icon name="arrow-left" /></button>}
+        <h2>{title}</h2>
+        {!tabs && <label className="gset-find"><Icon name="magnifying-glass" /><input type="text" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck="false" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); q ? setQ('') : onClose() }} />{q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><Icon name="x" /></button>}</label>}
+        <button type="button" className="icon" aria-label="Close" title="Close" onClick={shut}><Icon name="x" /></button>
+      </header>
+      {LIST.length > 1 && <nav className="gset-tabs" aria-label={title}>{LIST.map((t) => <button key={t.id} type="button" id={`tab-${t.id}`} aria-current={!q && tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>{t.name}</button>)}</nav>}
+      <div className="gset-body" ref={page}>
+        <div className="opts" key={`${tab}-${n}`} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here.name}>{q ? <Find.Provider value={q}><div className="cards">{more.map((t) => <div key={t.id} className="found">{t.node}</div>)}{walk}{Object.entries(PAGES).map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : <><Page mode={mode} setMode={setMode} />{tab === 'play' && walk}</>}</div>}</div>
+        {wide && (touch ? <Touch /> : <Pad mode={mode} />)}
+      </div>
+      {!extra && !q && <footer>{tab !== 'data' ? <button type="button" className="link" onClick={() => restore()}>Reset {here.name.toLowerCase()}</button>
+        : sure ? <><span>Put every setting back?</span><button type="button" className="btn" onClick={() => restore(true)}>Yes, all of it</button><button type="button" className="btn" onClick={() => setSure(false)}>No</button></> : <button type="button" className="link" onClick={() => setSure(true)}>Reset every setting</button>}</footer>}
     </aside>
   )
 }
@@ -167,6 +161,7 @@ function Play() {
         <Pick label="Money shown as" note={`Play money for the furniture shop. Now ${CURRENCIES.find(([id]) => id === currency())[1]}`} value={shown} list={CURRENCIES} onChange={(v) => { settings.set('currency', v); setShown(v) }} />
         <Pick label="Menu button and goals" note="While you walk" value={s.hud} list={[['fade', 'Fade away'], ['stay', 'Stay'], ['off', 'Hidden']]} onChange={(hud) => set({ hud })} />
         <Switch label="Button hints" note="Names of things, and which key uses them" value={s.hints} onChange={(hints) => set({ hints })} />
+        <Switch label="Your hands and legs" value={s.body} onChange={(body) => set({ body })} />
         <Switch label="Centre dot" value={s.dot} onChange={(dot) => set({ dot })} />
         <Switch label="Frame rate counter" value={s.fps} onChange={(fps) => set({ fps })} />
         {!world?.coarse && <p className="note">Lost? Press {keys.name('way')} and the wind carries leaves towards your first goal.</p>}
@@ -219,7 +214,7 @@ function Sound() {
     <>
       <Card title="Volume">
       <Switch label="All sound" value={!s.muted} onChange={() => audio.toggleMute()} />
-      {[['master', 'Main volume'], ['sfx', 'Objects'], ['pets', 'Pets'], ['steps', 'Footsteps'], ['rain', 'Rain'], ['wind', 'Wind'], ['fire', 'Fire'], ['clock', 'Clock']].map(([id, n]) => <Slide key={id} label={n} value={s[id]} off={s.muted} onChange={(v) => audio.setLevel(id, v)} />)}
+      {[['master', 'Main volume'], ['ui', 'Menus'], ['sfx', 'Objects'], ['pets', 'Pets'], ['steps', 'Footsteps'], ['rain', 'Rain'], ['wind', 'Wind'], ['fire', 'Fire'], ['clock', 'Clock']].map(([id, n]) => <Slide key={id} label={n} value={s[id]} off={s.muted} onChange={(v) => audio.setLevel(id, v)} />)}
       </Card>
       <Card title="Background sounds, in every room">
       {[['rain', 'Rain'], ['birds', 'Birds'], ['crickets', 'Crickets'], ['brown', 'Soft noise']].map(([id, n]) => <div key={id}><Switch label={n} value={s.playing[id]} onChange={(on) => audio.toggleAmbient(id, on)} />{id !== 'rain' && s.playing[id] && <Slide label={`${n} volume`} value={s[id]} onChange={(v) => audio.setLevel(id, v)} />}</div>)}
@@ -232,12 +227,8 @@ export function You() {
   const s = useOptions()
   return (
     <Card title="You">
-      <Switch label="Your hands and legs" value={s.body} onChange={(body) => options.set({ body })} />
-      {s.body && <Pick label="You are" value={s.build} list={[['woman', 'A woman'], ['man', 'A man']]} onChange={(build) => options.set({ build })} />}
-      {s.body && <Pick label="Skin" value={s.skin} list={TONES.map((n, i) => [i, n])} onChange={(skin) => options.set({ skin })} />}
-      {s.body && <>
-        <Pick label="Cardigan" note="What you wear at home, over a shirt" value={s.knit} list={Object.entries(KNITS).map(([id, [n]]) => [id, n])} onChange={(knit) => options.set({ knit })} />
-      </>}
+      <Pick label="You are" value={s.build} list={[['woman', 'A woman'], ['man', 'A man']]} onChange={(build) => options.set({ build })} />
+      <Dots own={false} label="Skin" value={s.skin} of={TONES.map((n, i) => [i, n, SKINS[i]])} onChange={(skin) => options.set({ skin })} />
     </Card>
   )
 }
@@ -274,6 +265,9 @@ function Data() {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => restore(e.target.files?.[0])} />
       </div>
       {est && <p className="note">Using {size(est.usage)} of the {size(est.quota)} this browser allows.{!est.persisted && ' The browser may clear it if the device runs out of space.'}</p>}
+      </Card>
+      <Card title="Thanks" also="credits licence attribution">
+      <p className="note">Wooden pieces from “Western UI Kit” by vinish.dev (vinish.dev/free-2d-game-assets), CC BY 4.0, changed to suit the house. Wooden signs from OpenClipart, CC0. Icons by Phosphor, MIT. Lettering in Shantell Sans, SIL Open Font License.</p>
       </Card>
       <Card title="Privacy" also="private delete erase reset everything pin password data">
       <p>Everything stays in this browser, on this device, and nothing is sent anywhere. There’s no PIN, so anyone who opens Chelleberry Cottage in this browser can read your diaries. If you share the device, use your own login or browser profile.</p>

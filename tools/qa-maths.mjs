@@ -27,7 +27,7 @@ check('a jump is as high at 20 frames a second as at 165', () => {
   const true_ = 4.6 ** 2 / 19.6, a = top(20), b = top(165); assert(Math.abs(a - true_) < 0.015 && Math.abs(b - true_) < 0.015, `${a.toFixed(3)} m and ${b.toFixed(3)} m, should be ${true_.toFixed(3)}`)
 })
 check('the hose falls the same at 30, 60 and 165 frames a second', () => {
-  const shape = (fps) => { const h = hoseOf(), l = [], end = new THREE.Vector3(-1, 1.3, 4); for (let i = 1; i <= Math.round(fps * 0.3); i++) { end.x = -1 - i / fps; h.rope(1 / fps, end, end.clone().setZ(3.9)) }; h.root.traverse((m) => { const p = m.geometry?.attributes.position; if (p?.count === 166 * 7) for (let i = 0; i < p.count; i += 7) l.push(p.getY(i)) }); return l }
+  const shape = (fps) => { const h = hoseOf(), l = [], end = new THREE.Vector3(-6.85, 1.3, 5.15) /* 6 m out from the reel */; for (let i = 1; i <= Math.round(fps * 0.3); i++) { end.x = -6.85 - i / fps; h.rope(1 / fps, end, end.clone().setZ(5.05)) }; h.root.traverse((m) => { const p = m.geometry?.attributes.position; if (p?.count === 166 * 7) for (let i = 0; i < p.count; i += 7) l.push(p.getY(i)) }); return l }
   const [a, b, c] = [30, 60, 165].map(shape), gap = (p, q) => Math.max(...p.map((v, i) => Math.abs(v - q[i]))), d = Math.max(gap(a, b), gap(b, c)); assert(a.length === 166, 'no hose'); assert(d < 0.08, `up to ${(d * 100).toFixed(0)} cm apart after 0.3 s`); return `within ${(d * 100).toFixed(1)} cm`
 })
 if (bad.length) { console.error(`${bad.length} wrong`); process.exitCode = 1 } else console.log('Sums passed')

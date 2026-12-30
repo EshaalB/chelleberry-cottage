@@ -38,7 +38,7 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
   float r1 = gh(id * 1.13 + seed * 7.), r2 = gh(id * 2.71 + seed * 3.), r3 = gh(id * 3.37 + seed * 5.), r4 = gh(id * 4.91 + seed * 11.);
   at += (cl.xy - .5) * ${(CLUMP * 2 * 0.4).toFixed(3)} * r3;
   vec3 base = vec3(at.x, land.g * .5 - .25 - .012, at.y), eye = cameraPosition - uRoot, to = eye - base; float d = length(to);
-  float k = 1. / (1. + max(0., d - 1.2) * .62), live = smoothstep(0., .14, k * 1.14 - (id + .5) / uN), H = land.r * ${TALL.toFixed(2)} * (.62 + .62 * r1 * r1 + .22 * r2) * (.68 + .64 * cl.a) * live;
+  float k = 1. / (1. + max(0., d - 1.2) * .62), live = smoothstep(0., .14, k * 1.14 - (id + .5) / uN), H = land.r * ${TALL.toFixed(2)} * (.62 + .62 * r1 * r1 + .22 * r2) * (.68 + .64 * cl.a) * live * smoothstep(-.05, .05, land.a - gh(id * 5.77 + seed * 13.)); // where the lawn is thin, some blades never come up
   if (H > .012) {
     float t = position.y, a = cl.b * 6.2832 + (r2 - .5) * 2.4, s = uWind.z; vec2 f = vec2(sin(a), cos(a));
     // gusts: the slow noise bends the quick one, and both drift the way the wind blows
@@ -57,6 +57,7 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
     // four greens, in drifts and tufts: deep blue green, clover, olive, young yellow green. Now and then a dry one
     vec3 cool = vec3(.09, .15, .075), olive = vec3(.18, .198, .07); float drift = gn(at * .55 + 11.), tuft = cl.a + (r4 - .5) * .26 * (1. - .6 * vFar);
     lush *= 1.95; vTint = mix(lush, sunny, clamp(land.b * .75 + (r4 - .5) * .16 * (1. - vFar), 0., .9)); vTint = mix(vTint, cool, .75 * smoothstep(.52, .82, drift * .6 + tuft * .45)); vTint = mix(vTint, olive, .6 * (1. - smoothstep(.12, .38, drift * .5 + tuft * .5))); if (r1 * r2 > .8) vTint = mix(vTint, dry, .6 * (1. - .6 * vFar) * (.4 + .6 * position.y));
+    vTint = mix(vTint, dry, .3 * (1. - land.a) * r3);
     vTint *= 1. + smoothstep(.45, 1.05, gust) * min(1., s * 1.6) * .75 * t; // the back of a bent blade catches the light: that is the wave you see run over a field
     vTint = mix(vTint, vec3(.15, .19, .066), .5 * vFar); // further off the greens come together: a quiet place for the eye, and the detail stays near you
     if (uDap > .01) vTint *= dappled(at + uRoot.xz - base.y * ${DOWN}, uDap);
@@ -65,13 +66,13 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
 vec3 objectTangent = vec3(1., 0., 0.);
 #endif`
 
-/** land(x, z) → [how tall 0…1, the height of the ground, how sunny a shade 0…1]. rect: x0, z0, x1, z1. root: where the garden is in the house. */
+/** land(x, z) → [how tall 0…1, the height of the ground, how sunny a shade 0…1, how thick it stands 0…1]. rect: x0, z0, x1, z1. root: where the garden is in the house. */
 export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
   const g = new THREE.Group(); g.position.y = y
   const MAP = tier > 1 ? 256 : 128, W = x1 - x0, D = z1 - z0, a = new Uint8Array(MAP * MAP * 4), b = new Uint8Array(MAP * MAP * 4), byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)))
   for (let j = 0; j < MAP; j++) for (let i = 0; i < MAP; i++) {
-    const x = x0 + ((i + 0.5) / MAP) * W, z = z0 + ((j + 0.5) / MAP) * D, q = (j * MAP + i) * 4, [h, y, s] = land(x, z)
-    a[q] = byte(h); a[q + 1] = byte((y + 0.25) * 2); a[q + 2] = byte(s); a[q + 3] = 255
+    const x = x0 + ((i + 0.5) / MAP) * W, z = z0 + ((j + 0.5) / MAP) * D, q = (j * MAP + i) * 4, [h, y, s, thick = 1] = land(x, z)
+    a[q] = byte(h); a[q + 1] = byte((y + 0.25) * 2); a[q + 2] = byte(s); a[q + 3] = byte(thick)
     // which clump it belongs to: the nearest of a scatter of points
     const ci = Math.floor(x / CLUMP), cj = Math.floor(z / CLUMP); let best = 9, m
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {

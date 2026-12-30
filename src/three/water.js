@@ -10,14 +10,14 @@ const PI = Math.PI
  * Everything that differs is a uniform, so the whole house shares one program.
  */
 export function water(color, opacity, scale = 1, out = false, { deep = color, fall = 0, shiver = 1 } = {}) {
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.035, transparent: true, opacity, envMapIntensity: 1.7 })
-  const u = { uTime: time, uWind: wx.uWind, uFall: wx.uFall, uDap: wx.uDap, uRip: { value: rip }, uScale: { value: scale }, uOut: { value: out ? 1 : 0 }, uPour: { value: fall }, uShiver: { value: shiver }, uDeep: { value: new THREE.Color(deep) }, ...(out && { uGust: wx.uGust, uDay: wx.uDay, uSnow: wx.uSnow, uTop: {}, uLow: {}, uStars: {}, uCloud: {}, uSun: {}, uSunC: {} }) }
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.035, transparent: true, opacity, envMapIntensity: 1.7, side: out ? THREE.DoubleSide : THREE.FrontSide }) // the pond is also seen from under it
+  const u = { uTime: time, uWind: wx.uWind, uFall: wx.uFall, uDap: wx.uDap, uRip: { value: rip }, uScale: { value: scale }, uOut: { value: out ? 1 : 0 }, uPour: { value: fall }, uShiver: { value: shiver }, uDeep: { value: new THREE.Color(deep) }, uHit: { value: new THREE.Vector2(1e4, 1e4) }, uIce: wx.uIce, ...(out && { uGust: wx.uGust, uDay: wx.uDay, uSnow: wx.uSnow, uTop: {}, uLow: {}, uStars: {}, uCloud: {}, uSun: {}, uSunC: {} }) }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; varying vec2 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvQ = (modelMatrix * vec4(transformed, 1.)).xyz; vW = uv * 2. - 1.;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; varying vec2 vW; float swell; uniform float uTime, uFall, uScale, uOut, uPour, uShiver, uDap; uniform vec3 uDeep; uniform vec4 uRip[6];' + RINGS + (out ? GUST + SKY : 'uniform vec3 uWind;'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; varying vec2 vW; float swell; uniform float uTime, uFall, uScale, uOut, uPour, uShiver, uDap; uniform vec3 uDeep; uniform vec2 uHit; uniform float uIce; uniform vec4 uRip[6];' + RINGS + (out ? GUST + SKY : 'uniform vec3 uWind;'))
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float rim = length(vW); diffuseColor.rgb = mix(uDeep, diffuseColor.rgb, smoothstep(.15, .95, rim)); diffuseColor.a *= mix(1.25, .7, smoothstep(.2, 1., rim));`)
+        float rim = length(vW); ${out ? 'float shallow = smoothstep(.52, .78, rim) * .65 + smoothstep(.86, .97, rim) * .35; diffuseColor.rgb = mix(uDeep, diffuseColor.rgb, shallow); diffuseColor.a *= mix(4.6, .4, shallow);' : 'diffuseColor.rgb = mix(uDeep, diffuseColor.rgb, smoothstep(.15, .95, rim)); diffuseColor.a *= mix(1.25, .7, smoothstep(.2, 1., rim));'}`)
       .replace('#include <normal_fragment_maps>', `
       { vec2 q = vQ.xz * uScale; float t = uTime * .55; vec2 g = vec2(0.), g0;
         // each wave bends the next, so no pattern can be picked out
@@ -27,37 +27,46 @@ export function water(color, opacity, scale = 1, out = false, { deep = color, fa
           float gu = smoothstep(.25, .85, gustAt(vQ.xz)) * (.35 + uWind.z), w = dot(vQ.xz, uWind.xy), s = dot(vQ.xz, vec2(-uWind.y, uWind.x)), k = 26., x = w * k + sin(s * 7. + w * 3.) * .9 - uGust.z * 3.2;
           g += uWind.xy * (cos(x) + .5 * cos(x * 1.73 + s * 9.)) * .16 * gu * (1. - smoothstep(.02, .09, fwidth(w))); }` : ''}
         g0 = g; for (int i = 0; i < 6; i++) { vec2 d = vQ.xz - uRip[i].xy; float r = length(d), a = uTime - uRip[i].z; if (a < 5.) { float p = r - a * .62; g += d / max(r, .02) * (sin(p * 34.) + .5 * sin(p * 61. + 1.)) * exp(-abs(p) * 7.) * exp(-a * 1.1) * uRip[i].w * .45 / (1. + r * 1.5); } }
-        g0 = g - g0; swell = clamp(dot(g0, vec2(.5, .86)), -1., 1.); // a ring is seen by its bright and its dark side
+        g *= 1. - uIce * uOut; g0 = (g - g0) * (1. - uIce * uOut); swell = clamp(dot(g0, vec2(.5, .86)), -1., 1.); // a ring is seen by its bright and its dark side
+        { vec2 d = vQ.xz - uHit; float r = length(d); g += d / max(r, .05) * sin(r * 24. - uTime * 8.) * exp(-r * 1.7) * .11 * uOut; } // rings going out from where the fall lands
         float fall = uOut * uFall + uPour; if (fall > .01) g += rings(vQ.xz * (1. + uPour * 2.2), uTime * (1. + uPour * .8)) * fall * .24;
         normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz); }`)
       .replace('#include <opaque_fragment>', `{ float e = .02 + .98 * pow(1. - clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.), 5.); diffuseColor.a = mix(diffuseColor.a, 1., e); // Schlick: water gives back two parts in a hundred looked straight down on, and nearly all along the surface
         outgoingLight = min(outgoingLight, vec3(1.5)) * (1. + swell * 2.4); diffuseColor.a = min(1., diffuseColor.a + abs(swell) * .5);
         ${out ? `{ // it gives back the sky, whatever the sky is doing: the deep of it from above, the bright edge of it along the surface
-          vec3 to = normalize(cameraPosition - vQ), nw = normalize((vec4(normal, 0.) * viewMatrix).xyz), rd = reflect(-to, nw); rd.y = abs(rd.y) + .02; float f = mix(.42, 1., pow(1. - clamp(dot(nw, to), 0., 1.), 2.6));
-          vec3 up = skyAt(normalize(rd)); outgoingLight = mix(min(outgoingLight, vec3(1.1)) * mix(vec3(1.), uLow / max(max(uLow.r, uLow.g), max(uLow.b, .05)), .9), up / max(1., max(up.r, max(up.g, up.b)) / .92), f); diffuseColor.a = mix(diffuseColor.a, 1., f * .92); }` : ''}
+          vec3 to = normalize(cameraPosition - vQ), nw = normalize((vec4(normal, 0.) * viewMatrix).xyz), rd = reflect(-to, nw); rd.y = abs(rd.y) + .02; float f = mix(.2, 1., pow(1. - clamp(dot(nw, to), 0., 1.), 3.2)); // little of the sky looking down, so the floor shows; all of it along the surface
+          vec3 up = skyAt(normalize(rd)); outgoingLight = mix(min(outgoingLight, vec3(1.1)) * mix(vec3(1.), uLow / max(max(uLow.r, uLow.g), max(uLow.b, .05)), .9), up / max(1., max(up.r, max(up.g, up.b)) / .92), f); diffuseColor.a = mix(diffuseColor.a, 1., f * .8); }` : ''}
+        ${out ? 'if (!gl_FrontFacing) { outgoingLight = uDeep * 1.6 + uLow * .25 + swell * .7; diffuseColor.a = .42 + abs(swell) * .4; } // from underneath: a bright moving ceiling you can see the sky through' : ''}
+        ${out ? `{ // foam, broken, where it laps the stones
+          float w1 = sin(vQ.x * 13. + sin(vQ.z * 7. + uTime * .6) * 2.), w2 = sin(vQ.z * 11. + sin(vQ.x * 9. - uTime * .5) * 2.);
+          float foam = smoothstep(.945, .982, rim + w1 * .012) * smoothstep(.15, .75, w1 * w2 + .5 * sin(vQ.x * 41. + w2 * 3.) * sin(vQ.z * 37. + w1 * 3.));
+          outgoingLight = mix(outgoingLight, vec3(.82, .9, .88) * (uLow * .6 + .35), foam * .55); diffuseColor.a = max(diffuseColor.a, foam * .5); }` : ''}
         // where it climbs the side a little
         float lip = smoothstep(.972, .994, rim); outgoingLight += lip * .10; diffuseColor.a = max(diffuseColor.a, lip * .35);
-        // flecks of light, round as a lens draws them, each opening and closing in its own time
-        if (uOut * uDap > .01) { float f = 0., w = length(fwidth(vQ.xz)); for (int i = 0; i < 2; i++) { float k = float(i); vec2 q = vQ.xz * (5.5 + k * 5.) + k * 9.3 + normal.xz * .35, c = floor(q); float h = rh(c), o = .5 + .5 * sin(uTime * (.7 + h * 1.3) + h * 60.);
-          float r = (.05 + .09 * rh(c + 3.)) * o, d = length(fract(q) - .5 - (vec2(rh(c + 5.), rh(c + 8.)) - .5) * .4), e2 = .03 + w * (5.5 + k * 5.); f += (1. - smoothstep(r - e2, r + e2, d)) * o * step(.78, h) * min(1., .12 / e2); }
-          outgoingLight += vec3(1.05, 1.2, .95) * f * uDap; diffuseColor.a = max(diffuseColor.a, min(1., f)); } }
+        ${out ? `// frozen over when the snow lies: milky ice, frost in patches, a few cracks
+        if (uOut * uIce > .001) { float frost = .5 + .5 * sin(vQ.x * 2.3 + sin(vQ.z * 3.1) * 2.) * sin(vQ.z * 1.9 + sin(vQ.x * 2.7) * 2.);
+          float crack = 1. - smoothstep(.006, .02, abs(vQ.x * .8 + vQ.z * .35 - floor(vQ.x * .8 + vQ.z * .35) - .5 + .16 * sin(vQ.z * 4.) + .05 * sin(vQ.z * 17.)));
+          vec3 ice = mix(vec3(.42, .56, .66), vec3(.86, .91, .96), smoothstep(.35, .95, frost + smoothstep(.7, 1., rim) * .6)) + crack * .18;
+          outgoingLight = mix(outgoingLight, ice * (uLow * .65 + .3), uIce * .93); diffuseColor.a = mix(diffuseColor.a, .97, uIce); }
+        ` : ''} }
         #include <opaque_fragment>`)
   }
+  m.forceSinglePass = true // both sides in one go: drawn twice, it changes programs in the middle of every frame, and could miss its turn
   m.customProgramCacheKey = () => (out ? 'pond' : 'water')
   m.userData.u = u
   return m
 }
 
 /** Light bent by the surface and dancing on the bottom. k: how strong. */
-export function caustic(r, k = 0.5, scale = 5) {
+export function caustic(r, k = 0.5, scale = 5, far = false) {
   const u = { uTime: time, uK: { value: k }, uS: { value: scale } }
   const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u,
     vertexShader: 'varying vec2 vP, vW; void main(){ vW = uv * 2. - 1.; vP = (modelMatrix * vec4(position, 1.)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */ `varying vec2 vP, vW; uniform float uTime, uK, uS;
       void main(){
-        vec2 p = vP * uS, i = p; float c = 0., t = uTime * .5;
-        for (int n = 0; n < 4; n++) { float f = t * (1. - 3.2 / float(n + 1)); i = p + vec2(cos(f - i.x) + sin(f + i.y), sin(f - i.y) + cos(f + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + f) * 90.), p.y / (cos(i.y + f) * 90.)) + 1e-4) * .004; }
-        c = clamp(pow(abs(1.17 - pow(c * 1.6, 1.4)), 6.), 0., 1.);
+        vec2 p = ${far ? 'mod(vP * uS, 6.28318) - 250.' : 'vP * uS'}, i = p; float c = 0., t = uTime * .5; // far from the middle of the world the plain sum comes out solid white
+        for (int n = 0; n < 4; n++) { float f = t * (1. - 3.2 / float(n + 1)); i = p + vec2(cos(f - i.x) + sin(f + i.y), sin(f - i.y) + cos(f + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + f) * ${far ? '200.' : '90.'}), p.y / (cos(i.y + f) * ${far ? '200.' : '90.'})) + 1e-4) * ${far ? '1.' : '.004'}; }
+        c = clamp(pow(abs(1.17 - pow(${far ? '(c + 1.) * .25' : 'c * 1.6'}, 1.4)), ${far ? '8.' : '6.'}), 0., 1.);
         gl_FragColor = vec4(vec3(.75, .95, .9) * c * uK * (1. - smoothstep(.55, 1., length(vW))), 1.);
       }` }))
   m.userData.air = true; m.userData.k = u.uK; m.renderOrder = 1

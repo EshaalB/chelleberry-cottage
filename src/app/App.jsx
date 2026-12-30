@@ -27,6 +27,7 @@ const Desk = later(() => import('../components/Desk'))
 const Mat = later(() => import('../components/Mat'))
 const Window = later(() => import('../components/Window'))
 const Bowl = later(() => import('../components/Bowl'))
+const Wardrobe = later(() => import('../components/Wardrobe'))
 const DollView = later(() => import('../components/DollView'))
 const Books = later(() => import('../components/Books'))
 const Note = later(() => import('../components/Note'))
@@ -175,7 +176,7 @@ function Home({ to, onLeave }) {
     if (t.climb) return void world.climb(t.climb)
     if (t.item) return void world.hands.take(t.item)
     if (t.act) return void world.hands.do(t.act)
-    if (t.part) return void world.toggle(t.part)
+    if (t.part) { const opening = !world.isOn(t.part); world.toggle(t.part); if (t.part === 'wardrobe' && opening && !world.hands.held) setPanel('wardrobe'); return }
     if (t.run) { world.run(t.run); if (t.bed !== undefined) { if (damp(garden, t.bed)) toast('That bed is still damp'); grow((g) => water(g, t.bed)) } return }
     if (t.id === 'sow') { const id = free(garden); return id ? void tend({ state: 'empty', plot: id }) : toast('Every bed is full. Dig something up, or pick what’s ripe, to make room') }
     if (t.plot) return void tend(t)
@@ -186,18 +187,19 @@ function Home({ to, onLeave }) {
   return (
     <>
       <Room onOpen={open} busy={Boolean(scene) && !FREE.includes(scene)} free={FREE.includes(scene)} panel={panel} onPanel={setPanel} />
-      {isPage(panel) && <Menu page={panel} onClose={() => setPanel(null)} onOpen={open} onStyle={() => setPanel('style')} onLeave={onLeave} />}
+      {isPage(panel) && <Menu page={panel} onClose={() => setPanel(null)} onOpen={open} onStyle={(part) => { setPicked(part); setPanel('style') }} onLeave={onLeave} />}
       <Bell busy={scene === 'alarm'} />
       <p className={`line ${line ? '' : 'is-away'}`} role="status">{line}</p>
       <Guard onReset={close}>
         <Suspense fallback={null}>
-          {panel === 'style' && <Furnish style={look} setStyle={setStyle} onClose={() => setPanel(null)} />}
+          {panel === 'wardrobe' && <Wardrobe onClose={() => setPanel(null)} />}
+          {panel === 'style' && <Furnish first={picked} style={look} setStyle={setStyle} onClose={() => setPanel(null)} />}
           {(SEAT.includes(scene) || scene?.startsWith('seat-')) && <Seat id={scene} {...p} onUse={open} onKnit={['bed', 'sofa'].includes(scene) ? () => setScene(`knit-${scene}`) : null} served={served} setServed={setServed} onDesk={scene === 'deskchair' ? () => { sat.current = true; setScene('desk') } : null} />}
           {scene === 'handheld' && <Play {...p} />}
           {scene === 'knit' && <Knit {...p} />}
           {(scene === 'knit-bed' || scene === 'knit-sofa') && <Knit at={scene} onClose={() => setScene(scene.slice(5))} />}
           {scene === 'photo' && <Photo {...p} />}
-          {scene === 'doll' && <DollView {...p} setDecor={setDecor} />}
+          {scene === 'doll' && <DollView {...p} first={picked} setDecor={setDecor} />}
           {scene === 'desk' && !key && <DeskShut onClose={leaveDesk} />}
           {scene === 'desk' && key && <Desk onClose={leaveDesk} diaries={diaries} refresh={refresh} care={now} toggleCare={toggleCare} served={onDesk(served)} setServed={setServed} />}
           {scene === 'mat' && <Mat {...p} />}

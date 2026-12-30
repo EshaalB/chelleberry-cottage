@@ -25,6 +25,7 @@ class Options {
     for (const k of ['view', 'arm', 'hair', 'tint', 'eyes', 'freckles', 'glasses']) delete this.s[k] // from when you could see yourself
     if ('style' in this.s) { delete this.s.style; if (this.s.grain === 1) this.s.grain = DEFAULT.grain; this.set({}) } // from when there were two art styles, and the grain started at full
     for (const [k, l] of [['look', LOOKS], ['theme', THEMES], ['knit', KNITS]]) if (!(this.s[k] in l)) this.s[k] = DEFAULT[k]
+    this.s.wind = 1; this.s.theme = 'green' // no longer choices, but old saves and backups still carry them
     for (const k of ['bright', 'grain', 'wind', 'fov', 'bob', 'padlook']) if (!Number.isFinite(this.s[k])) this.s[k] = DEFAULT[k]
     if (!SKINS[this.s.skin]) this.s.skin = DEFAULT.skin
     const now = { lightest: 'low', best: 'high' }[this.s.preset]; if (now) this.set({ preset: now }); else if (this.s.preset !== 'auto' && !PRESETS[this.s.preset]) this.s.preset = 'auto' // there used to be five levels

@@ -210,7 +210,7 @@ export class Body {
       if (this.lean) { const go = V().copy(this.lean[0]).add(this.lean[1]).multiplyScalar(0.5); go.addScaledVector(f, Math.min(0, 0.045 - go.dot(f))); top.add((this.leant ??= V()).lerp(go, 1 - Math.exp(-14 * dt))) } // your chest goes with it, but never so far that you would look down your own collar
       fig.set(0, hip, U(hips), F(hips), o); fig.set(1, hip.clone().lerp(top, fig.len.waist), U(mid), F(mid), o); fig.set(2, top.clone().add(V(0, w.calm ? 0 : Math.sin(performance.now() / 1000 * 1.5) * 0.0022, 0)), U(Q), F(Q), o)
       fig.set(21, hip.clone().addScaledVector(r, s.x * 1.1).addScaledVector(f, s.y * 1.1), U(hips), F(hips), { ...o, wc: this.broad * (1 + s.z * 0.25), wb: 1 + s.z * 0.2 }) }
-    if (legs) {
+    if (legs || w.wet || w.kneel) { // hidden legs still go with you: your shirt hangs on their joints, and stretched back to wherever they were left
       const go = clamp(w.vel / 1.2), ph = (w.stride / 1.36) * PI * 2, run = clamp((w.vel - 1.6) / 1.4)
       for (const l of this.legs) {
         const h = l.hip.copy(hip).addScaledVector(r, l.s * 0.1 * this.broad); if (lying || seat?.along) { this.#recline(l, h, f, r, lying ? down : dip === null ? ease(clamp(w.blend?.t ?? 1)) : ease(clamp((dip - 0.72) / 0.28)), dt, dip); continue }
@@ -222,7 +222,7 @@ export class Body {
           // a foot that is down stays where it is while you pass over it; only the other one travels. Standing, a foot moves when you have turned too far from it.
           const v = Math.hypot(w.vx ?? 0, w.vz ?? 0), way = v > 0.15 ? this.c.set(w.vx / v, 0, w.vz / v) : this.c.copy(f), air = w.up > 0 || w.onBed || w.perched, under = (x, z) => clamp(w.ground0(x, z) - w.ground0(w.me.x, w.me.z), -0.22, 0.22), walk = v > 0.25 && go > 0.12
           const home = to.addScaledVector(f, walk ? 0.12 : 0.14 + (l.s > 0 ? 0.025 : -0.02)); if (walk) home.addScaledVector(way, 0.3 * go)
-          let up = 0; const set = (p) => { (l.set ??= V()).copy(p); l.set.y = under(p.x, p.z); this.w.prints.add(p.x, floor + l.set.y, p.z, yaw, l.s) }
+          let up = 0; const set = (p) => { (l.set ??= V()).copy(p); l.set.y = under(p.x, p.z); if (!w.wet) this.w.prints.add(p.x, floor + l.set.y, p.z, yaw, l.s) }
           if (air || !l.set || l.set.distanceTo(home) > 1.6 + 1) { if (air) l.set = null; else set(home) }
           else if (walk) { l.turn = 0; const down = Math.cos(a) <= 0; if (down && !l.down) set(home); if (!down) { if (l.down !== false) (l.from ??= V()).copy(l.set); const k = ease((sw + 1) / 2); home.lerpVectors(l.from ?? l.set, home, k); up = lift * (0.055 + run * 0.09); home.y = (l.from?.y ?? 0) * (1 - k) } else home.copy(l.set); l.down = down }
           else { l.down = undefined; const o = this.legs[l.s > 0 ? (this.legs[0] === l ? 1 : 0) : (this.legs[0] === l ? 1 : 0)]; if (!l.turn && !o.turn && Math.hypot(l.set.x - home.x, l.set.z - home.z) > 0.13) { l.turn = 1e-4; (l.from ??= V()).copy(l.set) }

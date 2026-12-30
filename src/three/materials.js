@@ -249,7 +249,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
     wood: std('wood', { drawn: 8, flat: 0.72, grain: 1, lift: out ? [1.38, 1.42, 1.46] : undefined }),
     pine: std('pine', { drawn: 9, flat: 0.6, grain: 1 }),
     slate: std('slate', { drawn: 9, flat: 0.6, grain: 1, lift: out ? [1.36, 1.33, 1.28] : [0.68, 0.64, 0.585], shadowSide: THREE.DoubleSide }),
-    drystone: std('drystone', { drawn: 9, grain: 1, lift: [1.22, 1.19, 1.15] }),
+    drystone: std('drystone', { drawn: 9, grain: 0.7, lift: [1.22, 1.19, 1.15] }),
     kilim: std('kilim', { drawn: 10, sheen: 0.3 }),
     needles: std('needles', { drawn: 9, grain: 0.7, lift: [1.12, 1.2, 1.2] }),
     painted: std('painted', { flat: 0.74, grain: 0.12 }), // doors and cupboards: a whisper of brush, or it reads as damp patches
@@ -267,7 +267,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
     brass: std('metal', { metalness: 0.45, color: '#e6ecdc', vary: 0.4, flat: 0.34 }),
     enamel: std('metal', { flat: 0.5, grain: 0.35 }),
     wicker: std('wicker', { grain: 0.7 }),
-    bark: std('bark', { grain: 1, lift: [1.9, 2.1, 2.2] }),
+    bark: std('bark', { grain: 0.4, lift: [1.9, 2.1, 2.2] }), // full grain stripes the trunks
     cork: std('cork', { grain: 0.8 }),
     turf: std('turf', { grain: 0.7, color: new THREE.Color(3.4, 3.9, 2.2) }),
     slab: std('slab', { grain: 0.9, flat: 0.7 }),
@@ -290,7 +290,7 @@ export function makeMaterials(tex, tier, slots, out, room) {
   vary(M.boarded, 1, BOARDS); M.boarded.userData.boards = true
   // userData is copied as plain text when a material is cloned, so this is handed on by name
   const soak = (m, k) => { if (out) m.userData.wet = () => [k.startsWith('soil') ? wx.beds[k.slice(4) || 0] : wx.uWet, k === 'slab' || k === 'slate' ? 1 : k.startsWith('soil') || k === 'turf' || k === 'needles' ? -1 : 0]; return m }
-  if (out) for (const i of [1, 2]) M['soil' + i] = vary(M.soil.clone(), 3) // each bed dries by itself
+  if (out) for (const i of [1, 2, 3, 4, 5]) M['soil' + i] = vary(M.soil.clone(), 3) // each bed dries by itself
   for (const [k, m] of Object.entries(M)) { m.userData.room = k; if (k !== 'glass') soak(m, k) } // room: shared by everything in it
   // recolourable copies, shared by every object that names the same slot
   const made = {}
@@ -298,13 +298,16 @@ export function makeMaterials(tex, tier, slots, out, room) {
   M.slot = (base, name) => (made[`${base}@${name}`] ??= soak(slots.adopt(name, M[base], room), base))
   return M
 }
+/** The same materials, with one colour of a piece swapped for another: `of` is what it is called in its build. */
+export const dyed = (M, of, color) => (of && color ? Object.create(M, { dye: { value: [of, color] } }) : M)
 
 export const PATTERNS = ['plain', 'stripe', 'gingham', 'dots', 'floral']
 /** Everything that can be restyled: one colour per slot, plus a pattern for cloth. */
 export class Slots {
   constructor() { this.by = {}; this.val = {}; this.pat = {} }
   /** What a slot looks like in a room: your colour, or in a handmade room its own pigment where you left the colour alone. */
-  shade(name, room) { const v = this.val[name] ?? '#fff'; return (this.own?.(name, v, room)) ?? v }
+  shade(name, room) { const v = this.val[name] ?? (name[0] === '#' ? name : '#fff'); // '#…': a colour of its own, not one of the house's
+    return (this.own?.(name, v, room)) ?? v }
   adopt(name, base, room) {
     const m = base.clone(), cloth = ['bedding', 'curtain', 'sofa'].includes(name)
     if (cloth) this.pat[name] ??= drawn(0)

@@ -130,9 +130,9 @@ void surf(vec2 uv, out float h, out vec3 c, out float r, out float cav){
   float m, m2; vec2 a, b; stones(uv, vec2(8., 17.), 3.1, m, a); stones(uv, vec2(15., 31.), 8.7, m2, b); float small = step(.62, h21(a + 31.)); m = mix(m, min(m, m2), small); vec2 id = mix(a, b + 40., small);
   float t = h21(id + 2.), u = h21(id + 12.), v = h21(id + 22.), rough = fbm(uv + t, vec2(16., 26.), 5), bed = pn(vec2(uv.x * 20., uv.y * 120.) , vec2(20., 120.)), grit = fbm(uv, vec2(170.), 2);
   vec3 s = mix(srgb(108., 111., 114.), srgb(172., 169., 161.), t); s = mix(s, srgb(166., 150., 124.), step(.7, u) * .7); s = mix(s, srgb(112., 108., 113.), step(u, .2) * .7); s = mix(s, srgb(206., 202., 192.), step(.88, v) * .7);
-  s *= 1. + rough * .5 + bed * .14 + grit * .2; float gap = 1. - smoothstep(.003, .011, m), round = 1. - smoothstep(.006, .032, m);
+  s *= 1. + rough * .5 + bed * .14 + grit * .2; float gap = 1. - smoothstep(.001, .008, m), round = 1. - smoothstep(.006, .032, m);
   s = mix(vec3(dot(s, vec3(.3, .6, .1))), s, .55); s = mix(s, vec3(.27, .268, .255), .3); s *= 1. - round * .3; float damp = smoothstep(.1, .5, fbm(uv + .6, vec2(4., 5.), 4)); s = mix(s, s * vec3(.78, .86, .62), damp * .4);
-  c = mix(s, srgb(38., 35., 31.), gap * .93); h = -round * .012 - gap * .02 + rough * .006; r = .85; cav = 1. - gap * .8;
+  c = mix(s, srgb(104., 97., 86.), gap * .75); h = -round * .012 - gap * .014 + rough * .006; r = .85; cav = 1. - gap * .45; // earth and shadow in the gaps, not black ink
 }`,
   },
   // a whole rug, knotted: rows of stepped diamonds inside three borders. What is red only (no green in it) takes the colour you choose; the rest is wool in cream and night blue.

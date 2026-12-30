@@ -10,8 +10,8 @@ import { canvasTex } from './fx'
 import { point } from './plan'
 
 const PI = Math.PI
-const CHARPAI = { x: 3.0, z: 10.25, w: 1.95, d: 0.98, y: 0.43 }
-export const GYM = { x0: -4.7, x1: -1.5, z0: 12.35, z1: 14.75, bar: [-3.65, 2.06, 14.1], bells: [[-2.22, 0.545, 14.42], [-1.94, 0.545, 14.42]], rope: [-2.92, 1.42, 14.02] }
+const CHARPAI = { x: -2.2, z: 13.6, w: 1.95, d: 0.98, y: 0.43 }
+export const GYM = { x0: 10.0, x1: 13.2, z0: 8.6, z1: 11.0, bar: [11.05, 2.06, 10.35], bells: [[12.48, 0.545, 10.67], [12.76, 0.545, 10.67]], rope: [11.78, 1.42, 10.27] }
 
 /** A strung bed: turned and painted legs, four poles, and rope woven across them, tightened at the foot end. */
 export function charpai(M) {
@@ -39,7 +39,7 @@ export function charpai(M) {
   })
   const bed = new THREE.Mesh(sheet(26, 16, (u, v) => V(-0.66 + u * (W + 0.67), y - 0.004 - Math.sin(u * PI) * Math.sin(v * PI) * 0.03, (v - 0.5) * 2 * D)), new THREE.MeshStandardMaterial({ map, roughness: 0.92, side: THREE.DoubleSide }))
   { const a = bed.geometry.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, (i % 27) / 26, Math.floor(i / 27) / 16) }
-  bed.castShadow = bed.receiveShadow = true; g.add(bed); g.position.set(x, 0, z); return g
+  bed.castShadow = bed.receiveShadow = true; g.add(bed); g.position.set(x, 0, z); g.rotation.y = PI; return g
 }
 
 /** What the paved corner has that does not move: the slabs, a bar on two posts, a low rack. */
@@ -49,7 +49,7 @@ export function gym(K) {
   for (const s of [-1, 1]) { K.add(box(0.09, 2.24, 0.09, { r: 0.01, grain: 'y' }), 'wood', wood, { p: [bar[0] + s * 0.68, 1.12, bar[2]] }); K.add(box(0.11, 0.03, 0.11, { r: 0.008 }), 'iron', '#4b4f50', { p: [bar[0] + s * 0.68, 2.25, bar[2]] }); K.add(tube([V(bar[0] + s * 0.68, 0.62, bar[2]), V(bar[0] + s * 0.68, 0.03, bar[2] + 0.42)], 0.03, { seg: 2, rs: 10 }), 'wood', wood) }
   K.add(cyl(0.017, 0.017, 1.36, 20), 'iron', '#5a5f61', { p: bar, r: [0, 0, PI / 2] })
   K.add(cyl(0.008, 0.008, 0.09, 10), 'brass', '#b08a50', { p: [bar[0] + 0.755, 1.44, bar[2] - 0.03], r: [PI / 2, 0, 0] })
-  K.at({ p: [-2.08, 0, 14.42] }, () => {
+  K.at({ p: [12.62, 0, 10.67] }, () => {
     for (const s of [-1, 1]) K.add(box(0.05, 0.5, 0.3, { r: 0.008, grain: 'y' }), 'wood', wood, { p: [s * 0.32, 0.25, 0] })
     for (const y of [0.16, 0.47]) for (const s of [-1, 1]) K.add(box(0.66, 0.03, 0.045, { r: 0.006 }), 'wood', '#a58a63', { p: [0, y, s * 0.062] })
     for (const s of [-1, 1]) K.at({ p: [s * 0.14, 0.235, 0] }, () => bell(K, '#4f7f8a', 1.12))
@@ -93,7 +93,7 @@ export class Yard {
   /** The rope: `auto` hops for you for half a minute. Otherwise every jump is yours, it goes on until you have tripped three times, and it counts. */
   skip(auto = false) {
     const w = this.w; return this.#exercise('skip', async () => {
-      await this.#to(-3.1, 13.25, [-3.1, 1.3, 9]); this.loops.visible = false; this.arc.visible = true; for (const g of this.grips) g.visible = true
+      await this.#to(11.6, 9.5, [11.6, 1.3, 5.25]); this.loops.visible = false; this.arc.visible = true; for (const g of this.grips) g.visible = true
       const R = (this.rope = new Rope(auto)), best = settings.get('best-skip', 0), step = () => w.hooks.sound?.('step', { on: 'slab', gain: 0.55 }); let last = 0; this.best = best; w.emit()
       let done = false
       try {

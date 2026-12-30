@@ -21,7 +21,7 @@ const HOME = ['living', 'hall', 'kitchen', 'garden'], BOWL = [4.96, 0.3], WATER 
 // where they are fed (food stays in the kitchen): where the bowls are, where you stand, and which side they come from
 const FEED = { kitchen: { bowl: BOWL, water: WATER, me: [0, 0.75], side: [0, 1.1] } }
 /** How wide each one's bed is, and its colour. There is a bed for whoever sleeps indoors and no more. */
-const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], SPOT = [[6.68, 1.12], [6.68, 2.42]], SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
+const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], SPOT = [[6.68, 1.12], [6.68, 2.42], [6.68, 1.77]], SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
 /** The rabbit's house on the lawn: where it stands, and where it hops out. */
 const HUTCH = { x: 4.98, z: 1.9, in: [4.96, 1.86], out: [4.24, 1.9], h: 0.075, r: [4.66, 1.42, 5.34, 2.38] }
 /** Round shapes [x,y,z, rx,ry,rz], melted together and skinned by looking outwards from a point inside. */
@@ -84,19 +84,19 @@ function lightAt(scene, at, out) {
 }
 
 export class Pets {
-  constructor(w) { this.w = w; this.water = 0.8; this.fare = null; this.milk = false; this.names = {}; this.looks = Object.fromEntries(PETS.map((k) => [k, fullLook(k)])); this.out = { rabbit: true, puppy: true }; this.many = this.yard = false; this.with = {}; this.all = PETS.map((kind, i) => ({ kind, i, x: 0, z: 0, yaw: i * 2, room: 'living', state: 'nap', t: 4 + i * 5, sit: 0, lie: 1, v: 0, ph: 0, full: 1, look: 0, nod: 0, path: null, T: { id: `pet-${kind}`, target: new THREE.Box3() } })); for (const p of this.all) [p.x, p.z] = toWorld('living', ...this.bed(p)); this.food = 0 }
+  constructor(w) { this.w = w; this.water = 0.8; this.fare = null; this.milk = false; this.names = {}; this.looks = Object.fromEntries(PETS.map((k) => [k, fullLook(k)])); this.out = { rabbit: true, puppy: true }; this.yard = false; this.with = {}; this.all = PETS.map((kind, i) => ({ kind, i, x: 0, z: 0, yaw: i * 2, room: 'living', state: 'nap', t: 4 + i * 5, sit: 0, lie: 1, v: 0, ph: 0, full: 1, look: 0, nod: 0, path: null, T: { id: `pet-${kind}`, target: new THREE.Box3() } })); for (const p of this.all) [p.x, p.z] = toWorld('living', ...this.bed(p)); this.food = 0 }
   /** It lives out of doors, so it takes nobody's place in the house. */
   outside(kind) { return kind === 'rabbit' && this.yard }
   rooms(p) { return this.outside(p.kind) && !this.with[p.kind] ? ['garden'] : HOME }
   /** The middle of its bed: the pen holds two, taken in turn by whoever lives indoors. */
-  bed(p) { return SPOT[Math.max(0, this.all.filter((q) => !this.out[q.kind] && !this.outside(q.kind)).indexOf(p)) % 2] }
+  bed(p) { return SPOT[Math.max(0, this.all.filter((q) => !this.out[q.kind] && !this.outside(q.kind)).indexOf(p)) % 3] }
   #settle() {
     const w = this.w, on = w.opt.pets !== false, key = on ? this.all.filter((p) => !this.out[p.kind]).map((p) => p.i).join() + this.yard : ''; if (key === this.set || !this.beds) return; this.set = key
     for (const p of this.all) { const b = this.beds[p.i], was = b.position.clone(); b.visible = on && !this.out[p.kind] && !this.outside(p.kind); const [x, z] = this.bed(p); b.position.set(x, 0, z); if (p.room === 'living' && p.state === 'nap' && b.visible) { const [a, c] = toLocal('living', p.x, p.z); if (Math.hypot(a - was.x, c - was.z) < 0.25) [p.x, p.z] = toWorld('living', x, z) } }
     w.dirty.add('living'); w.wake()
   }
   /** Out to live in the garden, or back in. */
-  live(on) { this.yard = on; const p = this.all[1]; this.out.rabbit = false; if (!on) this.one('rabbit'); else { p.h = 0; p.path = p.leap = null; if (p.room !== 'garden' && p.room !== this.w.place) { [p.x, p.z] = toWorld('garden', ...HUTCH.out); p.room = 'garden' } p.state = 'sit'; p.t = 1.5 } this.#hutch() }
+  live(on) { this.yard = on; const p = this.all[1]; this.out.rabbit = false; if (on) { p.h = 0; p.path = p.leap = null; if (p.room !== 'garden' && p.room !== this.w.place) { [p.x, p.z] = toWorld('garden', ...HUTCH.out); p.room = 'garden' } p.state = 'sit'; p.t = 1.5 } this.#hutch() }
   /** Boards, a roof with a lip, a round way in and a deep bed of straw. It is only there while someone lives in it. */
   #hutch() {
     const w = this.w, o = w.rooms.garden, on = this.yard && !this.out.rabbit && w.opt.pets !== false; if (!o?.ready) return
@@ -120,8 +120,8 @@ export class Pets {
   }
   name(kind) { return this.names[kind]?.trim() || `the ${kind}` }
   shown(p) { return this.w.opt.pets !== false && !this.out[p.kind] }
-  save() { return { names: this.names, looks: this.looks, out: this.out, with: this.with, many: this.many, yard: this.yard, food: +this.food.toFixed(2), fare: this.fare, water: +this.water.toFixed(2), milk: this.milk }  }
-  restore(s) { if (!s) return; for (const k of PETS) { if (typeof s.names?.[k] === 'string') this.names[k] = s.names[k].slice(0, 20); this.out[k] = Boolean(s.out?.[k]); this.with[k] = Boolean(s.with?.[k]); this.looks[k] = fullLook(k, s.looks?.[k]); this.#remake(k) } this.many = Boolean(s.many); this.yard = Boolean(s.yard); this.one(PETS.find((k) => !this.out[k] && !this.outside(k) && this.names[k]?.trim())); if (this.yard && !this.out.rabbit) { const p = this.all[1]; p.room = 'garden'; [p.x, p.z] = toWorld('garden', ...HUTCH.out) } this.#hutch(); this.food = clamp(Number(s.food) || 0); this.water = clamp(Number(s.water ?? 0.8) || 0); this.milk = /^#[0-9a-f]{6}$/i.test(s.milk) ? s.milk : s.milk === true; this.fare = /^#[0-9a-f]{3,6}$/i.test(s.fare) ? s.fare : null; this.#fill() }
+  save() { return { names: this.names, looks: this.looks, out: this.out, with: this.with, yard: this.yard, food: +this.food.toFixed(2), fare: this.fare, water: +this.water.toFixed(2), milk: this.milk }  }
+  restore(s) { if (!s) return; for (const k of PETS) { if (typeof s.names?.[k] === 'string') this.names[k] = s.names[k].slice(0, 20); this.out[k] = Boolean(s.out?.[k]); this.with[k] = Boolean(s.with?.[k]); this.looks[k] = fullLook(k, s.looks?.[k]); this.#remake(k) } this.yard = Boolean(s.yard); if (this.yard && !this.out.rabbit) { const p = this.all[1]; p.room = 'garden'; [p.x, p.z] = toWorld('garden', ...HUTCH.out) } this.#hutch(); this.food = clamp(Number(s.food) || 0); this.water = clamp(Number(s.water ?? 0.8) || 0); this.milk = /^#[0-9a-f]{6}$/i.test(s.milk) ? s.milk : s.milk === true; this.fare = /^#[0-9a-f]{3,6}$/i.test(s.fare) ? s.fare : null; this.#fill() }
   /** A word from one of them, from where it is. Not more than one every few seconds, whatever happens. */
   say(p, what) {
     const w = this.w, t = performance.now(); if (!this.shown(p) || !p.m || t < (p.hush ?? 0)) return; p.hush = t + 4000; p.chat = 25 + Math.random() * 50
@@ -129,8 +129,8 @@ export class Pets {
   }
   /** Now and then, awake and in the same room, one of them says something; oftener when the bowl has been empty a while. */
   #chat(p, dt) { if (p.state === 'nap' || p.room !== this.w.place || this.w.blind || (p.chat = (p.chat ?? 12) - dt * (p.full < 0.3 ? 1.8 : 1)) > 0) return; this.say(p, p.full < 0.3 ? 'want' : 'any') }
-  /** Company: whoever comes in, the others go. Two at the most, if you like a fuller house. */
-  bring(kind, on = true) { this.out[kind] = !on; if (on) this.one(kind); this.#hutch() }
+  /** Company: as many as you like. */
+  bring(kind, on = true) { this.out[kind] = !on; this.#hutch() }
   /** A new coat, or something to wear. The old one stays until the new one is ready. */
   look(kind, change) { Object.assign(this.looks[kind], change); this.#remake(kind) }
   #rise(room, x, y, z) { return room === 'garden' ? y - this.w.earth(x, z) : y }
@@ -174,7 +174,6 @@ export class Pets {
     const w = this.w; if (p.bye === undefined) { p.bye = performance.now() + 9000; if (p.item?.room === null) this.#drop(p); if (p === this.arms || p === this.game?.p) return false; p.h = 0; p.leap = p.item = null; if (!this.#go(p, toWorld(...(p.room === 'hall' ? ['kitchen', 3.2, 2.4] : ['hall', 1, 1])), 'bye')) p.bye = 0 }
     return p.bye > performance.now() && p.state === 'walk' && w.seen?.some((r) => r.id === p.room)
   }
-  one(kind = PETS.find((k) => !this.out[k] && !this.outside(k))) { if (kind && !this.outside(kind)) for (const k of PETS.filter((k) => k !== kind && !this.out[k] && !this.outside(k)).slice(this.many ? 1 : 0)) this.out[k] = true }
   call(p) { if (p === this.arms || p === this.game?.p || p.leap) return; setTimeout(() => this.say(p, 'come'), 450); if (this.w.seat && (p.by || this.#beside(p))) return; if (p.h > 0.02) return this.#jump(p, p.off, 0, ['come', 0]); this.#come(p) }
   #come(p) { p.item = null; this.#go(p, [this.w.me.x, this.w.me.z], 'come', 0.5 /* in front of your feet, not between them */) || (p.state = 'sit', p.t = 2) }
   /** The bowl they share, on the kitchen floor. */

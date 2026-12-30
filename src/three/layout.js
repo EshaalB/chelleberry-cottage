@@ -21,7 +21,6 @@ export const SHOTS = {
   'see-kitchen': { room: 'kitchen', eye: [4.3, 1.65, 3.2], look: [1.9, 0.85, 0.4], fov: 60 },
   'see-bath': { room: 'bath', eye: [4.7, 1.65, 3.0], look: [1.5, 0.9, 0.6], fov: 62 },
   'see-garden': { room: 'garden', eye: [-1.4, 1.5, 2.6], look: [-2.9, 0.3, 8.6], fov: 58 },
-  home: { room: 'garden', eye: [-1.5, 1.95, 11.6], look: [0.35, 1.75, 0], fov: 50, mid: true },
   alarm: { room: 'living', zone: 'bed', c: [0.4, 0.66, 1.72], r: 0.13, dir: [1, 0.42, 0.14], panel: true },
   window: { room: 'living', c: [3.75, 1.5, -0.15], r: 0.83, dir: [0, 0, 1], fov: 34 },
   desk: { room: 'living', zone: 'desk', c: [5.78, 0.75, 0.42], r: 0.62, dir: [0, 0.55, 0.83], low: 1.15, panel: true, fov: 32, key: [[5.0, 2.3, 1.7], 1.6], up: 1 },
@@ -45,10 +44,10 @@ export const SEATS = {
   table: { room: 'kitchen', top: 0.49, eye: [3.9, 1.13, 4.5], look: [3.97, 0.78, 3.7], chair: 'chair', side: 1 },
   table2: { room: 'kitchen', top: 0.49, eye: [3.9, 1.13, 3.2], look: [3.83, 0.78, 4.0], chair: 'chair2', side: -1 },
   swing: { room: 'garden', top: SWING.seat, eye: [SWING.x, SWING.seat + 0.66, SWING.z + 0.02], look: [-0.6, 0.85, 8] },
-  bench: { room: 'garden', top: 0.46, eye: [-3.52, 1.12, 4.72], look: [-2.9, 0.5, 8.6] },
-  mat: { room: 'garden', eye: [-4.25, 0.86, 13.37], look: [-3.6, 0.5, 8.4], top: 0.053, cross: true },
-  pond: { room: 'garden', eye: [-4.3, 0.36, 10.02], look: [0.4, 0.75, 4.4], foot: -0.92 },
-  charpai: { room: 'garden', top: 0.41, eye: [3.52, 1.02, 10.25], look: [-2.6, 0.75, 8.9], lap: [1, 0.9, 10.25], along: true },
+  bench: { room: 'garden', top: 0.46, eye: [10.7, 1.12, 6.88], look: [11.7, 0.4, 3.4] },
+  mat: { room: 'garden', eye: [10.45, 0.86, 9.62], look: [11.1, 0.5, 4.65], top: 0.053, cross: true },
+  pond: { room: 'garden', eye: [9.05, 0.36, 4.45], look: [13.1, 0.55, 3.3], foot: -0.92 },
+  charpai: { room: 'garden', top: 0.41, eye: [-2.72, 1.02, 13.6], look: [3.4, 0.75, 12.25], lap: [-0.2, 0.9, 13.6], along: true },
 }
 
 export const DESK_DEFAULT = {

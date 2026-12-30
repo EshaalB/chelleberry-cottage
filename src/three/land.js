@@ -6,6 +6,8 @@ import { wx } from './weather'
 import { forest } from './fir'
 import { nature } from './nature'
 import { C, IN, OUT, A, R, HIGH, view } from './valley'
+import { GARDEN } from './garden'
+import { toWorld } from './plan'
 
 const step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 let shape, trees
@@ -13,6 +15,8 @@ function mesh() {
   if (shape) return shape
   const pos = new Float32Array(A * (R + 1) * 3), ix = [], at = (i, j) => j * A + (i % A), h = nature.heights
   for (let j = 0; j <= R; j++) { const r = IN * (OUT / IN) ** (j / R); for (let i = 0; i < A; i++) { const a = (i / A) * 6.283185, q = at(i, j); pos[q * 3] = C[0] + Math.sin(a) * r; pos[q * 3 + 1] = (h[q] / 65535) * (HIGH + 20) - 20; pos[q * 3 + 2] = C[1] + Math.cos(a) * r } }
+  // this land runs on under the garden, 0.7 m down: it dips below the pond, or it lies across it like a lid
+  { const [px, pz, a, b] = GARDEN.pond, [wx0, wz0] = toWorld('garden', px, pz), R0 = Math.max(a, b) * 1.25; for (let q = 0; q < pos.length; q += 3) { const d = Math.hypot(pos[q] - wx0, pos[q + 2] - wz0); if (d < R0 + 0.7) pos[q + 1] -= 2 * (1 - step(R0, R0 + 0.7, d)) } }
   for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) ix.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1))
   shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.BufferAttribute(pos, 3)); shape.setIndex(ix); shape.computeVertexNormals()
   return shape

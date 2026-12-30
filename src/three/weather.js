@@ -11,8 +11,9 @@ export const wx = {
   uDay: { value: new THREE.Vector4(1, 1, 1, 0) }, // what the light outside does to anything green, and how much of its colour is left
   uDap: { value: 0 }, // how strongly the light falls through leaves in the place being drawn: 0 indoors
   uWet: { value: 0 }, // how wet things outdoors are: 0 dry, 1 soaked
-  beds: [{ value: 0 }, { value: 0 }, { value: 0 }], // the soil, which can also be wetted from the can
+  beds: Array.from({ length: 6 }, () => ({ value: 0 })), // the soil, which can also be wetted from the can
   uFall: { value: 0 }, // rain landing right now
+  uIce: { value: 0 }, // how far the pond has frozen over
   uSnow: { value: 0 }, // how much snow lies
   uFlake: { value: 0 }, // snow in the air right now
   uPix: { value: 0.002 }, // how wide one pixel is, a metre away
@@ -27,7 +28,7 @@ export const DRY = { value: 0 }
 
 /** The state behind those numbers. */
 export class Weather {
-  constructor() { this.k = 1; this.push = this.shove = 0; this.wet = this.snow = 0; this.first = true; this.can = [0, 0, 0] }
+  constructor() { this.k = 1; this.push = this.shove = 0; this.wet = this.snow = 0; this.first = true; this.can = [0, 0, 0, 0, 0, 0] }
   /** As it is when you arrive: it has been raining, or snowing, for a while. */
   begin(sky) { this.first = false; this.wet = sky === 'rain' ? 0.9 : 0; this.snow = sky === 'snow' ? 1 : 0 }
   get wind() { return wx.uWind.value.z }

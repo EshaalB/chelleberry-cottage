@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { Space } from './space'
 import { inWay, shoulders, shut } from './ajar'
 import { HOB, TOWEL_HOOK, ROOMS, DOORS, toWorld, toLocal, vector, point, side , worldBox } from './plan'
-import { GARDEN } from './garden'
+import { GARDEN, ICE as FROZEN, pondAt, pondQ } from './garden'
 import { BATH } from './bath'
 import { SINK } from './kitchen'
 import { SETS as HOUSE, stood } from './sets'
@@ -334,8 +334,8 @@ export class Hands {
   }
   /** Into the pond, and it floats back to the edge. */
   #plop(it) {
-    const f = it.fly, w = this.w, [cx, cz, a, b] = GARDEN.pond, t = Math.atan2((f.p.z - cz) / b, (f.p.x - cx) / a); ripple(...toWorld('garden', f.p.x, f.p.z), 1); w.hooks.sound?.('splash')
-    f.p.set(cx + Math.cos(t) * a * 1.4, 0.05, cz + Math.sin(t) * b * 1.4); w.hooks.say?.('It floats back to the edge'); this.#rest(it)
+    const f = it.fly, w = this.w, [cx, cz, a, b] = GARDEN.pond, t = Math.atan2((f.p.z - cz) / b, (f.p.x - cx) / a), [ex, ez] = pondAt(t, 1.4); ripple(...toWorld('garden', f.p.x, f.p.z), 1); w.hooks.sound?.('splash')
+    f.p.set(ex, 0.05, ez); w.hooks.say?.('It floats back to the edge'); this.#rest(it)
   }
   /** It comes to lie on whichever side it was nearest to, the flat ones first, in the nearest clear place. */
   #rest(it, inside, o) {
@@ -765,7 +765,7 @@ export class Hands {
   #closed(room, x, y, z) { return (SHUT[room] ?? []).find((c) => within(c, x, y, z) && !(c[0] === 'shower-door' && this.w.inShower) && !(c[0] && this.w.parts[c[0]]?.k > 0.6)) }
   #never(room, x, y, z) {
     const w = this.w
-    if (room === 'garden') { const [px, pz, a, b] = GARDEN.pond; return ((x - px) / (a * 1.1)) ** 2 + ((z - pz) / (b * 1.1)) ** 2 < 1 }
+    if (room === 'garden') return !FROZEN.on && pondQ(x, z) < 1.1
     if (room === 'bath') return y > 0.1 && y < 0.6 && x > 0.45 && x < 2.4 && z < 1 && w.bathful > 0.02
     if (room === 'kitchen') return (x < 0.62 && z > 1.05 && z < 1.65 && y > 0.88 && y < 1) || (y < 1.3 && y > 0.88 && Math.abs(x - RACK.x) < 0.25 && z < 0.54) // the hob, and the rack: those have places of their own
     if (room === 'living') return x > 1.05 && x < 2.35 && z < 0.65 && y < 0.95 && (w.fireK > 0.02 || z < 0.35)

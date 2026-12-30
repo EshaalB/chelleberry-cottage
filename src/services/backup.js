@@ -126,6 +126,7 @@ function validate(data) {
     for (const d of room.decor) {
       check(Number.isFinite(d.x) && Number.isFinite(d.y) && (Number.isFinite(d.z) || (d.v == null && !d.room)))
       if (d.kind === 'set') check(string(d.preset) && Number.isFinite(d.rot))
+      if (d.color != null) check(typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color))
       if (d.v != null) check(Number.isInteger(d.v) && ['hall','living','bedroom','kitchen','bath','garden','porch'].includes(d.room))
     }
   }

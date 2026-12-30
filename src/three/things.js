@@ -112,17 +112,17 @@ export const THINGS = [
 
 
   // the garden
-  it('garden', 'swing', [0, 1.8], { scene: 'swing', label: 'Sit on the swing', box: [[-0.72, 0.36, 0.86], [0.72, 1.0, 1.38]], go: 1 }),
+  it('garden', 'swing', [0.6, 1.8], { scene: 'swing', label: 'Sit on the swing', box: [[-0.12, 0.36, 0.86], [1.32, 1.0, 1.38]], go: 1 }),
   it('garden', 'garden-light', [-1.6, 1.0], { part: 'garden-light', tone: true, say: ['Turn on the string lights', 'Turn off the string lights'], box: [[-1.72, 1.2, 0.0], [-1.6, 1.34, 0.05]] }),
-  it('garden', 'sow', [1.95, 2.7], { label: 'Choose seeds to plant', box: [[2.16, 0.4, 2.8], [2.6, 0.76, 3.14]] }),
-  it('garden', 'bench', [-3.2, 5.25], { scene: 'bench', label: 'Sit on the bench', box: [[-4.2, 0.1, 4.1], [-3.0, 0.95, 5.0]], go: 1 }),
-  it('garden', 'mat', [-3.5, 13.0], { scene: 'mat', label: 'Sit on the mat', box: [[-4.58, 0, 12.35], [-3.92, 0.08, 14.05]], go: 1 }),
-  it('garden', 'pond', [-1.35, 7.5], { scene: 'pond', label: 'Sit down in the pond', box: [[-5.0, -0.3, 7.3], [-1.6, 0.05, 10.5]], go: 1 }),
-  it('garden', 'charpai', [1.75, 10.25], { scene: 'charpai', label: 'Lie down on the charpai', box: [[2.05, 0.3, 9.78], [3.95, 0.68, 10.72]], go: 1 }),
-  it('garden', 'pullup', [-3.65, 13.3], { run: 'pullup', label: 'Do some pull-ups', box: [[-4.3, 1.98, 14.02], [-3.0, 2.14, 14.18]], go: 1 }),
-  it('garden', 'skip', [-2.92, 13.2], { run: 'skip', label: 'Skip, and time yourself', box: [[-3.06, 0.86, 13.92], [-2.8, 1.48, 14.06]], go: 1 }),
-  it('garden', 'curl', [-2.08, 13.7], { run: 'curl', label: 'Lift the dumbbells', box: [[-2.42, 0.3, 14.26], [-1.74, 0.64, 14.58]], go: 1 }),
-  ...['seed', 'middle', 'far'].map((n, i) => it('garden', `water-${i}`, [2.2, 3.6 + i * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[2.45, 0.1, 3.2 + i * 1.9], [4.1, 0.5, 4.0 + i * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
+  it('garden', 'sow', [-0.45, 3.0], { label: 'Choose seeds to plant', box: [[-1.17, 0.4, 3.43], [-0.73, 0.76, 3.77]] }),
+  it('garden', 'bench', [10.7, 6.4], { scene: 'bench', label: 'Sit on the bench', box: [[10.05, 0.1, 6.7], [11.35, 0.95, 7.3]], go: 1 }),
+  it('garden', 'mat', [11.2, 9.25], { scene: 'mat', label: 'Sit on the mat', box: [[10.12, 0, 8.6], [10.78, 0.08, 10.3]], go: 1 }),
+  it('garden', 'pond', [8.1, 2.2], { scene: 'pond', label: 'Sit down in the pond', when: (w) => !w.iced, box: [[8.6, -0.3, 1.7], [12.8, 0.05, 5.3]], go: 1 }),
+  it('garden', 'charpai', [-0.95, 13.6], { scene: 'charpai', label: 'Lie down on the charpai', box: [[-3.15, 0.3, 13.13], [-1.25, 0.68, 14.07]], go: 1 }),
+  it('garden', 'pullup', [11.05, 9.55], { run: 'pullup', label: 'Do some pull-ups', box: [[10.4, 1.98, 10.27], [11.7, 2.14, 10.43]], go: 1 }),
+  it('garden', 'skip', [11.78, 9.45], { run: 'skip', label: 'Skip, and time yourself', box: [[11.64, 0.86, 10.17], [11.9, 1.48, 10.31]], go: 1 }),
+  it('garden', 'curl', [12.62, 9.95], { run: 'curl', label: 'Lift the dumbbells', box: [[12.28, 0.3, 10.51], [12.96, 0.64, 10.83]], go: 1 }),
+  ...['seed', 'tomato', 'carrot', 'first new', 'second new', 'third new'].map((n, i) => it('garden', `water-${i}`, [i < 3 ? -0.6 : -3.1, 4.2 + (i % 3) * 1.9], { run: `water${i}`, bed: i, label: `Water the ${n} bed`, box: [[i < 3 ? -2.75 : -5.15, 0.1, 3.8 + (i % 3) * 1.9], [i < 3 ? -1.05 : -3.45, 0.5, 4.6 + (i % 3) * 1.9]], when: (w) => w.carry && !w.busyWith('water') })),
 ]
 /** Where "Go to" takes you in each room, and which way you end up facing. */
 export const PLACES = { hall: [[1.02, 2.8], [1.02, 1.3, 0]], living: [[0.2, 3.1], [5.2, 1.4, 3.6]], bath: [[1.9, 2.1], [1.4, 0.7, 0.3]], kitchen: [[3.4, 2.4], [2.6, 1.2, 0.2]], garden: [[0.2, 2.0], [-0.6, 1.0, 8]] }

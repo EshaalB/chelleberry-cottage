@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import './styles/app.css'
+import './styles/craft.css'
 import App from './app/App'
 import { audio } from './services/audio'
 

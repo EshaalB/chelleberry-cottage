@@ -62,6 +62,7 @@ function errorLog() {
       mkdirSync('.claude', { recursive: true })
       writeFileSync(file, '')
       server.ws.on('game:error', (text) => appendFileSync(file, `${new Date().toISOString()} ${String(text).slice(0, 1000)}\n`))
+      server.ws.on('game:title', ({ name, data }) => { if (!/^(day|sunset|night|rain|snow)-(wide|mid|tall)$/.test(name)) return; mkdirSync('src/assets/title', { recursive: true }); writeFileSync(`src/assets/title/${name}.webp`, Buffer.from(data, 'base64')) }) // the start screen's pictures (tools/title.js)
     },
   }
 }

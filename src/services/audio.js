@@ -5,6 +5,7 @@
 import { settings } from './storage'
 import CLIPS from '../assets/snd/clips.json'
 import packUrl from '../assets/snd/clips.mp3'
+import { SOUNDS, TAKES } from './uiSounds'
 import rainUrl from '../assets/snd/rain.mp3'
 import fireUrl from '../assets/snd/fire.mp3'
 import birdsUrl from '../assets/snd/birds.mp3'
@@ -29,7 +30,7 @@ const REC = {
 const STEPS = { wood: ['wood', 0.5], rug: ['carpet', 0.5], tile: ['stone', 0.34], stone: ['stone', 0.42], grass: ['grass', 0.4] }
 
 const VOICES = new Set(['meow', 'mew', 'trill', 'purr', 'bark', 'whine', 'pant', 'sniff', 'thump-foot'])
-const DEFAULTS = { master: 0.65, sfx: 0.6, pets: 0.6, steps: 0.42, rain: 0.45, fire: 0.5, wind: 0.25, clock: 0.22, brown: 0.35, birds: 0.3, crickets: 0.25, muted: false }
+const DEFAULTS = { master: 0.65, sfx: 0.6, pets: 0.6, steps: 0.42, rain: 0.45, fire: 0.5, wind: 0.25, clock: 0.22, brown: 0.35, birds: 0.3, crickets: 0.25, ui: 0.6, muted: false }
 // what they were before everything was made softer: a level still at one of these was never chosen, so it moves with the rest
 const LOUD = { master: 0.7, sfx: 0.8, pets: 0.8, steps: 0.6, rain: 0.6, fire: 0.6, wind: 0.5, clock: 0.35, birds: 0.4, crickets: 0.4 }
 const levels = ({ v, ...was } = {}) => ({ ...DEFAULTS, ...(v === 2 ? was : Object.fromEntries(Object.entries(was).filter(([k, x]) => x !== LOUD[k]))), v: 2 })
@@ -69,6 +70,7 @@ class AudioEngine {
       low.connect(high).connect(even).connect(calm).connect(this.master); this.rooms = {}
       for (const [n, sec, dark] of [['room', 0.42, 2600], ['tiles', 1.1, 5200]]) { const c = this.ctx.createConvolver(), g = this.ctx.createGain(); c.buffer = this.#echo(sec, dark); g.gain.value = 0; calm.connect(c).connect(g).connect(this.master); this.rooms[n] = g }
       for (const n of ['sfx', 'pets', 'steps']) { this.bus[n].disconnect(); this.bus[n].connect(this.desk) }
+      this.bus.ui = this.ctx.createGain(); this.bus.ui.connect(this.master) // the menu's sounds come already balanced, so they pass the desk by
       this.#applyLevels()
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
@@ -87,7 +89,7 @@ class AudioEngine {
     if (!this.ctx) return
     const t = this.ctx.currentTime
     this.master.gain.setTargetAtTime(this.levels.muted ? 0 : this.levels.master, t, 0.08)
-    for (const [n, g] of Object.entries(this.bus)) g.gain.setTargetAtTime(this.levels[n], t, 0.1)
+    for (const [n, g] of Object.entries(this.bus)) g.gain.setTargetAtTime(this.levels[n] * (n === 'ui' ? 1.6 : 1), t, 0.1)
   }
   setLevel(name, value) { this.levels[name] = value; this.#applyLevels(); this.#emit() }
   reset() { this.levels = levels(); this.stopAllAmbient(); this.#applyLevels(); this.#emit() }
@@ -110,6 +112,20 @@ class AudioEngine {
     const list = CLIPS[name]; let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === this.last?.[name]) i = (i + 1) % list.length; (this.last ??= {})[name] = i // never the same one twice running
     const [at, len] = list[i], [slow, top, soft] = TONE[name] ?? PLAINLY, s = this.ctx.createBufferSource(), g = this.ctx.createGain(), f = this.#filter('lowpass', top * (0.9 + Math.random() * 0.25), 0.4), v = gain * soft * (0.88 + Math.random() * 0.24), run = rate * slow * (0.95 + Math.random() * 0.1), t = this.ctx.currentTime + when, end = t + len / run, out_ = Math.min(0.09, (len / run) * 0.45); s.buffer = this.pack; s.playbackRate.value = run; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.setValueAtTime(v, end - out_); g.gain.linearRampToValueAtTime(0, end) // eased in and out: a recording cut off dead is what sounds choppy // no two alike: higher or lower, brighter or duller, nearer or further
     s.connect(f).connect(g).connect(out); s.start(t, this.mark + at, len); s.onended = () => [s, f, g].forEach((n) => n.disconnect())
+  }
+
+  /** A menu sound. Its takes come round in turn, and one asked for again at once is let be. */
+  #ui(name) {
+    const parts = SOUNDS[name], now = performance.now(), said = (this.said ??= {})
+    if (!parts || !this.pack || now - (said[name]?.at ?? -1e3) < (name === 'slide' ? 120 : 70)) return
+    const turn = (said[name]?.turn ?? 0) + 1 + Math.floor(Math.random() * 2), sp = 0.97 + Math.random() * 0.06, t = this.ctx.currentTime + 0.005; said[name] = { at: now, turn }
+    for (const [n, gain, when, speed, top, fade = 0.003, longest] of parts) {
+      const ok = TAKES[n].map((x, j) => [...x, j]).filter((x) => x[0]), [level, skip, j] = ok[turn % ok.length], [at, long] = CLIPS[n][j], s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain()
+      const rate = speed * sp, len = (long - skip) / rate, d = Math.min(len, longest ?? 9), a = t + when
+      f.frequency.value = top; f.Q.value = -3; s.buffer = this.pack; s.playbackRate.value = rate
+      g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(gain * level, a + fade); if (d < len) { g.gain.setValueAtTime(gain * level, a + d - 0.03); g.gain.linearRampToValueAtTime(0, a + d) }
+      s.connect(f).connect(g).connect(this.bus.ui); s.start(a, at + skip, d * rate); s.onended = () => [s, f, g].forEach((x) => x.disconnect())
+    }
   }
 
   /* ---------- building blocks ---------- */
@@ -292,6 +308,7 @@ class AudioEngine {
   /* ---------- one at a time ---------- */
   play(name, o = {}) {
     if (this.levels.muted || !(name === 'tick' || name === 'step' ? this.ctx : this.ensure()) || document.hidden) return
+    if (name.startsWith('ui-')) return this.#ui(name.slice(3))
     this.heard = performance.now()
     const ctx = this.ctx, bus = this.bus[name === 'step' ? 'steps' : name === 'tick' ? 'clock' : VOICES.has(name) ? 'pets' : 'sfx'], g = ctx.createGain()
     let out = g, end = g

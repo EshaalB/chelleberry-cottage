@@ -17,7 +17,7 @@ function material(map, size, far) { // far: the uniforms of the sky, for the air
       .replace('#include <project_vertex>', `vec4 mvPosition = instanceMatrix * vec4(transformed, 1.); ${far ? `{ vec3 b = instanceMatrix[3].xyz, to = cameraPosition - (modelMatrix * vec4(b, 1.)).xyz, side = normalize(vec3(to.z, 0., -to.x)) * (fract(b.x * 3.7) < .5 ? 1. : -1.); mvPosition.xyz = b + side * position.x * length(instanceMatrix[0].xyz) + vec3(0., position.y * length(instanceMatrix[1].xyz), 0.); vR = (viewMatrix * vec4(side, 0.)).xyz; vU = viewMatrix[1].xyz; }` : 'vR = vU = vec3(0.);'} { float g = gustAt(instanceMatrix[3].xz * .4), t = position.y * position.y; mvPosition.xz += uWind.xy * uWind.z * t * (.1 + .32 * g); ${far ? '' : 'mvPosition.y += sin(uGust.z * 1.3 + position.x * 40. + position.z * 31.) * uWind.z * .05 * length(position.xz) * 4.;'} }
 vFrom = mvPosition.xyz; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`).replace('#include <color_vertex>', '#ifdef USE_INSTANCING_COLOR\n vColor = instanceColor;\n#endif')
     s.fragmentShader = (far ? AIR : '') + 'uniform sampler2D uArt; uniform vec4 uDay; uniform float uSnow; varying vec2 vQ; varying float vIn; varying vec3 vFrom, vR, vU;\n' + s.fragmentShader
-      .replace('#include <opaque_fragment>', far ? 'outgoingLight = air(outgoingLight, vFrom - cameraPosition, vFrom.y);\n#include <opaque_fragment>' : '#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', far ? 'outgoingLight = air(outgoingLight, (vFrom - cameraPosition) * 1.75, vFrom.y);\n#include <opaque_fragment>' : '#include <opaque_fragment>')
       .replace('#include <map_fragment>', `vec4 sp = texture2D(uArt, vQ); { vec2 q = fwidth(vQ) * vec2(${size}); diffuseColor.a = sp.g * (1. + ${far ? '.1' : '.09'} * max(0., log2(max(q.x, q.y)))); }
 vec3 nn = ${far ? 'vec3(0.); { float x = sp.b * 2. - 1.; vec3 f = cross(vR, vU); f *= sign(dot(f, vViewPosition)); nn = normalize(vR * x + vU * .42 + f * sqrt(max(0., 1. - x * x))); sp.b = 0.; }' : 'normalize(vNormal);'}`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = nn, nonPerturbedNormal = normal;')
@@ -42,13 +42,14 @@ reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.15, 1.4, 1.6) * uDay
 const deep = new THREE.Color('#4a6148'), pale = new THREE.Color('#7f8f66'), blue = new THREE.Color('#56725f')
 const plant = (geo, mat, list) => {
   const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), c = new THREE.Color()
-  list.forEach(([x, y, z, h, turn, t], i) => { const w = h * (0.82 + t * 0.4); o.position.set(x, y, z); o.rotation.set(0, turn, 0); o.scale.set(w, h, w); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.copy(deep).lerp(pale, t * t).lerp(blue, (turn * 7) % 1 * 0.5)) })
+  list.forEach(([x, y, z, h, turn, t], i) => { const own = (turn * 13.7) % 1, w = h * (0.82 + t * 0.4) * (0.8 + own * 0.42); o.position.set(x, y, z); o.rotation.set((own - 0.5) * 0.09, turn, ((own * 7) % 1 - 0.5) * 0.09); // slim ones and broad ones, none quite upright
+     o.scale.set(w, h, w); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.copy(deep).lerp(pale, t * t).lerp(blue, (turn * 7) % 1 * 0.5)) })
   m.computeBoundingSphere(); m.userData.air = true; return m
 }
 /** list: [x, y, z, height, turn, tone 0..1] for each tree. */
 export function firs(M, list, tier = 2, pine = false) {
-  const g = new THREE.Group(), mat = material(nature[pine ? 'pine' : 'bough'], '512., 256.'), half = [[], []]; mat.vertexColors = true; list.forEach((t, i) => half[i % 2].push(t))
-  half.forEach((l, i) => l.length && g.add(plant((pine ? tall : shape)(9 + i * 4, tier), mat, l))); g.userData.air = true
+  const g = new THREE.Group(), mat = material(nature[pine ? 'pine' : 'bough'], '512., 256.'), kinds = [[], [], []]; mat.vertexColors = true; list.forEach((t, i) => kinds[i % 3].push(t))
+  kinds.forEach((l, i) => l.length && g.add(plant((pine ? tall : shape)(9 + i * 4, tier), mat, l))); g.userData.air = true
   return g
 }
 /** The same for hundreds a long way off. */

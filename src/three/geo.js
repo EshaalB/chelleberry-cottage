@@ -30,17 +30,16 @@ export const detail = { k: 1 }
 const cut = (n, min) => (detail.k === 1 ? n : Math.max(Math.min(n, min), Math.round(n * detail.k)))
 
 /* small CPU noise for shaping cloth and organic forms */
-const hash = (x, y, z) => {
-  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
-  return s - Math.floor(s)
-}
+const part = (k) => { const s = Math.sin(k) * 43758.5453; return s - Math.floor(s) }
 export function noise(x, y = 0, z = 0) {
   const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z)
   let fx = x - ix, fy = y - iy, fz = z - iz
   fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz)
-  const l = (a, b, t) => a + (b - a) * t
-  const c = (a, b, d) => hash(ix + a, iy + b, iz + d)
-  return l(l(l(c(0, 0, 0), c(1, 0, 0), fx), l(c(0, 1, 0), c(1, 1, 0), fx), fy), l(l(c(0, 0, 1), c(1, 0, 1), fx), l(c(0, 1, 1), c(1, 1, 1), fx), fy), fz) * 2 - 1
+  // written out in full: this runs millions of times while the house is built
+  const x0 = ix * 127.1, x1 = (ix + 1) * 127.1, y0 = iy * 311.7, y1 = (iy + 1) * 311.7, z0 = iz * 74.7, z1 = (iz + 1) * 74.7
+  const a = part(x0 + y0 + z0), b = part(x1 + y0 + z0), c = part(x0 + y1 + z0), d = part(x1 + y1 + z0), e = part(x0 + y0 + z1), f = part(x1 + y0 + z1), g = part(x0 + y1 + z1), h = part(x1 + y1 + z1)
+  const p = a + (b - a) * fx, q = c + (d - c) * fx, r = e + (f - e) * fx, s = g + (h - g) * fx, u = p + (q - p) * fy, v = r + (s - r) * fy
+  return (u + (v - u) * fz) * 2 - 1
 }
 export const fbm = (x, y, z = 0, o = 4) => {
   let a = 0.5, s = 0
@@ -57,20 +56,13 @@ export function boxUV(g, grain = 'x') {
   const p = g.attributes.position
   const uv = new Float32Array(p.count * 2)
   const ou = uvr(4), ov = uvr(4)
-  const a = V(), b = V(), c = V(), n = V()
-  const gi = { x: 0, y: 1, z: 2 }[grain]
+  const gi = { x: 0, y: 1, z: 2 }[grain], q = p.array // no helpers in here: every triangle in the house comes through
   for (let i = 0; i < p.count; i += 3) {
-    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2)
-    n.copy(b).sub(a).cross(c.clone().sub(a))
-    const ax = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)]
-    const d = ax.indexOf(Math.max(...ax))
-    let [u, v] = [0, 1, 2].filter((k) => k !== d)
-    if (v === gi) [u, v] = [v, u]
-    ;[a, b, c].forEach((q, k) => {
-      const e = [q.x, q.y, q.z]
-      uv[(i + k) * 2] = e[u] + ou
-      uv[(i + k) * 2 + 1] = e[v] + ov + d * 0.37
-    })
+    const o = i * 3, ax = q[o], ay = q[o + 1], az = q[o + 2], bx = q[o + 3] - ax, by = q[o + 4] - ay, bz = q[o + 5] - az, cx = q[o + 6] - ax, cy = q[o + 7] - ay, cz = q[o + 8] - az
+    const nx = Math.abs(by * cz - bz * cy), ny = Math.abs(bz * cx - bx * cz), nz = Math.abs(bx * cy - by * cx)
+    const d = nx >= ny && nx >= nz ? 0 : ny >= nz ? 1 : 2
+    let u = d === 0 ? 1 : 0, v = d === 2 ? 1 : 2; if (v === gi) { const t = u; u = v; v = t }
+    for (let k = 0; k < 3; k++) { uv[(i + k) * 2] = q[o + k * 3 + u] + ou; uv[(i + k) * 2 + 1] = q[o + k * 3 + v] + ov + d * 0.37 }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
   return g
@@ -310,8 +302,9 @@ export class Kit {
   add(g, mat, color = '#fff', t) {
     if (t) g = xf(g, t)
     let bin = mat
+    const dye = this.M.dye; if (dye && color === dye[0]) color = '@' + dye[1] // a piece in a colour of its own, see dyed()
     if (typeof color === 'string' && color[0] === '@') {
-      const [name, k = 1] = color.slice(1).split('*')
+      let [name, k = 1] = color.slice(1).split('*'); if (dye && '@' + name === dye[0]) name = dye[1]
       bin = `${mat}@${name}`
       color = new THREE.Color().setScalar(Number(k))
     }

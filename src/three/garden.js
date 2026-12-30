@@ -14,24 +14,77 @@ import { rock, pebbles, strew } from './rock'
 import { ROOMS, WINDOWS, DOORS, BOULDERS, POSTS, PORCH, SWING, toLocal, toWorld } from './plan'
 import { gym, GYM } from './yard'
 
-export const GARDEN = { x0: -6, x1: 6, z1: 16, pond: [-3.3, 8.9, 1.9, 1.75], bench: [-3.6, 4.6], beds: [[3.3, 3.6], [3.3, 5.5], [3.3, 7.4]], tree: [1.1, 8.6], mango: [4.25, 11.9] }
+export const GARDEN = { x0: -6, x1: 14.6, z1: 19, pond: [10.7, 3.5, 2.4, 2.1], bench: [10.7, 7.0], beds: [[-1.9, 4.2], [-1.9, 6.1], [-1.9, 8.0], [-4.3, 4.2], [-4.3, 6.1], [-4.3, 8.0]], tree: [-4.5, 17.2], mango: [-4.1, 13.8] }
 /** How high the soil lies in a raised bed. Whatever stands in it asks here, so nothing hangs over a dip. */
 export const soilAt = (x, z, [bx, bz]) => { const a = (x - bx + 0.8) / 1.6, v = (z - bz) / 0.85 + 0.5; return 0.235 + fbm(a * 8, v * 6, bz, 3) * 0.05 + Math.abs(noise(a * 34, v * 19, bz)) * 0.018 }
 const hill = (x, z) => fbm(x * 0.25, z * 0.25, 3, 2) * 0.1 * Math.min(1, Math.max(0, (z - 2.4) / 1.5))
-const inPond = (x, z, k = 1) => ((x - GARDEN.pond[0]) / (GARDEN.pond[2] * k)) ** 2 + ((z - GARDEN.pond[1]) / (GARDEN.pond[3] * k)) ** 2 < 1
+/** The pond's outline: how far the bank stands out at each angle round it. One for your feet, the water, the stone and the grass. 1 at the fall. */
+const wob = (a) => 1 + 0.07 * Math.sin(2 * a) + 0.055 * Math.sin(3 * a) + 0.03 * Math.sin(5 * a)
+/** How far out from the middle of the pond, 1 at the water's edge. */
+export const pondQ = (x, z) => { const u = (x - GARDEN.pond[0]) / GARDEN.pond[2], v = (z - GARDEN.pond[1]) / GARDEN.pond[3]; return Math.hypot(u, v) / wob(Math.atan2(v, u)) }
+/** The point at angle a, q of the way out. */
+export const pondAt = (a, q) => { const k = q * wob(a); return [GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * k, GARDEN.pond[1] + Math.sin(a) * GARDEN.pond[3] * k] }
+const inPond = (x, z, k = 1) => pondQ(x, z) < k
+/** A round thing laid flat, pulled out to the pond's outline. */
+const shaped = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = wob(Math.atan2(p.getZ(i), p.getX(i))); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k) } g.computeBoundingSphere(); return g }
 /** The lie of the land. Under the pond it drops away, out of sight below the stone. */
 export const ground = (x, z) => hill(x, z) - (inPond(x, z, 1.02) ? 1.9 : 0)
 /** The water's surface; the ledge you can sit on; the bottom; and where your feet hang while you swim, with your chin just clear. */
 export const POND = { top: -0.055, ledge: -0.46, floor: -1.7, swim: -1.41 }
-/** What is under your feet: grass, the ledge in the pond, or nothing but water. */
-export const footing = (x, z) => (inPond(x, z, 0.72) ? POND.swim : inPond(x, z, 0.98) ? POND.ledge : hill(x, z))
-export const wetAt = (x, z) => inPond(x, z, 0.98)
+/** Snow freezes the pond over: you walk on it, and things come to lie on it. */
+export const ICE = { on: false }
+/** What is under your feet: grass, the ice, the ledge in the pond, or nothing but water. */
+export const footing = (x, z) => { const q = pondQ(x, z); return ICE.on && q < 0.98 ? POND.top + 0.004 : q < 0.72 ? POND.swim : q < 0.89 ? POND.ledge : q < 0.98 ? POND.ledge + (q - 0.89) / 0.09 * (-0.1 - POND.ledge) : hill(x, z) }
+export const wetAt = (x, z) => !ICE.on && inPond(x, z, 0.98)
 /** Where there is something to brush through: tall grass, flowers, the hedge, the tomatoes. */
-export const thick = (x, z) => Math.abs(x) > 4.75 || z > GARDEN.z1 - 1.4 || (inPond(x, z, 1.36) && !inPond(x, z, 1.12) && z > GARDEN.pond[1] - 0.4) || (z > 4.9 && z < 6.1 && x > 2 && x < 4.6)
+export const thick = (x, z) => x < -4.75 || x > GARDEN.x1 - 1.25 || z > GARDEN.z1 - 1.4 || (inPond(x, z, 1.36) && !inPond(x, z, 1.12) && z > GARDEN.pond[1] - 0.4) || (z > 5.5 && z < 6.7 && x > -3 && x < -0.8)
 export const tips = (mango) => (mango ? HIGH : TIPS).map(([p]) => p)
 /** The stepping stones: [number, z, x, how big]. */
-const STEPS = Array.from({ length: 20 }, (_, i) => { const q = rng(i + 5), z = 2.7 + i * 0.6 + q(-0.04, 0.04); return [i, z, 0.3 + Math.sin(z * 0.55) * 0.55 + q(-0.06, 0.06), q(0.84, 1.12)] })
+const STEPS = Array.from({ length: 26 }, (_, i) => { const q = rng(i + 5), z = 2.7 + i * 0.6 + q(-0.04, 0.04); return [i, z, 0.3 + Math.sin(z * 0.55) * 0.55 + q(-0.06, 0.06), q(0.84, 1.12)] })
 export const pathX = (z) => 0.3 + Math.sin(z * 0.55) * 0.55
+/** The stepping stones from the end of the porch to the pond. */
+const SPUR = [[5.95, 1.45], [6.6, 1.9], [7.2, 2.4], [7.7, 3.0]]
+/** The rocks of the fall, measured from the middle of the pond: x, y, z, half sizes, and whether it is a flat one. */
+const FENCES = [[-5.55, 3.2, -1.0, 3.2], [-5.55, 3.2, -5.55, 9.0], [-5.55, 9.0, -1.0, 9.0], /* the field */ [5, 13.8, 6.4, 13.8], [7.6, 13.8, 13.6, 13.8], [13.6, 13.8, 13.6, 17.6], [5, 17.6, 13.6, 17.6], [5, 13.8, 5, 17.6]]
+const BASIN = [[1.1, 0.035], [1.04, 0.03], [1.0, -0.08], [0.97, -0.2], [0.93, -0.34], [0.89, -0.45], [0.77, -0.47], [0.72, -0.56], [0.62, -1.05], [0.48, -1.5], [0.3, -1.68], [0, -1.705]]
+const FALL = [[3.05, 0.1, 0, 0.55, 0.45, 0.65], [2.8, 0.05, -0.85, 0.42, 0.3, 0.4], [2.8, 0.05, 0.85, 0.44, 0.34, 0.4], [3.0, 0.55, -0.42, 0.4, 0.32, 0.42], [3.0, 0.52, 0.45, 0.38, 0.3, 0.42], [3.3, 0.6, 0, 0.42, 0.4, 0.55], [3.1, 0.84, -0.52, 0.26, 0.24, 0.3], [3.1, 0.79, 0.52, 0.3, 0.22, 0.3], [2.7, 0.86, 0, 0.45, 0.1, 0.42, 1]]
+/** Water off the lip and the white where it lands. Lit like anything else, so it is dim at night. */
+export function waterfall() {
+  const [px, pz] = GARDEN.pond, top = 0.95, x0 = px + 2.32, g = new THREE.Group()
+  const falling = (foam) => {
+    const m = new THREE.MeshStandardMaterial({ color: '#dcedee', roughness: 0.25, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uTime = time; s.uniforms.uIce = wx.uIce
+      s.vertexShader = 'varying vec2 vF;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = uv;')
+      s.fragmentShader = 'uniform float uTime, uIce; varying vec2 vF;\nfloat fh(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 4375.5); }\nfloat fn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fh(i), fh(i + vec2(1, 0)), f.x), mix(fh(i + vec2(0, 1)), fh(i + 1.), f.x), f.y); }\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (foam
+        ? 'float d = length(vF - .5) * 2.; float n = fn(vF * 14. + vec2(sin(uTime * (1. - uIce) * 2.), uTime * (1. - uIce) * 1.7)); diffuseColor.a = smoothstep(1., .15, d) * smoothstep(.35, .85, n) * .9 * (1. - uIce);'
+        : 'float n = fn(vec2(vF.x * 22., vF.y * 3. - uTime * (1. - uIce) * 3.2)) * .65 + fn(vec2(vF.x * 47., vF.y * 7. - uTime * (1. - uIce) * 4.6)) * .35; float edge = smoothstep(0., .12, vF.x) * smoothstep(1., .88, vF.x); diffuseColor.a = mix(.28 + .68 * smoothstep(.42, .75, n), .9, uIce) * edge; float icicle = fn(vec2(vF.x * 34., vF.y * 1.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .7, .86) * (.55 + .75 * icicle), uIce); diffuseColor.a *= 1. - uIce * step(.45 + .5 * (1. - vF.y), fn(vec2(vF.x * 19., 3.)));'))
+    }
+    m.customProgramCacheKey = () => 'fall' + foam
+    return m
+  }
+  // three streams off the one lip, each its own width and throw
+  for (const [off, wide, out, spread] of [[-0.15, 0.17, 0.27, 0.5], [0.04, 0.22, 0.34, 0.3], [0.19, 0.09, 0.2, 0.7]]) {
+    const s = sheet(8, 24, (u, v) => V(x0 - out * v, top - (top - POND.top) * v * v, pz + off + (u - 0.5) * wide * (1 + spread * v) + Math.sin(v * 9 + off * 40) * 0.012 * v))
+    const uv = s.attributes.uv; let U = 0, V1 = 0; for (let i = 0; i < uv.count; i++) { U = Math.max(U, uv.getX(i)); V1 = Math.max(V1, uv.getY(i)) }
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / U * wide * 2 + off, uv.getY(i) / V1 + off) // from its own corners: the lower levels cut the sheet into fewer
+    g.add(new THREE.Mesh(s, falling(false)))
+  }
+  { const n = lite.on ? 36 : 90, m = new THREE.MeshStandardMaterial({ color: '#e8f4f5', roughness: 0.15, transparent: true, opacity: 0.8, depthWrite: false })
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uTime = time; s.uniforms.uIce = wx.uIce
+      s.vertexShader = 'uniform float uTime, uIce;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float id = float(gl_InstanceID), h1 = fract(sin(id * 12.9898) * 43758.5453), h2 = fract(sin(id * 78.233) * 43758.5453), h3 = fract(sin(id * 39.425) * 43758.5453);
+        float life = .34 + h3 * .3, t = mod(uTime + h1 * 7., life), ang = h2 * 6.2832, out_ = .15 + h1 * .5, up = 4.9 * life; // back in the water as its time ends
+        transformed *= (.5 + h3) * (1. - step(.01, uIce)); transformed += vec3(cos(ang) * out_ * t, up * t - 4.9 * t * t, sin(ang) * out_ * t + (h2 - .5) * .35);`)
+    }
+    m.customProgramCacheKey = () => 'drops'
+    const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.009, 5, 4), m, n), one = new THREE.Matrix4(); for (let i = 0; i < n; i++) drops.setMatrixAt(i, one)
+    drops.position.set(x0 - 0.3, POND.top, pz); drops.frustumCulled = false; g.add(drops) }
+  const foam = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32).rotateX(-Math.PI / 2), falling(true)); foam.position.set(x0 - 0.33, POND.top + 0.012, pz); foam.scale.set(0.8, 1, 1.15); g.add(foam)
+  g.traverse((o) => { if (o.isMesh) o.userData.moves = true })
+  return g
+}
 
 /** A slatted bench, facing +z, its middle at the origin. */
 function slatBench(K, c = '#8f7d62') {
@@ -90,17 +143,27 @@ function veranda(K) {
   K.add(sheet(440, 1, (u, v) => { const x = M + (u - 0.5) * 2 * X, z = z0 + v * (z1 - z0); return V(x, y(z) + 0.05 + Math.sin(x * 78) * 0.011, z) }, { lu: 9, lv: 2.7 }), 'iron', '#7d8076')
   const g = new THREE.PlaneGeometry(2 * X, L), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * L, u.getX(i) * 2 * X)
   K.add(g, 'pine', '#caa384', { p: [M, y(z1 / 2) + 0.03, z1 / 2], r: [Math.PI / 2 + sl, 0, 0] })
-  for (const x of [-4.8, -4, -3.2, -2.325, -1.45, -0.72, 0.72, 1.45, 2.54, 3.62]) K.add(box(0.07, 0.11, L - 0.1, { r: 0.006, grain: 'z' }), 'wood', FRAME, { p: [x, y(z1 / 2) - 0.03, z1 / 2], r: [sl, 0, 0] })
+  for (const x of [-5.55, -4.8, -4, -3.2, -2.325, -1.45, -0.72, 0.72, 1.45, 2.54, 3.62, 4.55, 5.48]) K.add(box(0.07, 0.11, L - 0.1, { r: 0.006, grain: 'z' }), 'wood', FRAME, { p: [x, y(z1 / 2) - 0.03, z1 / 2], r: [sl, 0, 0] })
   K.add(box(2 * X, 0.15, 0.1, { r: 0.008 }), 'wood', FRAME, { p: [M, y(2.2) - 0.15, 2.2] }); K.add(box(2 * X + 0.04, 0.17, 0.035, { r: 0.005 }), 'wood', '#a87240', { p: [M, y(z1) + 0.0, z1 + 0.01] })
   for (const x of POSTS) {
     K.add(box(0.13, 2.48, 0.13, { r: 0.01, grain: 'y' }), 'wood', FRAME, { p: [x, 1.24, 2.2] }).add(box(0.2, 0.09, 0.2, { r: 0.012 }), 'slab', '#a9a69c', { p: [x, 0.05, 2.2] })
     for (const s of [-1, 1]) if (Math.abs(x + s * 0.4 - M) < X) K.add(box(0.06, 0.5, 0.06, { r: 0.006, grain: 'y' }), 'wood', FRAME, { p: [x + s * 0.19, 2.25, 2.2], r: [0, 0, -s * 0.8] })
   }
   K.add(box(2.9, 0.13, 0.1, { r: 0.008 }), 'wood', FRAME, { p: [0, y(SWING.z) - 0.12, SWING.z] }) // what the swing hangs from
-  for (const [a, b] of [[-4.8, -3.2], [1.45, 3.62]]) { const w = b - a, n = Math.round(w / 0.13), at = (a + b) / 2
+  for (const [a, b] of [[-5.55, -3.5], [1.45, 3.5], [3.5, 5.5]]) { const w = b - a, n = Math.round(w / 0.13), at = (a + b) / 2
     K.add(box(w, 0.045, 0.1, { r: 0.012 }), 'wood', '#b98a5a', { p: [at, 0.92, 2.2] }).add(box(w, 0.05, 0.05, { r: 0.006 }), 'wood', '#a87c50', { p: [at, 0.14, 2.2] })
     for (let i = 1; i < n; i++) K.add(box(0.034, 0.74, 0.026, { r: 0.005, seg: 1, grain: 'y' }), 'wood', '#a87c50', { p: [a + (w * i) / n, 0.53, 2.2] }) }
   for (let i = 0; i < 90; i++) { const x = M + r(-X, X), l = r(0.05, 0.14); K.add(tube([[x, y(z1) + 0.1, z1 - 0.05], [x + r(-0.03, 0.03), y(z1) + 0.095, z1 + 0.04], [x + r(-0.05, 0.05), y(z1) + 0.09 - l, z1 + 0.05]], 0.0016, { seg: 5, rs: 3 }), 'wood', i % 3 ? '#a5713f' : '#7c5634') }
+}
+/** An open tool shed against the stone wall: two shelves, a bay for the broom, and the hose on its far side. */
+function shed(K) {
+  const wood = '#8b7a60', x = 5.25, z0 = 2.75, z1 = 3.95, m = (z0 + z1) / 2
+  K.add(box(0.64, 0.05, z1 - z0, { r: 0.006 }), 'wood', '#7d684c', { p: [x, 0.035, m] })
+  K.add(box(0.03, 1.75, z1 - z0, { r: 0.004, grain: 'y' }), 'wood', wood, { p: [x + 0.31, 0.9, m] })
+  for (const z of [z0 + 0.015, z1 - 0.015]) K.add(box(0.62, 1.75, 0.03, { r: 0.004, grain: 'y' }), 'wood', wood, { p: [x, 0.9, z] })
+  K.add(box(0.6, 1.7, 0.024, { r: 0.004, grain: 'y' }), 'wood', wood, { p: [x, 0.9, 3.64] })
+  for (const y of [0.64, 1.15]) K.add(box(0.56, 0.028, 0.86, { r: 0.004 }), 'wood', '#9a8262', { p: [x + 0.01, y, 3.2] })
+  K.add(box(0.86, 0.05, z1 - z0 + 0.2, { r: 0.008 }), 'slab', '#6d6a66', { p: [x - 0.04, 1.84, m], r: [0, 0, 0.14] })
 }
 /** The hill on the east side, held up by a wall laid without mortar, with a green railing along the top. */
 function* terrace(K) {
@@ -115,21 +178,37 @@ function* terrace(K) {
 /** It stops for breath after every stone (yield), so the picture never freezes while it is made. */
 export function* gardenSet(K) {
   const { x0, x1, z1, pond, bench, beds, tree } = GARDEN, r = rng(31)
+  // low post-and-rail: round the farm, and the field kept for animals. Low enough to see over.
+  for (const [ax, az, bx, bz] of FENCES) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 1.1), ry = -Math.atan2(bz - az, bx - ax)
+    for (let i = 0; i <= n; i++) K.add(box(0.07, 0.62, 0.07, { r: 0.01, grain: 'y' }), 'wood', '#7d684c', { p: [ax + (bx - ax) * i / n, 0.31, az + (bz - az) * i / n] })
+    for (const y of [0.27, 0.5]) K.add(box(L, 0.055, 0.03, { r: 0.006 }), 'wood', '#9a8262', { p: [(ax + bx) / 2, y, (az + bz) / 2], r: [0, ry, 0] })
+  }
+  // the post the hose hangs on, by the beds
+  K.add(box(0.09, 1.1, 0.09, { r: 0.012, grain: 'y' }), 'wood', '#8b7a60', { p: [-0.6, 0.55, 5.06] })
   const W = x1 - x0
   // boulders the ground has half swallowed, where the garden runs out into the wood
   for (const [i, [x, z, s]] of BOULDERS.entries()) { K.add(rock(i + 400, { size: [s, s * 0.72, s * 0.8], n: 18, moss: 0.9, lichen: 0.8, sunk: 0.1 }), 'stone', '#efe9dc', { p: [x, hill(x, z) + s * 0.2, z], r: [0.1, i * 2.1, -0.08] }); yield }
-  K.add(sheet(90, 90, (u, v) => { const x = x0 - 1 + u * (W + 2), z = v * (z1 + 1); return V(x, ground(x, z) - 0.012, z) }, { lu: W + 2, lv: z1 + 1 }), 'turf', lite.on ? '#56603f' : '#3f4a2c')
+  K.add(sheet(90, 90, (u, v) => {
+    const x = x0 - 1 + u * (W + 2), z = v * (z1 + 1); if (!inPond(x, z, 1.1)) return V(x, ground(x, z) - 0.012, z)
+    // round the pond it goes down behind the pool's lining: the ground used to be the wall, and showed as jagged strips
+    const [px, pz] = GARDEN.pond, d = pondQ(x, z), k = d > 0.8 ? 1.1 / d : 1
+    return V(px + (x - px) * k, hill(x, z) - (d > 0.8 ? 0.012 : 1.9), pz + (z - pz) * k) /* up to the rim: dropped there, it showed as a trench */
+  }, { lu: W + 2, lv: z1 + 1 }), 'turf', lite.on ? '#66713f' : '#59673a')
+  { const [px, pz, rx, rz] = GARDEN.pond, wall = shaped(new THREE.CylinderGeometry(1, 1, 1.9, 72, 1, true)).scale(rx * 1.05, 1, rz * 1.05); wall.index.array.reverse(); wall.computeVertexNormals() // the pool's lining, seen from inside
+    K.add(wall, 'slab', '#6b7568', { p: [px, -0.99, pz] }) }
   // the porch floor: boards laid along the house, butted where two meet
   { const { x0: a, x1: b, z1: d } = PORCH, n = 17, w = d / n; for (let i = 0; i < n; i++) { const m = a + (b - a) * (i % 2 ? 0.36 : 0.61); for (const [p, q] of [[a, m], [m, b]]) K.add(box(q - p - 0.006, 0.03, w - 0.008, { r: 0.004, seg: 1 }), 'wood', new THREE.Color('#b58a5c').multiplyScalar(r(0.84, 1.08)), { p: [(p + q) / 2, -0.001, (i + 0.5) * w] }) }
     K.add(box(b - a + 0.04, 0.16, 0.04, { r: 0.006 }), 'wood', '#8d6b47', { p: [(a + b) / 2, -0.07, d + 0.02] }); for (const x of [a, b]) K.add(box(0.04, 0.16, d, { r: 0.006 }), 'wood', '#8d6b47', { p: [x, -0.07, d / 2] }) }
   K.add(box(0.78, 0.018, 0.46, { r: 0.006 }), 'rug', '#8a6f4c', { p: [-2.5, 0.023, 0.42] })
   // a mat in the corner where the bar and the weights are, rolled out towards the pond
-  K.at({ p: [-4.25, 0.032, 13.2] }, () => { K.add(box(0.66, 0.012, 1.7, { r: 0.005 }), 'linen', '#d98a5a', { p: [0, 0.006, 0] }); for (const s of [-1, 1]) K.add(box(0.6, 0.0015, 0.014, { r: 0.0005 }), 'linen', '#fbe9cf', { p: [0, 0.0125, s * 0.79] }) })
+  K.at({ p: [10.45, 0.032, 9.45] }, () => { K.add(box(0.66, 0.012, 1.7, { r: 0.005 }), 'linen', '#d98a5a', { p: [0, 0.006, 0] }); for (const s of [-1, 1]) K.add(box(0.6, 0.0015, 0.014, { r: 0.0005 }), 'linen', '#fbe9cf', { p: [0, 0.0125, s * 0.79] }) })
   // stepping stones, each let into a strip of trodden earth
-  K.add(sheet(26, 390, (a, b) => { const z = 2.46 + b * 11.96, s = a * 2 - 1, x = pathX(z) + s * 0.44, e = Math.abs(s) + noise(x * 6, z * 6, 3) * 0.4 + noise(x * 17, z * 17, 5) * 0.15; return V(x, ground(x, z) + 0.004 - Math.max(0, e - 0.45) * 0.05 + fbm(x * 13, z * 13, 1, 3) * 0.016, z) }, { lu: 0.88, lv: 12.1 }), 'stone', '#5f5038')
+  K.add(sheet(26, 500, (a, b) => { const z = 2.46 + b * 15.5, s = a * 2 - 1, x = pathX(z) + s * 0.44, e = Math.abs(s) + noise(x * 6, z * 6, 3) * 0.4 + noise(x * 17, z * 17, 5) * 0.15; return V(x, ground(x, z) + 0.004 - Math.max(0, e - 0.45) * 0.05 + fbm(x * 13, z * 13, 1, 3) * 0.016, z) }, { lu: 0.88, lv: 15.6 }), 'stone', '#5f5038')
   for (const [i, z, x, s] of STEPS) { K.add(rock(i + 11, { size: [0.27 * s, 0.07, 0.23 * s], flat: true, n: 17, moss: 0.62, lichen: 0.55, sunk: -0.55 }), 'stone', '#fff', { p: [x, ground(x, z) - 0.014, z], r: [r(-0.025, 0.025), r(6.28), r(-0.025, 0.025)] }); yield }
+  for (const [i, [x, z]] of SPUR.entries()) { K.add(rock(i + 61, { size: [0.3, 0.07, 0.25], flat: true, n: 17, moss: 0.62, lichen: 0.55, sunk: -0.55 }), 'stone', '#fff', { p: [x, ground(x, z) - 0.014, z], r: [0, i * 2.3, 0] }); yield }
   // and stones that were dug out on the way, left lying beside it
-  for (let i = 0; i < 47; i++) {
+  for (let i = 0; i < 62; i++) {
     const z = 2.7 + (i + r(0.8)) * 0.245, side = r() < 0.5 ? -1 : 1, x = pathX(z) + side * r(0.42, 0.6), s = r() < 0.3 ? r(0.11, 0.17) : r(0.045, 0.09)
     K.add(rock(i + 100, { size: [s, s * r(0.6, 0.85), s * r(0.7, 1)], n: s > 0.1 ? 12 : 7, moss: r(0.25, 0.85), sunk: 0 }), 'stone', '#fff', { p: [x, ground(x, z) + s * 0.16, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
@@ -149,6 +228,8 @@ export function* gardenSet(K) {
   rail((x0 + x1) / 2, z1 - 0.05, W, 0); rail(x0 + 0.05, z1 / 2, z1, Math.PI / 2); for (let x = x0 + 0.06; x < x1; x += 1.95) stake(x, z1 - 0.075); for (let z = 1.9; z < z1 - 0.5; z += 1.95) stake(x0 + 0.075, z)
   for (let x = x0; x <= x1; x += 0.15) { pale(x, z1, 0); yield }
   for (let z = 0.1; z < z1; z += 0.15) { pale(x0, z, Math.PI / 2); yield }
+  // the house ends at 6.5: beyond it the fence closes the garden from the meadow behind
+  rail((6.5 + x1) / 2, 0.05, x1 - 6.5, 0); for (let x = 6.55; x < x1; x += 1.95) stake(x, 0.08); for (let x = 6.55; x <= x1; x += 0.15) { pale(x, 0, 0); yield }
   for (const _ of terrace(K)) yield
   // raised beds
   for (const [bx, bz] of beds) {
@@ -157,11 +238,11 @@ export function* gardenSet(K) {
       K.add(box(1.7, 0.28, 0.05, { r: 0.006 }), 'wood', '#94805f', { p: [bx, 0.14, bz + s * 0.45] })
       K.add(box(0.05, 0.28, 0.85, { r: 0.006 }), 'wood', '#94805f', { p: [bx + s * 0.825, 0.14, bz] })
     }
-    K.add(sheet(64, 34, (a, v) => V(bx - 0.8 + a * 1.6, soilAt(bx - 0.8 + a * 1.6, bz + (v - 0.5) * 0.85, [bx, bz]), bz + (v - 0.5) * 0.85)), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), '#7d5f45')
+    K.add(sheet(64, 34, (a, v) => V(bx - 0.8 + a * 1.6, soilAt(bx - 0.8 + a * 1.6, bz + (v - 0.5) * 0.85, [bx, bz]), bz + (v - 0.5) * 0.85)), 'soil' + (beds.findIndex((b) => b[0] === bx && b[1] === bz) || ''), '#7d5f45')
     // turned earth is lumps of all sizes
     for (let i = 0; i < 150; i++) {
       const s = 0.005 + 0.016 * Math.pow(r(), 3), x = bx + r(-0.78, 0.78), z = bz + r(-0.4, 0.4)
-      K.add(new THREE.IcosahedronGeometry(s, 1), 'soil' + (beds.findIndex((b) => b[1] === bz) || ''), new THREE.Color('#7d5f45').multiplyScalar(r(0.75, 1.2)), { p: [x, soilAt(x, z, [bx, bz]) + s * 0.2, z], r: [r(6), r(6), 0], s: [1, 0.7, r(0.7, 1.2)] })
+      K.add(new THREE.IcosahedronGeometry(s, s > 0.013 ? 1 : 0), 'soil' + (beds.findIndex((b) => b[0] === bx && b[1] === bz) || ''), new THREE.Color('#7d5f45').multiplyScalar(r(0.75, 1.2)), { p: [x, soilAt(x, z, [bx, bz]) + s * 0.2, z], r: [r(6), r(6), 0], s: [1, 0.7, r(0.7, 1.2)] })
     }
   }
   yield
@@ -181,31 +262,60 @@ export function* gardenSet(K) {
   for (const s of [-1, 1]) K.add(lathe([[0.085, 0], [0.075, 0.24], [0.09, 0.27], [0.09, 0.3], [0.07, 0.3], [0.066, 0]], { seg: 24 }), 'plaster', '#a8674a', { p: [3.6 + s * 0.16, 6.42, -2.5] })
   yield
   // bench
-  K.at({ p: [bench[0], 0, bench[1]], r: [0, 0.5, 0] }, () => slatBench(K))
+  K.at({ p: [bench[0], 0, bench[1]], r: [0, Math.PI, 0] }, () => slatBench(K)) // facing the water
   yield
   // the pond: a stone basin with a ledge to sit on, and stones round the edge
-  { const P = [[1.1, 0.035], [1.04, 0.03], [1.015, -0.05], [1.0, -0.3], [0.98, -0.44], [0.94, -0.462], [0.77, -0.465], [0.73, -0.5], [0.71, -1.1], [0.66, -1.6], [0.5, -1.69], [0, -1.705]]
+  { const P = BASIN
     K.add(sheet(72, 44, (u, v) => {
-      const t = v * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, a = -u * Math.PI * 2, q = P[i][0] + (P[i + 1][0] - P[i][0]) * f, y = P[i][1] + (P[i + 1][1] - P[i][1]) * f, n = fbm(Math.cos(a) * 3 + 5, y * 5, Math.sin(a) * 3, 3) * 0.05 * Math.min(1, q * 2)
-      return V(pond[0] + Math.cos(a) * pond[2] * (q + n), y + n * 0.25, pond[1] + Math.sin(a) * pond[3] * (q + n))
-    }, { lu: 11, lv: 3.4 }), 'slab', '#b9b2a2') }
+      const t = v * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, a = u * Math.PI * 2 /* this way round, or the floor faces down and cannot be seen */, q = P[i][0] + (P[i + 1][0] - P[i][0]) * f, y = P[i][1] + (P[i + 1][1] - P[i][1]) * f, n = fbm(Math.cos(a) * 3 + 5, y * 5, Math.sin(a) * 3, 3) * 0.05 * Math.min(1, q * 2)
+      const [x, z] = pondAt(a, q + n / wob(a)); return V(x, y + n * 0.25, z)
+    }, { lu: 11, lv: 3.4 }), 'stone', '#b3a98e')
+  }
+  // pebbles and gravel on the bank and the ledge, thinning towards the deep
+  { const pebble = new THREE.IcosahedronGeometry(1, 0); for (let i = 0; i < 900; i++) {
+    const a = r(6.283), q = i < 620 ? 0.6 + 0.38 * Math.sqrt(r()) : 0.6 * Math.sqrt(r()), j = BASIN.findIndex(([b]) => b <= q), [q0, y0] = BASIN[j - 1], [q1, y1] = BASIN[j], [x, z] = pondAt(a, q), s = r(0.016, 0.045) * (i % 17 ? 1 : 2.6)
+    K.add(pebble, 'stone', ['#d8d0bd', '#a89d88', '#c4b49a', '#8f948a'][i % 4], { p: [x, y0 + (y1 - y0) * (q0 - q) / (q0 - q1) + s * 0.3, z], r: [r(6), r(6), 0], s: [s, s * 0.55, s * r(0.7, 1.3)] })
+  } }
+  // boulders lying where they rolled, against the sides and on the bottom
+  for (let i = 0; i < 22; i++) {
+    const a = (i + r(-0.3, 0.3)) / 22 * 6.283, q = i % 3 ? r(0.55, 0.72) : r(0.15, 0.45), j = BASIN.findIndex(([b]) => b <= q), [q0, y0] = BASIN[j - 1], [q1, y1] = BASIN[j], [x, z] = pondAt(a, q), s = r(0.14, 0.34)
+    K.add(rock(i + 560, { size: [s, s * r(0.5, 0.8), s * r(0.7, 1.1)], n: 11, moss: r(0.6, 1), sunk: 0.1 }), 'stone', i % 2 ? '#c9c6b0' : '#a9ab93', { p: [x, y0 + (y1 - y0) * (q0 - q) / (q0 - q1) + s * 0.15, z], r: [r(-0.3, 0.3), r(6.28), r(-0.3, 0.3)] }); yield
+  }
+  // water weed in clumps on the bottom, bending this way and that
+  for (let i = 0; i < 26; i++) {
+    const a = r(6.283), q = r(0.2, 0.62), j = BASIN.findIndex(([b]) => b <= q), [q0, y0] = BASIN[j - 1], [q1, y1] = BASIN[j], [x, z] = pondAt(a, q), y = y0 + (y1 - y0) * (q0 - q) / (q0 - q1)
+    for (let k = 0; k < 5; k++) { const dx = r(-0.12, 0.12), dz = r(-0.12, 0.12), h = r(0.2, 0.55); K.add(tube([[x + dx * 0.3, y, z + dz * 0.3], [x + dx * 0.8, y + h * 0.6, z + dz * 0.8], [x + dx * 1.6, y + h, z + dz * 1.6]], 0.012, { seg: 6, rs: 4, taper: (t) => 1 - t * 0.8 }), 'leaf', k % 2 ? '#4d6b3c' : '#5f7a41') }
+  }
+  yield
   // flat ones laid round the rim, then rounder ones pushed into the gaps from outside
   for (let i = 0; i < 28; i++) {
-    const a = (i + r(-0.12, 0.12)) / 28 * 6.283, k = r(1.055, 1.08), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k
-    K.add(rock(i + 200, { size: [r(0.13, 0.17), r(0.09, 0.12), r(0.24, 0.28)], flat: true, n: 14, moss: r(0.5, 0.95), sunk: -0.5 }), 'stone', '#e4e0d6', { p: [x, hill(x, z) + r(0, 0.02), z], r: [r(-0.05, 0.05), -a, r(-0.02, 0.07)] }); yield
+    const a = (i + r(-0.12, 0.12)) / 28 * 6.283, k = r(1.055, 1.08), [x, z] = pondAt(a, k)
+    K.add(rock(i + 200, { size: i % 5 === 2 ? [r(0.2, 0.26), r(0.15, 0.2), r(0.24, 0.3)] : [r(0.1, 0.17), r(0.06, 0.13), r(0.18, 0.34)], flat: i % 5 !== 2, n: 14, moss: r(0.5, 0.95), sunk: -0.5 }), 'stone', '#b9b5aa' /* darker: the water's edge */, { p: [x, hill(x, z) + r(0, 0.02), z], r: [r(-0.05, 0.05), -a, r(-0.02, 0.07)] }); yield
   }
   for (let i = 0; i < 36; i++) {
-    const a = r(6.283), k = r(1.16, 1.25), x = pond[0] + Math.cos(a) * pond[2] * k, z = pond[1] + Math.sin(a) * pond[3] * k, s = r(0.05, i < 6 ? 0.19 : 0.11)
+    const a = r(6.283), k = r(1.16, 1.25), [x, z] = pondAt(a, k), s = r(0.05, i < 6 ? 0.19 : 0.11)
     K.add(rock(i + 240, { size: [s, s * r(0.6, 0.9), s * r(0.75, 1)], n: s > 0.1 ? 11 : 7, moss: r(0.4, 1), sunk: 0 }), 'stone', '#fff', { p: [x, hill(x, z) + s * 0.2, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
   }
+  // the fall: rocks heaped on the far side of the pond, with a flat one jutting out for the water to run off
+  for (const [i, [x, y, z, sx, sy, sz, flat]] of FALL.entries()) { K.add(rock(i + 520, { size: [sx, sy, sz], flat: Boolean(flat), n: flat ? 14 : 18, moss: 0.75, lichen: 0.6, sunk: flat ? -0.4 : 0.1 }), 'stone', i % 2 ? '#bab6a9' : '#a5a298' /* wet */, { p: [pond[0] + x, y, pond[1] + z], r: [0.05, i * 1.7 * (flat ? 0 : 1), -0.04] }); yield }
   // apple tree
   const limb = (a, b, r0, r1, d, to = TIPS) => {
     K.add(tube([a, a.clone().lerp(b, 0.5).add(V(r(-0.09, 0.09), r(-0.03, 0.07), r(-0.09, 0.09))), b], r0, { seg: 12, rs: 10, taper: (q) => 1 - q * (1 - r1 / r0) }), 'bark', '#fff')
-    if (d === 9) K.add(new THREE.SphereGeometry(r1 * 1.08, 18, 12), 'bark', '#fff', { p: [b.x, b.y - r1 * 0.15, b.z] }) // a knot where a trunk forks: the tube is open there, and the branches leave a hole you can see into
     to.push([b, d])
   }
+  // a trunk grows out of the ground: it spreads into ribs, the ribs run out as roots, and moss climbs the side away from the sun
+  const trunk = (foot, top, r0, r1, seed) => {
+    const N = 5, turn = seed * 1.3, rib = (a) => Math.max(0, Math.cos((a - turn) * N / 2)) ** 2 * 0.62 + 0.3, green = new THREE.Color(1.15, 1.75, 0.55), dirt = new THREE.Color('#c0ae94'), c = new THREE.Color()
+    const dress = (g) => { const p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) - foot.y, z = p.getZ(i), m = step(0.5, 0.75, fbm(x * 5, y * 4, z * 5 + seed, 3) + 0.5 + 0.34 * Math.exp(-y / 0.3) - 0.22 * n.getZ(i) - 0.12 + n.getY(i) * 0.2); c.set('#fff').lerp(dirt, Math.exp(-Math.max(0, y) / 0.05) * 0.7).lerp(green, m * 0.8).toArray(a, i * 3) } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData.shaded = true; return g }
+    const g = tube([foot.clone().add(V(0, -0.1, 0)), foot.clone().lerp(top, 0.5).add(V(0.04, 0, 0.03)), top], r0, { seg: 34, rs: 30, taper: (q) => 1 - q * (1 - r1 / r0) }), p = g.attributes.position
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) - foot.x, y = p.getY(i) - foot.y, z = p.getZ(i) - foot.z, k = 1 + Math.exp(-Math.max(0, y) / 0.15) * rib(Math.atan2(z, x)); p.setXYZ(i, foot.x + x * k, p.getY(i), foot.z + z * k) }
+    g.computeVertexNormals(); K.add(dress(g), 'bark', '#fff')
+    K.add(new THREE.SphereGeometry(r1 * 1.01, 18, 12), 'bark', '#fff', { p: [top.x, top.y - r1 * 0.05, top.z] }) // a knot where it forks: the tube is open there, and the branches leave a hole you can see into
+    for (let i = 0; i < N; i++) { const a = turn + (i / N) * 6.283, L = r0 * r(3.4, 5), b = a + r(-0.35, 0.35), at = (d, up, w = a) => { const x = foot.x + Math.cos(w) * d, z = foot.z + Math.sin(w) * d; return V(x, hill(x, z) + up, z) }
+      K.add(dress(tube([at(r0 * 0.8, r0 * 0.5), at(r0 * 1.7, r0 * 0.12), at((r0 * 1.7 + L) / 2, 0.004, (a + b) / 2), at(L, -r0 * 0.35, b)], r0 * 0.36, { seg: 16, rs: 9, taper: (q) => 1 - q * 0.72 })), 'bark', '#fff') }
+  }
   const base = V(tree[0], hill(...tree), tree[1]), fork = base.clone().add(V(0.06, 1.25, 0.03))
-  limb(base.clone().add(V(0, -0.1, 0)), fork, 0.145, 0.1, 9); TIPS.length = 0
+  trunk(base, fork, 0.145, 0.1, 1); TIPS.length = 0
   limb(fork, fork.clone().add(V(-0.08, 1.5, 0.1)), 0.07, 0.024, 1); limb(fork, fork.clone().add(V(0.2, 0.95, -0.12)), 0.05, 0.02, 1)
   // a leader up the middle so the crown comes out round
   const lead = fork.clone().add(V(-0.08, 1.5, 0.1))
@@ -224,49 +334,46 @@ export function* gardenSet(K) {
   yield
   { // the mango tree: a thick short trunk and a wide low crown, its outer branches bowed down by the fruit
     const [tx, tz] = GARDEN.mango, foot = V(tx, hill(tx, tz), tz), top = foot.clone().add(V(-0.05, 1.45, -0.04)); HIGH.length = 0
-    limb(foot.clone().add(V(0, -0.1, 0)), top, 0.2, 0.15, 9, []); limb(top, top.clone().add(V(0.05, 1.35, 0.05)), 0.12, 0.03, 1, HIGH)
+    trunk(foot, top, 0.2, 0.15, 2); limb(top, top.clone().add(V(0.05, 1.35, 0.05)), 0.12, 0.03, 1, HIGH)
     for (let i = 0; i < 8; i++) {
       const a = i * 0.785 + r(0.3), e = top.clone().add(V(Math.cos(a) * r(0.75, 0.95), r(0.75, 1.1), Math.sin(a) * r(0.75, 0.95))); limb(top.clone().add(V(0, r(-0.15, 0.1), 0)), e, 0.085, 0.034, 1, [])
       for (let j = 0; j < 3; j++) { const b = a + (j - 1) * 0.5; limb(top.clone().lerp(e, 0.8 + j * 0.08), e.clone().add(V(Math.cos(b) * r(0.4, 0.62), j === 1 ? r(0.25, 0.5) : r(-0.42, -0.15), Math.sin(b) * r(0.4, 0.62))), 0.028, 0.009, 0, HIGH) }
     }
   }
+  // twigs: from the end of every branch out into its leaves, or the crown looks hung on bare poles
+  for (const [list, R] of [[TIPS, 0.42], [HIGH, 0.46]]) for (const [p] of list) for (let i = 0; i < 5; i++) { const a = i * 2.4 + r(0.8), up = r(-0.25, 0.7), l = R * r(0.7, 1.05), q = V(Math.cos(a) * l, up * l, Math.sin(a) * l); K.add(tube([p, p.clone().addScaledVector(q, 0.5).add(V(r(-0.04, 0.04), r(0.05), r(-0.04, 0.04))), p.clone().add(q)], 0.0065, { seg: 5, rs: 5, taper: (t) => 1 - t * 0.7 }), 'bark', '#d8cdb8') }
   yield
   gym(K); yield
-  // watering can, boots, pots by the door
-  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-4.3, 0.42, 1.2]]) K.add(new THREE.CircleGeometry(0.105 * s, 28), 'soil', '#33261d', { p: [x, 0.012 + 0.172 * s, z], r: [-Math.PI / 2, 0, 0] }) // the pots themselves are in placed.js
-  // potting bench against the house: somewhere to put things down, with seed trays and a shelf below
-  K.at({ p: [4.35, 0.012, 0.46] }, () => {
-    const c = '#9a8262'
-    for (let i = 0; i < 4; i++) K.add(box(1.3, 0.028, 0.118, { r: 0.005 }), 'wood', c, { p: [0, 0.82, -0.18 + i * 0.122] })
-    for (const x of [-0.6, 0.6]) for (const z of [-0.19, 0.19]) K.add(box(0.055, 0.81, 0.055, { r: 0.006, grain: 'y' }), 'wood', c, { p: [x, 0.405, z] })
-    for (let i = 0; i < 3; i++) K.add(box(1.2, 0.02, 0.13, { r: 0.005 }), 'wood', c, { p: [0, 0.24, -0.14 + i * 0.14] })
-    K.add(box(1.3, 0.2, 0.024, { r: 0.005 }), 'wood', c, { p: [0, 0.94, -0.225] })
-    // a tray of soil on the shelf, and packets of seed standing along the back
-    K.add(box(0.46, 0.07, 0.3, { r: 0.006 }), 'wood', '#7d684c', { p: [-0.28, 0.285, 0] }); K.add(box(0.43, 0.01, 0.27, { r: 0.002 }), 'soil', '#4a3727', { p: [-0.28, 0.32, 0] })
-    ;['#c22a14', '#d3182a', '#e0a012', '#c4480c', '#5d8a30', '#dd6a16'].forEach((h, i) => K.at({ p: [-0.5 + i * 0.105, 0.836, -0.185], r: [-0.16, r(-0.12, 0.12), 0] }, () => {
-      K.add(box(0.08, 0.115, 0.007, { r: 0.002, seg: 1 }), 'paper', '#e8dcc0', { p: [0, 0.058, 0] })
-      K.add(box(0.062, 0.05, 0.001, { r: 0, seg: 1 }), 'paper', h, { p: [0, 0.062, 0.004] })
-      K.add(box(0.05, 0.007, 0.001, { r: 0, seg: 1 }), 'paper', '#5b4a36', { p: [0, 0.1, 0.004] })
-    }))
-  })
+  K.at({ p: [0.03, 0, 4.73], r: [0, Math.PI, 0] }, () => shed(K)) // on the porch's end, by the dryer, its back to the edge
 }
 const TIPS = [], HIGH = [], step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** The lawn at a point: how tall, the height of the ground, how sunny a green. Long in drifts and where nobody walks, worn by the path. */
 function turf(x, z) {
-  const { beds, pond } = GARDEN, path = Math.abs(x - pathX(z)), wild = fbm(x * 0.55, z * 0.55, 7, 3), edge = Math.min(1, Math.max(0, Math.max(Math.abs(x) - 4.4, z - GARDEN.z1 + 1.8, 0) * 0.8 + wild * 0.75 + 0.1))
+  const { beds, pond } = GARDEN, path = Math.abs(x - pathX(z)), wild = fbm(x * 0.55, z * 0.55, 7, 3), edge = Math.min(1, Math.max(0, Math.max(-4.4 - x, x - GARDEN.x1 + 1.6, z - GARDEN.z1 + 1.8, 0) * 0.8 + wild * 0.75 + 0.1))
   const off = (d, soft = 0.09) => step(0, soft, d) // grows up from nothing over a hand's width
-  let k = off(Math.max(z - PORCH.z1 - 0.08, x - PORCH.x1 - 0.06, PORCH.x0 - 0.06 - x)) * off((Math.hypot((x - pond[0]) / pond[2], (z - pond[1]) / pond[3]) - 1.13) * 1.8, 0.12) * (z < 14.4 ? 0.12 + 0.88 * step(0.2, 0.75, path + wild * 0.12) : 1) * (z < 14.4 ? step(0.13, 0.26, path + wild * 0.08) : 1)
+  let k = off(Math.max(z - PORCH.z1 - 0.08, x - PORCH.x1 - 0.06, PORCH.x0 - 0.06 - x)) * off((pondQ(x, z) - 1.13) * 1.8, 0.12) * (z < GARDEN.z1 - 1.6 ? 0.12 + 0.88 * step(0.2, 0.75, path + wild * 0.12) : 1) * (z < GARDEN.z1 - 1.6 ? step(0.13, 0.26, path + wild * 0.08) : 1)
+  k *= off(Math.min(...SPUR.map(([a, b]) => Math.hypot(x - a, z - b))) - 0.3, 0.14)
   for (const [a, b] of beds) k *= off(Math.max(Math.abs(x - a) - 0.87, Math.abs(z - b) - 0.49), 0.07)
   k *= off(Math.max(GYM.x0 - x, x - GYM.x1, GYM.z0 - z, z - GYM.z1), 0.12)
-  if (z < 0.85 && x > 3.5 && x < 5.2) k = 0
-  return [k * (0.25 + edge * 0.7), hill(x, z), Math.min(1, Math.max(0, wild + 0.38))]
+  const shade = Math.min(Math.hypot(x - GARDEN.tree[0], z - GARDEN.tree[1]), Math.hypot(x - GARDEN.mango[0], z - GARDEN.mango[1])), under = 1 - step(0.4, 2.1, shade + wild * 0.8), c = clover(x, z)
+  k *= off(shade - 0.3, 0.2)
+  const worn = Math.max(...TREAD.map(([ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return 1 - step(0.12, 0.62, Math.hypot(x - ax - dx * t, z - az - dz * t) + wild * 0.35) }))
+  // against a fence, a stone or the paving it is longer and thicker, where no foot and no mower gets to
+  const rim = Math.max(...FENCES.map(([ax, az, bx, bz]) => 1 - step(0.06, 0.34, Math.hypot(x - Math.min(Math.max(ax, bx), Math.max(Math.min(ax, bx), x)), z - Math.min(Math.max(az, bz), Math.max(Math.min(az, bz), z))) + wild * 0.2)), ...BOULDERS.map(([a, b, s]) => 1 - step(s * 0.9, s * 0.9 + 0.35, Math.hypot(x - a, z - b))), 1 - step(1.17, 1.32, pondQ(x, z) + wild * 0.1), 1 - step(0.02, 0.3, Math.max(GYM.x0 - x, x - GYM.x1, GYM.z0 - z, z - GYM.z1) + wild * 0.2))
+  k *= 1 + 0.55 * rim
+  // how tall, how high the ground is, how sunny a green, and how thick it stands: thin in the shade of a tree, where feet have worn it, and where clover has moved in
+  return [k * (0.25 + edge * 0.7) * (1 - 0.4 * worn) * (1 - 0.35 * under) * (1 - 0.3 * c), hill(x, z), Math.min(1, Math.max(0, wild + 0.38)), rim + (1 - rim) * (1 - 0.3 * step(0.05, 0.3, fbm(x * 1.1, z * 1.1, 31, 2))) * (1 - 0.6 * worn) * (1 - 0.5 * under) * (1 - 0.45 * c)]
 }
+/** Where clover has moved into the lawn: 0 … 1. */
+const clover = (x, z) => step(0.08, 0.2, fbm(x * 0.42 + 9, z * 0.42, 17, 2))
+/** Where feet go most, off the stones: to the training corner, and on to the gate of the field. */
+const TREAD = [[2.4, 9.3, 9.8, 9.7], [2.4, 12.2, 7, 14.2]]
 
 /** The wood beyond the fence: tall firs in clumps down both sides and round the back, and a dip straight ahead where the mountains look in. */
 function wood() {
   const r = rng(64), l = []
-  for (let i = 0; i < 58; i++) {
-    const side = i % 3, c = Math.floor(r(5)) * 3.2, z = side < 2 ? 1 + c + r(3) : r(18, 27), x = side < 2 ? (side ? 1 : -1) * r(7.6, 15) : r(-15, 15), dip = side === 2 && Math.abs(x + 2) < 7.5
+  for (let i = 0; i < 72; i++) {
+    const side = i % 3, c = Math.floor(r(6)) * 3.2, z = side < 2 ? 1 + c + r(3) : r(GARDEN.z1 + 4, GARDEN.z1 + 13), x = side < 2 ? (side ? GARDEN.x1 + r(3, 11) : -r(7.6, 15)) : r(-15, 24), dip = side === 2 && Math.abs(x + 2) < 7.5
     l.push([x, -0.4, z, dip ? r(1.4, 2.8) : r(6, 12), r(6.28), r()])
   }
   return l
@@ -290,17 +397,18 @@ export function foliage(M, tier) {
   // gravel trodden into the path, thinning out into the grass, and washed up along the pond and the paving
   const loose = strew(rng(77), 4400 * k, (q) => {
     const w = q()
-    if (w < 0.82) { const z = q(2.35, 14.3), x = pathX(z) + (q() + q() - 1) * 0.5; return STEPS.some((s) => Math.hypot(x - s[2], z - s[1]) < 0.235 * s[3]) ? null : [x, ground(x, z), z, 0.006 + 0.026 * q() ** 2.2] }
-    if (w < 0.93) { const a = q(6.283), e = q(1.13, 1.28), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * e, z = GARDEN.pond[1] + Math.sin(a) * GARDEN.pond[3] * e; return [x, hill(x, z), z, q(0.007, 0.028)] }
+    if (w < 0.82) { const z = q(2.35, 17.9), x = pathX(z) + (q() + q() - 1) * 0.5; return STEPS.some((s) => Math.hypot(x - s[2], z - s[1]) < 0.235 * s[3]) ? null : [x, ground(x, z), z, 0.006 + 0.026 * q() ** 2.2] }
+    if (w < 0.93) { const a = q(6.283), e = q(1.13, 1.28), [x, z] = pondAt(a, e); return [x, hill(x, z), z, q(0.007, 0.028)] }
     const x = q(PORCH.x0, PORCH.x1), z = 2.47 + q() ** 2 * 0.16; return [x, ground(x, z), z, q(0.005, 0.018)]
   })
   pebbles().forEach((geo, i) => inst(geo, M.stone, loose[i], false))
-  // daisies and clover in the lawn
+  const leafM = windy(M.leaf, 'leaf')
+  // daisies in the lawn
   const daisy = merge([...Array.from({ length: 9 }, (_, i) => xf(tint(leaf(0.0105, 0.0045, { nu: 1, nv: 2, droop: 0.2 }), '#f3efe4'), { r: [-0.1, i * 0.698, 0] })), tint(new THREE.SphereGeometry(0.0034, 6, 4).scale(1, 0.6, 1), '#e2a516')]), lawn = []
-  for (let i = 0; i < 620 * k; i++) {
-    const c0 = Math.floor(r(12)), x = [-3.9, -1.2, 1.9, -4.4, 4.7, -0.9, 1.9, -3.2, 2.0, 1.9, 3.4, -0.6][c0] + r(-0.75, 0.75) * r(0.3, 1), z = [3.4, 4.6, 9.4, 11.6, 8.9, 11.4, 5.0, 6.2, 3.1, 12.6, 13.8, 14.7][c0] + r(-0.75, 0.75) * r(0.3, 1)
-    if (inPond(x, z, 1.17) || (x > GYM.x0 && x < GYM.x1 && z > GYM.z0) || Math.abs(x - pathX(z)) < 0.3 || beds.some(([a, b]) => Math.abs(x - a) < 0.95 && Math.abs(z - b) < 0.57)) continue
-    lawn.push([[x, ground(x, z) + r(0.055, 0.1), z], [r(-0.3, 0.3), r(6), r(-0.3, 0.3)], r(1, 1.5), '#fff'])
+  for (let i = 0; i < 2600 * k; i++) {
+    const x = r(x0 + 0.4, x1 - 0.4), z = r(2.7, z1 - 0.6), [H] = turf(x, z); if (H < 0.12 || clover(x, z) + r(0.9) < 0.75) continue // where the clover is, and a few that have strayed
+    if (inPond(x, z, 1.17) || (x > GYM.x0 && x < GYM.x1 && z > GYM.z0 && z < GYM.z1) || Math.abs(x - pathX(z)) < 0.3 || beds.some(([a, b]) => Math.abs(x - a) < 0.95 && Math.abs(z - b) < 0.57)) continue
+    lawn.push([[x, ground(x, z) + H * r(0.26, 0.4), z], [r(-0.3, 0.3), r(6), r(-0.3, 0.3)], r(1, 1.5), '#fff'])
   }
   {
     const m = new THREE.InstancedMesh(daisy, M.leaf, lawn.length)
@@ -308,29 +416,30 @@ export function foliage(M, tier) {
     m.receiveShadow = true
     g.add(m)
   }
-  // hedge and climbers: cards of leaves
-  const wild = [], apple = [], small = []
-  for (let x = x0 + 0.4; x < x1; x += 0.55) wild.push([[x + r(-0.08, 0.08), 0.6 + r(0.12), z1 - 0.34], [0.52, 0.74 + r(0.16), 0.32], '#4f6a3d', '#7f8f4e'])
-  for (const s of [x0 + 0.35, x1 - 0.3]) for (let z = 3; z < z1 - 0.6; z += s > 0 ? 3.7 : 0.72) wild.push([[s, 0.54 + r(0.12), z], [0.34, 0.68 + r(0.18), 0.6], '#4a653b', '#77884a'])
-  const edge = []; for (let i = 0; i < 9; i++) edge.push([[x1 + 0.2, 1.95 - r(0.25), 1 + i * 1.7 + r(-0.5, 0.5)], [0.22, 0.3 + r(0.2), 0.42], '#4f6b3d', '#86954f']) // what grows over the edge of the wall
+  { // clover, three round leaves to a stalk, just under the tips of the grass; and what the two trees have dropped
+    const tre = merge([0, 1, 2].map((i) => xf(leaf(0.021, 0.022, { nu: 1, nv: 3, droop: 0.35, cup: 0.3, prof: (t) => Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.06)) }), { r: [-0.12, i * 2.094, 0] }))), low = [], fell = []
+    for (let i = 0; i < 34000 * k; i++) { const x = r(x0 + 0.3, x1 - 0.3), z = r(2.6, z1 - 0.5); if (clover(x, z) < 0.5 || inPond(x, z, 1.17)) continue; const [H] = turf(x, z); if (H < 0.08) continue; low.push([[x, ground(x, z) + H * r(0.16, 0.34), z], [r(-0.3, 0.3), r(6.28), r(-0.3, 0.3)], r(1, 2), mix('#5f8044', '#97b465', r())]) }
+    for (let i = 0; i < 520 * k; i++) { const [tx, tz] = i % 2 ? GARDEN.tree : GARDEN.mango, a = r(6.283), d = 0.32 + 2.1 * Math.sqrt(r()) * r(0.4, 1), x = tx + Math.cos(a) * d, z = tz + Math.sin(a) * d; if (x < x0 + 0.1 || z > z1 - 0.1) continue; fell.push([[x, ground(x, z) + 0.012 + turf(x, z)[0] * r(0.3), z], [r(-0.4, 0.4), r(6.28), r(-0.4, 0.4)], r(0.8, 1.4), ['#b98a45', '#a8663a', '#7d8a48', '#c9a85a', '#8a5a36'][i % 5]]) }
+    inst(tre, leafM, low, false); inst(leaf(0.06, 0.03, { nu: 2, nv: 3, droop: 0.5, cup: 0.5 }), M.leaf, fell, false)
+  }
+  // no hedges or climbers: the fence and the stone wall are meant to be seen
+  const apple = []
   TIPS.forEach(([p]) => apple.push([[p.x, p.y + 0.05, p.z], [0.5 + r(0.12), 0.38 + r(0.1), 0.5 + r(0.12)], '#506a3e', '#838f58']))
   const mango = HIGH.map(([p]) => [[p.x, p.y + 0.08, p.z], [0.5 + r(0.12), 0.34 + r(0.08), 0.5 + r(0.12)], '#44603c', '#788654'])
-  // climbing plant round the door
-  for (let i = 0; i < 26; i++) {
-    const t = i / 25, a = t * Math.PI
-    small.push([[-3.12 + Math.sin(i * 1.7) * 0.1 + (t < 0.6 ? 0 : (t - 0.6) * 3.6), t < 0.6 ? t * 3.9 : 2.36 + Math.sin(a) * 0.08, 0.1], [0.19, 0.18, 0.1], '#526c42', '#8a9660'])
-  }
-  for (const [x, z, s] of [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-4.3, 0.42, 1.2]]) small.push([[x, 0.2 * s + 0.16, z], [0.18 * s, 0.17 * s, 0.18 * s], '#567048', '#929e6a'])
-  const leafM = windy(M.leaf, 'leaf')
-  g.getObjectByName('eaves').add(crowns(edge, { size: 0.3, thick: 1.4, tier, seed: 35, swing: 0.5 }))
-  g.add(crowns(wild, { size: 0.25, thick: 1.7, tier, cast: tier > 1, seed: 31, swing: 0.5 }), crowns(apple, { size: 0.31, thick: 1.4, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.35, thick: 1.35, tier, cast: tier > 0, seed: 34 }), crowns(small, { size: 0.24, thick: 1.6, tier, cast: tier > 1, seed: 33, swing: 0.3 }))
+  g.add(crowns(apple, { size: 0.31, thick: 1.4, tier, cast: tier > 0, seed: 32 }), crowns(mango, { size: 0.35, thick: 1.35, tier, cast: tier > 0, seed: 34 }))
   const strap = leaf(0.24, 0.02, { nu: 2, nv: 6, droop: 0.9 }), tops = []
   // tall grasses by the pond
-  for (let i = 0; i < 380 * k; i++) {
-    const a = r(2.6, 5.4), q = r(1.14, 1.3), x = GARDEN.pond[0] + Math.cos(a) * GARDEN.pond[2] * q, z = GARDEN.pond[1] - Math.sin(a) * GARDEN.pond[3] * q
-    tops.push([[x, 0, z], [-1.1 + r(-0.3, 0.3), r(6.28), 0], r(1.8, 3.4), mix('#4f6a3a', '#8c9a56', r())])
+  for (let i = 0; i < 520 * k; i++) {
+    const a = r(-1.3, 1.3), q = r(1.34, 1.52), [x, z] = pondAt(-a, q)
+    tops.push([[x, 0, z], [-1.1 + r(-0.3, 0.3), r(6.28), 0], r(1.6, 2.8), mix('#4f6a3a', '#8c9a56', r())])
   }
-  inst(strap, leafM, tops)
+  // none of them may reach in over the water: under it they stood round you like a tent
+  const blade = strap.attributes.position, tip = new THREE.Vector3()
+  inst(strap, leafM, tops.filter(([p, ro, s]) => {
+    o.position.set(...p); o.rotation.set(...ro); o.scale.setScalar(s); o.updateMatrix()
+    for (let i = 0; i < blade.count; i++) { tip.fromBufferAttribute(blade, i).applyMatrix4(o.matrix); if (inPond(tip.x, tip.z, 1.04)) return false }
+    return true
+  }))
   // flowers: petals in a ring, a few kinds of colour, planted in drifts
   const pet = merge(Array.from({ length: 6 }, (_, i) => xf(leaf(0.026, 0.016, { nu: 2, nv: 3, droop: 0.25, cup: 0.4 }), { r: [-0.35, i * 1.047, 0] })))
   const bloom = [], stem = []
@@ -342,8 +451,8 @@ export function foliage(M, tier) {
     }
   }
   drift(120, -5.1, 5.2, 0.45, 2.3, ['#c9b9d6', '#9d86b4', '#e6dcec'], 0.5)
-  drift(110, 5.2, 5.6, 0.35, 2.6, ['#d98f6a', '#e8c58a', '#c9604a'], 0.42)
-  drift(120, 5.2, 11.4, 0.3, 2.6, ['#e9e2d2', '#d8a9a0', '#c9b9d6'], 0.42); drift(60, -5.25, 13.2, 0.25, 1.6, ['#e8c58a', '#e9e2d2'], 0.4)
+  drift(110, 13.6, 12.6, 0.35, 2.0, ['#d98f6a', '#e8c58a', '#c9604a'], 0.42)
+  drift(120, -5.35, 14.0, 0.3, 2.6, ['#e9e2d2', '#d8a9a0', '#c9b9d6'], 0.42); drift(60, -5.25, 13.2, 0.25, 1.6, ['#e8c58a', '#e9e2d2'], 0.4)
   drift(90, 0, GARDEN.z1 - 0.9, 4.6, 0.3, ['#e9e2d2', '#d8a9a0', '#c7b26a'], 0.45)
   drift(46, -1.0, 11.6, 0.4, 0.35, ['#e9e2d2', '#c9b9d6'], 0.36)
   inst(pet, leafM, bloom, false); inst(cyl(0.0022, 0.003, 0.3, 5).translate(0, 0.15, 0), leafM, stem, false)
@@ -351,9 +460,9 @@ export function foliage(M, tier) {
 }
 
 /** The watering can, with its spout along +x and its handle where you would hold it. */
-const CAN = [1.25, 0.012, 0.42]
+const CAN = [-5.21, 0.064, 1.75]
 export function can(body) {
-  const g = new THREE.Group(); body.rotation.y = Math.PI / 2; body.scale.setScalar(1.25); g.add(body); g.position.set(...CAN); g.rotation.y = -0.7
+  const g = new THREE.Group(); body.rotation.y = Math.PI / 2; body.scale.setScalar(1.25); g.add(body); g.position.set(...CAN); g.rotation.y = Math.PI / 2
   // water leaving the rose: a handful of drops that fall for real
   const n = 60, m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0042, 6, 5).scale(0.7, 2.6, 0.7), new THREE.MeshStandardMaterial({ color: '#cfdde0', roughness: 0.05, transparent: true, opacity: 0.6, envMapIntensity: 2 }), n), a = Array.from({ length: n }, () => ({ p: V(0, -9, 0), v: V(0, 0, 0), on: false })), x = new THREE.Matrix4(), from = V(0, 0, 0)
   m.frustumCulled = false; m.visible = false
@@ -384,22 +493,24 @@ export function panes() {
   })
 }
 export function pondWater() {
-  const p = GARDEN.pond, w = new THREE.Mesh(new THREE.CircleGeometry(1, 60).rotateX(-Math.PI / 2), water('#7fb8ab', 0.16, 1.2, true, { deep: '#2b6f66' })), dance = caustic(1, 0.75, 2.4)
-  dance.position.y = POND.floor - POND.top + 0.03; dance.scale.setScalar(0.72); w.add(dance); w.userData.dance = dance
+  const p = GARDEN.pond, w = new THREE.Mesh(shaped(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2)), water('#7fb8ab', 0.16, 1.2, true, { deep: '#154a46' })), dance = caustic(1, 0.4, 2.4, true)
+  shaped(dance.geometry); dance.position.y = POND.floor - POND.top + 0.03;
+  w.material.userData.u.uHit.value.set(...toWorld('garden', p[0] + 2.0, p[1])) // where the fall lands, for its rings
+  dance.scale.setScalar(0.72); w.add(dance); w.userData.dance = dance
   w.scale.set(p[2] * 1.03, 1, p[3] * 1.03); w.position.set(p[0], POND.top, p[1])
   return w
 }
 export function lilies(M) {
   const K = new Kit(M), r = rng(4), p = GARDEN.pond
   for (let i = 0; i < 9; i++) {
-    const a = 0.7 + i * 0.22 + r(0.14), q = r(0.78, 0.92), s = r(0.06, 0.11)
-    K.add(new THREE.CircleGeometry(s, 28, 0.25, 5.9), 'leaf', i % 2 ? '#5f7a41' : '#4f6b3a', { p: [p[0] + Math.cos(a) * p[2] * q, POND.top + 0.006 + i * 0.0006, p[1] + Math.sin(a) * p[3] * q], r: [-Math.PI / 2, 0, r(6)] })
+    const a = 0.7 + i * 0.22 + r(0.14), q = r(0.78, 0.92), s = r(0.06, 0.11), [x, z] = pondAt(a, q)
+    K.add(new THREE.CircleGeometry(s, 28, 0.25, 5.9), 'leaf', i % 2 ? '#5f7a41' : '#4f6b3a', { p: [x, POND.top + 0.006 + i * 0.0006, z], r: [-Math.PI / 2, 0, r(6)] })
   }
   return K.build()
 }
 /** Bulbs on a cable from the house to the tree. */
 export function cable() {
-  const g = new THREE.Group(), a = V(-2.6, 2.44, 2.27), b = V(1.15, 2.55, 8.3), n = 17, at = (t) => a.clone().lerp(b, t).add(V(0, -0.34 * 4 * t * (1 - t), 0))
+  const g = new THREE.Group(), a = V(1.45, 2.42, 2.34), b = V(5.5, 2.42, 2.34), n = 17, at = (t) => a.clone().lerp(b, t).add(V(0, -0.34 * 4 * t * (1 - t), 0))
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => at(i / 23))), 80, 0.004, 5), new THREE.MeshStandardMaterial({ color: '#1d1a17', roughness: 0.8 })))
   const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.021, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.3).multiplyScalar(6) }), n), m = new THREE.Matrix4()
   for (let i = 0; i < n; i++) { const p = at((i + 0.5) / n); im.setMatrixAt(i, m.makeTranslation(p.x, p.y - 0.03, p.z)) }

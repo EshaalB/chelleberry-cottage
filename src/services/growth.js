@@ -5,7 +5,7 @@ export const HOURS = { marigolds: 1, lettuce: 2, strawberries: 3, carrots: 4, to
 const AGAIN = { marigolds: 1, strawberries: 1.5, tomatoes: 2, peppers: 3, apples: 6, mangoes: 8 }
 export const COUNT = { tomatoes: 5, strawberries: 5, peppers: 3, marigolds: 3, lettuce: 1, carrots: 1 }
 export const ONE = { tomatoes: 'tomato', lettuce: 'lettuce', carrots: 'carrot', apples: 'apple', strawberries: 'strawberry', peppers: 'pepper', marigolds: 'marigold', mangoes: 'mango' }
-export const APPLES = 12, MANGOES = 9, PLOTS = 8, BEDS = 3
+export const APPLES = 12, MANGOES = 9, PLOTS = 8, BEDS = 6
 const WET = 20 * 6e4, H = 36e5
 const old = (c) => ({ c, at: 0, extra: 0, picked: {} })
 export const START = { v: 3, wet: {}, rained: null, tree: {}, plots: Object.fromEntries([

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, FlipHorizontal2, Menu, RotateCw, Send } from 'lucide-react'
+import { Check, Menu } from 'lucide-react'
+import { Icon } from './Icon'
 import { useWorld, Spot } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
 import { THINGS } from '../three/world'
@@ -83,7 +84,7 @@ function useMouse(world, layer, act, release, { still, free, panel, onPanel }) {
     const on = () => {
       const h = document.pointerLockElement === el
       setHeld(h)
-      if (h) { was = true; since = performance.now(); setAsk(false); clearTimeout(t) } else { release.current?.(); if (was) { freed.current = performance.now(); if (freed.current - since > 400) onPanel('menu'); else setAsk(true) } }
+      if (h) { was = true; since = performance.now(); setAsk(false); clearTimeout(t) } else { release.current?.(); if (was) { freed.current = performance.now(); if (freed.current - since > 400) { audio.play('ui-open'); onPanel('menu') } else setAsk(true) } }
     }
     take()
     const move = (e) => {
@@ -128,7 +129,7 @@ function useKeys(world, { act, sip, lead, latest, release }, { still, free, onPa
       if (once[k] && !e.repeat && !free) return void once[k]()
       if (!free && !e.repeat && !e.defaultPrevented && !e.target.closest?.('.sheet') && (k === 'Escape' || k === 'Tab' || k === 'm' || k === 'goals')) {
         e.preventDefault()
-        onPanel(k === 'goals' ? 'goals' : 'menu')
+        audio.ensure(); audio.play(k === 'goals' ? 'ui-goals' : 'ui-open'); onPanel(k === 'goals' ? 'goals' : 'menu')
         return
       }
       if (k === 'crouch' && !e.repeat) { world.crouch(); return }
@@ -165,12 +166,12 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
   const paused = isPage(panel), still = busy || paused // the game has stopped for a menu or a close-up
   useEffect(() => { if (world) { world.free = free; world.wake() } }, [world, free])
   useEffect(() => { if (paused) world?.halt() }, [world, paused]) // or arriving would shut the menu
-  const coarse = matchMedia('(pointer: coarse)').matches
+  const coarse = matchMedia('(pointer: coarse)').matches, sheet = panel === 'style' || panel === 'wardrobe' // a card at the side, with the room beside it
 
   const list = world ? world.here() : []
   const name = (t) => (world ? world.label(t) : t.label)
   const use = async (t) => {
-    audio.ensure(); world.press()
+    audio.ensure(); world.press(); audio.play(t.extra ? 'ui-use2' : 'ui-use')
     if (!world.calm) for (const el of main.current?.querySelectorAll('.dot, .act.is-main, .tap-with.is-main .tap') ?? []) el.animate([{ scale: 1 }, { scale: 0.84, offset: 0.3, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }, { scale: 1 }], 240)
     if (await world.approach(t)) { onOpen(t); setWalked(true) }
   }
@@ -222,10 +223,11 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
       {opt.dot && !free && (held || coarse || pads.on) && !still && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
       {coarse && world && !still && <Stick world={world} onUse={() => setWalked(true)} />}
       {fps !== null && <output className="fps" aria-hidden="true">{fps}</output>}
-      {coarse && !still && !free && world && panel !== 'style' && <Thumb world={world} near={near} more={more} name={name} use={use} />}
-      {!coarse && opt.hints && panel !== 'style' && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
-      {opt.hints && panel !== 'style' && !free && !still && world && !near && !more.length && !world.hands.held && (ask && !pads.on ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : pads.on ? `Left stick to walk, right stick to look, ${keys.name('use')} to use or pick up.` : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
-      {!free && !still && panel !== 'style' && (coarse || opt.hud !== 'off') && <Hud onPanel={onPanel} coarse={coarse} />}
+      {coarse && !still && !free && world && !sheet && <Thumb world={world} near={near} more={more} name={name} use={use} />}
+      {!coarse && opt.hints && !sheet && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
+      {opt.hints && !sheet && !free && !still && world && !near && !more.length && !world.hands.held && (ask && !pads.on ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : pads.on ? `Left stick to walk, right stick to look, ${keys.name('use')} to use or pick up.` : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
+      {!free && !still && !sheet && opt.hud !== 'off' && <p key={place} className="place" aria-hidden="true">{ROOMS[place].name}</p>}
+      {!free && !still && !sheet && (coarse || opt.hud !== 'off') && <Hud onPanel={onPanel} coarse={coarse} />}
       {world?.yard?.skipping() && <SkipTimer yard={world.yard} coarse={coarse} />}
     </main>
   )
@@ -277,7 +279,7 @@ function Hud({ onPanel, coarse }) {
   const s = useGoals(), list = goals.list().slice(0, 3), { world } = useWorld(), recipe = world?.recipe.now && world.recipe
   return (
     <>
-      <button type="button" className="round pausebtn" aria-label="Menu" title="Menu" onClick={() => { audio.ensure(); onPanel('menu') }}><Menu size={22} strokeWidth={2} /></button>
+      <button type="button" className="round pausebtn" aria-label="Menu" title="Menu" onClick={() => { audio.ensure(); audio.play('ui-open'); onPanel('menu') }}><Menu size={22} strokeWidth={2} /></button>
       {recipe && world?.opt.hud !== 'off' ? <Cooking recipe={recipe} coarse={coarse} /> : s.show && world?.opt.hud !== 'off' && <button type="button" className="aims" onClick={() => onPanel('goals')} aria-label="Goals">
         {list.length ? <><span className="aims-head">Goals{coarse && <small>{list.filter((g) => g.done).length} of {list.length}</small>}{!coarse && <><kbd>{keys.name('goals')}</kbd><small><kbd>{keys.name('way')}</kbd>the way</small></>}</span>{(coarse ? list.filter((g) => !g.done).slice(0, 1) : list).map((g) => <span key={g.id} className={`aim ${g.done ? 'is-done' : ''}`}><i aria-hidden="true">{g.done ? <Check size={12} strokeWidth={4} /> : null}</i><span>{g.text}</span>{g.far && !g.done && <em>{g.far[0]} of {g.far[1]}</em>}</span>)}</> : <span className="aims-head">Set a goal{!coarse && <kbd>{keys.name('goals')}</kbd>}</span>}
       </button>}
@@ -295,7 +297,7 @@ function Thumb({ world, near, more, name, use }) {
         {near && <button type="button" className="btn primary" onClick={() => use(near)}>{name(near)}</button>}
         {more.map(t => <button key={t.label} type="button" className="btn" onClick={() => use(t)}>{t.label}</button>)}
       </div>}
-      {world.hands.movable && <div className="thumb-row">{[['Throw', Send, () => world.hands.throw(0.4)], ['Turn', RotateCw, () => world.hands.nudge()], ['Tip over', FlipHorizontal2, () => world.hands.flip()]].map(([t, I, fn]) => <button key={t} type="button" className="tap" aria-label={t} onClick={fn}><I size={18} strokeWidth={2} /></button>)}</div>}
+      {world.hands.movable && <div className="thumb-row">{[['Throw', 'paper-plane-tilt', () => world.hands.throw(0.4)], ['Turn', 'arrows-clockwise', () => world.hands.nudge()], ['Tip over', 'arrows-left-right', () => world.hands.flip()]].map(([t, icon, fn]) => <button key={t} type="button" className="tap" aria-label={t} onClick={fn}><Icon name={icon} /></button>)}</div>}
       <div className="thumb-row">
         <button type="button" className="tap" aria-label="Crouch" aria-pressed={world.low} onClick={() => world.crouch()}><Body x={8.6} y={8.2} d="M8.2 12.2c-2 1.6-2.4 3.6-1.4 5h4.6v4M6.8 17.2l-2 4M9 12.4l3.6 2.4M19 7v7m-2.6-2.4L19 14.2l2.6-2.6" /></button>
         <button type="button" className="tap" aria-label="Jump" onClick={() => world.jump()}><Body x={9} y={4.4} d="M9 8.2v5.4M9 8.8 4.6 6.6M9 8.8l4-2.6M9 13.6l-4 1.2.4 3.6M9 13.6l3 2.6-1.8 3M19.4 14V7m-2.6 2.6 2.6-2.6L22 9.6" /></button>

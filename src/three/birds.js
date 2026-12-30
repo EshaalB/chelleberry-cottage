@@ -14,7 +14,7 @@ import { point, toLocal, worldBox } from './plan'
 import { SCALE, fullLook } from '../content/petlook'
 
 const PI = Math.PI
-const CAGE = { x: 3.1, z: 0.56, w: 1.1, d: 0.72, y0: 0.72, y1: 1.72 }
+const CAGE = { x: 4.5, z: 0.56, w: 1.1, d: 0.72, y0: 0.72, y1: 1.72 }
 const { x: X, z: Z, w: W, d: D, y0: Y0, y1: Y1 } = CAGE, F = Z + D / 2, DOOR = { x0: X - 0.2, x1: X + 0.2, y0: 0.98, y1: 1.44 }
 const IN = [[X - 0.36, 1.16, Z], [X - 0.12, 1.16, Z + 0.02], [X + 0.12, 1.41, Z - 0.1], [X + 0.38, 1.41, Z - 0.1], [X + 0.4, 1.0, Z + 0.2]], CUP = IN[4], HATCH = { x0: X + 0.22, x1: X + 0.48, y0: 0.92, y1: 1.1 }, LIKES = /apple|carrot|lettuce|strawberr|berries|pear|pepper/, WAY = [X, 1.24, F + 0.18]
 const OUT = [[X - 0.08, 0.955, F + 0.12], [X + 0.1, 0.955, F + 0.12], [X - 0.3, 2.03, Z], [X + 0.32, 2.03, Z], [-5.93, 1.72, 2.4], [-5.93, 1.72, 3.9], [2.5, 0.47, 3.2], [-3.6, 0.88, 4.42]]
@@ -23,7 +23,7 @@ const BIRDS = { green: { size: 0.94, short: true, beak: '#f3b45a', name: 'budgie
 const WHO = Object.keys(BIRDS), HOME = ['garden', 'kitchen', 'hall', 'living'], PUFF = { short: 0, fluffy: 0.0032, cloud: 0.0066 }, U = 2.2 // U: how much bigger a pet's hat is than a bird's
 
 /** One bird, painted the way the pets are. In the pieces below a colour is not a colour but how much there is of the second one, of white, and of pink. */
-async function bird(kind, L, rest) {
+export async function bird(kind, L, rest) {
   const s = BIRDS[kind], g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tl = new THREE.Group(), eyes = new THREE.Group(), legs = new THREE.Group(), f = PUFF[L.fluff], parts = []
   head.position.set(0, 0.008, 0.07); tl.position.set(0, 0.004, -0.058); body.add(head, tl); head.add(eyes); g.add(body, legs)
   const wings = [1, -1].map((q) => { const o = new THREE.Group(); o.position.set(q * (0.0295 + f), 0.008, 0.036); body.add(o); return o }), bones = [tl, eyes, legs, body, head, ...wings]; g.updateMatrixWorld(true) // the fourth is what a neck is on a pet, and the fifth a head: what they wear goes by that

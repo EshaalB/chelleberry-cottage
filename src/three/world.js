@@ -9,7 +9,7 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js'
 import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { surfaces } from './textures'
-import { craft, craftIn, ports, base, cut, keep, makeMaterials, Slots, lite, alike, kinds } from './materials'
+import { craft, craftIn, ports, base, cut, keep, makeMaterials, dyed, Slots, lite, alike, kinds } from './materials'
 import { Kit, box, cyl, lathe, noise, detail, V, sheet, fbm, tint, clamp, damp, ease, turn } from './geo'
 import * as S from './set'
 import * as LV from './living'
@@ -105,7 +105,7 @@ const ORDER = ['garden', 'hall', 'living', 'kitchen', 'bath'].filter((id, i) => 
 /** Strings of lights: what each colour is called, and the colour of the bulbs, one after the other. */
 const TONES = [['warm gold', [1, 0.6, 0.27]], ['soft pink', [1, 0.42, 0.5]], ['sea blue', [0.3, 0.62, 1]], ['leaf green', [0.42, 0.95, 0.4]], ['many colours', [1, 0.6, 0.27], [1, 0.3, 0.34], [0.32, 0.62, 1], [0.45, 0.95, 0.42]]]
 const WICK = V(0.34, 1.16, 2.33), EMBER = new THREE.Color(1, 0.62, 0.3) // the candle by the basin: a little out from the wall, or it burns a white spot on the tiles
-const KEEP = [...LAMPS, 'curtains', 'curtains-desk', 'pen-gate', 'blind', 'fire', 'tv', 'wardrobe', 'robe-drawer', 'robe-under', 'robe-socks', 'bedside', 'nook-1', 'nook-2', 'nook-3', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door']
+const KEEP = [...LAMPS, 'curtains', 'curtains-desk', 'pen-gate', 'blind', 'fire', 'tv', 'wardrobe', 'robe-drawer', 'robe-under', 'robe-socks', 'bedside', 'nook-1', 'nook-2', 'nook-3', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door', 'dryer-door']
 
 /** No graphics chip at all, or one the browser has been told not to use: the processor draws everything. */
 const chipless = (r) => {
@@ -175,10 +175,11 @@ class RoomsPass extends Pass {
 
 const NOWHERE = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02); NOWHERE.position.y = -500
 /** Lets one picture be drawn before going on. */
-const breathe = () => new Promise((ok) => (document.hidden ? setTimeout(ok, 16) : (requestAnimationFrame(() => setTimeout(ok)), setTimeout(ok, 50)))) // covered by another window, a browser draws once a second: the house doesn't wait for that
+let house // the one being built: while the start screen's picture hides it, there is no movement to keep smooth, so no waiting for the screen either
+const breathe = () => new Promise((ok) => (house?.unseen ? setTimeout(ok) : document.hidden ? setTimeout(ok, 16) : (requestAnimationFrame(() => setTimeout(ok)), setTimeout(ok, 50)))) // covered by another window, a browser draws once a second: the house doesn't wait for that
 export class World {
   constructor(canvas) {
-    this.canvas = canvas; this.coarse = matchMedia('(pointer: coarse)').matches; this.fine = this.coarse ? 2 : 4 // a phone's dots are small enough to do with half the edge smoothing
+    house = this; this.canvas = canvas; this.coarse = matchMedia('(pointer: coarse)').matches; this.fine = this.coarse ? 2 : 4 // a phone's dots are small enough to do with half the edge smoothing
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: matchMedia('(pointer: coarse)').matches ? 'default' : 'high-performance', stencil: false }))
     // asking after every shader makes the browser stop and wait for it: only when looking for a fault (?shaders)
     r.debug.checkShaderErrors = import.meta.env.DEV && /[?&]shaders/.test(location.search)
@@ -217,14 +218,15 @@ export class World {
   }
 
   /* -------------------------------------------------------------- build */
+  get unseen() { return !this.ready || Boolean(this.paused) }
   async build(onProgress = () => {}) {
     const rest = () => new Promise((ok) => setTimeout(ok))
-    await Promise.all([`40px ${P.HAND}`, `500 30px ${P.SERIF}`].map((f) => document.fonts.load(f).catch(() => {})))
-    await new Promise((ok) => setTimeout(ok, 40)) // let the words by the door appear first
+    const letters = Promise.all([`40px ${P.HAND}`, `500 30px ${P.SERIF}`].map((f) => document.fonts.load(f).catch(() => {}))) // fetched beside the surfaces, not before them
+    await new Promise((ok) => setTimeout(ok, 40)) // let the loading screen appear first
     // how far along it is: a tenth for the surfaces, the rest shared between the rooms, two thirds of each for building it and one for its light
     const share = 0.88 / ORDER.length; this.tell = (id, k, what) => onProgress(0.1 + share * (ORDER.indexOf(id) + k), what)
     onProgress(0, 'Unpacking paint and fabric')
-    ;[this.tex] = await Promise.all([surfaces(this.r, this.tier, (n, of) => onProgress((0.1 * n) / of, `Unpacking paint and fabric, ${n} of ${of}`)), bring(), fetchYou()])
+    ;[this.tex] = await Promise.all([surfaces(this.r, this.tier, (n, of) => onProgress((0.1 * n) / of, `Unpacking paint and fabric, ${n} of ${of}`)), bring(), fetchYou(), letters])
     if (this.gone) return
     performance.mark('room:paint'); await rest()
     this.view = new View(this.r)
@@ -271,7 +273,7 @@ export class World {
     for (const [k, S] of Object.entries(SETS)) if (S.room === id) root.add((o.zone[k] = new THREE.Group()))
     o.ok = new Promise((done) => (o.done = done))
     const jobs = await this[`_${id}`](o), said = ROOMS[id].name.replace(/^The /, 'the ')
-    for (const [n, [job, zone]] of jobs.entries()) { this.tell?.(id, (0.66 * n) / jobs.length, `Building ${said}${jobs.length > 1 ? `, ${n + 1} of ${jobs.length} parts` : ''}`); const K = new Kit(M), it = job(K); if (it?.next) { let t = performance.now(); while (!it.next().done) if (performance.now() - t > 6) { await breathe(); if (this.gone) return; t = performance.now() } } { const z = o.zone[zone]; z?.updateMatrix(); this.sets.carve(id, K, z?.matrix, zone) } (o.zone[zone] ?? root).add(K.build()); await rest(); if (this.gone) return }
+    for (const [n, [job, zone]] of jobs.entries()) { this.tell?.(id, (0.66 * n) / jobs.length, `Building ${said}${jobs.length > 1 ? `, ${n + 1} of ${jobs.length} parts` : ''}`); const K = new Kit(M), it = job(K); if (it?.next) { let t = performance.now(); while (!it.next().done) if (performance.now() - t > (!this.ready || this.rush ? 60 : this.paused ? 24 : 6)) /* behind the start screen's picture nobody is looking round: longer turns, fewer waits */ { await breathe(); if (this.gone) return; t = performance.now() } } { const z = o.zone[zone]; z?.updateMatrix(); this.sets.carve(id, K, z?.matrix, zone) } (o.zone[zone] ?? root).add(K.build()); await rest(); if (this.gone) return }
     await this[`_${id}2`]?.(o, rest)
     for (const g of (await PLACE[id]?.(o, this)) ?? []) (o.zone[g.userData.zone] ?? root).add(g)
     if (this.gone) return
@@ -308,7 +310,7 @@ export class World {
       await aim(() => r.compileAsync(scene, this.cam)).catch(() => {}); while (!this.gone && r.info.programs.some((p) => !p.isReady())) await breathe() // it only waits for one version of each material
       const all = new Set(); let t = performance.now()
       scene.traverse((m) => { for (const x of [m.material].flat()) if (x) all.add(x) })
-      for (const x of all) { r.properties.get(x).currentProgram?.getUniforms(); if (performance.now() - t > 6) { await breathe(); if (this.gone) return; t = performance.now() } } // asking a new shader what it needs takes a moment each: not all in one frame
+      for (const x of all) { r.properties.get(x).currentProgram?.getUniforms(); if (performance.now() - t > 60) { await breathe(); if (this.gone) return; t = performance.now() } } // asking a new shader what it needs takes a moment each: not all in one frame
       return
     }
     if (!this.rooms.garden?.ready) { // nobody is walking about yet: hand over everything, then wait for a flag behind it in the queue
@@ -324,10 +326,10 @@ export class World {
       const m = list[i], kids = m.children; m.children = [] // this one alone, not what hangs from it
       try {
         aim(() => r.compile(m, this.cam, scene))
-        if (par) { m.children = kids; while (!this.gone && r.info.programs.filter((p) => !p.isReady()).length > (this.hurry ? 16 : 5)) await breathe() } // a few at a time: whatever needs a new one meanwhile has to queue behind them
+        if (par) { m.children = kids; while (!this.gone && r.info.programs.filter((p) => !p.isReady()).length > (this.unseen ? 64 : this.hurry ? 16 : 5)) await breathe() } // a few at a time: whatever needs a new one meanwhile has to queue behind them
         else for (const x of [m.material].flat()) r.properties.get(x).currentProgram?.getUniforms()
       } catch { /* it is made when first drawn */ } finally { m.children = kids }
-      if (performance.now() - t > (par ? 6 : 40)) { await breathe(); t = performance.now() }
+      if (performance.now() - t > (this.unseen ? 40 : par ? 6 : 40)) { await breathe(); t = performance.now() }
     }
     if (!par) return
     while (!this.gone && r.info.programs.some((p) => !p.isReady())) await breathe()
@@ -466,12 +468,12 @@ export class World {
     this.plots = new Plots(o.M); this.spill = spill(); o.root.add(this.plots.g, this.spill)
     const cable = (this.cable = G.cable())
     this.#sw(cable, 'garden-light'); this.panes = G.panes(); o.root.add(...this.panes) // drawn curtains, until the room behind them is there
-    for (const [z, s] of [[2.5, 1], [4.3, -1], [6.1, 1], [7.9, 1], [9.6, 1], [11.4, -1], [13.2, 1]]) { const l = CZ.pathLight(o.M), x = G.pathX(z) + s * 0.5; l.position.set(x, G.ground(x, z) + 0.01, z); l.rotation.y = z; this.#sw(l, 'garden-light'); o.root.add(l) }
+    for (const [z, s] of [[4.3, -1], [6.1, 1], [7.9, 1], [9.6, 1], [11.4, -1], [13.2, 1], [15.0, -1], [16.8, 1]]) { const l = CZ.pathLight(o.M), x = G.pathX(z) + s * 0.5; l.position.set(x, G.ground(x, z) + 0.01, z); l.rotation.y = z; this.#sw(l, 'garden-light'); o.root.add(l) }
     this.can = G.can(await prop('watering-can', { out: true }))
     this.can.name = 'can'
     this.can.userData.loose = { id: 'can', name: 'watering can', up: 'can', down: 'can-down' }
     o.root.add(this.can, this.can.userData.drops)
-    o.root.add(G.pondWater(), G.lilies(o.M), cable)
+    o.root.add(G.pondWater(), G.waterfall(), G.lilies(o.M), cable)
     this.#lamp(o, [0.98, 2.44, 0.6], 0.075, 'garden-light'); this.bench = G.swing(o.M); this.sash = G.sash(o.M); this.sash.traverse((m) => (m.userData.moves = true)); o.root.add(this.bench, this.sash); this.yard.build(o); this.hose = hose(o.M)
     o.root.add(this.hose.root, this.hose.nozzle)
     this.#parts(o, { 'garden-light': wallSwitch(o.M, [-1.66, 1.27, 0.004]) })
@@ -597,9 +599,9 @@ export class World {
     const add = (k, l, p, t) => { L[k] = l; if (!l.isDirectionalLight) l.color.lerp(MILK, 0.88) // lamps that are orange make every wall orange
       l.position.set(...p); o.root.add(l); if (l.target) { l.target.position.set(...t); o.root.add(l.target) } return l }
     if (ROOMS[id].out) { // the sun or moon, where it shines, two lamps, and how far the second one reaches
-      const [to, a, b, reach] = [[0, 0, 7.6], [-0.9, 2.1, 4.4], [0.98, 2.3, 0.6], 6], from = sunAt('day')
-      const s = add('sun', this.#shadow(Object.assign(new THREE.DirectionalLight(0xffffff, 1), { userData: { deep: 0.82 } }), 1, 34, full ? 2048 : 1024, 2.5, -0.0008, 0.03), from, to)
-      Object.assign(s.shadow.camera, { left: -10.5, right: 10.5, top: 10.5, bottom: -10.5 })
+      const [to, a, b, reach] = [[4.3, 0, 9.2], [-0.9, 2.1, 4.4], [0.98, 2.3, 0.6], 6], from = sunAt('day')
+      const s = add('sun', this.#shadow(Object.assign(new THREE.DirectionalLight(0xffffff, 1), { userData: { deep: 0.82 } }), 1, 44, full ? 2048 : 1024, 2.5, -0.0008, 0.03), from, to)
+      Object.assign(s.shadow.camera, { left: -13.5, right: 13.5, top: 13.5, bottom: -13.5 })
       add('a', new THREE.PointLight(0xffb070, 1, 9, 2), a); add('b', new THREE.PointLight(0xffb070, 1, reach, 2), b)
       return
     }
@@ -881,7 +883,7 @@ export class World {
       if (depth > 2 || (id === 'garden' && depth)) return // from indoors you can look out, but never out and back in: that room's picture would be painted over this one
       for (const p of this.portals) {
         const to = p.a === id ? p.b : p.b === id && !p.slide ? p.a : null
-        if (!to || to === from || !this.rooms[to]?.ready || !p.see()) continue
+        if (!to || to === from || !this.rooms[to]?.ready || !p.see() || (this.shut && id === 'garden' && to !== 'hall')) continue
         const c = this.#cover(p.box); if (!c) continue
         const q = [Math.max(rect[0], c[0]), Math.max(rect[1], c[1]), Math.min(rect[2], c[2]), Math.min(rect[3], c[3])]
         if (q[2] - q[0] > 0.004 && q[3] - q[1] > 0.004) p.slide ? seen.push({ id: to, rect: q, depth: depth + 1, slide: p.slide }) : visit(to, q, id, depth + 1)
@@ -924,7 +926,7 @@ export class World {
       // it still has to throw its shadow there: those are drawn first, through a camera that sees nothing
       if (stale && hid[s.id]) { for (const g of hid[s.id]) g.visible = true; r.render(this.rooms[s.id].scene, NOWHERE); for (const g of hid[s.id]) g.visible = false }
       this.#own(s.id, !D.out)
-      if (s.id === 'garden') { this.sash.visible = !s.slide && !this.rooms.living?.ready; for (const q of this.panes) q.visible = !s.slide && !this.rooms[q.userData.room]?.ready }
+      if (s.id === 'garden') { const hid = (id) => !s.slide && (this.shut || !this.rooms[id]?.ready); this.sash.visible = hid('living'); for (const q of this.panes) q.visible = hid(q.userData.room) }
       const back = this.#slid(s); keep.value.set(...(D.out && !back && ROOMS[s.id].out ? D.yard(s.id) : [-1e3, -1e3, 1e3, 1e3])); cut.value = D.out && !ROOMS[s.id].out ? D.cut : 99; const F = this.rooms[s.id].scene.fog, fd = F.density; if (D.out) F.density = fd * 0.3
       const wide = part && this.#narrow(box, W, H); if (part) { rt.viewport.set(...box); r.setRenderTarget(rt); inkFor(this.w, (this.h * box[3]) / H) }
       r.render(this.rooms[s.id].scene, this.cam); F.density = fd; back?.(); if (part) { wide(); rt.viewport.set(0, 0, W, H); inkFor(this.w, this.h) }
@@ -969,7 +971,7 @@ export class World {
   // the thing E would use, picked out with a line of light
   #line() {
     const t = this.near, o = (this.outline ??= new Outline()), on = o.set(this.shot || this.seat || this.free ? null : t && this.shape(t))
-    this.framed = Boolean(t && !on && !t.now)
+    this.framed = Boolean(t && !on && !t.now && t.id !== 'pond') // four corners round a whole pond slide about over the water like a shadow
     if (!o.of && !o.fading) return
     const rect = o.roots && this.#cover(o.box((this.lineBox ??= new THREE.Box3())))
     if (rect) o.draw(this.r, this.cam, [Math.max(-1, rect[0]), Math.max(-1, rect[1]), Math.min(1, rect[2]), Math.min(1, rect[3])], this.dt ?? 0.016, this.r.getPixelRatio() * (this.h / this.canvas.clientHeight || 1))
@@ -1015,7 +1017,7 @@ export class World {
     const s = this.hands.spaces[this.place]; if (!s?.ready) return null
     const [a, b] = toLocal(this.place, x, z); let top = 0
     for (const [i, j] of FEET) for (let c = s.at(a + i * 0.09, b + j * 0.09) ?? [], n = 1; n < c.length; n += 2) if (c[n] <= feet + 0.22 && c[n] > top) top = c[n]
-    return top
+    return top || null // nothing there: the ground itself counts, which in the pond is below zero
   }
   /** Is there room for you here with your feet at this height? Off the floor, furniture only counts as far as it stands in your way. */
   #over(x, z, feet = (this.foot ?? 0) + this.up) {
@@ -1067,8 +1069,7 @@ export class World {
   #close(name) {
     if (name === 'doll') return this.doll.pose()
     const s = SHOTS[name], a = this.cam.aspect, text = s.panel
-    if (s.eye) { const tall = this.portrait; if (s.mid) { const t = this.calm ? 0 : performance.now() / 1000, p = [...s.eye]; p[0] += Math.sin(t * 0.13) * 0.22; p[1] += Math.sin(t * 0.09) * 0.05; if (!this.calm) this.wake(); return { pos: point(s.room, p).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 22 : 0), sx: 0, sy: 0, near: 0.05 } } // the start screen: in the middle, and drifting a little, so near things slide past far ones
-      return { pos: point(s.room, s.eye).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 18 : 0), sx: tall ? 0 : 0.17 * this.side, sy: tall ? 0.24 : 0, near: 0.05 } }
+    if (s.eye) { const tall = this.portrait; return { pos: point(s.room, s.eye).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 18 : 0), sx: tall ? 0 : 0.17 * this.side, sy: tall ? 0.24 : 0, near: 0.05 } }
     const rw = text && !this.portrait ? 0.56 : 1, rh = text && this.portrait ? 0.46 : 1
     let fov = s.fov ?? 26, v = Math.tan((fov * Math.PI) / 360), d = Math.max(s.r / (v * rh), s.r / (v * a * rw)) * 1.12
     const c = this.#spot(s, s.c), dir = (s.zone ? LV.zdir(s.zone, s.dir) : V(...s.dir)).normalize(), [x0, z0, x1, z1] = ROOMS[s.room].size
@@ -1314,8 +1315,15 @@ export class World {
       this.perched = !this.aloft && !this.path && !this.onBed && g > this.#ground(this.me.x, this.me.z) + 0.12
       if (this.up > 0 || this.vy) { this.up = Math.max(0.0001, this.up + was - g); this.foot = g } else this.foot = Math.abs(was - g) < 0.002 ? g : (this.wake(), damp(was, g, was > g ? 7 : 6, dt))
     }
+    // it freezes once you are out of the water, never round your legs
+    G.ICE.on = this.sky.snow > 0.5 && !this.wet && this.seat !== SEATS.pond
+    const ice = G.ICE.on ? clamp((this.sky.snow - 0.5) * 4, 0, 1) : 0
+    if (ice !== wx.uIce.value) { wx.uIce.value = ice; this.dirty.add('garden'); this.wake() }
     const wet = this.place === 'garden' && !this.seat && G.wetAt(...toLocal('garden', this.me.x, this.me.z)) && this.foot + this.up < -0.25
     if (wet !== Boolean(this.wet)) { this.wet = wet; this.#plunge(wet ? -Math.min(0, this.vy ?? 0) : 0); if (wet && this.vy) this.vy *= 0.4 }
+    // with your eyes under, everything far off goes blue green
+    const under = wet && this.eyeAt < G.POND.top, yard = this.rooms.garden
+    if (under !== Boolean(this.under)) { this.under = under; if (under) { const q = this.cur.out, day = Math.max(0.3, (q.fog[0] + q.fog[1] + q.fog[2]) / 3) /* never black: at night it is a deep teal */; yard.scene.fog.color.setRGB(0.12, 0.5, 0.5).multiplyScalar(day); yard.scene.fog.density = 0.45; yard.scene.environmentIntensity = q.env * 2.5 } else this.#env(yard) /* and the walls of the pool are filled with light, or they are black */; this.wake() }
     const to = this.kneel && !this.shot && !this.seat ? this.kneel.eye : this.low && !this.shot && !this.seat ? LOW : this.aloft && !this.seat ? LOFT.eye : EYE
     if (Math.abs(this.eye - to) > 0.0005) { this.eye = this.calm ? to : damp(this.eye, to, 8, dt); this.wake() } else this.eye = to
     if (this.vy || this.up > 0) {
@@ -1480,6 +1488,7 @@ export class World {
     const gain = near[0] + (1 - near[0]) * open * 0.7, muffle = near[1] * (1 - open * 0.8)
     out.rain = { name: 'rain', gain: c.rain * gain, muffle }; const blow = Math.min(1.3, this.sky.wind / 0.6)
     out.wind = { name: 'wind', gain: (1 - c.rain * 0.35) * gain * blow * (q === 'garden' ? 0.8 : 0.3), muffle }
+    { const [px, pz] = G.GARDEN.pond, h = this.hear((this.fallAt ??= point('garden', V(px + 2, 0.2, pz))), 'garden'); out.fall = { name: 'falls', ...h, gain: G.ICE.on ? 0 : h.gain * h.gain * 0.55 } } // a trickle that grows as you come up to it
     // after the rain it goes on dripping for a while
     out.drips = { name: 'drips', gain: Math.max(0, this.sky.wet - 0.25) * (1 - c.rain) * gain, muffle }
     if (this.fireK) {
@@ -1902,7 +1911,7 @@ export class World {
   }
   spray(on = !this.spraying) {
     this.spraying = on
-    if (on) this.loops.set('hose', { name: 'spray', at: point('garden', V(3.15, 0.9, 0.3)), room: 'garden' }); else this.loops.delete('hose')
+    if (on) this.loops.set('hose', { name: 'spray', at: point('garden', V(-0.6, 0.9, 5.15)), room: 'garden' }); else this.loops.delete('hose')
     this.hooks.sound?.('tap')
     this.emit()
   }
@@ -1912,6 +1921,9 @@ export class World {
   run_water0() { return this.water(0) }
   run_water1() { return this.water(1) }
   run_water2() { return this.water(2) }
+  run_water3() { return this.water(3) }
+  run_water4() { return this.water(4) }
+  run_water5() { return this.water(5) }
   #pour(dt) {
     if (this.spill?.userData.step(dt)) this.wake()
     const c = this.carry, g = this.can
@@ -1983,10 +1995,10 @@ export class World {
   }
   step(dt) {
     this.dt = dt
-    if (!this.calm) time.value += dt
+    if (!this.calm && !this.frozen) time.value += dt
     for (const t of [...this.tweens]) { if (!this.tweens.has(t)) continue; t.t += dt; const k = Math.min(1, t.t / t.sec); t.fn(k); if (k === 1) { this.tweens.delete(t); t.ok() } }
     this.dim = damp(this.dim, this.doll.out ? 1 : this.dimTo, 3, dt)
-    this.#air(dt); this.#walk(dt); this.#camera(dt); this.hands.step(dt); this.body.step(dt); this.yard.step(); this.#pets(dt); this.signs.step(dt); this.prints.step(dt); this.birds.step(dt); this.#sway(dt); this.#thunder(dt); this.#pour(dt); this.#hose(dt); this.#weatherIndoors(dt); this.#listen(dt)
+    if (this.frozen) { this.#air(dt); this.#camera(dt) } else { this.#air(dt); this.#walk(dt); this.#camera(dt); this.hands.step(dt); this.body.step(dt); this.yard.step(); this.#pets(dt); this.signs.step(dt); this.prints.step(dt); this.birds.step(dt); this.#sway(dt); this.#thunder(dt); this.#pour(dt); this.#hose(dt); this.#weatherIndoors(dt); this.#listen(dt) }
     if (this.telly) {
       const on = this.telly.glow > 0.01 && Boolean(this.seen?.some((s) => s.id === 'living')), z = damp(this.zoom ?? 0, this.seat?.watch && this.telly.k > 0.5 ? 1 : 0, 2.2, dt)
       if (on) { this.telly.draw(dt, this.calm); this.wake() }
@@ -2000,6 +2012,7 @@ export class World {
       for (const c of this.clocks) c.userData.tell()
       if (this.clock3) this.hooks.sound?.('tick', this.hear(point('hall', [0, 1.7, 1.42]), 'hall'))
     }
+    if (this.shut && this.eyeRoom !== 'garden') this.shut = false // shut: you came in while rooms were still being built. Their curtains stay drawn until you are through the door, so nothing changes while you look
     this.seen = this.doll.out ? this.doll.rooms() : this.#sight(); if (this.bare && this.eyeRoom !== 'garden') this.seen = this.seen.filter((s) => s.id !== 'garden')
     for (const q of this.seen) {
       const o = this.rooms[q.id], back = this.#slid(q); this.#levels(o, time.value)
@@ -2128,11 +2141,14 @@ export class World {
     this.wake()
   }
   setPaused(v) { this.paused = v }
+  /** Paused: the picture is still drawn, and the weather and hour can still change behind the menu, but nothing moves and nobody makes a sound. */
+  setFrozen(v) { if (Boolean(this.frozen) === v) return; this.frozen = v; if (v) this.hooks.air?.({}); this.wake() }
   dispose() { this.gone = true; this.off(); for (const k of INPUT) removeEventListener(k, this.onTouch, { capture: true }); cancelAnimationFrame(this.raf); Object.values(this.timers).forEach(clearTimeout); this.outline?.dispose(); this.composer?.dispose(); this.r.dispose() }
 
   /* -------------------------------------------------------------- pinning buttons to things */
   /** What can be done in this room right now. */
   /** Sitting somewhere dry, with your hands free for what is round you. */
+  get iced() { return G.ICE.on }
   get handy() { return Boolean(this.seat && this.seat !== SEATS.pond) }
   inReach(p) { return (p.isBox3 ? p.distanceToPoint(this.cam.position) : p.distanceTo(this.cam.position)) < 1.12 }
   here() {
@@ -2355,7 +2371,7 @@ export class World {
         if (e) { e.g.removeFromParent(); if (D?.size) this.sets.gone(d.id, e.room) }
         const g = new THREE.Group()
         e = { g, sig, room: d.room }; this.decor.set(d.id, e); o.root.add(g); touched.add(d.room)
-        if (d.kind === 'preset') { if (P.DECOR[d.preset]) g.add(P.DECOR[d.preset].build(o.M)) }
+        if (d.kind === 'preset') { if (D) { e.color = d.color; g.add(D.build(dyed(o.M, D.dye?.[0], d.color))) } }
         else loadPhoto?.(d.imageId).then((url) => url && new THREE.TextureLoader().loadAsync(url)).then((t) => {
           if (!t || this.decor.get(d.id) !== e) return
           t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
@@ -2363,6 +2379,7 @@ export class World {
           g.add(P.photo(o.M, t, w, w * a, d.frame || 'polaroid')); this.refresh(d.room)
         }).catch(() => {})
       }
+      if (D && e.color !== d.color) { e.color = d.color; for (const c of [...e.g.children]) { c.removeFromParent(); c.traverse((q) => q.geometry?.dispose()) } e.g.add(D.build(dyed(o.M, D.dye?.[0], d.color))); touched.add(d.room) } // the same piece where it stands, in another colour
       if (D?.size) { const to = { x: d.x, z: d.z, k: quarter(d.rot) }, stays = `${to.x},${to.z},${to.k}`; e.d = d; if (e.stays !== stays) { e.stays = stays; const q = this.sets.piece(d.id), from = q.at; this.sets.shift(q, to); this.sets.settle(q, from) } continue }
       const rad = ((d.rot || 0) * Math.PI) / 180, pos = `${d.x},${d.y},${d.z},${rad},${d.scale},${d.face}`
       if (e.pos === pos) continue

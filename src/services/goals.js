@@ -12,7 +12,7 @@ export const READY = [
   { id: 'dip', text: 'Get into the pond', on: 'pond', where: 'garden', at: 'pond' },
   { id: 'fire', text: 'Light the fire and sit by it', on: 'fireside', where: 'living', at: 'fire' },
   { id: 'three', text: 'Pick three things from the garden', on: 'pick', n: 3, where: 'garden' },
-  { id: 'water', text: 'Water all three beds', on: 'water', of: [0, 1, 2], where: 'garden' },
+  { id: 'water', text: 'Water all six beds', on: 'water', of: [0, 1, 2, 3, 4, 5], where: 'garden' },
   { id: 'bath', text: 'Run a bath and get in', on: 'bath', where: 'bath', at: 'tub' },
   { id: 'watch', text: 'Watch the television from bed', on: 'watch', ok: (k) => k === 'bed', where: 'living', at: 'tv' },
   { id: 'page', text: 'Write a page in a diary', on: 'page', where: 'living', at: 'desk' },
@@ -87,6 +87,8 @@ class Goals {
     const { daily, active } = this.s, rest = READY.filter((g) => !g.long && !active.includes(g.id)), kin = rest.filter((g) => g.where === BY[id].where), l = kin.length ? kin : rest, to = l[Math.floor(Math.random() * l.length)]?.id; if (!to || this.s.done[id]) return
     const put = (a) => a.map((q) => (q === id ? to : q)); this.#set({ daily: put(daily), active: put(active) })
   }
+  /** All three for others. The ones you have done stay. */
+  shuffle() { for (const id of this.s.daily) this.swap(id) }
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn) }
   #tell() { this.listeners.forEach((fn) => fn(this.s)) }
   #set(p) {

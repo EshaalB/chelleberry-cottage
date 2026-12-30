@@ -135,7 +135,7 @@ export const fruit = (c) => (cache[c] ??= FRUITS[c]())
 /** One of them to carry about: the same shape as on the plant. */
 export function single(M, c, s = 1) { const m = new THREE.Mesh(fruit(c), M[MAT[c]]); m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); m.scale.setScalar(s); return g }
 
-const SIGN = [2.38, 0, 2.98]
+const SIGN = [-0.95, 0, 3.6]
 const X = new THREE.Object3D(), C = new THREE.Color(), hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s) }
 export class Plots {
   constructor(M) {
@@ -160,7 +160,7 @@ export class Plots {
     this.mesh.hole = im(merge([tint(new THREE.TorusGeometry(0.062, 0.02, 7, 20).rotateX(HALFPI).scale(1, 0.62, 1), '#9a7757'), tint(new THREE.CircleGeometry(0.056, 20).rotateX(-HALFPI).translate(0, 0.004, 0), '#5f4735')]), M.soil, n)
     // the first bed is yours: a sign at its corner, turned to the door
     const post = new THREE.Mesh(merge([tint(box(0.045, 0.72, 0.045, { r: 0.006, grain: 'y' }).translate(0, 0.36, -0.03), '#94805f'), tint(box(0.5, 0.2, 0.026, { r: 0.01 }).translate(0, 0.62, 0), '#d9bd8c')]), M.wood), face = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), new THREE.MeshStandardMaterial({ map: canvasTex(512, 190, (q) => { q.fillStyle = '#4a3324'; q.textAlign = 'center'; q.font = '600 88px "Klee One", sans-serif'; q.fillText('Plant seeds here', 256, 122, 480) }), transparent: true, roughness: 0.9 }))
-    face.position.set(0, 0.62, 0.0145); post.castShadow = post.receiveShadow = true; const sign = new THREE.Group(); sign.add(post, face); sign.position.set(...SIGN); sign.rotation.y = -2.55; this.g.add(sign)
+    face.position.set(0, 0.62, 0.0145); post.castShadow = post.receiveShadow = true; const sign = new THREE.Group(); sign.add(post, face); sign.position.set(...SIGN); sign.rotation.y = 2.55; this.g.add(sign)
     // the lowest branches carry the fruit, so it can be reached
     const r = rng(5), low = tips().sort((a, b) => a.y - b.y)
     this.tree = Array.from({ length: APPLES }, (_, i) => { const p = low[(i * 2) % low.length]; return [p.x + r(-0.2, 0.2), Math.min(p.y - r(0.1, 0.22), r(1.98, 2.3)), p.z + r(-0.2, 0.2)] })

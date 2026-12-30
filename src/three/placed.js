@@ -155,19 +155,14 @@ export const PLACE = {
     ]))]
   },
   garden: async ({ M }) => {
-    const [bx, bz] = GARDEN.beds[0], r = rng(12), some = (l, tilt = 0.12) => l.map(([x, z, s]) => [[x, ground(x, z) - 0.02, z], [r(-tilt, tilt), r(6.28), r(-tilt, tilt)], s * r(0.85, 1.15)])
+    const r = rng(12), some = (l, tilt = 0.12) => l.map(([x, z, s]) => [[x, ground(x, z) - 0.02, z], [r(-tilt, tilt), r(6.28), r(-tilt, tilt)], s * r(0.85, 1.15)])
     return Promise.all([
-      // ferns where it is damp and shaded, a low shrub or two against the fence, flowers round the feet of the trees, clover by the path
-      many('fern', 'a', some([[-5.45, 7.5, 0.85], [-5.4, 12.6, 1], [5.35, 13.7, 0.95], [1.55, 14.95, 0.8], [-5.35, 3.4, 0.8]]), { out: true }), many('fern', 'b', some([[-5.5, 10.9, 0.9], [5.45, 9.9, 0.9], [0.4, 15.05, 0.85], [-4.6, 15.1, 1]]), { out: true }), many('fern', 'c', some([[-4.75, 6.3, 0.9], [4.6, 15, 1], [-5.3, 9.6, 1], [1.45, 8.95, 0.7]]), { out: true }),
-      many('shrub', 'a', some([[-5.5, 5.1, 1.7], [5.5, 12.3, 1.6], [2.6, 15.1, 1.7], [-2.2, 15.15, 1.6]], 0.06), { out: true }), many('shrub', 'b', some([[-5.55, 14.1, 1.7], [5.5, 8.6, 1.5], [3.6, 15.1, 1.6], [-0.9, 15.15, 1.5]], 0.06), { out: true }),
-      many('daisybush', 'a', some([[0.72, 8.35, 0.8], [1.5, 8.25, 0.7], [3.9, 11.5, 0.9], [-1.2, 6.9, 0.8], [2.3, 12.2, 0.8]]), { out: true }), many('daisybush', 'b', some([[0.85, 9, 0.9], [4.65, 12.2, 1], [-1.45, 7.05, 0.9], [2.55, 12.35, 0.9], [-0.6, 12.5, 0.9]]), { out: true }),
+      // ferns where it is damp and shaded, flowers round the feet of the trees, clover by the path
+      many('fern', 'a', some([[-5.45, 7.5, 0.85], [-5.4, 12.6, 1], [13.9, 13.7, 0.95], [1.55, 14.95, 0.8], [-5.35, 3.4, 0.8]]), { out: true }), many('fern', 'b', some([[-5.5, 10.9, 0.9], [14.0, 9.9, 0.9], [0.4, 18.0, 0.85], [-4.6, 18.1, 1]]), { out: true }), many('fern', 'c', some([[-4.75, 6.3, 0.9], [12.6, 18, 1], [-5.3, 9.6, 1], [1.45, 8.95, 0.7]]), { out: true }),
       many('sorrel', 'body', some([[0.95, 4.2, 1.1], [-0.35, 5.3, 1], [-0.5, 7.2, 1.2], [1.1, 10.6, 1.1], [0.95, 12.1, 1], [-0.75, 9.6, 1.1], [1.55, 6.6, 1]], 0.04), { out: true }),
-      many('clay-pot', 'body', [[-1.35, 0.4, 1.5], [-1.85, 0.5, 1.1], [1.9, 0.45, 1.3], [-4.3, 0.42, 1.2]].map(([x, z, s], i) => [[x, 0.012, z], [0, i * 1.7, 0], s * 0.92]), { out: true }),
-      // small pots nested and waiting, tools left on the edge of the first bed
-      many('clay-pot', 'body', [[[2.34, 0.013, 0.34], [0, 1, 0], 0.62], [[2.34, 0.05, 0.342], [0, 2.4, 0], 0.62], [[2.34, 0.087, 0.34], [0, 4, 0.02], 0.62], [[2.56, 0.075, 0.4], [PI / 2, 0, 0.7], 0.55]], { out: true }),
-      Promise.resolve(pail(M)).then((g) => (g.position.set(-2.25, 0.013, 0.42), (g.userData.loose = { id: 'pail', name: 'bucket', deep: true, metal: true, pail: true, level: true }), g)),
-      prop('trowel', { p: [bx - 0.42, 0.33, bz - 0.44], r: [0, PI / 2 + 0.12, 0], out: true, loose: { id: 'trowel', name: 'trowel' } }), prop('garden-gloves', { p: [bx - 0.02, 0.281, bz - 0.44], r: [0, 1.75, 0], out: true, s: 0.92, loose: { id: 'gloves', name: 'gardening gloves' } }),
-      prop('broom', { p: [-1.62, 0.128, 0.24], r: [-0.13, 0.12, 0], out: true }),
+      Promise.resolve(pail(M)).then((g) => (g.position.set(-5.17, 0.061, 1.27), (g.userData.loose = { id: 'pail', name: 'bucket', deep: true, metal: true, pail: true, level: true }), g)),
+      prop('trowel', { p: [-5.15, 0.7, 1.68], r: [0, 3.26, 0], out: true, loose: { id: 'trowel', name: 'trowel' } }), prop('garden-gloves', { p: [-5.17, 0.656, 1.31], r: [0, 4.89, 0], out: true, s: 0.92, loose: { id: 'gloves', name: 'gardening gloves' } }),
+      prop('broom', { p: [-5.27, 0.176, 0.95], r: [0, 3.26, 0], out: true }),
     ])
   },
 }

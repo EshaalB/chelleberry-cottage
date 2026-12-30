@@ -14,11 +14,11 @@ const PI = Math.PI
 export const CLOTHES = [['grey jumper', '#8d8894', 'knit', 0.74], ['green shirt', '#5d6b5a', 'linen', 1.0], ['oat shirt', '#c4b698', 'linen', 0.7], ['rust jumper', '#7a4b40', 'knit', 1.05], ['blue shirt', '#54616b', 'linen', 0.72], ['white shirt', '#b8af9f', 'linen', 0.72], ['bath towel', '#cfc2a6', 'rug', 0.8]], HOME = 5, TOWEL = 6 // what you have on when you first arrive, and what you wrap round you after a bath
 const PEG = (i) => -0.7 + i * 0.13 // where each one hangs along the rail
 const home = (i) => (i === TOWEL ? 'hook' : 'rail')
-const MACHINE = [-3.45, 0.36], DRUM = [-3.45, 0.47, 0.42], CYCLE = 45, DRY = 75 // seconds
-const A = V(-4.95, 1.92, 5.9), B = V(-4.95, 1.9, 3.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
+const MACHINE = [-3.75, 0.36], DRUM = [-3.75, 0.47, 0.42], DRYER = [-4.7, 0.36], HOT = [-4.7, 0.47, 0.42], CYCLE = 45, TUMBLE = 30, DRY = 75 // seconds
+const A = V(-4.95, 1.92, 11.9), B = V(-4.95, 1.9, 9.3), along = (t) => A.clone().lerp(B, t).add(V(0, -0.16 * 4 * t * (1 - t), 0))
 /** What you can put on your feet: where it stands, and how it looks once it is on. The last pair is by the bed. */
 export const FEET = [...SHOES.map(([name, c, x, boot]) => ({ name, c, boot, room: 'hall', p: [0.165, 0.14, 3.55 - x], ry: PI / 2 })), { name: 'slippers', c: '#b98f86', room: 'living', p: [1.15, 0, 1.68], ry: 0.1, soft: true }]
-const PLACES = ['rail', 'hook', 'worn', 'basket', 'drum', 'line', 'loose']
+const PLACES = ['rail', 'hook', 'worn', 'basket', 'drum', 'dryer', 'line', 'loose']
 const say = (list) => (list.length > 1 ? 'washing' : CLOTHES[list[0]][0])
 
 /** Let fall: a crumpled heap. What you wore over it lies on top. */
@@ -35,7 +35,7 @@ const slipper = () => mesh((p) => {
 }, [-0.07, -0.01, -0.12], [0.07, 0.11, 0.18], 0.0065)
 
 export class Laundry {
-  constructor(world) { this.w = world; this.at = CLOTHES.map((_, i) => (i === HOME ? 'worn' : home(i))); this.bare = false; this.dirt = CLOTHES.map(() => 0); this.wet = CLOTHES.map(() => 0); this.left = 0; this.show = {}; this.boxes = {}; this.feet = null; this.coat = false }
+  constructor(world) { this.w = world; this.at = CLOTHES.map((_, i) => (i === HOME ? 'worn' : home(i))); this.bare = false; this.dirt = CLOTHES.map(() => 0); this.wet = CLOTHES.map(() => 0); this.left = 0; this.dleft = 0; this.show = {}; this.boxes = {}; this.feet = null; this.coat = false }
   in(place) { return this.at.flatMap((p, i) => (p === place ? [i] : [])) }
   get worn() { const i = this.at.indexOf('worn'); return i < 0 ? null : i }
   get held() { const it = this.w.hands.held?.it; return it?.list ? it : null }
@@ -52,22 +52,25 @@ export class Laundry {
       const g = new THREE.Group(); g.position.set(ROBE.x, 0, ROBE.z); o.root.add(g)
       S.rail = CLOTHES.map((_, i) => { const m = hang(i); m.position.set(PEG(i), ROBE.rail, 0.27); g.add(m); return m })
       S.pile = new THREE.Group(); S.pile.position.set(BASKET[0], 0.3, BASKET[1]); S.pile.scale.set(0.6, 1, 0.68); o.root.add(S.pile) }
-    if (room === 'garden') this.#machine(o, S, hang)
+    if (room === 'garden') { this.#machine(o, S, MACHINE, 'washer-door', '#cdc8bc'); this.#machine(o, (S.dry = {}), DRYER, 'dryer-door', '#d8d3c6'); this.#line(o, S, hang) }
     this.#look()
   }
-  #machine(o, S, hang) {
-    const { M } = o, [x, z] = MACHINE, white = '#e4e0d6', g = new THREE.Group(); g.position.set(x, 0, z); o.root.add(g)
+  /** A washer or a dryer: the same box, told apart by the colour of its front strip. */
+  #machine(o, S, [x, z], id, strip) {
+    const { M } = o, dry = id === 'dryer-door', white = dry ? '#6f8f86' : '#e4e0d6', /* the dryer is sage green all over, with a dark door and slats below */ g = new THREE.Group(); g.position.set(x, 0, z); o.root.add(g)
     g.add(kit(M, (K) => {
-      K.add(box(0.8, 0.05, 0.76, { r: 0.008 }), 'slab', '#cfc8ba', { p: [0, 0.02, 0] })
+      K.add(box(0.68, 0.05, 0.76, { r: 0.008 }), 'slab', '#cfc8ba', { p: [0, 0.02, 0] })
       for (const s of [-1, 1]) { K.add(box(0.018, 0.83, 0.56, { r: 0.004 }), 'enamel', white, { p: [s * 0.291, 0.47, 0] }) }
       K.add(box(0.6, 0.022, 0.58, { r: 0.006 }), 'enamel', white, { p: [0, 0.891, 0] }); K.add(box(0.58, 0.82, 0.016, { r: 0 }), 'enamel', white, { p: [0, 0.47, -0.27] }); K.add(box(0.58, 0.02, 0.54, { r: 0 }), 'iron', '#3a3a39', { p: [0, 0.07, 0] })
       // the front, with a round hole in it
       const f = new THREE.Shape(); f.moveTo(-0.3, 0.06); f.lineTo(0.3, 0.06); f.lineTo(0.3, 0.88); f.lineTo(-0.3, 0.88); f.closePath(); const h = new THREE.Path(); h.absarc(0, 0.45, 0.178, 0, PI * 2, true); f.holes.push(h)
       K.add(new THREE.ExtrudeGeometry(f, { depth: 0.014, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 40 }), 'enamel', white, { p: [0, 0, 0.274] })
       K.add(new THREE.TorusGeometry(0.182, 0.011, 12, 48), 'iron', '#8f8f8b', { p: [0, 0.45, 0.292] })
-      K.add(box(0.56, 0.085, 0.006, { r: 0.003 }), 'enamel', '#cdc8bc', { p: [0, 0.815, 0.292] }); K.add(box(0.15, 0.06, 0.01, { r: 0.005 }), 'enamel', white, { p: [-0.19, 0.815, 0.295] }); K.add(box(0.05, 0.008, 0.008, { r: 0.002 }), 'iron', '#4a4a48', { p: [-0.19, 0.795, 0.302] })
-      // the pipe to the house
-      K.add(tube([[0.2, 0.7, -0.27], [0.24, 0.8, -0.31], [0.33, 0.72, -0.33], [0.36, 0.4, -0.34]], 0.012, { seg: 24, rs: 8 }), 'iron', '#55585a')
+      K.add(box(0.56, 0.085, 0.006, { r: 0.003 }), 'enamel', strip, { p: [0, 0.815, 0.292] })
+      if (dry) for (let i = 0; i < 4; i++) K.add(box(0.3, 0.012, 0.008, { r: 0.002 }), 'iron', '#2f3335', { p: [0, 0.11 + i * 0.032, 0.293] })
+      else K.add(box(0.15, 0.06, 0.01, { r: 0.005 }), 'enamel', white, { p: [-0.19, 0.815, 0.295] }).add(box(0.05, 0.008, 0.008, { r: 0.002 }), 'iron', '#4a4a48', { p: [-0.19, 0.795, 0.302] }) // the soap drawer
+      // the pipe to the house: only the washer takes water
+      if (!dry) K.add(tube([[0.2, 0.7, -0.27], [0.24, 0.8, -0.31], [0.33, 0.72, -0.33], [0.36, 0.4, -0.34]], 0.012, { seg: 24, rs: 8 }), 'iron', '#55585a')
     }))
     // the drum turns, and what is in it tumbles round with it
     const drum = (S.drum = new THREE.Group()); drum.position.set(0, 0.45, 0.02); g.add(drum)
@@ -79,12 +82,15 @@ export class Laundry {
     S.load = new THREE.Group(); g.add(S.load); S.load.position.set(0, 0.29, 0.05); S.load.scale.set(0.68, 0.8, 0.75)
     const glass = new THREE.MeshStandardMaterial({ color: '#b9c6c8', roughness: 0.05, transparent: true, opacity: 0.22, envMapIntensity: 1.6, depthWrite: false })
     const door = hinged(M, [-0.19, 0.45, 0.302], 1, 0.38, 2.1, (K) => {
-      K.add(new THREE.TorusGeometry(0.163, 0.026, 14, 48).scale(1, 1, 0.6), 'enamel', '#cdc8bc', { p: [0.19, 0, 0.012] }); K.add(box(0.03, 0.07, 0.022, { r: 0.006 }), 'iron', '#5a5c5c', { p: [0.365, 0, 0.018] })
+      K.add(new THREE.TorusGeometry(0.163, 0.026, 14, 48).scale(1, 1, 0.6), 'enamel', dry ? '#33383a' : '#cdc8bc', { p: [0.19, 0, 0.012] }); K.add(box(0.03, 0.07, 0.022, { r: 0.006 }), 'iron', '#5a5c5c', { p: [0.365, 0, 0.018] })
     }, { on: 'oven', off: 'oven-shut' }), pane = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 12, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, 1, 0.3), glass); pane.position.set(0.19, 0, 0.01); door.g.add(pane)
     const lamp = (S.lamp = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 8), new THREE.MeshBasicMaterial({ color: '#39423a' }))); lamp.position.set(0.24, 0.815, 0.299); g.add(lamp)
     const dial = (S.dial = kit(M, (K) => { K.add(cyl(0.026, 0.028, 0.02, 32), 'enamel', white, { r: [PI / 2, 0, 0] }); K.add(box(0.004, 0.02, 0.004, { r: 0 }), 'iron', '#3a3a39', { p: [0, 0.012, 0.011] }) })); dial.position.set(0.12, 0.815, 0.305); g.add(dial)
-    const at = new THREE.Group(); at.position.set(x, 0, z); at.add(door.g); this.w.fix(o, { 'washer-door': { ...door, g: at } })
-    // the line, and its two posts
+    const at = new THREE.Group(); at.position.set(x, 0, z); at.add(door.g); this.w.fix(o, { [id]: { ...door, g: at } })
+  }
+  /** The line and its two posts. */
+  #line(o, S, hang) {
+    const { M } = o
     o.root.add(kit(M, (K) => {
       for (const { x, z } of [A, B]) K.add(box(0.075, 1.98, 0.075, { r: 0.008, grain: 'y' }), 'wood', '#8b7a60', { p: [x, 0.99, z] }).add(box(0.34, 0.05, 0.06, { r: 0.006 }), 'wood', '#8b7a60', { p: [x, 1.93, z] })
       K.add(tube(Array.from({ length: 12 }, (_, i) => along(i / 11).toArray()), 0.0035, { seg: 44, rs: 6 }), 'enamel', '#d8d3c6')
@@ -99,7 +105,7 @@ export class Laundry {
     garden?.line.forEach((m, i) => (m.visible = this.at[i] === 'line'))
     if (w.tub?.towels) w.tub.towels[0].visible = this.at[TOWEL] === 'hook'
     if (bath) fill(bath.pile, this.in('basket'), w.rooms.bath.M)
-    if (garden) { fill(garden.load, this.in('drum'), w.rooms.garden.M); garden.lamp.material.color.set(this.left > 0 ? '#ffd89a' : '#39423a') }
+    if (garden) { for (const [S, place, left] of [[garden, 'drum', this.left], [garden.dry, 'dryer', this.dleft]]) { fill(S.load, this.in(place), w.rooms.garden.M); S.lamp.material.color.set(left > 0 ? '#ffd89a' : '#39423a') } }
     for (const r of ['bath', 'garden']) if (this.show[r]) w.dirty.add(r)
     w.wake()
   }
@@ -139,12 +145,23 @@ export class Laundry {
   wrap() { if (!this.bare || this.worn !== null || this.at[TOWEL] !== 'hook') return; this.#set([TOWEL], 'worn'); this.w.hooks.say?.('Your towel is round you. Put on what you brought, or go to the wardrobe') }
   /** What the rail by the door is for just now. */
   get rail() { const h = this.held; return h?.list.includes(TOWEL) ? (h.list.length > 1 ? 'Hang up the towel' : this.wet[TOWEL] > 0.15 ? 'Hang up the towel to dry' : 'Hang up the towel') : this.at[TOWEL] !== 'hook' ? null : this.bare && this.worn === null ? 'Dry off and wrap the towel round you' : 'Dry your face and hands' }
+  /** From the wardrobe in one go: that one on, and what you had on back on the rail, or in the basket if it needs it. */
+  change(i) {
+    if (this.at[i] !== 'rail' || this.wet[i] > 0.15 || this.w.hands.busy) return
+    const old = this.worn; if (old !== null) this.at[old] = old === TOWEL ? 'hook' : this.dirt[old] > 0.6 || this.wet[old] > 0.15 ? 'basket' : 'rail'
+    this.bare = false; this.w.hooks.sound?.('cloth'); this.#set([i], 'worn'); this.w.hooks.did?.('wore')
+  }
   /** Nothing on, and something to put on in here: then you don’t walk out like that. */
   strip() { const i = this.worn; if (i !== null) return this.take([i], this.w.place, this.#front()) }
   start() {
     const w = this.w; if (this.left > 0 || !this.in('drum').length) return
     if (w.isOn('washer-door')) return w.toggle('washer-door', false).then(() => this.start())
     this.left = CYCLE; w.hooks.sound?.('switch'); this.#look(); w.keep(); w.emit(); w.hooks.say?.('It takes about a minute. You don’t have to wait')
+  }
+  tumble() {
+    const w = this.w; if (this.dleft > 0 || !this.in('dryer').length) return
+    if (w.isOn('dryer-door')) return w.toggle('dryer-door', false).then(() => this.tumble())
+    this.dleft = TUMBLE; w.hooks.sound?.('switch'); this.#look(); w.keep(); w.emit(); w.hooks.say?.('Half a minute and they’ll be dry')
   }
   things() {
     const w = this.w, h = this.held, room = w.place, full = w.hands.full, out = [], worn = this.worn
@@ -167,24 +184,38 @@ export class Laundry {
       else if (!full && list.length) it('basket', 'Take out the washing', () => this.take(list, room, [BASKET[0], 0.4, BASKET[1]]), b, s)
     }
     if (room === 'garden') {
-      const [x, z] = MACHINE, open = w.isOn('washer-door'), stand = [x, 1.25], list = this.in('drum'), hole = [[x - 0.18, 0.26, z + 0.2], [x + 0.18, 0.64, z + 0.36]], line = this.in('line')
-      if (this.left > 0) it('washer-door', `Washing. ${Math.ceil(this.left)} seconds left`, () => w.hooks.say?.('The door is locked until it stops'), hole, stand)
-      else if (open && h) it('washer-in', `Put the ${h.name} in the machine`, () => this.give('drum', room, DRUM), hole, stand)
-      else if (open && !full && list.length) it('washer-in', 'Take out the washing', () => this.take(list, room, DRUM), hole, stand)
-      else if (open && !full && worn !== null && !this.bare) it('washer-in', `Put the ${CLOTHES[worn][0]} you’re wearing in`, async () => { await this.strip(); await this.give('drum', room, DRUM) }, hole, stand)
-      else it('washer-door', open ? 'Close the washing machine' : 'Open the washing machine', () => w.toggle('washer-door'), hole, stand)
-      if (!(this.left > 0)) it('washer-go', list.length ? 'Start the wash' : 'Switch it on', () => (list.length ? this.start() : w.hooks.say?.(h ? 'Open the door and put that in first' : `It’s empty. ${this.in('basket').length ? 'There’s washing in the bathroom basket' : 'Bring something from the wardrobe, or wear it out here'}`)), [[x - 0.28, 0.74, z + 0.26], [x + 0.28, 0.87, z + 0.35]], stand)
-      const b = [[-5.05, 0.95, 3.4], [-4.85, 2.0, 5.8]], s = [-4.45, 3.7]
+      const line = this.in('line'), basket = this.in('basket')
+      for (const [[x, z], kind, place, at, left, go] of [[MACHINE, 'washer', 'drum', DRUM, this.left, () => this.start()], [DRYER, 'dryer', 'dryer', HOT, this.dleft, () => this.tumble()]]) {
+        const wash = kind === 'washer', door = `${kind}-door`, open = w.isOn(door), stand = [x, 1.25], list = this.in(place), name = wash ? 'washing machine' : 'dryer', hole = [[x - 0.18, 0.26, z + 0.2], [x + 0.18, 0.64, z + 0.36]]
+        const shut = () => w.toggle(door), close = `Close the ${name}`
+        if (left > 0) it(door, `${wash ? 'Washing' : 'Drying'}. ${Math.ceil(left)} seconds left`, () => w.hooks.say?.('The door is locked until it stops'), hole, stand)
+        else if (!open) it(door, `Open the ${name}`, shut, hole, stand)
+        else {
+          it(door, close, shut, [[x - 0.47, 0.26, z + 0.3], [x - 0.2, 0.64, z + 0.68]], stand) // the open door itself, swung out to the left, always shuts
+          if (h) it(`${kind}-in`, `Put the ${h.name} in the ${name}`, () => this.give(place, room, at), hole, stand)
+          else if (!full && list.length) it(`${kind}-in`, wash ? 'Take out the washing' : 'Take out the clothes', () => this.take(list, room, at), hole, stand)
+          else if (wash && !full && worn !== null && !this.bare) it(`${kind}-in`, `Put the ${CLOTHES[worn][0]} you’re wearing in`, async () => { await this.strip(); await this.give(place, room, at) }, hole, stand)
+          else it(`${kind}-in`, close, shut, hole, stand)
+        }
+        const empty = h ? 'Open the door and put that in first' : wash ? `It’s empty. ${basket.length ? 'There’s washing in the bathroom basket' : 'Bring something from the wardrobe, or wear it out here'}` : 'It’s empty. Wash something first'
+        if (!(left > 0)) it(`${kind}-go`, list.length ? (wash ? 'Start the wash' : 'Start drying') : 'Switch it on', () => (list.length ? go() : w.hooks.say?.(empty)), [[x - 0.28, 0.74, z + 0.26], [x + 0.28, 0.87, z + 0.35]], stand)
+      }
+      const b = [[-5.05, 0.95, 9.4], [-4.85, 2.0, 11.8]], s = [-4.45, 9.7]
       if (h) it('line', `Hang the ${h.name} on the line`, () => this.give('line', room, along(0.5).add(V(0, -0.15, 0)).toArray()), b, s)
       else if (!full && line.length) { const d = Math.max(...line.map((i) => this.wet[i])); it('line', d > 0.15 ? 'Take in the washing, still damp' : 'Take in the washing', () => this.take(line, room, along(0.5).add(V(0, -0.35, 0)).toArray()), b, s) }
     }
     return out
   }
-  mouths(it, room) { return !it.list ? [] : room === 'bath' ? [{ x: BASKET[0], y: 0.55, z: BASKET[1], r: 0.2 }] : room === 'garden' && this.w.isOn('washer-door') && !(this.left > 0) ? [{ x: MACHINE[0], y: 0.48, z: 0.62, r: 0.2 }] : [] }
-  /** Thrown, and it lands in the basket, or in at the open door of the machine. */
+  mouths(it, room) {
+    if (!it.list) return []
+    if (room === 'bath') return [{ x: BASKET[0], y: 0.55, z: BASKET[1], r: 0.2 }]
+    return room === 'garden' ? [[MACHINE, 'washer-door', this.left], [DRYER, 'dryer-door', this.dleft]].filter(([, door, left]) => this.w.isOn(door) && !(left > 0)).map(([m]) => ({ x: m[0], y: 0.48, z: 0.62, r: 0.2 })) : []
+  }
+  /** Thrown, and it lands in the basket, or in at the open door of a machine. */
   caught(it, room, p) {
     if (!it.list) return false
-    const into = room === 'bath' && Math.hypot(p.x - BASKET[0], p.z - BASKET[1]) < 0.24 && p.y < 0.62 ? 'basket' : room === 'garden' && this.w.isOn('washer-door') && !(this.left > 0) && Math.abs(p.x - MACHINE[0]) < 0.24 && p.z < 0.85 && p.y > 0.22 && p.y < 0.74 ? 'drum' : null
+    const open = ([m, door, left]) => this.w.isOn(door) && !(left > 0) && Math.abs(p.x - m[0]) < 0.24 && p.z < 0.85 && p.y > 0.22 && p.y < 0.74
+    const into = room === 'bath' && Math.hypot(p.x - BASKET[0], p.z - BASKET[1]) < 0.24 && p.y < 0.62 ? 'basket' : room !== 'garden' ? null : open([MACHINE, 'washer-door', this.left]) ? 'drum' : open([DRYER, 'dryer-door', this.dleft]) ? 'dryer' : null
     if (!into) return false
     this.w.hands.shed(it); this.w.hooks.sound?.('cloth'); this.#set(it.list, into); if (into === 'basket') this.w.hooks.did?.('basket'); return true
   }
@@ -202,9 +233,17 @@ export class Laundry {
         S.dial.rotation.z = -k * 5.2; w.wake()
       }
       if (Math.ceil(was) !== Math.ceil(this.left) && w.place === 'garden' && w.prompt === 'washer-door') w.emit()
-      if (!this.left) { for (const i of this.in('drum')) { this.dirt[i] = 0; this.wet[i] = 1 } if (S) { S.load.rotation.z = 0; S.load.position.y = 0.29 } this.#look(); w.keep(); w.emit(); w.hooks.sound?.('switch'); w.hooks.did?.('laundry'); w.hooks.say?.('The washing is done. The line is beside it') }
+      if (!this.left) { for (const i of this.in('drum')) { this.dirt[i] = 0; this.wet[i] = 1 } if (S) { S.load.rotation.z = 0; S.load.position.y = 0.29 } this.#look(); w.keep(); w.emit(); w.hooks.sound?.('switch'); w.hooks.did?.('laundry'); w.hooks.say?.('The washing is done, and wet. Dry it in the dryer or on the line') }
     }
     if (!(this.left > 0) && this.humming) { this.humming = false; w.loops.delete('washer') }
+    if (this.dleft > 0) {
+      const was = this.dleft, D = S?.dry; this.dleft = Math.max(0, was - dt)
+      if (!this.tumbling && w.rooms.garden?.ready) { this.tumbling = true; w.loops.set('dryer', { name: 'washer', at: point('garden', HOT), room: 'garden' }) }
+      if (D && w.seen?.some((s) => s.id === 'garden')) { D.drum.rotation.z += dt * 3.2; D.load.rotation.z = Math.sin(D.drum.rotation.z * 1.3) * 0.9; D.load.position.y = 0.29 + Math.abs(Math.sin(D.drum.rotation.z * 0.7)) * 0.09; D.dial.rotation.z = -(1 - this.dleft / TUMBLE) * 5.2; w.wake() }
+      if (Math.ceil(was) !== Math.ceil(this.dleft) && w.place === 'garden' && w.prompt === 'dryer-door') w.emit()
+      if (!this.dleft) { for (const i of this.in('dryer')) this.wet[i] = 0; if (D) { D.load.rotation.z = 0; D.load.position.y = 0.29 } this.#look(); w.keep(); w.emit(); w.hooks.sound?.('switch'); w.hooks.say?.('The clothes are dry') }
+    }
+    if (!(this.dleft > 0) && this.tumbling) { this.tumbling = false; w.loops.delete('dryer') }
     const line = this.in('line'); if (!line.length && this.worn === null) return
     const rain = w.raining, gust = Math.min(1.5, wx.uWind.value.z)
     let dry = false
@@ -217,7 +256,7 @@ export class Laundry {
   /* -------------------------------------------------- remembering */
   save() {
     const loose = [...this.w.hands.items.values()].filter((i) => i.list && i.room && !i.fly).map((i) => [i.list, i.room, i.g.position.toArray().map((v) => +v.toFixed(3)), i.g.quaternion.toArray().map((v) => +v.toFixed(3))])
-    return { at: [...this.at], dirt: this.dirt.map((v) => +v.toFixed(2)), wet: this.wet.map((v) => +v.toFixed(2)), left: Math.round(this.left), t: Date.now(), loose, feet: this.feet, coat: this.coat }
+    return { at: [...this.at], dirt: this.dirt.map((v) => +v.toFixed(2)), wet: this.wet.map((v) => +v.toFixed(2)), left: Math.round(this.left), dleft: Math.round(this.dleft), t: Date.now(), loose, feet: this.feet, coat: this.coat }
   }
   restore(s) {
     if (!Array.isArray(s?.at)) return
@@ -229,6 +268,7 @@ export class Laundry {
     this.bare = this.worn === TOWEL
     // it went on without you
     this.left = Math.max(0, Math.min(CYCLE, Number(s.left) || 0) - gone); if (s.left > 0 && !this.left) for (const i of this.in('drum')) { this.dirt[i] = 0; this.wet[i] = 1 }
+    this.dleft = Math.max(0, Math.min(TUMBLE, Number(s.dleft) || 0) - gone); if (s.dleft > 0 && !this.dleft) for (const i of this.in('dryer')) this.wet[i] = 0
     for (const i of [...this.in('line'), ...this.in('worn')]) this.wet[i] = Math.max(0, this.wet[i] - gone / DRY)
     this.lying = (Array.isArray(s.loose) ? s.loose : []).filter((l) => Array.isArray(l?.[0]) && l[2]?.length === 3 && l[3]?.length === 4 && [...l[2], ...l[3]].every(Number.isFinite))
     const known = new Set(this.lying.flatMap((l) => l[0])); for (const i of this.in('loose')) if (!known.has(i)) this.at[i] = 'basket' // in your arms when you left

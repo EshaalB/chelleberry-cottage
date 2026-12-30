@@ -2,9 +2,9 @@
 import * as THREE from 'three'
 import { kit } from './fittings'
 import { V, cyl, lathe, box, tube } from './geo'
-import { GARDEN, POND, footing } from './garden'
+import { GARDEN, POND, ICE, footing, pondQ } from './garden'
 
-export const REEL = [1.06, 0.92, 0.02], LENGTH = 15.5
+export const REEL = [-0.6, 0.92, 5.15], LENGTH = 15.5
 const PI = Math.PI, N = 56, FINE = 3, SIDES = 7, R = 0.0105, RUBBER = '#3f6b4c'
 /** Which raised bed is this point over, or -1? */
 const bed = (x, z, m = 0) => GARDEN.beds.findIndex(([a, b]) => Math.abs(x - a) < 0.86 + m && Math.abs(z - b) < 0.48 + m)
@@ -120,7 +120,7 @@ export function hose(M) {
         d.v.y -= 9.8 * dt
         d.v.multiplyScalar(1 - 0.25 * dt)
         d.p.addScaledVector(d.v, dt); const c = d.v.y < 0 && cups.find((c) => d.p.y < c.y && d.p.y > c.y - 0.24 && Math.hypot(d.p.x - c.x, d.p.z - c.z) < c.r); if (c) { d.on = false; c.hit() }
-        const w = bed(d.p.x, d.p.z), pond = ((d.p.x - GARDEN.pond[0]) / GARDEN.pond[2]) ** 2 + ((d.p.z - GARDEN.pond[1]) / GARDEN.pond[3]) ** 2 < 1, f = pond ? POND.top : w >= 0 ? 0.4 : footing(d.p.x, d.p.z)
+        const w = bed(d.p.x, d.p.z), pond = !ICE.on && pondQ(d.p.x, d.p.z) < 1, f = pond ? POND.top : w >= 0 ? 0.4 : footing(d.p.x, d.p.z)
         if (d.p.y < f || d.p.z < 0.03) { d.on = false; d.p.y = Math.max(f, d.p.y); land(d.p, w, pond) } else if (d.t > 3) d.on = false
       }
       if (!d.on) return drops.setMatrixAt(i, m.makeScale(0, 0, 0))

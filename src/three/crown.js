@@ -13,10 +13,11 @@ vec4 mvPosition = instanceMatrix * vec4(transformed, 1.);
 { vec3 b = instanceMatrix[3].xyz; float own = fract(sin(dot(b.xz + b.y, vec2(12.98, 78.23))) * 437.5) * 6.283, wv = gustAt(b.xz), s = uWind.z;
   mvPosition.xz += uWind.xy * s * (.012 + .05 * wv) * uSwing; mvPosition.y -= s * wv * .02 * uSwing;
   mvPosition.xyz += aOut * sin(uGust.z * (1.6 + own * .12) + own + position.x * 5.) * s * .035 * length(instanceMatrix[0].xyz);
-  vSprig = vec2((uv.x + step(.5, fract(own * 7.1))) * .5, uv.y); vDeep = aDeep; }
+  vec2 cell = step(.5, fract(own * vec2(7.1, 13.7))); vSprig = (vec2(mix(uv.x, 1. - uv.x, step(.5, fract(own * 23.3))), uv.y) + cell) * .5; // one of four sprigs, as it is or mirrored
+  vDeep = aDeep; }
 mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`
 const HOLES = /* glsl */ `
-vec4 sp = texture2D(uArt, vSprig); vec2 spx = fwidth(vSprig) * vec2(1024., 512.); diffuseColor.a = sp.g * (1. + .18 * max(0., log2(max(spx.x, spx.y)) - .6)); // far off the holes close, so a crown never thins out`
+vec4 sp = texture2D(uArt, vSprig); vec2 spx = fwidth(vSprig) * 1024.; diffuseColor.a = sp.g * (1. + .18 * max(0., log2(max(spx.x, spx.y)) - .6)); // far off the holes close, so a crown never thins out`
 const head = (kind) => `${kind === 'depth' ? GUST.replace('uniform vec4 uDay;', '') : GUST}attribute vec3 aOut; attribute float aDeep; uniform float uSwing; varying vec2 vSprig; varying float vDeep;\n`
 
 function material(swing) {
@@ -35,13 +36,13 @@ function material(swing) {
   l = smoothstep(-.55, .75, dot(normalize(vNormal), directionalLights[0].direction) + (sp.r - .5) * .55);
 #endif
   // the shaded side leans to blue green and the lit side to yellow: two washes of paint, the leaves breaking the edge between them
-  diffuseColor.rgb *= mix(vec3(.5, .64, .68), vec3(.92, .95, .78), l) * (.34 + 1.55 * sp.r) * mix(.42, 1.1, vDeep) * mix(vec3(.94, 1.02, .9), vec3(1.3, 1.08, .74), sp.b * .75);
+  diffuseColor.rgb *= mix(vec3(.5, .64, .68), vec3(.92, .95, .78), l) * (.34 + 1.55 * sp.r) * mix(.62, 1.1, vDeep) * mix(vec3(.94, 1.02, .9), vec3(1.3, 1.08, .74), sp.b * .75);
   ${DAYLIT}
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.), vec3(.72, .8, .95), uSnow), vec3(.56, .63, .76) * (.8 + .4 * sp.r), uSnow * smoothstep(-.3, .3, up + (sp.r - .5) * .7) * (.55 + .45 * vDeep)); }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.86, .98, 1.04) * uDay.g; // light that has come through the other leaves: the inside is never black
 #if NUM_DIR_LIGHTS > 0
-{ float toward = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.05, 1., .72) * RECIPROCAL_PI * (1. - .75 * uSnow) * (.05 * vDeep + .3 * pow(toward, 5.) * vDeep); } // sun coming through from behind
+{ float toward = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.05, 1., .72) * RECIPROCAL_PI * (1. - .75 * uSnow) * (.09 + .5 * pow(toward, 3.)) * vDeep * (.55 + .7 * sp.r); } // sun coming through from behind: the thin parts of a leaf glow, the ribs stay dark
 #endif`)
   }
   m.customProgramCacheKey = () => 'sprig'
@@ -61,7 +62,9 @@ function card(n) {
  * swing: how far the wind carries them.
  */
 export function crowns(clumps, { size, thick = 1.5, tier = 2, cast = false, seed = 5, swing = 1, bend = 2 }) {
-  const r = rng(seed), k = [0.6, 0.8, 1][tier], S = size / Math.sqrt(k), list = []
+  const r = rng(seed), k = [0.6, 0.8, 1][tier], S = size / Math.sqrt(k), list = [], mid = [0, 1, 2].map((q) => clumps.reduce((s, [c]) => s + c[q], 0) / clumps.length)
+  // how much of the crown lies over a point: every other clump it is inside of takes some of the light. Shade by its own clump alone, and each has a black ball in it
+  const cover = (p) => { let s = 0; for (const [c, R] of clumps) s += Math.max(0, 1 - ((p.x - c[0]) / R[0]) ** 2 - ((p.y - c[1]) / R[1]) ** 2 - ((p.z - c[2]) / R[2]) ** 2); return s }
   for (const [c, R, a, b] of clumps) {
     const area = 4 * Math.PI * ((R[0] * R[1]) ** 1.6 / 3 + (R[0] * R[2]) ** 1.6 / 3 + (R[1] * R[2]) ** 1.6 / 3) ** (1 / 1.6), n = Math.max(3, Math.round((area / (size * size * 0.62)) * thick * k))
     for (let i = 0; i < n; i++) {
@@ -74,7 +77,8 @@ export function crowns(clumps, { size, thick = 1.5, tier = 2, cast = false, seed
   list.forEach(([c, R, v, d, a, b], i) => {
     o.position.set(c[0] + v[0] * R[0] * d, c[1] + v[1] * R[1] * d, c[2] + v[2] * R[2] * d); n.set(v[0] / R[0], v[1] / R[1], v[2] / R[2]).normalize()
     e.copy(n).add(new THREE.Vector3(r(-0.62, 0.62), r(-0.5, 0.62), r(-0.62, 0.62))).add(o.position); o.lookAt(e); o.rotateZ(r(6.28)); o.scale.setScalar(S * r(0.82, 1.25)); o.updateMatrix(); m.setMatrixAt(i, o.matrix)
-    n.y += 0.18; n.normalize().toArray(out, i * 3); deep[i] = Math.min(1, Math.max(0, (d - 0.3) / 0.6)) * (0.72 + 0.28 * Math.min(1, v[1] * 0.5 + 0.75))
+    e.set(o.position.x - mid[0], o.position.y - mid[1], o.position.z - mid[2]).normalize(); n.lerp(e, 0.45 + 0.4 * (1 - Math.min(1, d))) // half its own clump, half the whole crown: leaves in the middle take the light of the side they are on
+    n.y += 0.18; n.normalize().toArray(out, i * 3); deep[i] = (0.25 + 0.75 * Math.exp(-0.55 * cover(o.position))) * (0.72 + 0.28 * Math.min(1, v[1] * 0.5 + 0.75))
     m.setColorAt(i, col.set(a).lerp(LEAF[0], 0.55).lerp(lit.set(b).lerp(LEAF[1], 0.55), Math.min(1, Math.max(0, 0.32 + v[1] * 0.3 + r(-0.12, 0.16)))))
   })
   g.setAttribute('aOut', new THREE.InstancedBufferAttribute(out, 3)); g.setAttribute('aDeep', new THREE.InstancedBufferAttribute(deep, 1))

@@ -10,36 +10,41 @@ import { uid } from '../services/db'
 import { money, purse, usePurse } from '../services/purse'
 import { DECOR } from '../three/props'
 import { DECOR_VERSION } from '../three/layout'
-import { pictures } from '../three/shop'
+import { ofPiece } from '../three/booth'
+import { SWATCH } from '../content/style'
+import { Dots } from './Dots'
+import { Snap } from './Tiles'
 
 const SALE = Object.entries(DECOR).filter(([, d]) => d.price)
 const KINDS = [['all', 'Everything', () => true], ['seat', 'Seats', (d) => d.seat], ['rug', 'Rugs', (d) => d.flat], ['table', 'Tables and shelves', (d) => !d.seat && !d.flat && d.where && !d.where.includes('garden')], ['out', 'For the garden', (d) => d.where?.includes('garden')], ['plant', 'Plants', (d) => /plant|monstera|flower/i.test(d.name)]]
+const sold = (id, color) => [`${id}|${color ?? ''}`, ofPiece(DECOR[id], color)]
 const Icon = ({ of: I }) => <I size={20} strokeWidth={1.75} aria-hidden="true" />
 const Do = ({ label, icon, ...p }) => <button type="button" className="round" aria-label={label} title={label} {...p}><Icon of={icon} /></button>
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const ROW = ['living', 'kitchen', 'bath', 'hall', 'garden']
 /** The house from above. Drag anything to move it; tap it and what you can do with it stands beside it. The shop stays shut until you want it. */
-export default function DollView({ onClose, setDecor }) {
+export default function DollView({ onClose, setDecor, first }) {
   const { world } = useWorld(), { toast } = useApp(), D = world?.doll
-  const layer = useRef(null), tag = useRef(null), bubble = useRef(null), [shop, setShop] = useState(false), [kind, setKind] = useState('all'), [small, setSmall] = useState(null), [ready, setReady] = useState(false), [at, setAt] = useState(null), coarse = matchMedia('(pointer: coarse)').matches
+  const layer = useRef(null), tag = useRef(null), bubble = useRef(null), [shop, setShop] = useState(first === 'shop'), [kind, setKind] = useState('all'), [small, setSmall] = useState(null), [ready, setReady] = useState(false), [at, setAt] = useState(null), coarse = matchMedia('(pointer: coarse)').matches
   useEffect(() => {
     if (!D) return
     let gone = false; document.exitPointerLock?.()
     D.enter().then((ok) => { if (gone) return; if (ok) { setReady(true); setAt(world.place); requestAnimationFrame(() => D.frame(world.place)) } else { toast('The rest of the house is still being put together'); onClose() } })
     return () => { gone = true; if (D.on) D.lean() }
   }, [D]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [sel, setSel] = useState(null), [shots, setShots] = useState({}), coins = usePurse().n
+  const [sel, setSel] = useState(null), [want, setWant] = useState(null), [tint, setTint] = useState(null), coins = usePurse().n
   const pick = useCallback((id) => { D.pickOut(id); setSel(id); setSmall(null) }, [D])
   const piece = sel ? world.sets.piece(sel) : null, no = useCallback((why) => why && toast(why), [toast])
-  useEffect(() => { if (shop) pictures(world, SALE).then(setShots) }, [shop, world])
+  const wanted = want && DECOR[want], choose = (id) => { audio.play('ui-tile'); setWant(id); setTint(null) }, dye = piece?.bought && DECOR[world.decor.get(sel)?.d?.preset]?.dye, dyes = ([of, set], now, on) => <Dots hide label="Colour" value={now ?? (of[0] === '#' ? of : world.slots.val[of.slice(1)])} of={SWATCH[set]} onChange={on} />
   const room = (way) => { const id = ROW[(ROW.indexOf(at) + way + ROW.length) % ROW.length]; pick(null); D.frame(id); setAt(id) }
-  const buy = (kind) => {
+  const buy = (kind, color) => {
     const T = DECOR[kind], c = D.centre, r = c ? c.room : world.place, room = T.where && !T.where.includes(r) ? (T.where.includes('garden') ? 'garden' : 'living') : r, [x0, z0, x1, z1] = ROOMS[room].size, p = { ...T, id: 'new' }
     if (coins < T.price) return toast(`That costs ${money(T.price)} and you have ${money(coins)}`)
     const at = world.sets.find(p, room, ...(c?.room === room ? [c.x, c.z] : [(x0 + x1) / 2, room === 'garden' ? 6 : (z0 + z1) / 2])); if (!at) return toast(`There’s no free space for it in ${ROOMS[room].name.replace(/^The/, 'the')}`)
     if (!purse.pay(T.price)) return; const id = uid('d-')
-    setDecor((l) => [...(l ?? []), { id, kind: 'preset', preset: kind, room, x: at.x, y: 0, z: at.z, rot: at.k * 90, scale: 1, v: DECOR_VERSION }]); audio.play('set-down'); if (c?.room !== room) { D.frame(room); setAt(room) } setShop(false); setTimeout(() => pick(id), 60)
+    setDecor((l) => [...(l ?? []), { id, kind: 'preset', preset: kind, room, x: at.x, y: 0, z: at.z, rot: at.k * 90, scale: 1, v: DECOR_VERSION, ...(color && { color }) }]); audio.play('set-down'); audio.play('ui-buy'); if (c?.room !== room) { D.frame(room); setAt(room) } setShop(false); setTimeout(() => pick(id), 60)
   }
+  const page = (way) => { audio.play('soft'); setWant(null); setKind(KINDS[(KINDS.findIndex(([id]) => id === kind) + way + KINDS.length) % KINDS.length][0]) }
   const back = () => {
     if (!piece) return; if (piece.set) return no(D.home1())
     if (world.sets.riders(piece).length) return toast('Take what’s on it off first')
@@ -122,13 +127,19 @@ export default function DollView({ onClose, setDecor }) {
           <Do label="Turn it" icon={RotateCw} onClick={() => (piece ? no(D.turn1()) : D.turnIt(small))} />
           {piece && (piece.set ? <Do label="Put it back where it first stood" icon={Undo2} onClick={back} /> : <button type="button" className="round is-wide" onClick={back}>Sell for {money(piece.price)}</button>)}
           <Do label="Leave it here" icon={Check} onClick={() => pick(null)} />
+          {dye && dyes(dye, world.decor.get(sel).d.color, (color) => setDecor((l) => l.map((d) => (d.id === sel ? { ...d, color } : d))))}
         </div>}
         {shop ? <div className="shop" role="group" aria-label="Buy furniture">
           <div className="shop-head">
-            <label>Show <select value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+            <Do label="The kind before" icon={ChevronLeft} onClick={() => page(-1)} /><h2 aria-live="polite">{KINDS.find(([id]) => id === kind)[1]}</h2><Do label="The next kind" icon={ChevronRight} onClick={() => page(1)} />
             <Do label="Close the shop" icon={X} onClick={() => setShop(false)} />
           </div>
-          <ul className="shop-list">{SALE.filter(([, d]) => KINDS.find(([id]) => id === kind)[2](d)).map(([id, d]) => <li key={id}><button type="button" onClick={() => buy(id)} aria-disabled={coins < d.price}>{shots[id] ? <img src={shots[id]} alt="" width="72" height="72" draggable="false" /> : <span className="shop-gap" />}<span>{d.name}</span><span className="shop-price">{money(d.price)}</span></button></li>)}</ul>
+          <div className="tiles">{SALE.filter(([, d]) => KINDS.find(([id]) => id === kind)[2](d)).map(([id, d]) => { const [k, make] = sold(id); return <button key={id} type="button" className={`tile ${coins < d.price ? 'is-dear' : ''}`} aria-pressed={want === id} onClick={() => choose(id)}><Snap id={k} make={make} /><span>{d.name}</span><b>{money(d.price)}</b></button> })}</div>
+          {wanted && <div className="shop-one">
+            <Snap key={want} id={sold(want, tint)[0]} make={sold(want, tint)[1]} />
+            <div><h3>{wanted.name}</h3>{wanted.dye && dyes(wanted.dye, tint, setTint)}
+              <button type="button" className="btn primary" disabled={coins < wanted.price} onClick={() => buy(want, tint)}>{coins < wanted.price ? `${money(wanted.price - coins)} short` : `Place it for ${money(wanted.price)}`}</button></div>
+          </div>}
         </div>
           : <footer className="doll-foot">
             <button type="button" className="btn" onClick={() => { pick(null); setShop(true) }}><Icon of={Armchair} /> Buy furniture</button>

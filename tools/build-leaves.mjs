@@ -39,13 +39,13 @@ async function save(p, name) {
 }
 await import('node:fs').then((fs) => fs.mkdirSync(OUT, { recursive: true }))
 
-{ // broad leaves: two sprays side by side. Leaves in pairs along a few forked twigs, the lowest ones first and in the shade of those above
-  const leaves = cut(await raw('island_tree_01/leaves_diff.jpg'), await raw('island_tree_01/leaves_alpha.jpg'), [[2, 5, 66, 168], [65, 5, 137, 160], [204, 5, 262, 150], [274, 5, 332, 170], [2, 238, 76, 396], [84, 230, 146, 400], [164, 238, 228, 398]]), N = 1024, p = page(N * 2, N)
-  for (let v = 0; v < 2; v++) {
-    const r = rng(41 + v * 7), X = (v + 0.5) * N, Y = N / 2, list = []
-    for (let i = 0; i < 40; i++) { const q = Math.sqrt(r()) * 0.3, a = r(6.283); list.push([Math.cos(a) * q, Math.sin(a) * q, a + r(-1, 1), r(0.11, 0.15), -1 + r(0.4)]) }
-    for (let i = 0; i < 13; i++) { const a = i * 2.39996 + r(-0.3, 0.3), l = r(0.24, 0.38), bend = r(-0.6, 0.6), up = r(1)
-      for (let j = 0; j < 10; j++) { const q = 0.02 + 0.98 * (j / 9), b = a + bend * q * q, s = j === 9 ? 0 : j % 2 ? 1 : -1; list.push([Math.cos(b) * l * q, Math.sin(b) * l * q, b + s * r(0.5, 1), r(0.1, 0.13) * (1.1 - q * 0.3), up * 0.6 + q * 0.4 + r(0.12), i]) } }
+{ // broad leaves: four sprays, two by two: a full one, a fuller one, a thin one of long shoots, and one of many small young leaves. Leaves in pairs along a few forked twigs, the lowest ones first and in the shade of those above
+  const leaves = cut(await raw('island_tree_01/leaves_diff.jpg'), await raw('island_tree_01/leaves_alpha.jpg'), [[2, 5, 66, 168], [65, 5, 137, 160], [204, 5, 262, 150], [274, 5, 332, 170], [2, 238, 76, 396], [84, 230, 146, 400], [164, 238, 228, 398]]), N = 1024, p = page(N * 2, N * 2)
+  for (let v = 0; v < 4; v++) {
+    const r = rng(41 + v * 7), X = (v % 2 + 0.5) * N, Y = (v >> 1) * N + N / 2, list = [], [mid, shoots, near, far, big] = [[40, 13, 0.24, 0.38, 1], [40, 13, 0.24, 0.38, 1], [16, 9, 0.32, 0.42, 1.12], [64, 17, 0.2, 0.4, 0.74]][v]
+    for (let i = 0; i < mid; i++) { const q = Math.sqrt(r()) * 0.3, a = r(6.283); list.push([Math.cos(a) * q, Math.sin(a) * q, a + r(-1, 1), r(0.11, 0.15) * big, -1 + r(0.4)]) }
+    for (let i = 0; i < shoots; i++) { const a = i * 2.39996 + r(-0.3, 0.3), l = r(near, far), bend = r(-0.6, 0.6), up = r(1)
+      for (let j = 0; j < 10; j++) { const q = 0.02 + 0.98 * (j / 9), b = a + bend * q * q, s = j === 9 ? 0 : j % 2 ? 1 : -1; list.push([Math.cos(b) * l * q, Math.sin(b) * l * q, b + s * r(0.5, 1), r(0.1, 0.13) * big * (1.1 - q * 0.3), up * 0.6 + q * 0.4 + r(0.12), i]) } }
     list.sort((a, b) => a[4] - b[4])
     list.forEach(([x, y, a, l], n) => { const base = 0.16 + 0.42 * (n / list.length) + r(-0.05, 0.05), lift = r(-0.09, 0.09); lay(p, leaves[Math.floor(r(leaves.length))], X + x * N, Y + y * N, a, Math.min(l, Math.max(0.05, 0.495 - Math.max(Math.abs(x + Math.cos(a) * l), Math.abs(y + Math.sin(a) * l)) + l)) * N, (t, al, ac) => base + t * 0.24 + (ac > 0 ? lift : -lift) + al * 0.05, { wide: r(0.9, 1.2), shade: 0.42, flip: r() < 0.5 ? 1 : -1 }) })
   }
