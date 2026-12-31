@@ -92,15 +92,15 @@ export const MODES = {
   rain: { tint: [0.95, 1, 1.09, 1, 1.01, 1], wb: -0.2, amb: 0.7, wind: 0.95, lamp: 14, stand: 11, pendant: 9.5, hall: 9.5, bath: 12, under: 1.4, fire: 13, fairy: 2.6, sky: [0.74, 0.9, 1, 120], sun: 0, fill: 3.6, env: 0.95, exp: 1.2, fog: [0.3, 0.36, 0.41], fogD: 0.012, bulb: 1, rain: 1, snow: 0, mist: 0.4, leaf: [0.92, 1, 0.92, 0.1], soap: 0.7,
     view: { top: [0.33, 0.44, 0.56], low: [0.7, 0.82, 0.87], trees: [0.09, 0.2, 0.18], mist: 1 },
     out: { top: [0.34, 0.46, 0.58], low: [0.7, 0.82, 0.87], stars: 0, cloud: 1, sunC: [0.1, 0.12, 0.08], dir: [0.86, 0.95, 1, 4.6], env: 1.25, lamp: 5, fogD: 0.022, fog: [0.5, 0.61, 0.67], fly: 0, dap: 0.45 } },
-  night: { tint: [0.96, 0.98, 1.1, 1.05, 1.01, 0.91], wb: -0.02, amb: 0.05, wind: 0.42, lamp: 11, stand: 9, pendant: 8, hall: 7, bath: 7.5, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 3.2, env: 0.85, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.4, 0.58, 0.66, 0.2], soap: 0.45,
+  night: { tint: [0.96, 0.98, 1.1, 1.05, 1.01, 0.91], wb: -0.02, amb: 0.05, wind: 0.42, lamp: 11, stand: 9, pendant: 8, hall: 7, bath: 7.5, under: 0.9, fire: 14, fairy: 1.5, sky: [0.36, 0.48, 1, 36], sun: 0, fill: 4, env: 1, exp: 1.2, fog: [0.05, 0.055, 0.09], fogD: 0.012, bulb: 0.85, rain: 0, snow: 0, mist: 0.24, leaf: [0.4, 0.58, 0.66, 0.2], soap: 0.45,
     view: { top: [0.016, 0.03, 0.09], low: [0.09, 0.12, 0.24], trees: [0.012, 0.028, 0.045], mist: 0.8 },
-    out: { top: [0.02, 0.04, 0.12], low: [0.11, 0.17, 0.3], stars: 1, cloud: 0.15, sunC: [0.2, 0.25, 0.34], dir: [0.5, 0.68, 1, 2.6], env: 0.95, lamp: 7, fogD: 0.014, fog: [0.06, 0.1, 0.17], fly: 1, dap: 0.35 } },
+    out: { top: [0.02, 0.04, 0.12], low: [0.11, 0.17, 0.3], stars: 1, cloud: 0.15, sunC: [0.2, 0.25, 0.34], dir: [0.5, 0.68, 1, 3.2], env: 1.3, lamp: 7, fogD: 0.014, fog: [0.06, 0.1, 0.17], fly: 1, dap: 0.35 } },
   day: { tint: [0.97, 1, 1.05, 1.01, 1.005, 1], wb: -0.2, amb: 1, wind: 0.3, lamp: 5, stand: 3, pendant: 3, hall: 9, bath: 9, under: 0.6, fire: 3, fairy: 0, sky: [0.98, 1, 0.92, 180], sun: 25, fill: 5.4, env: 1.75, exp: 1.12, fog: [0.6, 0.66, 0.54], fogD: 0.006, bulb: 0.8, rain: 0, snow: 0, mist: 0.12, leaf: [1, 1, 0.88, 0.04], soap: 0.95,
     view: { top: [0.24, 0.46, 0.76], low: [0.92, 1, 1.02], trees: [0.08, 0.3, 0.07], mist: 0.85 },
-    out: { top: [0.1, 0.265, 0.57], low: [0.5, 0.66, 0.78], stars: 0, cloud: 0.62, sunC: [1, 0.9, 0.7], dir: [1, 0.92, 0.79, 9], env: 4.6, lamp: 5, fogD: 0.007, fog: [0.5, 0.62, 0.7], fly: 0, dap: 0.7 } },
+    out: { top: [0.1, 0.265, 0.57], low: [0.5, 0.66, 0.78], stars: 0, cloud: 0.62, sunC: [1, 0.9, 0.7], dir: [1, 0.89, 0.72, 10.5], env: 3.4, lamp: 5, fogD: 0.007, fog: [0.5, 0.62, 0.7], fly: 0, dap: 0.7 } },
   sunset: { tint: [0.97, 0.96, 1.1, 1.06, 1, 0.9], wb: -0.07, amb: 0.55, wind: 0.35, lamp: 9, stand: 8, pendant: 6.5, hall: 8, bath: 10, under: 1, fire: 10, fairy: 2.2, sky: [0.86, 0.68, 0.62, 110], sun: 27, fill: 2.7, env: 0.82, exp: 1.14, fog: [0.5, 0.34, 0.32], fogD: 0.009, bulb: 0.95, rain: 0, snow: 0, mist: 0.16, leaf: [1.2, 1.02, 0.74, 0], soap: 0.8,
     view: { top: [0.3, 0.3, 0.58], low: [1.3, 0.62, 0.36], trees: [0.2, 0.2, 0.17], mist: 1 },
-    out: { top: [0.26, 0.32, 0.66], low: [1.2, 0.62, 0.4], stars: 0.1, cloud: 0.72, sunC: [1.9, 0.82, 0.28], dir: [1, 0.56, 0.26, 12], env: 1.25, lamp: 6, fogD: 0.013, fog: [0.74, 0.44, 0.36], fly: 0.4, dap: 0.8 } },
+    out: { top: [0.26, 0.32, 0.66], low: [1.2, 0.62, 0.4], stars: 0.1, cloud: 0.72, sunC: [1.9, 0.82, 0.28], dir: [1, 0.54, 0.24, 13], env: 1.0, lamp: 6, fogD: 0.013, fog: [0.74, 0.44, 0.36], fly: 0.4, dap: 0.8 } },
 }
 export const mix = (a, b, e) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * e) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map((q) => [q, mix(a[q], b[q], e)])) : a + (b - a) * e)
 

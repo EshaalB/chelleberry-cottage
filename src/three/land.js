@@ -40,8 +40,12 @@ function stand() {
   }
   return l
 }
-export const AIR = `uniform vec3 uTop, uLow, uSun, uSunC;
-vec3 air(vec3 c, vec3 to, float y){ float d = length(to); vec3 haze = mix(uLow, uTop, .32) + uSunC * .14 * pow(max(0., dot(to / d, normalize(uSun))), 4.); return mix(c, haze, 1. - exp(-d * .0021 * mix(1.5, .62, smoothstep(0., 90., y)))); }
+export const AIR = `uniform vec3 uTop, uLow, uSun, uSunC; uniform float uMist;
+vec3 air(vec3 c, vec3 to, float y){ float d = length(to); vec3 haze = mix(uLow, uTop, .32) + uSunC * .14 * pow(max(0., dot(to / d, normalize(uSun))), 4.); c = mix(c, haze, 1. - exp(-d * .0028 * mix(1.5, .62, smoothstep(0., 90., y))));
+  // mist lying in the folds between one ridge and the next, so each stands clear of the one behind
+  vec2 at = to.xz; /* from the eye: the garden is small beside these distances */ float drift = .65 + .35 * sin(at.x * .031 + sin(at.y * .023) * 2.) * sin(at.y * .027 + 1.7);
+  float low = exp(-pow((y - 8. - 9. * drift) / 9., 2.)) * smoothstep(55., 170., d);
+  return mix(c, mix(haze, uLow * 1.12 + uSunC * .08, .6), clamp(low * drift * .6 * uMist, 0., .85)); }
 `
 const FRAG = AIR + /* glsl */ `
 varying vec3 vP, vN; uniform vec3 uHere; uniform float uSnow, uCover; uniform sampler2D tShape, tRock;
@@ -75,7 +79,7 @@ void main(){
 }`
 /** sky: the uniforms of the sky over it. p: where the room it is seen from stands, so every room sees the same mountains. */
 export function valley(sky, p = [0, 0]) {
-  const g = new THREE.Group(), u = { uSnow: wx.uSnow, uCover: sky.uCloud, tShape: { value: nature.valley }, tRock: { value: nature.rock } }; for (const k of ['uTop', 'uLow', 'uSun', 'uSunC']) u[k] = sky[k]
+  const g = new THREE.Group(), u = { uSnow: wx.uSnow, uMist: wx.uMist, uCover: sky.uCloud, tShape: { value: nature.valley }, tRock: { value: nature.rock } }; for (const k of ['uTop', 'uLow', 'uSun', 'uSunC']) u[k] = sky[k]
   const m = new THREE.Mesh(mesh(), new THREE.ShaderMaterial({ uniforms: u, fog: false, vertexShader: 'varying vec3 vP, vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FRAG.replace('cameraPosition', '(cameraPosition - uHere)') }))
   u.uHere = { value: new THREE.Vector3() }; m.onBeforeRender = () => u.uHere.value.setFromMatrixPosition(m.matrixWorld)
   const f = forest(stand(), u); f.name = 'far trees'; m.userData.air = f.userData.air = true; m.raycast = f.raycast = () => {}; g.add(m, f); g.position.set(-p[0], 0, -p[1]); g.name = 'valley'

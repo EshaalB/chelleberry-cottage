@@ -1,37 +1,51 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Play } from 'lucide-react'
-import Settings, { Card, Pick } from './Settings'
+import Settings, { Card, Pick, You } from './Settings'
 import { useWorld } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
-import Logo from './Logo'
 import { SKIES, TIMES } from '../content/weather'
 import { audio } from '../services/audio'
 import { options, SKINS, TONES } from '../services/options'
 import { settings } from '../services/storage'
 import { useOptions } from '../hooks/useOptions'
+import { APP_NAME } from '../content/personal'
 
 const WALK = [['garden', 'Garden'], ['living', 'Living room'], ['kitchen', 'Kitchen']]
 
 /** The house at three times of day, photographed in the game (tools/title.js): a picture costs nothing to show, and the real one is built out of sight behind it. */
 const PICS = import.meta.glob('../assets/title/*.webp', { eager: true, query: '?url', import: 'default' }), pic = (t, form) => PICS[`../assets/title/${t}-${form}.webp`]
 let seen = false // coming back from the game there is nothing to wait for
+const DOING = ['Opening the curtains', 'Putting the kettle out', 'Letting the grass grow', 'Lighting the lamps']
+/** One lit window in the dark, warming from the sill up as the house is built. Done, its four panes open outwards into the picture behind. */
 function Loading({ k, failed, gone }) {
-  const [slow, setSlow] = useState(false)
+  const [slow, setSlow] = useState(false), [, turned] = useState(0)
   useEffect(() => { setSlow(false); if (gone) return; const t = setTimeout(() => setSlow(true), 15000); return () => clearTimeout(t) }, [gone])
+  useEffect(() => { const f = () => turned((n) => n + 1); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
   const light = () => { options.preset('low'); window.location.reload() }
+  // over the window of the house in the wide picture (1440 by 810, kept 72% along); in the middle when the screen is upright
+  const W = window.innerWidth, H = window.innerHeight, s = Math.max(W / 1440, H / 810), wide = W > H, cx = wide ? (W - 1440 * s) * 0.72 + 1098 * s : W / 2, cy = wide ? (H - 810 * s) / 2 + 470 * s : H * 0.56
+  const p = Math.max(20, Math.min(W, H) * 0.045), g = p * 0.18, done = gone ? 1 : Math.max(0.04, Math.min(1, k)), tall = 2 * p + g
+  const panes = (gone ? [[0, 0, cx, cy], [cx, 0, W - cx, cy], [0, cy, cx, H - cy], [cx, cy, W - cx, H - cy]] : [[cx - p - g / 2, cy - p - g / 2], [cx + g / 2, cy - p - g / 2], [cx - p - g / 2, cy + g / 2], [cx + g / 2, cy + g / 2]].map((q) => [...q, p, p]))
+    .map(([x, y, w, h]) => ({ x: `${x}px`, y: `${y}px`, width: `${w + 0.6}px`, height: `${h + 0.6}px` }))
   return (
     <div className={`load ${gone ? 'is-gone' : ''}`} aria-hidden={gone} inert={gone ? '' : undefined}>
-      <Logo />
-      <p className="load-line">The world can wait. You’re home.</p>
+      <svg className="veil" aria-hidden="true">
+        <defs>
+          <mask id="veil-open" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect width="100%" height="100%" fill="#fff" />{panes.map((r, i) => <rect key={i} fill="#000" style={r} />)}</mask>
+          <linearGradient id="veil-warm" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffe6b8" /><stop offset="1" stopColor="#f0a85c" /></linearGradient>
+          <clipPath id="veil-rise"><rect x="0" width="100%" style={{ y: `${cy + tall / 2 - tall * done}px`, height: `${tall * done}px` }} /></clipPath>
+        </defs>
+        <rect className="veil-dark" width="100%" height="100%" mask="url(#veil-open)" />
+        <g className="veil-glow" fill="url(#veil-warm)" clipPath={gone ? undefined : 'url(#veil-rise)'}>{panes.map((r, i) => <rect key={i} style={r} />)}</g>
+      </svg>
       {failed ? <div role="alert"><p>The house couldn’t load.</p><button type="button" className="btn" onClick={light}>Try lighter graphics</button></div>
-        : <><div className="load-bar" role="progressbar" aria-label="Getting the house ready" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, k) * 100)}><i style={{ transform: `scaleX(${Math.max(0.04, Math.min(1, k))})` }} /></div>
-          {slow && !gone && options.s.preset !== 'low' && <button type="button" className="btn" onClick={light}>Taking long? Use lighter graphics</button>}</>}
+        : <div className="load-at"><p role="progressbar" aria-label="Getting the house ready" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)}><b>{Math.round(done * 100)}%</b> {done >= 1 ? 'Come in' : DOING[Math.floor(done * DOING.length)]}</p>
+          {slow && !gone && options.s.preset !== 'low' && <button type="button" className="btn" onClick={light}>Taking long? Use lighter graphics</button>}</div>}
     </div>
   )
 }
 
-/** A short loading, then a picture of the cottage with two buttons: go in, or settings. Pressed before the house stands, the loading comes back until it does. */
+/** A short loading, then a picture of the cottage with its name and a few words to choose from. Play pressed before the house stands, the loading comes back until it does. */
 export default function Start({ onStart }) {
   const { world, failed, progress, begin } = useWorld()
   const { status, time, sky, setSky, when, setWhen, calm } = useApp()
@@ -66,19 +80,23 @@ export default function Start({ onStart }) {
         <button type="submit" className="enter" disabled={!s.build} aria-busy={wait}><span>{wait ? 'Opening the door' : 'Come in'}</span></button>
         <small>Kept on this device. Change it in the menu, under Customize.</small>
       </form> : <div className="home">
-        <Logo />
-        <nav className="home-row" aria-label="Start">
-          <button ref={btn} type="button" className="enter" aria-busy={wait} onClick={press}><Play size={26} fill="currentColor" strokeWidth={2.5} strokeLinejoin="round" aria-hidden="true" /><span>Start</span></button>
-          <button type="button" className="enter is-plain" onClick={() => { audio.ensure(); audio.play('soft'); setPage('settings') }}><span>Settings</span></button>
+        <h1>{APP_NAME}</h1>
+        <p className="tag">The world can wait. You’re home.</p>
+        <nav className="words" aria-label="Start">
+          <button ref={btn} type="button" className="is-main" aria-busy={wait} onClick={press}>Play</button>
+          {[['custom', 'Customize'], ['settings', 'Settings'], ['controls', 'Controls']].map(([id, n]) => <button key={id} type="button" onClick={() => { audio.ensure(); audio.play('soft'); setPage(id) }}>{n}</button>)}
         </nav>
       </div>}
-      {page && <Settings title="Settings" first="play" onClose={() => setPage(null)} more={[
-        { id: 'day', name: 'Weather', rows: true, node: <Card title="When you go in">
+      {page === 'custom' && <Settings title="Customize" onClose={() => setPage(null)} tabs={[
+        { id: 'you', name: 'You', node: <You /> },
+        { id: 'day', name: 'Weather', rows: true, node: <Card>
           <Pick label="Time of day" value={when} list={TIMES} onChange={(v) => { audio.ensure(); setWhen(v) }} />
-          <Pick label="Weather" value={sky} list={SKIES} onChange={(v) => { audio.ensure(); setSky(v) }} />
+          <Pick label="Sky" value={sky} list={SKIES} onChange={(v) => { audio.ensure(); setSky(v) }} />
           <Pick label="Begin at" value={to} list={WALK} onChange={(v) => { setTo(v); settings.set('start-at', v) }} />
         </Card> },
       ]} />}
+      {page === 'settings' && <Settings onClose={() => setPage(null)} />}
+      {page === 'controls' && <Settings only="controls" title="Controls" onClose={() => setPage(null)} />}
     </main>
   )
 }

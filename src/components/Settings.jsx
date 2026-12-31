@@ -13,7 +13,7 @@ import { goals } from '../services/goals'
 import { ACTIONS, keys, KNITS, LOOKS, options, pads, PRESETS, SKINS, TONES } from '../services/options'
 import { settings } from '../services/storage'
 import { CURRENCIES, currency } from '../services/purse'
-import { MODES, Pad, Touch } from './Pad'
+import { Gamepad, MODES, Pad, Touch } from './Pad'
 import { controller } from '../services/controller'
 import { OldPin } from './OldPin'
 import { Dots } from './Dots'
@@ -23,8 +23,7 @@ const Find = createContext(''), ALSO = [[/frame|quality|slow|sharp|detail/i, 'fp
 const fits = (q, text) => !q || q.toLowerCase().trim().split(/\s+/).every((w) => (text + ' ' + ALSO.filter(([r]) => r.test(text)).map(([, a]) => a).join(' ')).toLowerCase().includes(w))
 /* things of a kind, together. also: other words for what is in it */
 export const Card = ({ title, also = '', children }) => { const q = useContext(Find), hit = q && fits(q, `${title} ${also}`)
-  return <section className={`card ${q && !hit ? 'is-sift' : ''}`}><h3>{title}</h3><Find.Provider value={hit ? '' : q}>{children}</Find.Provider></section> }
-export const Line = ({ name, note, onClick }) => (fits(useContext(Find), `${name} ${note ?? ''}`) ? <button type="button" className="opt is-line" onClick={onClick}><span>{name}{note && <small>{note}</small>}</span><ChevronRight size={20} strokeWidth={2} aria-hidden="true" /></button> : null)
+  return <section className={`card ${q && !hit ? 'is-sift' : ''}`}>{title && <h3>{title}</h3>}<Find.Provider value={hit ? '' : q}>{children}</Find.Provider></section> }
 /* one line of a settings page: its name on the left, what it is set to on the right */
 const Row = ({ label, note, children, off, see }) => (fits(useContext(Find), `${label} ${note ?? ''}`) ? <div data-see={see} className={`opt ${off ? 'is-off' : ''}`}><span>{label}{note && <small>{note}</small>}</span>{children}</div> : null)
 export const Switch = ({ label, note, value, onChange, off, see }) => <Row label={label} note={note} off={off} see={see}><button type="button" className="switch" role="switch" aria-checked={Boolean(value)} aria-label={label} disabled={off} onClick={() => {
@@ -47,7 +46,6 @@ export const Slide = ({ label, note, value, min = 0, max = 1, step = 0.01, see, 
 /* the settings themselves, a tab for each */
 const OWN = [
   { id: 'play', name: 'Gameplay' },
-  { id: 'controls', name: 'Controls' },
   { id: 'sound', name: 'Sound' },
   { id: 'graphics', name: 'Graphics' },
   { id: 'data', name: 'Your data' },
@@ -55,8 +53,8 @@ const OWN = [
 /** One cream card on the left, with the house in view beside it: a name, a row of tabs, and the page you are on.
  *  tabs: pages of its own, [{ id, name, node, rows }]. Left out, it is the options; more: tabs put before those; walk: what comes first under Gameplay.
  *  onBack: one step back, to the pause menu. Without it there is only the way out. */
-export default function Settings({ title = 'Options', tabs = null, more = [], walk = null, first = null, onBack = null, onClose }) {
-  const LIST = tabs ?? [...more, ...OWN], [q, setQ] = useState(''), [tab, setTab] = useState(LIST.some((t) => t.id === first) ? first : LIST[0].id), [mode, setMode] = useState('walk'), [sure, setSure] = useState(false), [n, setN] = useState(0), ref = useRef(null), page = useRef(null), from = useRef(null)
+export default function Settings({ title = 'Settings', tabs = null, more = [], walk = null, first = null, only = null, onBack = null, onClose }) {
+  const LIST = tabs ?? (only ? [{ id: only, name: title }] : [...more, ...OWN]), [q, setQ] = useState(''), [tab, setTab] = useState(LIST.some((t) => t.id === first) ? first : LIST[0].id), [mode, setMode] = useState('walk'), [kind, setKind] = useState(null), [sure, setSure] = useState(false), [n, setN] = useState(0), ref = useRef(null), page = useRef(null), from = useRef(null)
   const { world } = useWorld(), i = LIST.findIndex((t) => t.id === tab), here = LIST[i], extra = here.node && here
   const rows = () => (extra && !extra.rows && !q ? [...page.current.querySelectorAll('button:not(:disabled), input:not(:disabled)')] : [...page.current.querySelectorAll('.opt, summary')].filter((r) => r.offsetParent))
   const go = (id) => { audio.play('ui-press'); setTab(id); setSure(false); setQ('') }, turn = (d) => LIST.length > 1 && go(LIST[(i + d + LIST.length) % LIST.length].id)
@@ -73,7 +71,7 @@ export default function Settings({ title = 'Options', tabs = null, more = [], wa
     if (!t || t === 'graphics') { options.preset('auto'); options.restore(['adapt', 'cap', 'look', 'bright', 'grain']) }
     if (!t || t === 'play') { options.restore(['fps', 'fov', 'bob', 'hud', 'hints', 'dot', 'body']); setCalm(false); goals.show(true) }
     if (!t) { options.restore(['wind', 'body', 'skin', 'knit']); setWhen('now'); setSky('clear') }
-    if (!t || t === 'controls') { keys.reset(); options.restore(['pad', 'padlook', 'rumble']); for (const k of ['mouse-look', 'look-speed', 'look-invert']) settings.remove(k); if (world) { world.sensitivity = 1; world.invert = false } }
+    if (!t || t === 'controls') { keys.reset(); options.restore(['pad', 'padlook', 'rumble', 'tap', 'strength', 'lefty']); for (const k of ['mouse-look', 'look-speed', 'look-invert']) settings.remove(k); if (world) { world.sensitivity = 1; world.invert = false } }
     if (!t || t === 'sound') audio.reset()
     setSure(false); setN((v) => v + 1)
   }
@@ -95,18 +93,19 @@ export default function Settings({ title = 'Options', tabs = null, more = [], wa
   }
   useEffect(() => { const k = (e) => act.current(e); window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) }, [])
   const PAGES = { play: Play, controls: Controls, sound: Sound, graphics: Graphics, data: Data }, Page = PAGES[tab], touch = world?.coarse, wide = tab === 'controls' && !q
+  const device = kind ?? (touch ? 'touch' : controller.pad() ? 'pad' : 'keys')
   return (
     <aside ref={ref} className={`gset ${wide ? 'is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
       <header>
         {onBack && <button type="button" className="icon" aria-label="Back" title="Back" onClick={back}><Icon name="arrow-left" /></button>}
         <h2>{title}</h2>
-        {!tabs && <label className="gset-find"><Icon name="magnifying-glass" /><input type="text" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck="false" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); q ? setQ('') : onClose() }} />{q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><Icon name="x" /></button>}</label>}
+        {!tabs && !only && <label className="gset-find"><Icon name="magnifying-glass" /><input type="text" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck="false" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); q ? setQ('') : onClose() }} />{q && <button type="button" aria-label="Clear" onClick={() => setQ('')}><Icon name="x" /></button>}</label>}
         <button type="button" className="icon" aria-label="Close" title="Close" onClick={shut}><Icon name="x" /></button>
       </header>
       {LIST.length > 1 && <nav className="gset-tabs" aria-label={title}>{LIST.map((t) => <button key={t.id} type="button" id={`tab-${t.id}`} aria-current={!q && tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>{t.name}</button>)}</nav>}
       <div className="gset-body" ref={page}>
-        <div className="opts" key={`${tab}-${n}`} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here.name}>{q ? <Find.Provider value={q}><div className="cards">{more.map((t) => <div key={t.id} className="found">{t.node}</div>)}{walk}{Object.entries(PAGES).map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : <><Page mode={mode} setMode={setMode} />{tab === 'play' && walk}</>}</div>}</div>
-        {wide && (touch ? <Touch /> : <Pad mode={mode} />)}
+        <div className="opts" key={`${tab}-${n}`} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here.name}>{q ? <Find.Provider value={q}><div className="cards">{more.map((t) => <div key={t.id} className="found">{t.node}</div>)}{walk}{Object.entries(PAGES).filter(([id]) => id !== 'controls').map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : <><Page mode={mode} setMode={setMode} device={device} setDevice={setKind} />{tab === 'play' && walk}</>}</div>}</div>
+        {wide && (device === 'touch' ? <Touch /> : device === 'pad' ? <Gamepad /> : <Pad mode={mode} />)}
       </div>
       {!extra && !q && <footer>{tab !== 'data' ? <button type="button" className="link" onClick={() => restore()}>Reset {here.name.toLowerCase()}</button>
         : sure ? <><span>Put every setting back?</span><button type="button" className="btn" onClick={() => restore(true)}>Yes, all of it</button><button type="button" className="btn" onClick={() => setSure(false)}>No</button></> : <button type="button" className="link" onClick={() => setSure(true)}>Reset every setting</button>}</footer>}
@@ -174,7 +173,7 @@ function Buttons() {
   const s = useOptions(), [wait, setWait] = useState(null)
   useEffect(() => { if (!wait) return; controller.wait = (i) => { pads.bind(wait, i); setWait(null) }; return () => { controller.wait = null } }, [wait])
   return (
-    <Card title="Controller" also="gamepad xbox playstation buttons vibration rumble stick remap">
+    <Card also="gamepad xbox playstation buttons vibration rumble stick remap">
       <Slide label="Stick sensitivity" min={0.3} max={2.5} step={0.05} k={1} dp={2} unit="" value={s.padlook} onChange={(padlook) => options.set({ padlook })} />
       <Switch label="Vibration" note="A light touch when you set things down" value={s.rumble} onChange={(rumble) => options.set({ rumble })} />
       {!controller.pad() ? <p className="note">Connect a controller and press any button on it. Its buttons can be changed here.</p> : <details className="fold"><summary>Change buttons</summary>
@@ -184,27 +183,30 @@ function Buttons() {
     </Card>
   )
 }
-function Controls({ mode, setMode }) {
-  const { world } = useWorld(), q = useContext(Find); useOptions()
+const DEVICES = [['keys', 'Keyboard'], ['pad', 'Controller'], ['touch', 'Touch']]
+function Controls({ mode, setMode, device, setDevice }) {
+  const { world } = useWorld(), q = useContext(Find), s = useOptions()
   const [mouse, setMouse] = useState(() => settings.get('mouse-look', true)), [speed, setSpeed] = useState(() => settings.get('look-speed', 1)), [flip, setFlip] = useState(() => settings.get('look-invert', false))
   return (
     <>
-      <Card title="Looking around" also="controls keys keyboard remap buttons">
-      <Slide label={world?.coarse ? 'Look sensitivity' : 'Mouse sensitivity'} min={0.2} max={3} step={0.05} k={1} dp={2} unit="" value={speed} onChange={(v) => {
+      {!q && <div className="tabs" role="radiogroup" aria-label="Device">{DEVICES.map(([id, n]) => <button key={id} type="button" role="radio" aria-checked={device === id} onClick={() => { audio.play('tick'); setDevice(id) }}>{n}</button>)}</div>}
+      {(q || device !== 'pad') && <Card title="Looking around" also="controls keys keyboard remap buttons">
+      <Slide label={device === 'touch' ? 'Look sensitivity' : 'Mouse sensitivity'} min={0.2} max={3} step={0.05} k={1} dp={2} unit="" value={speed} onChange={(v) => {
         setSpeed(v)
         settings.set('look-speed', v)
         if (world) world.sensitivity = v
       }} />
-      {!world?.coarse && <>
-        <Switch label="Look with the mouse" note="Off: hold the button and drag" value={mouse} onChange={(v) => { settings.set('mouse-look', v); setMouse(v) }} />
-        <Switch label="Invert up and down" value={flip} onChange={(v) => { settings.set('look-invert', v); setFlip(v); if (world) world.invert = v }} />
-      </>}
-      </Card>
-      <Buttons />
-      {!world?.coarse && !q && <Card title="Show the keys for">
-        <div role="radiogroup" aria-label="Show the keys for">{Object.entries(MODES).map(([id, [n]]) => <button key={id} type="button" className="opt" role="radio" aria-checked={mode === id} onClick={() => { audio.play('tick'); setMode(id) }}><span>{n}</span><i /></button>)}</div>
-        <p className="note">Square brackets make the mouse slower and faster while you play.</p>
+      {(q || device === 'keys') && <Switch label="Look with the mouse" note="Off: hold the button and drag" value={mouse} onChange={(v) => { settings.set('mouse-look', v); setMouse(v) }} />}
+      <Switch label="Invert up and down" value={flip} onChange={(v) => { settings.set('look-invert', v); setFlip(v); if (world) world.invert = v }} />
       </Card>}
+      {(q || device === 'pad') && <Buttons />}
+      {(q || device === 'touch') && <Card title="Buttons on the screen" also="touch phone size left handed vibration">
+        <Slide label="Button size" min={0.8} max={1.4} step={0.05} value={s.tap} onChange={(tap) => options.set({ tap })} />
+        <Slide label="Button strength" min={0.3} max={1} step={0.05} value={s.strength} onChange={(strength) => options.set({ strength })} />
+        <Switch label="Left-handed" note="Stick on the right, buttons on the left" value={s.lefty} onChange={(lefty) => options.set({ lefty })} />
+        <Switch label="Vibration" note="A small tap when you press" value={s.rumble} onChange={(rumble) => options.set({ rumble })} />
+      </Card>}
+      {device === 'keys' && !q && <div className="tabs" role="radiogroup" aria-label="Show the keys for">{Object.entries(MODES).map(([id, [n]]) => <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => { audio.play('tick'); setMode(id) }}>{n}</button>)}</div>}
     </>
   )
 }
@@ -212,7 +214,7 @@ function Sound() {
   const s = useAudio()
   return (
     <>
-      <Card title="Volume">
+      <Card also="volume audio loud quiet mute">
       <Switch label="All sound" value={!s.muted} onChange={() => audio.toggleMute()} />
       {[['master', 'Main volume'], ['ui', 'Menus'], ['sfx', 'Objects'], ['pets', 'Pets'], ['steps', 'Footsteps'], ['rain', 'Rain'], ['wind', 'Wind'], ['fire', 'Fire'], ['clock', 'Clock']].map(([id, n]) => <Slide key={id} label={n} value={s[id]} off={s.muted} onChange={(v) => audio.setLevel(id, v)} />)}
       </Card>
@@ -226,7 +228,7 @@ function Sound() {
 export function You() {
   const s = useOptions()
   return (
-    <Card title="You">
+    <Card also="you body skin">
       <Pick label="You are" value={s.build} list={[['woman', 'A woman'], ['man', 'A man']]} onChange={(build) => options.set({ build })} />
       <Dots own={false} label="Skin" value={s.skin} of={TONES.map((n, i) => [i, n, SKINS[i]])} onChange={(skin) => options.set({ skin })} />
     </Card>
@@ -267,7 +269,7 @@ function Data() {
       {est && <p className="note">Using {size(est.usage)} of the {size(est.quota)} this browser allows.{!est.persisted && ' The browser may clear it if the device runs out of space.'}</p>}
       </Card>
       <Card title="Thanks" also="credits licence attribution">
-      <p className="note">Wooden pieces from “Western UI Kit” by vinish.dev (vinish.dev/free-2d-game-assets), CC BY 4.0, changed to suit the house. Wooden signs from OpenClipart, CC0. Icons by Phosphor, MIT. Lettering in Shantell Sans, SIL Open Font License.</p>
+      <p className="note">Icons by Phosphor, MIT. Lettering in Young Serif and Nunito Sans, SIL Open Font License.</p>
       </Card>
       <Card title="Privacy" also="private delete erase reset everything pin password data">
       <p>Everything stays in this browser, on this device, and nothing is sent anywhere. There’s no PIN, so anyone who opens Chelleberry Cottage in this browser can read your diaries. If you share the device, use your own login or browser profile.</p>

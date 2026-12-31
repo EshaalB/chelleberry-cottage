@@ -7,6 +7,7 @@ import { noise } from './geo'
 const HEADING = [0.83, 0.56] // where the wind blows to: across the garden and down the lane
 export const wx = {
   uWind: { value: new THREE.Vector3(...HEADING, 0.3) }, // direction, strength
+  uTall: { value: 1 }, uMist: { value: 1 }, uWave: { value: 1 }, // how big the clouds stand, how thick the mist lies in the valley, how brightly a gust shows in the grass
   uGust: { value: new THREE.Vector3() }, // how far the slow gusts, the quick ones and the flutter have come. Added up as they go: multiplying the clock by a wind that changes would throw every blade about
   uDay: { value: new THREE.Vector4(1, 1, 1, 0) }, // what the light outside does to anything green, and how much of its colour is left
   uDap: { value: 0 }, // how strongly the light falls through leaves in the place being drawn: 0 indoors
@@ -49,7 +50,7 @@ export class Weather {
 }
 
 /** The sky in one direction: the dome is painted with it, and the pond gives it back. Needs uTime. */
-export const SKY = /* glsl */ `uniform vec3 uTop, uLow, uSun, uSunC; uniform float uStars, uCloud, uSnow;
+export const SKY = /* glsl */ `uniform vec3 uTop, uLow, uSun, uSunC; uniform float uStars, uCloud, uSnow, uTall;
       float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       float f5(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.07 + 3.1; a *= .5; } return s; }
@@ -60,6 +61,12 @@ export const SKY = /* glsl */ `uniform vec3 uTop, uLow, uSun, uSunC; uniform flo
         c += mix(vec3(1., .86, .7), vec3(.8, .9, 1.), h(s + 5.)) * st * uStars * (1. - cl) * (.6 + 2.4 * r0);
         float sd = max(0., dot(d, normalize(uSun))); c += uSunC * (smoothstep(.9988, .9993, sd) * 9. + pow(sd, 90.) * .5 + pow(sd, 9.) * .12) * (1. - cl * .8);
         c = mix(c, mix(uLow * 1.12, uTop * 1.3 + uSunC * .12 * pow(sd, 3.), .4), cl * .75);
+        // great heaped clouds standing over the ridges: flat underneath, piled above, bright where the sun is on them
+        { vec2 a = normalize(d.xz + 1e-4) * 3.2; vec2 p = vec2(a.x + a.y * .6, d.y * 7.) + vec2(uTime * .002, 0.);
+          float heap = f5(p + f5(p * 2.3) * .7), band = smoothstep(.12, .3, d.y) * (1. - smoothstep(.45, .85, d.y + (f5(p * 1.3 + 5.) - .5) * .5));
+          float m = smoothstep(.43, .6, heap) * band * min(1., uTall * uCloud * 1.3), top = clamp((heap - f5(p + vec2(0., .35))) * 3. + .5, 0., 1.);
+          vec3 lit = uLow * 1.2 + uSunC * (.1 + .3 * pow(sd, 3.)), shade = mix(uTop, uLow, .55) * .9;
+          c = mix(c, mix(shade, lit, top), clamp(m * .9, 0., 1.)); }
         c = mix(c, uLow * vec3(.2, .24, .2) + uTop * .06, (1. - smoothstep(.1, .24, d.y + (n(normalize(d.xz + 1e-4) * 9.) - .5) * .12)) * .8); // the wood, as the pond sees it: the land itself stands in front of this
         return c; }`
 /** Little rings where drops land. Returns a slope to tilt a surface by. */

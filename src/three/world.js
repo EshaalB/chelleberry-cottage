@@ -147,6 +147,7 @@ const MADE = ['hall', 'living', 'bath', 'kitchen', 'garden'] // rooms drawn as i
 const SOFT = ['knit', 'knit-bed', 'knit-sofa', 'bowl', 'alarm', 'focus'] // close looks at one thing, with nothing to read around it
 const INPUT = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'wheel', 'touchmove'] // any of these: somebody is playing
 const SLOW = 10 // ms for the trial above which only Low will do
+const FAST = 3 // and below which a computer starts at High (a Radeon 780M takes about 2)
 const PIXELS = [1.5e6, 2e6, 3e6] // the most each level will draw, however big the screen is
 function pickTier(r) {
   const q = new URLSearchParams(location.search).get('quality')
@@ -154,12 +155,13 @@ function pickTier(r) {
   if (options.detail) return options.detail // chosen by hand
   if (chipless(r)) return -1
   if (options.detail === 0) return 0
-  const last = Number(localStorage.getItem('mhut.auto') ?? NaN) // what an earlier visit settled on
+  // what an earlier visit settled on. 'mhut.judged': once, forget the guesses made before High could be given at the start
+  const last = localStorage.getItem('mhut.judged') ? Number(localStorage.getItem('mhut.auto') ?? NaN) : NaN
   if (last >= 0 && last <= 2) return last
   const phone = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory ?? 8, cores = navigator.hardwareConcurrency ?? 4
-  // nobody is given the best picture on a guess: that is earned by #prove, in the house itself
-  const t = mem <= 2 || cores <= 2 || (phone && mem <= 4) || trial(r) > SLOW ? 0 : 1
-  try { localStorage.setItem('mhut.auto', String(t)) } catch { /* fine */ }
+  // the best this device can be expected to hold; #pace takes it down if the frames say otherwise. A phone stops at Medium: heat
+  const ms = mem <= 2 || cores <= 2 || (phone && mem <= 4) ? Infinity : trial(r), t = ms > SLOW ? 0 : !phone && mem >= 8 && cores >= 8 && ms < FAST ? 2 : 1
+  try { localStorage.setItem('mhut.auto', String(t)); localStorage.setItem('mhut.judged', '1') } catch { /* fine */ }
   return t
 }
 /** First step of the picture: every room you can see from here, furthest first, into one buffer. */
@@ -430,7 +432,7 @@ export class World {
     }; cv.g.userData.ride(cv.k)
     put('pins', P.pinned(M), [0, 0, 0], 0, 'desk')
     this.deskThings = new THREE.Group(); o.zone.desk.add(this.deskThings)
-    for (const [id, fn] of Object.entries({ lamp: P.deskLamp, pens: P.pens, candle: P.focusCandle, care: P.careNote, pencil: P.pencil, tape: P.tapeRoll })) this.#thing(id, fn(M))
+    for (const [id, fn] of Object.entries({ lamp: P.deskLamp, pens: P.pens, candle: P.focusCandle, pencil: P.pencil, tape: P.tapeRoll })) this.#thing(id, fn(M))
     this.#thing('succulent', await prop('succulent', { s: 0.52 }))
     this.deskLamp = this.things.lamp; this.#sw(this.deskLamp, 'lamp-light')
     this.#thing('mug', this.#plainMug())
@@ -493,7 +495,7 @@ export class World {
   // a saved arrangement can arrive before the room it belongs to
   #fit(id) {
     const w = this.want
-    if (id === 'living') { this.setDesk(w.desk ?? DESK_DEFAULT); if (w.diaries) this.setDiaries(w.diaries); if (w.care) this.setCare(w.care) }
+    if (id === 'living') { this.setDesk(w.desk ?? DESK_DEFAULT); if (w.diaries) this.setDiaries(w.diaries) }
     if (id === 'living' || id === 'kitchen') { if ('served' in w) this.setServed(w.served) }
     if (id === 'garden') { if (w.garden) this.setGarden(w.garden); if (w.beds) this.sky.can = w.beds }
     if (w.decor) this.setDecor(...w.decor)
@@ -1151,10 +1153,10 @@ export class World {
     if (this.turning && this.hands.held) { this.turning = 2; return this.hands.turn(-dx * k * 3, dy * k * 3) }
     { const A = this.body.act; if (A?.kind === 'stroke' && A.t > 0.8) { A.hand = clamp((this.lookedAt > performance.now() - 1200 ? A.hand : A.u0) - dx * 0.0035, 0, 0.98); this.lookedAt = performance.now(); A.end = Math.max(A.end, A.t + 3); return this.wake() } } // your hand, not your head
     const m = this.me, off = () => { const d = m.yaw - (this.body.yaw ?? m.yaw); return Math.atan2(Math.sin(d), Math.cos(d)) }, on = this.opt.body !== false
-    let d = dx * k; if (this.seat && on) { const o = off(), far = this.seat === SEATS.bed ? 1.2 : 1.85; if (Math.abs(o + d) > far && Math.sign(d) === Math.sign(o)) d = Math.max(0, far - Math.abs(o)) * Math.sign(d) } // sitting, a neck goes only so far round; in bed less, or your head is in the pillow
+    let d = dx * k; if (this.seat && on) { const o = off(), far = this.seat === SEATS.bed || this.seat === SEATS.charpai ? 1.2 : 1.85; if (Math.abs(o + d) > far && Math.sign(d) === Math.sign(o)) d = Math.max(0, far - Math.abs(o)) * Math.sign(d) } // sitting, a neck goes only so far round; in bed less, or your head is in the pillow
     m.yaw += d
     // and only so far down: the lower edge of what you see comes to just behind your own feet, less when you look over a shoulder
-    const low = on && this.seat === SEATS.bed ? 0.42 * (1 - clamp((Math.abs(off()) - 0.4) / 0.6, 0, 1)) : on ? clamp(1.75 - (this.cam.fov * Math.PI) / 360, 0.96, 1.3) * (1 - 0.6 * clamp((Math.abs(off()) - 1.1) / 0.9, 0, 1)) : 1.45
+    const low = on && (this.seat === SEATS.bed || this.seat === SEATS.charpai) ? 0.42 * (1 - clamp((Math.abs(off()) - 0.4) / 0.6, 0, 1)) : on ? clamp(1.75 - (this.cam.fov * Math.PI) / 360, 0.96, 1.3) * (1 - 0.6 * clamp((Math.abs(off()) - 1.1) / 0.9, 0, 1)) : 1.45
     m.pitch = clamp(m.pitch + dy * k, -low, 1.4)
     this.lookedAt = performance.now()
     this.wake()
@@ -2094,9 +2096,9 @@ export class World {
     }
     if (this.rising) { // was the last step up too much? then back down, and not again
       const up = this.rising; this.rising = null
-      if (mid > 19.5) { if (up.fine) { this.#samples(0); this.noFine = true } else { this.top = up.was; const b = this.blend; this.scale = up.was; this.resize(); this.blend = b } return }
+      if (mid > 34) { if (up.fine) { this.#samples(0); this.noFine = true } else { this.top = up.was; const b = this.blend; this.scale = up.was; this.resize(); this.blend = b } return }
     }
-    if (mid < (this.whole ? 21 : 30)) { if (mid < 18.6 && this.whole && !this.stark && !(this.coarse && performance.now() > 9e4) && (this.calmRuns = (this.calmRuns ?? 0) + 1) >= 3) { this.calmRuns = 0; this.#regain(mid) } return }
+    if (mid < (this.whole ? 34 : 40)) { /* nothing is given up for realism while there are 30 frames a second */ if (mid < 18.6 && this.whole && !this.stark && !(this.coarse && performance.now() > 9e4) && (this.calmRuns = (this.calmRuns ?? 0) + 1) >= 3) { this.calmRuns = 0; this.#regain(mid) } return }
     this.calmRuns = 0
     this.#ease(mid); if (mid > 45 && !this.tried) this.#ease(mid) // very slow: two things at once
   }
@@ -2267,25 +2269,16 @@ export class World {
       const min = this.coarse ? 44 : 24
       if (x1 - x0 < min) { const c = (x0 + x1) / 2; x0 = c - min / 2; x1 = c + min / 2 }
       if (y1 - y0 < min) { const c = (y0 + y1) / 2; y0 = c - min / 2; y1 = c + min / 2 }
-      x0 = Math.max(x0, -20); y0 = Math.max(y0, -20); x1 = Math.min(x1, W + 20); y1 = Math.min(y1, Hh + 20)
+      x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, W); y1 = Math.min(y1, Hh) // all of it on the screen, and still big enough to press
+      if (x1 > x0 && x1 - x0 < min) x0 === 0 ? (x1 = min) : (x0 = x1 - min)
+      if (y1 > y0 && y1 - y0 < min) y0 === 0 ? (y1 = min) : (y0 = y1 - min)
       const s = h.el.style, off = back > 5 || x1 - x0 < 2 || y1 - y0 < 2 || x1 < 0 || x0 > W || y1 < 0 || y0 > Hh
       s.visibility = off ? 'hidden' : ''
       if (off) continue
       s.transform = `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px)`; s.width = `${(x1 - x0).toFixed(1)}px`; s.height = `${(y1 - y0).toFixed(1)}px`
       s.zIndex = String(Math.round(900 - 40 * b.distanceToPoint(cp) - Math.min(30, (x1 - x0) * (y1 - y0) / 12000)))
     }
-    this.#facing(); this.#label()
-  }
-  /** What you can do is written beside the thing: to the right of it, near the middle of your view, never off the edge. */
-  #label() {
-    const a = this.acts; if (!a?.el) return
-    const b = a.target.isBox3 ? a.target : (a.box ??= new THREE.Box3()).setFromObject(a.target), v = this.pv, W = this.w, H = this.h, n = a.el.offsetWidth, h = a.el.offsetHeight
-    b.getCenter(v).project(this.cam); const back = v.z > 1, cy = back ? H / 2 : (0.5 - v.y * 0.5) * H; let x1 = 0
-    for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.cam); if (v.z < 1) x1 = Math.max(x1, (v.x * 0.5 + 0.5) * W) }
-    const wide = W > H, side = this.coarse && wide ? 180 : 16, foot = !this.coarse ? 16 : (wide ? 20 : 260) + (a.low?.offsetHeight ?? 0) // a phone: clear of the menu, the thumb and what you hold
-    const lo = this.pointer || this.coarse ? 16 : W / 2 + 28, x = Math.min(Math.max(x1 + 12, lo), W / 2 + 190, W - n - side), y = Math.max(this.coarse ? 68 : 0, Math.min(Math.max(cy - 14, H / 2 - 130), H / 2 + 130, H - h - foot))
-    a.x = a.x === undefined ? x : a.x + (x - a.x) * 0.35; a.y = a.y === undefined ? y : a.y + (y - a.y) * 0.35
-    a.el.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`
+    this.#facing()
   }
   /** The line you point along: under the cursor when there is one, or else straight ahead. */
   get sightline() { const c = this.cam, p = this.pointer; return p && !this.coarse ? this.ray(...p).ray : (this.fore ??= new THREE.Ray()).set(c.position, c.getWorldDirection((this.foreD ??= V()))) }
@@ -2295,7 +2288,7 @@ export class World {
     return (this.hands.held && this.aim.pick(r, t.filter((q) => q.act), o)) || this.aim.pick(r, t, o)
   }
   /** You pressed: it answers at once, whatever it does next. The line round it flares and there is a small touch of sound. */
-  press() { if (this.outline?.of && !this.calm) this.outline.hit = 1; if (this.coarse) navigator.vibrate?.(9); this.hooks.sound?.('soft', { gain: 0.5 }); this.lookT = 0; this.wake() }
+  press() { if (this.outline?.of && !this.calm) this.outline.hit = 1; if (this.coarse && options.s.rumble) navigator.vibrate?.(9); this.hooks.sound?.('soft', { gain: 0.5 }); this.lookT = 0; this.wake() }
   // which thing are you pointing at?
   #facing() {
     const off = this.shot || (this.seat && !this.handy) || this.path || this.free, now = performance.now()
@@ -2437,7 +2430,6 @@ export class World {
     })
     this.refresh('living'); this.emit()
   }
-  setCare(done) { this.want.care = done; if (this.things.care) this.things.care.userData.set(done); this.wake() }
   /** What you made last, and whether it is on the desk or the kitchen table. */
   setServed(s) {
     const side = this.seat?.chair && this.seat.side, spot = stood('dine', [KT.DINE.x, KT.DINE.y + 0.0008, KT.DINE.z + 0.27 * (side || 1)])

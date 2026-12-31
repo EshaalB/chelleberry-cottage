@@ -10,12 +10,10 @@ export const PRESETS = {
 }
 /** With no graphics card at all, Low goes without shadows and glow as well: the processor draws every dot by itself there. */
 const BARE = { sharp: 0.9, grass: 0.35, shadows: false, ao: false, glow: false, edges: false, simple: true }
-const DEFAULT = { preset: 'auto', adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, knit: 'honey', pets: true, theme: 'green', pad: {}, padlook: 1, rumble: true }
+const DEFAULT = { preset: 'auto', tap: 1, strength: 0.9, lefty: false, adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, knit: 'honey', pets: true, theme: 'green', pad: {}, padlook: 1, rumble: true }
 export const SKINS = ['#ecd0bf', '#d8b098', '#b6876a', '#875d47', '#54382b'], TONES = ['Fair', 'Light', 'Medium', 'Brown', 'Deep']
 /** The cardigan you wear at home. */
 export const KNITS = { honey: ['Honey', '#b0803f'], terracotta: ['Terracotta', '#a0604c'], moss: ['Moss', '#66784f'], slate: ['Slate', '#7d9aa0'], oat: ['Oat', '#b9aa8d'], plum: ['Plum', '#745063'] }
-/** The accent of menus, keys and the name: [name, pastel, its shaded side]. Dark words must stay readable on the pastel. */
-export const THEMES = { green: ['Green', '#bcd9ab', '#7f9f6c'], pink: ['Pink', '#f2b8c2', '#c98292'], blue: ['Blue', '#b5d4ea', '#7599b6'], lavender: ['Lavender', '#d1c4ec', '#9785bb'], peach: ['Peach', '#f7c9a5', '#cc9468'], butter: ['Butter', '#f1dc9a', '#bfa355'] }
 /** Colour, as a film stock would do it: [saturation, warmth, contrast, black and white, grain]. */
 export const LOOKS = { house: ['The house', 0.96, 0.012, 1.08, 0, 0.72], vivid: ['Vivid', 1.22, 0.02, 1.06, 0, 1], golden: ['Golden hour', 1.06, 0.1, 1.02, 0, 1.4], mist: ['Cool mist', 0.82, -0.07, 0.94, 0, 1], faded: ['Faded print', 0.68, 0.05, 0.88, 0, 2.6], film: ['Old black and white', 0, 0.015, 1.24, 1, 6] }
 
@@ -24,9 +22,9 @@ class Options {
     this.listeners = new Set(); this.s = { ...DEFAULT, ...settings.get('options', {}) }
     for (const k of ['view', 'arm', 'hair', 'tint', 'eyes', 'freckles', 'glasses']) delete this.s[k] // from when you could see yourself
     if ('style' in this.s) { delete this.s.style; if (this.s.grain === 1) this.s.grain = DEFAULT.grain; this.set({}) } // from when there were two art styles, and the grain started at full
-    for (const [k, l] of [['look', LOOKS], ['theme', THEMES], ['knit', KNITS]]) if (!(this.s[k] in l)) this.s[k] = DEFAULT[k]
-    this.s.wind = 1; this.s.theme = 'green' // no longer choices, but old saves and backups still carry them
-    for (const k of ['bright', 'grain', 'wind', 'fov', 'bob', 'padlook']) if (!Number.isFinite(this.s[k])) this.s[k] = DEFAULT[k]
+    for (const [k, l] of [['look', LOOKS], ['knit', KNITS]]) if (!(this.s[k] in l)) this.s[k] = DEFAULT[k]
+    this.s.wind = 1; delete this.s.theme // no longer choices, but old saves and backups may still carry them
+    for (const k of ['bright', 'grain', 'wind', 'fov', 'bob', 'padlook', 'tap', 'strength']) if (!Number.isFinite(this.s[k])) this.s[k] = DEFAULT[k]
     if (!SKINS[this.s.skin]) this.s.skin = DEFAULT.skin
     const now = { lightest: 'low', best: 'high' }[this.s.preset]; if (now) this.set({ preset: now }); else if (this.s.preset !== 'auto' && !PRESETS[this.s.preset]) this.s.preset = 'auto' // there used to be five levels
     const old = settings.get('tier', null)
@@ -42,7 +40,8 @@ class Options {
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f) }
 }
 export const options = new Options()
-const paint = ({ theme }) => { const [, pastel, shade] = THEMES[theme] ?? THEMES.green, s = document.documentElement.style; s.setProperty('--accent', pastel); s.setProperty('--accent-shade', shade) }
+/** The thumb's buttons: how big, how solid, which side. */
+const paint = ({ tap, strength, lefty }) => { const r = document.documentElement; r.style.setProperty('--tap', tap); r.style.setProperty('--strength', strength); r.classList?.toggle('is-lefty', Boolean(lefty)) }
 paint(options.s); options.on(paint)
 
 export const ACTIONS = [['forward', 'Walk forward', 'w'], ['back', 'Walk back', 's'], ['left', 'Step left', 'a'], ['right', 'Step right', 'd'], ['run', 'Run', 'Shift'], ['jump', 'Jump', ' '], ['crouch', 'Crouch, and stand up', 'c'], ['throw', 'Throw what you hold', 'q'], ['turn', 'Turn what you hold, or a second thing to do', 'r'], ['tip', 'Tip it over, or a third thing to do', 't'], ['more', 'A fourth thing to do', 'x'], ['use', 'Use, pick up, put down', 'e'], ['alt', 'Something else to do with it', 'f'], ['call', 'Call the pets', 'b'], ['way', 'Follow the wind to your goal', 'v'], ['goals', 'Goals', 'g'], ['photo', 'Take a photo', 'p'], ['doll', 'Arrange the house from above', 'h']]

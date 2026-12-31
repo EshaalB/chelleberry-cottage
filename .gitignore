@@ -33,3 +33,9 @@ assets-src/makehuman/*
 !/README.md
 docs/*
 !docs/look/
+
+# somebody else's method and starter, for reading
+browser-game/
+# what a test run leaves behind
+test-results/
+playwright-report/

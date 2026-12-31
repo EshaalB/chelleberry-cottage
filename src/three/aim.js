@@ -2,6 +2,7 @@
 // thing it really touches is the one you can use: the model itself where there is one, its box where there is not.
 import * as THREE from 'three'
 import { toLocal, vector, worldBox, COLD } from './plan'
+import { quicken } from './bvh'
 
 const REACH = 2.5, V = () => new THREE.Vector3()
 /** Something with a surface you could touch: not steam, not running water, not a light that is off. */
@@ -50,6 +51,7 @@ export class Aim {
       const d = at.distanceTo(ray.origin); if (d > far) continue
       if (!solid) { if (d > wall + 0.06) continue; const q = Math.max(d, 0.3) + size * 0.2; if (!box || q < box.q) box = { t, q, d }; continue }
       if (hit && d > hit.d + 0.01) continue
+      roots?.forEach(quicken)
       for (const r of roots) for (const h of rc.intersectObject(r, true)) {
         if (!real(h.object, r)) continue
         // two things to do with one model: the one whose own part of it you are pointing at

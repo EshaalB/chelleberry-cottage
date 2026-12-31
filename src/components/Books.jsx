@@ -19,7 +19,7 @@ export default function Books({ onClose }) {
     return () => { o.position.z = z; o.position.y = y; world.refresh() }
   }, [world, id, on])
   return (
-    <Closeup shot="books" dim={0.5} label="Pocket guides" onClose={onClose} onEscape={g ? () => setId(null) : undefined} back={g ? 'All guides' : 'Back'} side={
+    <Closeup shot="books" dim={1} label="Pocket guides" onClose={onClose} onEscape={g ? () => setId(null) : undefined} back={g ? 'All guides' : 'Back'} side={
       g ? (
         <article className="reading" key={g.id}>
           <h2>{g.title}</h2>

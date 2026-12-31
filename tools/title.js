@@ -1,8 +1,8 @@
 // Development only. Takes the start screen's pictures again; do it whenever the outside of the house changes.
 // Open /?shaders&quality=2 with a window of the shape's own proportions (win below), then: await (await import('/tools/ready.js')).go(); await (await import('/tools/title.js')).take('wide')
 // and the same for 'mid' and 'tall'. They land in src/assets/title. take('wide', ['day'], true) only shows the picture, full size, and saves nothing.
-const VIEW = { // from where you would stand, at your own height: the bars and the animals stay a surprise. win: the window to take it in
-  wide: { eye: [7.5, 1.9, 13.5], look: [3.7, 2.5, 0], fov: 46, size: [2560, 1440], win: [1440, 810] },
+export const VIEW = { // from where you would stand, at your own height. wide keeps the house to the right, clear of the menu. win: the window to take it in
+  wide: { eye: [4.5, 2, 16], look: [-5, 2.9, 0], fov: 47, size: [2560, 1440], win: [1440, 810] },
   mid: { eye: [6.6, 1.8, 14], look: [0.9, 7.6, 0], fov: 60, size: [1650, 2200], win: [750, 1000] },
   tall: { eye: [5.4, 1.8, 14.6], look: [0.2, 6.3, 0], fov: 66, size: [1290, 2795], win: [420, 910] },
 }

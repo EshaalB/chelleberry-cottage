@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "desktop": "tauri build",
+    "test": "playwright test",
     "models": "node tools/build-models.mjs",
     "textures": "node tools/build-textures.mjs",
     "body": "node tools/build-body.mjs",
@@ -21,12 +22,17 @@
     "postprocessing": "^6.39.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "three": "^0.180.0"
+    "stats.js": "^0.17.0",
+    "three": "^0.180.0",
+    "three-mesh-bvh": "^0.10.1",
+    "zzfx": "^1.4.0"
   },
   "devDependencies": {
+    "@dgreenheck/ez-tree": "^1.1.0",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.0",
     "meshoptimizer": "^1.3.0",

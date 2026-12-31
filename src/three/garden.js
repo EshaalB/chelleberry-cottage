@@ -1,3 +1,4 @@
+import { susuki, leafFall } from './susuki'
 import * as THREE from 'three'
 import { lite } from './materials'
 import { V, rng, box, cyl, lathe, tube, sheet, leaf, fbm, noise, xf, merge, tint, Kit, scatter, pillow } from './geo'
@@ -383,6 +384,24 @@ function behind() {
   const r = rng(91), [px, pz] = ROOMS.garden.p
   return [[-13.5, -13], [-15.5, -17], [-11.8, -20], [-17, -11], [3.6, -13], [5.8, -16.5], [4.4, -21], [7.6, -11.5], [1.9, -24], [-9.4, -25]].map(([x, z]) => [x, height(x + px, z + pz) - 0.2, z, r(6, 11), r(6.28), r(0.6)])
 }
+/** Silver grass in drifts along the foot of the fence, at the far end and down the sunny side. Walked through, like the lawn. */
+function drifts(tier) {
+  const r = rng(57), l = [], { x0, x1, z1, tree, mango, bench, pond } = GARDEN, k = [0.45, 0.7, 1][tier]
+  const clear = (x, z) => [tree, mango, bench].every(([a, b]) => Math.hypot(x - a, z - b) > 1.3) && Math.hypot(x - pond[0], z - pond[1]) > pond[2] + 0.8 && Math.abs(x - pathX(z)) > 0.9
+  const strip = (ax, bx, az, bz, n) => { for (let i = 0; i < n * k; i++) { const cx = r(ax, bx), cz = r(az, bz); for (let j = 0; j < 4; j++) { const x = cx + r(-0.3, 0.3), z = cz + r(-0.25, 0.25); if (x > x0 + 0.15 && x < x1 - 0.15 && z < z1 - 0.12 && clear(x, z)) l.push([x, ground(x, z) - 0.03, z, r(0.7, 1.25), r(6.28)]) } } }
+  strip(x0 + 0.4, x1 - 0.4, z1 - 0.65, z1 - 0.3, 34); strip(x1 - 0.65, x1 - 0.3, 8.5, z1 - 1, 18)
+  return l
+}
+/** A few maples turned gold and russet just over the far fence, clear of the way to the mountains. */
+function maples(M, tier) {
+  const r = rng(71), g = new THREE.Group(), [px, pz] = ROOMS.garden.p, { z1 } = GARDEN, clumps = []
+  for (const [x, far, c] of [[-5.2, 1.6, 0], [-9, 3, 1], [7.5, 2, 1], [11.5, 1.4, 0], [16, 3.2, 1]].slice(0, tier ? 5 : 3)) {
+    const z = z1 + far, y = height(x + px, z + pz), top = y + r(3.9, 4.6), [a, b] = [['#6e2f17', '#a9551f'], ['#755016', '#ae8128']][c]
+    for (let i = 0; i < 13; i++) clumps.push([[x + r(-1.3, 1.3), top + r(-1.5, 0.9), z + r(-0.8, 0.8)], [r(0.45, 0.8), r(0.35, 0.6), r(0.45, 0.8)], a, b]) // spread down as well as out, or each is a ball on a stick
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, top - y, 7), M.stem ?? new THREE.MeshLambertMaterial({ color: '#4a3426' })); trunk.position.set(x, (top + y) / 2, z); trunk.userData.air = true; g.add(trunk)
+  }
+  return g.add(crowns(clumps, { size: 0.42, thick: 1.3, tier, seed: 72, own: true }))
+}
 /** Thousands of small leaves and blades, one draw call each. */
 export function foliage(M, tier) {
   const g = new THREE.Group(), r = rng(8), { x0, x1, z1, beds } = GARDEN, k = [0.3, 0.55, 1][tier]
@@ -392,7 +411,7 @@ export function foliage(M, tier) {
   const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass)
   // the meadow behind the house, which only its own windows look at
   const back = grassland({ rect: [-15, -20, 5, -5.7], land: (x, z) => { const y = height(x + ROOMS.garden.p[0], z + ROOMS.garden.p[1]) + 0.7, wild = fbm(x * 0.4, z * 0.4, 7, 3); return [(0.45 + wild * 0.8) * step(0.1, 0.9, Math.max(x + 0.35, -10.6 - x, -8.9 - z)), y, Math.min(1, Math.max(0, wild + 0.45))] }, tier, root: ROOMS.garden.p, y: -0.7 }); g.add(back)
-  g.userData.lawns = [grass.userData, back.userData]; g.add(Object.assign(firs(M, behind(), tier, true), { name: 'behind' })); { const w = wood(), pine = (t) => t[3] > 5 && t[5] < 0.72; g.add(Object.assign(new THREE.Group().add(firs(M, w.filter((t) => !pine(t)), tier), firs(M, w.filter(pine).map(([x, y, z, h, a, t]) => [x, y, z, h * 1.25, a, t]), tier, true)), { name: 'wood' })) }
+  g.userData.lawns = [grass.userData, back.userData]; g.add(maples(M, tier), susuki(drifts(tier), ROOMS.garden.p), leafFall([30, 60, 90][tier], [x0, 2.5, x1 - x0, z1 - 2.5], ROOMS.garden.p)); g.add(Object.assign(firs(M, behind(), tier, true), { name: 'behind' })); { const w = wood(), pine = (t) => t[3] > 5 && t[5] < 0.72; g.add(Object.assign(new THREE.Group().add(firs(M, w.filter((t) => !pine(t)), tier), firs(M, w.filter(pine).map(([x, y, z, h, a, t]) => [x, y, z, h * 1.25, a, t]), tier, true)), { name: 'wood' })) }
   const A = new Kit(M); gable(A); veranda(A); annex(A); g.add(Object.assign(A.build(), { name: 'eaves' })) // whatever would hide the garden from above is taken away together
   // gravel trodden into the path, thinning out into the grass, and washed up along the pond and the paving
   const loose = strew(rng(77), 4400 * k, (q) => {
@@ -523,7 +542,7 @@ export function weather() {
   const g = new THREE.Group()
   const sky = new THREE.Mesh(new THREE.SphereGeometry(430, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, fog: false, // it writes depth, or the shading pass takes the sky for a hole
-    uniforms: { uSnow: wx.uSnow, uTime: time, uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uStars: { value: 0 }, uCloud: { value: 1 }, uSun: { value: new THREE.Vector3(-0.5, 0.62, 0.6) }, uSunC: { value: new THREE.Color() } },
+    uniforms: { uSnow: wx.uSnow, uTall: wx.uTall, uTime: time, uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uStars: { value: 0 }, uCloud: { value: 1 }, uSun: { value: new THREE.Vector3(-0.5, 0.62, 0.6) }, uSunC: { value: new THREE.Color() } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */ `varying vec3 vD; uniform float uTime; ${SKY}
       void main(){ vec3 c = skyAt(normalize(vD));

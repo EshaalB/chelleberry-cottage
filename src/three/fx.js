@@ -137,7 +137,7 @@ export class View {
   constructor(renderer) {
     this.r = renderer
     this.rt = new THREE.WebGLRenderTarget(1024, 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
-    const col = () => ({ value: new THREE.Color() }), u = this.u = { uTime: { value: 40 }, uSnow: { value: 0 }, uTop: col(), uLow: col(), uSunC: col(), uSun: { value: new THREE.Vector3(-0.62, 0.55, -0.35).normalize() }, uStars: { value: 0 }, uCloud: { value: 0.55 } }
+    const col = () => ({ value: new THREE.Color() }), u = this.u = { uTime: { value: 40 }, uSnow: { value: 0 }, uTop: col(), uLow: col(), uSunC: col(), uSun: { value: new THREE.Vector3(-0.62, 0.55, -0.35).normalize() }, uStars: { value: 0 }, uCloud: { value: 0.55 }, uTall: wx.uTall }
     this.scene = new THREE.Scene(); this.sun = new THREE.DirectionalLight(); this.sun.position.copy(u.uSun.value); this.soft = new THREE.HemisphereLight()
     const sky = new THREE.Mesh(new THREE.SphereGeometry(430, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vD; uniform float uTime; ${SKY} void main(){ gl_FragColor = vec4(skyAt(normalize(vD)), 1.); }` }))
     this.scene.add(sky, valley(u), this.sun, this.soft)

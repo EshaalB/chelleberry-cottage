@@ -53,6 +53,7 @@ export function WorldProvider({ children }) {
         w.sensitivity = settings.get('look-speed', 1); w.invert = settings.get('look-invert', false)
         w.on(() => bump((n) => n + 1))
         if (import.meta.env.DEV) window.world = w
+        if (/[?&]tune/.test(location.search)) import('../services/tune').then((m) => m.tune(w))
         setWorld(w)
       } catch (err) {
         console.error(err)

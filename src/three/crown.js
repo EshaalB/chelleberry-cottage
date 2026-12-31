@@ -7,7 +7,7 @@ import { nature } from './nature'
 import { wx, GUST, DAYLIT } from './weather'
 
 /** Every tree, hedge and climber leans to these two, shade and light, so the garden is one family of greens with small differences in it. */
-const LEAF = ['#4c6148', '#8b9868'].map((c) => new THREE.Color(c))
+const LEAF = ['#3b5135', '#77884a'].map((c) => new THREE.Color(c))
 const VERT = /* glsl */ `
 vec4 mvPosition = instanceMatrix * vec4(transformed, 1.);
 { vec3 b = instanceMatrix[3].xyz; float own = fract(sin(dot(b.xz + b.y, vec2(12.98, 78.23))) * 437.5) * 6.283, wv = gustAt(b.xz), s = uWind.z;
@@ -61,7 +61,7 @@ function card(n) {
  * clumps: [[x, y, z], [rx, ry, rz], shaded colour, lit colour]. size: how wide a sprig is, in metres. thick: how many times over the clump is covered.
  * swing: how far the wind carries them.
  */
-export function crowns(clumps, { size, thick = 1.5, tier = 2, cast = false, seed = 5, swing = 1, bend = 2 }) {
+export function crowns(clumps, { size, thick = 1.5, tier = 2, cast = false, seed = 5, swing = 1, bend = 2, own = false }) { // own: its own colours, not pulled to the garden's greens
   const r = rng(seed), k = [0.6, 0.8, 1][tier], S = size / Math.sqrt(k), list = [], mid = [0, 1, 2].map((q) => clumps.reduce((s, [c]) => s + c[q], 0) / clumps.length)
   // how much of the crown lies over a point: every other clump it is inside of takes some of the light. Shade by its own clump alone, and each has a black ball in it
   const cover = (p) => { let s = 0; for (const [c, R] of clumps) s += Math.max(0, 1 - ((p.x - c[0]) / R[0]) ** 2 - ((p.y - c[1]) / R[1]) ** 2 - ((p.z - c[2]) / R[2]) ** 2); return s }
@@ -79,7 +79,7 @@ export function crowns(clumps, { size, thick = 1.5, tier = 2, cast = false, seed
     e.copy(n).add(new THREE.Vector3(r(-0.62, 0.62), r(-0.5, 0.62), r(-0.62, 0.62))).add(o.position); o.lookAt(e); o.rotateZ(r(6.28)); o.scale.setScalar(S * r(0.82, 1.25)); o.updateMatrix(); m.setMatrixAt(i, o.matrix)
     e.set(o.position.x - mid[0], o.position.y - mid[1], o.position.z - mid[2]).normalize(); n.lerp(e, 0.45 + 0.4 * (1 - Math.min(1, d))) // half its own clump, half the whole crown: leaves in the middle take the light of the side they are on
     n.y += 0.18; n.normalize().toArray(out, i * 3); deep[i] = (0.25 + 0.75 * Math.exp(-0.55 * cover(o.position))) * (0.72 + 0.28 * Math.min(1, v[1] * 0.5 + 0.75))
-    m.setColorAt(i, col.set(a).lerp(LEAF[0], 0.55).lerp(lit.set(b).lerp(LEAF[1], 0.55), Math.min(1, Math.max(0, 0.32 + v[1] * 0.3 + r(-0.12, 0.16)))))
+    m.setColorAt(i, col.set(a).lerp(LEAF[0], own ? 0 : 0.55).lerp(lit.set(b).lerp(LEAF[1], own ? 0 : 0.55), Math.min(1, Math.max(0, 0.32 + v[1] * 0.3 + r(-0.12, 0.16)))))
   })
   g.setAttribute('aOut', new THREE.InstancedBufferAttribute(out, 3)); g.setAttribute('aDeep', new THREE.InstancedBufferAttribute(deep, 1))
   m.castShadow = cast; m.receiveShadow = false; m.customDepthMaterial = depth; m.userData.air = true; m.userData.whole = true; m.computeBoundingSphere(); m.frustumCulled = false; return m

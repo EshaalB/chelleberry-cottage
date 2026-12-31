@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Menu } from 'lucide-react'
 import { Icon } from './Icon'
 import { useWorld, Spot } from '../app/WorldProvider'
@@ -19,7 +19,7 @@ const WALK = { forward: [1, 0, 0], ArrowUp: [1, 0, 0], back: [-1, 0, 0], ArrowDo
 
 /** Take the mouse for looking. The plain, unaccelerated kind where the browser has it, so the same push always turns you as far. */
 export const grab = async (el) => {
-  if (!el?.requestPointerLock) return false
+  if (!el?.requestPointerLock || navigator.webdriver) return false // never catch the real mouse in an automated test
   try { await el.requestPointerLock({ unadjustedMovement: true }) } catch (e) { if (e?.name === 'NotSupportedError') try { await el.requestPointerLock() } catch { /* not now */ } }
   if (document.pointerLockElement !== el) await new Promise((r) => setTimeout(r, 120)) // some browsers answer before it has happened
   return document.pointerLockElement === el
@@ -172,7 +172,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
   const name = (t) => (world ? world.label(t) : t.label)
   const use = async (t) => {
     audio.ensure(); world.press(); audio.play(t.extra ? 'ui-use2' : 'ui-use')
-    if (!world.calm) for (const el of main.current?.querySelectorAll('.dot, .act.is-main, .tap-with.is-main .tap') ?? []) el.animate([{ scale: 1 }, { scale: 0.84, offset: 0.3, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }, { scale: 1 }], 240)
+    if (!world.calm) for (const el of main.current?.querySelectorAll('.dot, .act.is-main') ?? []) el.animate([{ scale: 1 }, { scale: 0.84, offset: 0.3, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }, { scale: 1 }], 240)
     if (await world.approach(t)) { onOpen(t); setWalked(true) }
   }
 
@@ -249,19 +249,15 @@ function SkipTimer({ yard, coarse }) {
   )
 }
 
-/** What you can do, written on the thing itself, each with its own key; and in the corner, what you can do with what you hold. */
+/** What you can do, in the bottom corner and out of the way: each with its own key, the main one last. */
 const KEYS = ['alt', 'turn', 'tip', 'more']
 export function Actions({ coarse, world, near, more, name, use }) {
-  const ref = useRef(null), low = useRef(null), held = world.hands.held?.it, target = near && world.target(near)
-  useLayoutEffect(() => { world.acts = target ? { el: ref.current, target, get low() { return low.current } } : null; world.wake(); return () => { world.acts = null } }, [world, target])
+  const held = world.hands.held?.it
   const row = (k, text, fn, main) => <button key={k + text} type="button" className={main ? 'act is-main' : 'act'} onClick={fn}>{!coarse && <kbd>{keys.name(k)}</kbd>}<span>{text}</span></button>
   const extra = more.map((t, i) => row(KEYS[i], t.label, () => use(t)))
   const grips = world.hands.movable && !coarse ? [['throw', 'Throw', () => world.hands.throw(0.4)], ['turn', 'Turn', () => world.hands.nudge()], ['tip', 'Tip over', () => world.hands.flip()]].map(([k, t, fn]) => row(k, t, fn)) : []
-  const corner = held || !near ? [...extra, ...grips] : []
-  return <>
-    {near && <div ref={ref} className="acts">{row('use', name(near), () => use(near), true)}{!held && extra}</div>}
-    {corner.length > 0 && <div ref={low} className="acts is-corner">{held && <p>{held.name.charAt(0).toUpperCase() + held.name.slice(1)}</p>}{corner}</div>}
-  </>
+  const shown = near || held || extra.length
+  return shown ? <div className="acts">{held && <p>{held.name.charAt(0).toUpperCase() + held.name.slice(1)}</p>}{!held && extra}{grips}{near && row('use', name(near), () => use(near), true)}</div> : null
 }
 
 /** What you're up to, where you can always see it, and the way into the menu. */
@@ -281,7 +277,7 @@ function Hud({ onPanel, coarse }) {
     <>
       <button type="button" className="round pausebtn" aria-label="Menu" title="Menu" onClick={() => { audio.ensure(); audio.play('ui-open'); onPanel('menu') }}><Menu size={22} strokeWidth={2} /></button>
       {recipe && world?.opt.hud !== 'off' ? <Cooking recipe={recipe} coarse={coarse} /> : s.show && world?.opt.hud !== 'off' && <button type="button" className="aims" onClick={() => onPanel('goals')} aria-label="Goals">
-        {list.length ? <><span className="aims-head">Goals{coarse && <small>{list.filter((g) => g.done).length} of {list.length}</small>}{!coarse && <><kbd>{keys.name('goals')}</kbd><small><kbd>{keys.name('way')}</kbd>the way</small></>}</span>{(coarse ? list.filter((g) => !g.done).slice(0, 1) : list).map((g) => <span key={g.id} className={`aim ${g.done ? 'is-done' : ''}`}><i aria-hidden="true">{g.done ? <Check size={12} strokeWidth={4} /> : null}</i><span>{g.text}</span>{g.far && !g.done && <em>{g.far[0]} of {g.far[1]}</em>}</span>)}</> : <span className="aims-head">Set a goal{!coarse && <kbd>{keys.name('goals')}</kbd>}</span>}
+        {list.length ? <><span className="aims-head">Goals{coarse && <small>{list.filter((g) => g.done).length} of {list.length}</small>}{!coarse && <kbd>{keys.name('goals')}</kbd>}</span>{list.filter((g) => !g.done).slice(0, 1).map((g) => <span key={g.id} className={`aim ${g.done ? 'is-done' : ''}`}><i aria-hidden="true">{g.done ? <Check size={12} strokeWidth={4} /> : null}</i><span>{g.text}</span>{g.far && !g.done && <em>{g.far[0]} of {g.far[1]}</em>}</span>)}</> : <span className="aims-head">Set a goal{!coarse && <kbd>{keys.name('goals')}</kbd>}</span>}
       </button>}
     </>
   )

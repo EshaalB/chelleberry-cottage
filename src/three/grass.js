@@ -10,8 +10,8 @@ import { fbm } from './geo'
 import { wx, foot, GUST, DAYLIT, WHITE, DAPPLE, DOWN } from './weather'
 
 const TILE = 1.5, CLUMP = 0.34, TALL = 0.36
-const DENSE = [1700, 2300, 3000] // blades to a square metre at each level
-const LODS = [[[3, 5, 7], 1], [[2, 3, 4], 0.62], [[2, 2, 3], 0.38], [[1, 2, 2], 0.23], [[1, 1, 1], 0.14], [[1, 1, 1], 0.09]] // pieces along a blade at each level, share of the blades
+const DENSE = [1275, 1725, 2250] // blades to a square metre at each level; fewer, and a little wider for it
+const LODS = [[[3, 5, 5], 1], [[2, 3, 4], 0.62], [[2, 2, 3], 0.38], [[1, 2, 2], 0.23], [[1, 1, 1], 0.14], [[1, 1, 1], 0.09]] // pieces along a blade at each level, share of the blades
 const keep = (d) => 1 / (1 + Math.max(0, d - 1.2) * 0.62)
 const hash = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s) }
 
@@ -26,7 +26,7 @@ function blade(n) { // x: which edge, y: how far up
 }
 
 const HEAD = GUST + 'uniform float uDap;\n#define N gn' + DAPPLE + /* glsl */ `
-uniform float uPix, uN, uWide; uniform vec4 uFoot[2]; uniform sampler2D tLand, tClump; uniform vec3 uRoot; uniform vec4 uBox;
+uniform float uPix, uN, uWide, uWave; uniform vec4 uFoot[2]; uniform sampler2D tLand, tClump; uniform vec3 uRoot; uniform vec4 uBox;
 varying vec3 vTint; varying float vUp, vFar; attribute vec3 aTile; // the square's corner, and how many blades each square has at this level
 float gh(float n){ return fract(sin(n) * 43758.5453); }
 `
@@ -58,7 +58,8 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
     vec3 cool = vec3(.09, .15, .075), olive = vec3(.18, .198, .07); float drift = gn(at * .55 + 11.), tuft = cl.a + (r4 - .5) * .26 * (1. - .6 * vFar);
     lush *= 1.95; vTint = mix(lush, sunny, clamp(land.b * .75 + (r4 - .5) * .16 * (1. - vFar), 0., .9)); vTint = mix(vTint, cool, .75 * smoothstep(.52, .82, drift * .6 + tuft * .45)); vTint = mix(vTint, olive, .6 * (1. - smoothstep(.12, .38, drift * .5 + tuft * .5))); if (r1 * r2 > .8) vTint = mix(vTint, dry, .6 * (1. - .6 * vFar) * (.4 + .6 * position.y));
     vTint = mix(vTint, dry, .3 * (1. - land.a) * r3);
-    vTint *= 1. + smoothstep(.45, 1.05, gust) * min(1., s * 1.6) * .75 * t; // the back of a bent blade catches the light: that is the wave you see run over a field
+    float crest = smoothstep(.45, 1.05, gust) * min(1., s * 1.6) * uWave * t; // the back of a bent blade catches the light: that is the wave you see run over a field
+    vTint = mix(vTint * (1. + .9 * crest), vec3(.42, .38, .17), .28 * min(1., crest));
     vTint = mix(vTint, vec3(.15, .19, .066), .5 * vFar); // further off the greens come together: a quiet place for the eye, and the detail stays near you
     if (uDap > .01) vTint *= dappled(at + uRoot.xz - base.y * ${DOWN}, uDap);
   } }
@@ -85,7 +86,7 @@ export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
     b[q + 3] = byte(hash(m[2], m[3], 4))
   }
   const tex = (data, f) => { const t = new THREE.DataTexture(data, MAP, MAP); t.minFilter = t.magFilter = f; t.needsUpdate = true; return t }
-  const u = { uGust: wx.uGust, uDap: wx.uDap, uDay: wx.uDay, uPix: wx.uPix, uWind: wx.uWind, uWet: wx.uWet, uSnow: wx.uSnow, uFoot: { value: foot }, tLand: { value: tex(a, THREE.LinearFilter) }, tClump: { value: tex(b, THREE.NearestFilter) }, uRoot: { value: new THREE.Vector3(root[0], y, root[1]) }, uBox: { value: new THREE.Vector4(x0, z0, W, D) }, uN: { value: 1 }, uWide: { value: 1 } }
+  const u = { uWave: wx.uWave, uGust: wx.uGust, uDap: wx.uDap, uDay: wx.uDay, uPix: wx.uPix, uWind: wx.uWind, uWet: wx.uWet, uSnow: wx.uSnow, uFoot: { value: foot }, tLand: { value: tex(a, THREE.LinearFilter) }, tClump: { value: tex(b, THREE.NearestFilter) }, uRoot: { value: new THREE.Vector3(root[0], y, root[1]) }, uBox: { value: new THREE.Vector4(x0, z0, W, D) }, uN: { value: 1 }, uWide: { value: 1 } }
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.9 }); mat.userData.alike = mat.userData.sways = true
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u)

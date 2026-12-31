@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../app/AppProvider'
-import { ACTIONS, keys } from '../services/options'
+import { ACTIONS, keys, pads } from '../services/options'
 
 /* What every key does, drawn on the keyboard it is on. A name that can be moved to another key is a button. */
 const ROWS = [
@@ -12,9 +12,9 @@ const ROWS = [
 ]
 // [an action you can move, or null, what it says, the fixed key or part of the mouse]
 export const MODES = {
-  walk: ['Walking about', ['forward', 'left', 'back', 'right', 'run', 'jump', 'crouch'], [['mouse', 'Look'], 'use', 'way', 'goals', 'photo', ['Escape', 'Menu']]],
-  hold: ['Holding something', ['throw', 'turn', 'tip', 'alt'], [['mouse', 'Aim'], 'use', ['left', 'Use, put down'], 'jump']],
-  sit: ['Sitting or in bed', [['t', 'Television'], ['r', 'Next channel'], ['q', 'Last channel'], ['k', 'Knit'], ['b', 'Blanket']], [['mouse', 'Look'], ['f', 'Eat or drink'], ['c', 'Close your eyes'], ['e', 'Get up']]],
+  walk: ['Walking', ['forward', 'left', 'back', 'right', 'run', 'jump', 'crouch'], [['mouse', 'Look'], 'use', 'way', 'goals', 'photo', ['Escape', 'Menu']]],
+  hold: ['Holding', ['throw', 'turn', 'tip', 'alt'], [['mouse', 'Aim'], 'use', ['left', 'Use, put down'], 'jump']],
+  sit: ['Sitting', [['t', 'Television'], ['r', 'Next channel'], ['q', 'Last channel'], ['k', 'Knit'], ['b', 'Blanket']], [['mouse', 'Look'], ['f', 'Eat or drink'], ['c', 'Close your eyes'], ['e', 'Get up']]],
 }
 const SAY = { throw: 'Throw at the dot, hold for harder', use: 'Use, pick up, put down', way: 'Follow the wind' }
 
@@ -35,7 +35,6 @@ export function Pad({ mode }) {
   const cls = (k) => `cap ${lit.has(k) ? 'is-lit' : ''} ${at === k ? 'is-at' : ''}`
   return (
     <section className="keymap" aria-label={`Keys: ${title}`}>
-      <h3>{title}</h3>
       <ul className="keymap-l">{left.map(line)}</ul>
       <svg viewBox="0 0 468 300" aria-hidden="true">
         <path d="M234 0V22" className="lead" />
@@ -55,7 +54,6 @@ export function Pad({ mode }) {
 export function Touch() {
   return (
     <section className="keymap is-touch" aria-label="Touch controls">
-      <h3>On a touch screen</h3>
       <svg viewBox="0 0 468 240" role="img" aria-label="Stick at the bottom left, menu at the top right, the button that uses things at the bottom right, with crouch and jump above it">
         <rect x="10" y="10" width="448" height="220" rx="26" className="case" /><rect x="22" y="22" width="424" height="196" rx="14" className="glass" />
         <circle cx="82" cy="164" r="36" className="ring" /><circle cx="92" cy="154" r="15" className="full" /><text x="82" y="116">Walk</text>
@@ -64,6 +62,21 @@ export function Touch() {
         <circle cx="414" cy="52" r="15" className="full" /><text x="374" y="57">Menu</text>
       </svg>
       <p>Drag left to look left. Tap the floor to walk there. Tap a thing to use it. Push the stick right to its edge to run.</p>
+    </section>
+  )
+}
+/** And for a controller: where each thing is, by the names the buttons have now. */
+const PLACE = [['jump', 'Jump'], ['use', 'Use'], ['alt', 'Other'], ['crouch', 'Crouch'], ['turn', 'Turn'], ['tip', 'Tip'], ['throw', 'Throw'], ['goals', 'Goals'], ['menu', 'Menu']]
+export function Gamepad() {
+  return (
+    <section className="keymap is-touch is-pad" aria-label="Controller">
+      <svg viewBox="100 20 360 200" aria-hidden="true">
+        <path d="M190 46h180c34 0 50 22 60 62 10 42 12 82-12 88-22 6-34-20-54-42-6-6-12-8-20-8H216c-8 0-14 2-20 8-20 22-32 48-54 42-24-6-22-46-12-88 10-40 26-62 60-62z" className="ring" />
+        <circle cx="188" cy="84" r="20" className="ring" /><text x="188" y="89">Walk</text><circle cx="326" cy="128" r="20" className="ring" /><text x="326" y="133">Look</text>
+        <path d="M228 108h13v14h14v13h-14v14h-13v-14h-14v-13h14z" className="ring" />
+        {[[372, 62], [350, 85], [394, 85], [372, 108]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="11" className="ring" />)}
+      </svg>
+      <ul className="pad-list">{PLACE.map(([id, n]) => <li key={id}><kbd>{pads.name(id)}</kbd><span>{n}</span></li>)}</ul>
     </section>
   )
 }

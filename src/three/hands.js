@@ -1436,7 +1436,7 @@ export class Hands {
     const { it } = h, g = it.g, cam = w.cam, scene = w.rooms[w.eyeRoom]?.scene, narrow = w.portrait ? 0.62 : 1, off = w.coarse ? (w.portrait ? 1.35 : 1.15) : 1
     if (scene && g.parent !== scene) scene.add(g) // both are the whole house's own coordinates
     h.sway = damp(h.sway, w.vel, 4, dt)
-    const size = Math.max(it.r * 2, it.tall), can = it.id === 'can', t = (this.v ??= V3())
+    const size = it.tall > 0.75 ? 0.3 /* a long shaft is held close in, or your arms never reach it */ : Math.max(it.r * 2, it.tall), can = it.id === 'can', t = (this.v ??= V3())
     // low on the right, further off the bigger it is, and a little behind your steps
     t.set((can ? 0.3 : 0.15 + size * 0.42) * narrow, (can ? -0.36 : -0.14 - it.tall * 0.28) /* high enough to see the hands that have it */ + (w.bob ?? 0) * 0.7 - h.sway * 0.012 + h.pour * 0.1, can ? -0.66 : -(0.4 + size * 0.62) * off)
     h.down = damp(h.down ?? 0, w.shot ? 1 : 0, 6, dt); t.y -= h.down * 0.7 // out of the way of a close look

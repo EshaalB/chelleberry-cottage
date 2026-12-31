@@ -72,6 +72,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), strictCsp(), offlineServiceWorker(), errorLog()],
   // lets a Cloudflare quick tunnel show the built app (npm run preview) to someone else
   preview: { allowedHosts: ['.trycloudflare.com'] },
+  // these are loaded only when first wanted: unnamed, the dev server finds them late and answers 504 for the rest of the run
+  optimizeDeps: { include: ['zzfx', 'stats.js', 'three/addons/libs/lil-gui.module.min.js'] },
   server: { watch: { ignored: ['**/src-tauri/**', '**/.claude/**'] } },
   build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
 })

@@ -11,7 +11,7 @@ const PI = Math.PI
  */
 export function water(color, opacity, scale = 1, out = false, { deep = color, fall = 0, shiver = 1 } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.035, transparent: true, opacity, envMapIntensity: 1.7, side: out ? THREE.DoubleSide : THREE.FrontSide }) // the pond is also seen from under it
-  const u = { uTime: time, uWind: wx.uWind, uFall: wx.uFall, uDap: wx.uDap, uRip: { value: rip }, uScale: { value: scale }, uOut: { value: out ? 1 : 0 }, uPour: { value: fall }, uShiver: { value: shiver }, uDeep: { value: new THREE.Color(deep) }, uHit: { value: new THREE.Vector2(1e4, 1e4) }, uIce: wx.uIce, ...(out && { uGust: wx.uGust, uDay: wx.uDay, uSnow: wx.uSnow, uTop: {}, uLow: {}, uStars: {}, uCloud: {}, uSun: {}, uSunC: {} }) }
+  const u = { uTime: time, uWind: wx.uWind, uFall: wx.uFall, uDap: wx.uDap, uRip: { value: rip }, uScale: { value: scale }, uOut: { value: out ? 1 : 0 }, uPour: { value: fall }, uShiver: { value: shiver }, uDeep: { value: new THREE.Color(deep) }, uHit: { value: new THREE.Vector2(1e4, 1e4) }, uIce: wx.uIce, ...(out && { uGust: wx.uGust, uDay: wx.uDay, uSnow: wx.uSnow, uTall: wx.uTall, uTop: {}, uLow: {}, uStars: {}, uCloud: {}, uSun: {}, uSunC: {} }) }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; varying vec2 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvQ = (modelMatrix * vec4(transformed, 1.)).xyz; vW = uv * 2. - 1.;')

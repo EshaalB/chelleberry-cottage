@@ -191,7 +191,7 @@ function recipeBook(M) {
 }
 /** Its two pages: a drawing of a bowl on the left, what goes into it on the right. */
 const page = (s) => canvasTex(384, 512, (q) => {
-  const F = '"Klee One", "Zen Maru Gothic", sans-serif', ink = '#4a3a2c', text = (t, x, y, px, w = 600) => { q.font = `${w} ${px}px ${F}`; q.fillText(t, x, y) }; q.fillStyle = '#f7efdc'; q.fillRect(0, 0, 384, 512)
+  const F = '"Nunito Sans", sans-serif', ink = '#4a3a2c', text = (t, x, y, px, w = 600) => { q.font = `${w} ${px}px ${F}`; q.fillText(t, x, y) }; q.fillStyle = '#f7efdc'; q.fillRect(0, 0, 384, 512)
   const g = q.createLinearGradient(s < 0 ? 384 : 0, 0, s < 0 ? 300 : 84, 0); g.addColorStop(0, 'rgba(120,92,60,.4)'); g.addColorStop(1, 'rgba(120,92,60,0)'); q.fillStyle = g; q.fillRect(0, 0, 384, 512); q.fillStyle = ink; q.textAlign = 'center'
   if (s < 0) { text('Recipes', 184, 84, 58); q.strokeStyle = '#b5654a'; q.lineWidth = 5; q.beginPath(); q.moveTo(84, 108); q.quadraticCurveTo(184, 124, 284, 106); q.stroke()
     q.fillStyle = '#b5654a'; q.beginPath(); q.ellipse(184, 296, 116, 30, 0, 0, 7); q.fill(); q.fillStyle = '#e2a24c'; q.beginPath(); q.ellipse(184, 294, 100, 22, 0, 0, 7); q.fill(); q.fillStyle = '#c87a58'; q.beginPath(); q.moveTo(68, 298); q.bezierCurveTo(76, 410, 292, 410, 300, 298); q.bezierCurveTo(280, 336, 88, 336, 68, 298); q.fill()

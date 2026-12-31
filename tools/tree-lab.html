@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8"><title>Tree lab</title>
+<style>body{margin:0;background:#9db4c4}canvas{display:block}</style>
+<!-- A bench for trying tree shapes with EZ Tree. Open http://localhost:5173/tools/tree-lab.html. Not part of the game. -->
+<script type="module">
+  import * as THREE from 'three'
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+  import { GUI } from 'three/addons/libs/lil-gui.module.min.js'
+  import { Tree, TreePreset } from '@dgreenheck/ez-tree'
+  const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement)
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9db4c4)
+  const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 500)
+  cam.position.set(0, 20, 60); const o = new OrbitControls(cam, r.domElement); o.target.set(0, 15, 0)
+  const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.position.set(20, 40, 20); scene.add(sun, new THREE.HemisphereLight(0xcfe2ff, 0x55603f, 1.4))
+  const tree = new Tree(); scene.add(tree)
+  const at = { shape: Object.keys(TreePreset)[0], seed: 1, triangles: 0 }
+  const grow = () => { tree.loadPreset(at.shape); tree.options.seed = at.seed; tree.generate(); at.triangles = 0
+    tree.traverse((m) => { if (m.isMesh) at.triangles += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 }) }
+  const gui = new GUI(); gui.add(at, 'shape', Object.keys(TreePreset)).onChange(grow); gui.add(at, 'seed', 1, 999, 1).onFinishChange(grow); gui.add(at, 'triangles').listen().disable()
+  grow(); r.setAnimationLoop(() => { o.update(); r.render(scene, cam) })
+</script>

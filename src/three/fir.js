@@ -31,7 +31,7 @@ vec3 nn = ${far ? 'vec3(0.); { float x = sp.b * 2. - 1.; vec3 f = cross(vR, vU);
   ${DAYLIT}
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .67, .78), uSnow * smoothstep(.35, .75, sp.r + up * .3) * (.3 + .6 * vIn)); }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.15, 1.4, 1.6) * uDay.g; // what the sky and the other boughs send in
+reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.6, .8, 1.05) * uDay.g; // what the sky and the other boughs send in
 #if NUM_DIR_LIGHTS > 0
 { float t = pow(max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)), 4.); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * RECIPROCAL_PI * vec3(1.1, 1., .6) * .5 * t * vIn; }
 #endif`)
@@ -39,7 +39,7 @@ reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.15, 1.4, 1.6) * uDay
   m.customProgramCacheKey = () => 'fir' + (far ? 1 : 0) + size
   return m
 }
-const deep = new THREE.Color('#4a6148'), pale = new THREE.Color('#7f8f66'), blue = new THREE.Color('#56725f')
+const deep = new THREE.Color('#31462f'), pale = new THREE.Color('#62733f'), blue = new THREE.Color('#38564a')
 const plant = (geo, mat, list) => {
   const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), c = new THREE.Color()
   list.forEach(([x, y, z, h, turn, t], i) => { const own = (turn * 13.7) % 1, w = h * (0.82 + t * 0.4) * (0.8 + own * 0.42); o.position.set(x, y, z); o.rotation.set((own - 0.5) * 0.09, turn, ((own * 7) % 1 - 0.5) * 0.09); // slim ones and broad ones, none quite upright

@@ -26,9 +26,10 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
   const { world, place } = useWorld(), { when, setWhen, sky, setSky } = useApp(), own = page.startsWith('pet-') && page.slice(4), [who, setWho] = useState(own || null), [view, setView] = useState({ goals: 'goals', settings: 'options', pets: 'custom' }[page] ?? null), was = useRef(null)
   useEffect(() => { world?.setFrozen(!who); return () => world?.setFrozen(false) }, [world, who]) // the one you are dressing may move
   if (who) return <div className="dressing"><PetLook kind={who} onDone={onClose} onClose={() => (own ? onClose() : setWho(null))} /></div>
-  const show = (v) => { audio.ensure(); audio.play(`ui-${v === 'custom' ? 'custom' : v === 'goals' ? 'goals' : v === 'options' ? 'options' : 'back'}`); was.current = view; setView(v) }, shut = () => { audio.play('ui-close'); onClose() }, back = page === 'menu' ? () => show(null) : null // opened straight at a page, it closes from there
+  const show = (v) => { audio.ensure(); audio.play(`ui-${v === 'custom' ? 'custom' : v === 'goals' ? 'goals' : v === 'options' || v === 'controls' ? 'options' : 'back'}`); was.current = view; setView(v) }, shut = () => { audio.play('ui-close'); onClose() }, back = page === 'menu' ? () => show(null) : null // opened straight at a page, it closes from there
   if (!view) return <Pause at={was.current} show={show} onClose={shut} onLeave={onLeave} onPhoto={() => { audio.play('ui-photo'); onOpen({ id: 'photo' }) }} />
   if (view === 'goals') return <Settings title="Goals" tabs={[{ id: 'goals', name: 'Goals', node: <Goals onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} /> }]} onBack={back} onClose={onClose} />
+  if (view === 'controls') return <Settings only="controls" title="Controls" onBack={back} onClose={onClose} />
   if (view === 'options') {
     const things = world ? world.here().filter((t) => t.go) : []
     return <Settings onBack={back} onClose={onClose} walk={
@@ -45,15 +46,15 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
     part('Bed', 'bed', 'bedFrame|spindle|menu', ofShape('bedFrame', 'spindle')), part('Sofa', 'sofa', 'sofaStyle|loose|menu', ofShape('sofaStyle', 'loose')),
     piece('Furniture', 'bookcase', () => onStyle('wood')), ['Walls', WALLS, null, () => onStyle('walls')],
   ]
-  return <Settings title="Customize" onBack={back} onClose={onClose} tabs={[{ id: 'custom', name: 'Customize', node: <>
-    <You />
-    <Card title="Pets"><PetPick onPick={(k) => { audio.play('ui-tile'); setWho(k) }} /></Card>
-    <Card title="House"><div className="tiles">{house.map(([n, id, make, f]) => <button key={n} type="button" className="tile" onClick={fn(f)}>{make ? <Snap id={id} make={make} /> : <img className="snap" src={id} alt="" />}<span>{n}</span></button>)}</div></Card>
-    <Card title="Weather">
+  return <Settings title="Customize" onBack={back} onClose={onClose} tabs={[
+    { id: 'you', name: 'You', node: <You /> },
+    { id: 'pets', name: 'Pets', node: <Card><PetPick onPick={(k) => { audio.play('ui-tile'); setWho(k) }} /></Card> },
+    { id: 'house', name: 'House', node: <Card><div className="tiles">{house.map(([n, id, make, f]) => <button key={n} type="button" className="tile" onClick={fn(f)}>{make ? <Snap id={id} make={make} /> : <img className="snap" src={id} alt="" />}<span>{n}</span></button>)}</div></Card> },
+    { id: 'weather', name: 'Weather', node: <>
       <Tiles label="Time of day" value={when} list={TIMES.map(([v, n]) => [v, n, shot(v === 'now' ? lightAt() : v)])} onChange={(v) => { audio.ensure(); setWhen(v) }} />
       <Tiles label="Sky" value={sky} list={SKIES.map(([v, n]) => [v, n, shot(v === 'clear' ? 'day' : v)])} onChange={(v) => { audio.ensure(); setSky(v) }} />
-    </Card>
-  </> }]} />
+    </> },
+  ]} />
 }
 
 /** Everything you might want when you stop for a moment, and what there is to do today. at: the page you came back from. */
@@ -67,14 +68,13 @@ function Pause({ at, show, onClose, onLeave, onPhoto }) {
     e.preventDefault(); e.stopPropagation(); const l = [...ref.current.querySelectorAll('button')], i = l.indexOf(document.activeElement); l[i < 0 ? 0 : (i + d + l.length) % l.length].focus()
   }
   useEffect(() => { const k = (e) => act.current(e); window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true) }, [])
-  const go = (icon, name, fn, to) => <button type="button" className="chunk" data-to={to} onClick={fn}><Icon name={icon} /><span>{name}</span></button>
+  const go = (name, fn, to) => <button type="button" data-to={to} onClick={fn}>{name}</button>
   return (
     <aside ref={ref} className="gset pause" role="dialog" aria-modal="true" aria-label="Paused" tabIndex={-1}>
-      <nav aria-label="Menu">
+      <nav className="words" aria-label="Menu">
         <h2>Paused</h2>
-        <button type="button" className="chunk is-main" onClick={onClose}><Icon name="play" /><span>Continue</span></button>
-        {go('list-checks', 'Goals', () => show('goals'), 'goals')}{go('paw-print', 'Customize', () => show('custom'), 'custom')}{go('camera', 'Take a photo', onPhoto)}{go('sliders-horizontal', 'Options', () => show('options'), 'options')}
-        <button type="button" className="link" onClick={onLeave}>Exit to start screen</button>
+        <button type="button" className="is-main" onClick={onClose}>Continue</button>
+        {go('Goals', () => show('goals'), 'goals')}{go('Customize', () => show('custom'), 'custom')}{go('Take a photo', onPhoto)}{go('Settings', () => show('options'), 'options')}{go('Controls', () => show('controls'), 'controls')}{go('Exit to start screen', onLeave)}
       </nav>
     </aside>
   )

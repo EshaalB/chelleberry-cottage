@@ -121,7 +121,7 @@ export default function Seat({ id: seat, onClose, onKnit, onDesk, onUse, served,
           data-object={t.id} onClick={() => use.current(t)} className={t.id === prompt ? 'is-near' : ''} />
       })}
       <div className={`lids ${shut ? 'is-shut' : ''}`} aria-hidden="true"><i /><i /></div>
-      {world?.handy && !shut && id !== 'toilet' && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
+      {world?.handy && !shut && !nap && id !== 'toilet' && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
       {world?.handy && !coarse && id !== 'toilet' && <Actions world={world} near={near} more={more} name={name} use={use.current} />}
       {nap && !shut && <div className="naps" role="group" aria-label="Sleep until">{naps(alarm.get()).map((n, i) => <button key={n[0]} type="button" className="btn" onClick={() => sleep(n)}><K>{i + 1}</K>{n[1]}<span className="note">{hhmm(n[2])}</span></button>)}</div>}
       <div className={`seated ${show || nap || meal || bite || id === 'toilet' ? '' : 'is-away'}`} onFocus={() => setShow(true)}>

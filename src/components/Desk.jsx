@@ -12,9 +12,9 @@ import { DRINK } from './Kitchen'
 import Notebook from './Notebook'
 import Focus from './Focus'
 
-const NAMES = { lamp: 'Lamp', mug: 'Mug', succulent: 'Succulent', pens: 'Pens', candle: 'Focus candle', care: 'Care note', pencil: 'Pencil', tape: 'Tape' }
+const NAMES = { lamp: 'Lamp', mug: 'Mug', succulent: 'Succulent', pens: 'Pens', candle: 'Focus candle', pencil: 'Pencil', tape: 'Tape' }
 // big things first, so small ones in front of them can still be picked up
-const ORDER = ['lamp', 'succulent', 'pens', 'care', 'tape', 'candle', 'mug', 'pencil']
+const ORDER = ['lamp', 'succulent', 'pens', 'tape', 'candle', 'mug', 'pencil']
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
 export default function Desk({ onClose, diaries, refresh, served, setServed }) {

@@ -197,17 +197,6 @@ export function spill(n = 90, foamy) {
   }
   return m
 }
-/** A quarter-turn tap handle on a horizontal spindle facing +z, or upright. */
-export function tapHead(M, p, { up = true, col = '#a98652', cross = true } = {}) {
-  const g = new THREE.Group()
-  g.add(kit(M, (K) => {
-    K.add(cyl(0.011, 0.014, 0.03, 16), 'brass', col, { p: [0, 0.015, 0] })
-    for (const q of cross ? [0, 1] : [0]) K.add(cyl(0.005, 0.005, 0.062, 10), 'brass', col, { p: [0, 0.034, 0], r: [q ? PI / 2 : 0, 0, q ? 0 : PI / 2] })
-    K.add(new THREE.SphereGeometry(0.009, 14, 10), 'brass', col, { p: [0, 0.037, 0] })
-  }))
-  const h = new THREE.Group(); h.add(g); h.position.set(...p); if (!up) h.rotation.x = PI / 2
-  return part(h, (k) => (g.rotation.y = 0.2 + k * 1.9), { sec: 0.35, on: 'tap', off: 'tap', live: false })
-}
 /** Lift-out bottle. */
 /** A bottle's skin: rings of [height, half its width, half its depth, how square]. 2 is round, 5 is a box with soft corners. */
 export const flask = (rings, { wide = 0.1, seg = 48 } = {}) => {

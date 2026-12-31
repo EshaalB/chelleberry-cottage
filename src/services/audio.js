@@ -128,6 +128,15 @@ class AudioEngine {
     }
   }
 
+  /** The press of a button: a soft little squash, made from a handful of numbers (ZzFX). */
+  async squish() {
+    if (this.levels.muted || !this.ensure() || document.hidden) return
+    this.zz ??= import('zzfx').then(({ ZZFX }) => { ZZFX.audioContext?.close?.(); // it opens one of its own, which is not used
+      const d = ZZFX.buildSamples(0.5, 0.04, 190, 0.008, 0.012, 0.07, 0, 1.4, -6), b = this.ctx.createBuffer(1, d.length, ZZFX.sampleRate); b.getChannelData(0).set(d); return b })
+    const s = this.ctx.createBufferSource(); s.buffer = await this.zz; s.playbackRate.value = 0.94 + Math.random() * 0.12
+    s.connect(this.bus.ui); s.start(); s.onended = () => s.disconnect()
+  }
+
   /* ---------- building blocks ---------- */
   #noise(kind) {
     if (this.buffers[kind]) return this.buffers[kind]
@@ -315,7 +324,12 @@ class AudioEngine {
     g.gain.value = o.gain ?? 1
     if (o.muffle) end = end.connect(this.#filter('lowpass', 18000 * Math.pow(0.02, o.muffle), 0.3))
     if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; end = end.connect(p) }
-    end.connect(bus); setTimeout(() => { g.disconnect(); end.disconnect() }, ((o.dur ?? 0) + 6) * 1000)
+    end.connect(bus)
+    if (name !== 'step' && name !== 'tick') { // ten at once is plenty: past that the oldest fades out
+      this.live = (this.live ?? []).filter((v) => v.till > ctx.currentTime); this.live.push({ g, till: ctx.currentTime + (o.dur ?? 1.2) })
+      if (this.live.length > 10) this.live.shift().g.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
+    }
+    setTimeout(() => { g.disconnect(); end.disconnect() }, ((o.dur ?? 0) + 6) * 1000)
     const T = (...a) => this.#tick(out, ...a), H = (...a) => this.#thud(out, ...a), S = (...a) => this.#swell(out, ...a), r = (a, b) => a + Math.random() * (b - a), d = o.dur
     if (this.pack) {
       const st = (name === 'step' || name === 'land') && (STEPS[o.on] ?? STEPS.wood); if (st) this.#clip(out, st[0], st[1] * (name === 'land' ? 1.5 : 1))

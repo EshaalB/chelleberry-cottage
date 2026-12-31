@@ -52,7 +52,7 @@ export const SEATS = {
 
 export const DESK_DEFAULT = {
   lamp: { x: 0.88, y: 0.22, r: 0 }, mug: { x: 0.74, y: 0.52, r: 20 }, succulent: { x: 0.06, y: 0.2, r: 0 }, pens: { x: 0.17, y: 0.18, r: 0 },
-  candle: { x: 0.26, y: 0.42, r: 0 }, care: { x: 0.52, y: 0.75, r: -4 }, pencil: { x: 0.34, y: 0.78, r: 12 }, tape: { x: 0.7, y: 0.82, r: 0 },
+  candle: { x: 0.26, y: 0.42, r: 0 }, pencil: { x: 0.34, y: 0.78, r: 12 }, tape: { x: 0.7, y: 0.82, r: 0 },
 }
 export const DECOR_VERSION = 16
 const dp = (id, room, preset, x, y, z, face, scale = 1) => ({ id, room, kind: 'preset', preset, x, y, z, face, rot: 0, scale, v: DECOR_VERSION })

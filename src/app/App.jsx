@@ -59,7 +59,6 @@ function Home({ to, onLeave }) {
   const [panel, setPanel] = useState(null)
   const [decor, setDecor, ready] = useStoredState('decor-3d', null, { onError: reportError })
   const [served, setServed] = useLocalState('served', null)
-  const [care] = useLocalState('care', { date: today(), done: [] })
   const [diaries, setDiaries] = useState([])
   const [style, setStyle] = useStoredState('style', null, { onError: reportError })
   const [house, setHouse, houseReady] = useStoredState('house', null, { onError: reportError })
@@ -139,16 +138,11 @@ function Home({ to, onLeave }) {
   useEffect(() => { kvGet('desk-3d', null).then((l) => world?.setDesk(l ?? DESK_DEFAULT)).catch(() => {}) }, [world])
   useEffect(() => { world?.setServed(served) }, [world, served])
 
-  const now = care.date === today() ? { ...care, done: care.done.filter((x) => typeof x === 'number') } : { date: today(), done: [] }
-  const ticks = now.done.join()
-  useEffect(() => { world?.setCare(ticks ? ticks.split(',').map(Number) : []) }, [world, ticks])
-
   // leaving: nothing personal stays on show outside
   useEffect(() => () => {
     world?.setDiaries([])
     world?.setDecor(DECOR_DEFAULT)
     world?.setServed(null)
-    world?.setCare([])
     Object.values(urls.current).forEach(URL.revokeObjectURL)
     urls.current = {}
   }, [world])

@@ -7,7 +7,7 @@ import { tasty } from './materials'
 import { SHOP } from './shop'
 import { flame, waxGlow, waxStick, fire, steam, canvasTex } from './fx'
 
-export const HAND = '"Klee One", "Zen Maru Gothic", sans-serif'
+export const HAND = '"Nunito Sans", sans-serif'
 export const SERIF = HAND
 const kit = (M, fn, o) => { const K = new Kit(M); fn(K); return K.build(o) }
 const flat = (M, w, h, tex, { curl = 0.004, ...o } = {}) => {
@@ -188,29 +188,6 @@ const paperFill = (g, w, h, c) => {
   g.fillStyle = c
   g.fillRect(0, 0, w, h)
   for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(80,60,40,${Math.random() * 0.035})`; g.fillRect(Math.random() * w, Math.random() * h, Math.random() * 5, 1) }
-}
-
-export const CARE = ['Drink some water', 'Unclench your jaw', 'Stretch', 'Rest your eyes']
-export function careNote(M) {
-  const t = canvasTex(420, 440, (g, w, h, done = []) => {
-    paperFill(g, w, h, '#d9c98e')
-    g.fillStyle = '#2b2620'; g.font = `50px ${HAND}`; g.textBaseline = 'alphabetic'
-    CARE.forEach((s, i) => {
-      const y = 104 + i * 88
-      g.strokeStyle = '#2b2620'; g.lineWidth = 3
-      g.beginPath(); g.moveTo(32, y - 26); g.lineTo(58, y - 28); g.lineTo(60, y - 2); g.lineTo(33, y); g.closePath(); g.stroke()
-      g.fillText(s, 80, y)
-      if (done.includes(i)) { g.strokeStyle = '#39482f'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(36, y - 18); g.lineTo(46, y - 5); g.lineTo(70, y - 42); g.stroke() }
-    })
-  })
-  const g = new THREE.Group()
-  const m = flat(M, 0.105, 0.11, t, { curl: 0.007 })
-  m.rotation.x = -Math.PI / 2
-  m.position.y = 0.0015
-  g.add(m)
-  g.userData.set = t.userData.redraw
-  g.userData.tex = t
-  return g
 }
 
 /* ---- diaries: real cloth-bound books with blocked titles ---- */
