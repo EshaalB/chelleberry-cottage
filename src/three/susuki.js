@@ -6,7 +6,7 @@ import { wx, GUST, DAYLIT } from './weather'
 
 /** A clump: thin leaves that bow outward, and taller stems with a soft plume hanging to one side. 1 m tall before scaling. */
 function clump(r) {
-  const p = [], c = [], v = new THREE.Vector3(), green = new THREE.Color('#8b8a4c'), gold = new THREE.Color('#c9ab68'), silver = new THREE.Color('#f1e6cc')
+  const p = [], c = [], v = new THREE.Vector3(), green = new THREE.Color('#8b8a4c'), gold = new THREE.Color('#7d7a4c'), silver = new THREE.Color('#9b9280')
   const tri = (a, b, d, ...cols) => [a, b, d].forEach((q, i) => { p.push(...q); v.set(0, 0, 0); c.push(cols[i].r, cols[i].g, cols[i].b) })
   const blade = (a, len, out, w, tip) => { // a bent ribbon in three pieces
     const dx = Math.sin(a), dz = Math.cos(a), at = (t, side) => { const s = w * (1 - 0.85 * t); return [dx * out * t * t + dz * s * side, len * (t - 0.28 * t * t * out / len), dz * out * t * t - dx * s * side] }
@@ -40,7 +40,7 @@ function material(key, move, u) {
       // the sun comes through it
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
-{ float toward = pow(max(0., dot(-geometryViewDir, directLight.direction)), 3.); reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * (.15 + .8 * toward); }
+{ float toward = pow(max(0., dot(-geometryViewDir, directLight.direction)), 3.); reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * RECIPROCAL_PI * (${key === 'susuki' ? '.04 + .22' : '.15 + .8'} * toward); }
 #endif`)
   }
   m.customProgramCacheKey = () => key

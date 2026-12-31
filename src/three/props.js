@@ -258,7 +258,7 @@ export function pinned(M) {
       q.lineTo(16 + W, 16 + H)
       q.fill()
     }
-  }), 0.17, 0.142, -0.1, 0.12, 0.05))
+  }), 0.17, 0.142, 0.022, 0.12, 0.05))
   pins.push(put(canvasTex(260, 400, (q, w, h) => {
     paperFill(q, w, h, '#ded6c4')
     q.strokeStyle = '#4f5f45'
@@ -276,7 +276,7 @@ export function pinned(M) {
       q.fill()
       q.stroke()
     }
-  }), 0.1, 0.154, 0.12, 0.04, 0.03))
+  }), 0.1, 0.154, 0.17, 0.05, 0.03))
   pins.push(put(canvasTex(300, 300, (q, w, h) => {
     paperFill(q, w, h, '#e6dcc5')
     q.strokeStyle = '#4b4038'

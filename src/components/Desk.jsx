@@ -86,8 +86,12 @@ export default function Desk({ onClose, diaries, refresh, served, setServed }) {
     </div></Card> },
     { id: 'focus', name: 'Focus', node: <Card>
       <p className="note">Light the candle and sit with one thing for a while.</p>
-      <div className="row"><button type="button" className="btn primary" onClick={() => setFocus(true)}>Light the candle</button>
-        {served && DRINK[served.kind] && <button type="button" className="btn" onClick={sip}>{DRINK[served.kind].verb}</button>}</div>
+      <div className="tiles"><button type="button" className="tile" onClick={() => setFocus(true)}><span className="snap cover is-candle"><svg viewBox="0 0 60 90" aria-hidden="true">
+          <circle cx="30" cy="22" r="20" fill="#ffb347" opacity="0.18" /><path d="M30 6c9 11 9 18 0 24-9-6-9-13 0-24z" fill="#ffb347" /><path d="M30 17c4 5 4 9 0 12-4-3-4-7 0-12z" fill="#fff0c2" />
+          <path d="M30 29v7" stroke="#2c201b" strokeWidth="2" /><rect x="19" y="35" width="22" height="42" rx="3" fill="#f3ecdc" /><path d="M19 38h7v10a3.5 3.5 0 0 1-7 0z" fill="#fffaf0" />
+          <ellipse cx="30" cy="78" rx="24" ry="6" fill="#3a2c24" /><path d="M53 78c9-1 8-9 0-7" fill="none" stroke="#3a2c24" strokeWidth="3" />
+        </svg></span><span>Light the candle</span></button></div>
+      {served && DRINK[served.kind] && <div className="row"><button type="button" className="btn" onClick={sip}>{DRINK[served.kind].verb}</button></div>}
     </Card> },
   ]
   return (

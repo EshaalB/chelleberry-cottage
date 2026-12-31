@@ -6,6 +6,7 @@ import { nature } from './nature'
 import { shape, tall } from './conifer'
 import { wx, GUST, DAYLIT } from './weather'
 import { AIR } from './land'
+import { TREES } from './look'
 
 function material(map, size, far) { // far: the uniforms of the sky, for the air in front of a tree a long way off
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true, fog: !far })
@@ -39,10 +40,10 @@ reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.6, .8, 1.05) * uDay.g
   m.customProgramCacheKey = () => 'fir' + (far ? 1 : 0) + size
   return m
 }
-const deep = new THREE.Color('#31462f'), pale = new THREE.Color('#62733f'), blue = new THREE.Color('#38564a')
+const deep = new THREE.Color(TREES.deep), pale = new THREE.Color(TREES.pale), blue = new THREE.Color(TREES.blue)
 const plant = (geo, mat, list) => {
   const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), c = new THREE.Color()
-  list.forEach(([x, y, z, h, turn, t], i) => { const own = (turn * 13.7) % 1, w = h * (0.82 + t * 0.4) * (0.8 + own * 0.42); o.position.set(x, y, z); o.rotation.set((own - 0.5) * 0.09, turn, ((own * 7) % 1 - 0.5) * 0.09); // slim ones and broad ones, none quite upright
+  list.forEach(([x, y, z, h, turn, t], i) => { const own = (turn * 13.7) % 1, w = h * (0.82 + t * 0.4) * (0.8 + own * 0.42) * TREES.wide; o.position.set(x, y, z); o.rotation.set((own - 0.5) * 0.09, turn, ((own * 7) % 1 - 0.5) * 0.09); // slim ones and broad ones, none quite upright
      o.scale.set(w, h, w); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.copy(deep).lerp(pale, t * t).lerp(blue, (turn * 7) % 1 * 0.5)) })
   m.computeBoundingSphere(); m.userData.air = true; return m
 }

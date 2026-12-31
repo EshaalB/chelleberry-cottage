@@ -389,7 +389,7 @@ body:has(.toasts p) .line { opacity: 0; transition: none; }
 .keymap.is-touch { grid-template-columns: minmax(0, 620px); justify-content: center; }
 .keymap.is-touch text { font-size: 15px; text-anchor: middle; fill: var(--text); }
 .keymap.is-touch .ink { fill: var(--ink); font-size: 13px; }
-.keymap .glass { fill: #313930; } .keymap .ring { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; } .keymap .full { fill: var(--page); }
+.keymap .glass { fill: #313930; } .keymap .stroke { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; } .keymap .full { fill: var(--page); }
 @media (max-width: 1560px) { .keymap { grid-template-columns: 1fr 1fr; } .keymap svg { grid-column: 1 / -1; grid-row: 2; max-height: 24vh; } .gset.is-wide .gset-body { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } .keymap { align-self: start; } .keymap ul { align-self: start; } .keymap li > * { min-height: 34px; } .keymap p { margin-top: 8px; } }
 @media (max-width: 1000px) { .gset.is-wide .gset-body { display: block; } .gset .keymap { margin: 16px 0; } .gset .keymap li > * { min-height: 40px; } }
 @media (max-height: 560px) { .gset, .shop { top: 10px; bottom: 14px; padding: 10px 16px; gap: 8px; } .gset h2, .sheet h2 { font-size: 22px; line-height: 28px; } .gset-tabs button { min-height: 36px; } .gset > footer { display: none; } .gset.pause { padding: 14px 16px; max-height: calc(100dvh - 24px); } .pause nav { gap: 9px; } .chunk { min-height: 42px; font-size: 19px; } .pause nav h2 { display: none; } }

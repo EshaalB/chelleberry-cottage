@@ -56,9 +56,9 @@ export function Touch() {
     <section className="keymap is-touch" aria-label="Touch controls">
       <svg viewBox="0 0 468 240" role="img" aria-label="Stick at the bottom left, menu at the top right, the button that uses things at the bottom right, with crouch and jump above it">
         <rect x="10" y="10" width="448" height="220" rx="26" className="case" /><rect x="22" y="22" width="424" height="196" rx="14" className="glass" />
-        <circle cx="82" cy="164" r="36" className="ring" /><circle cx="92" cy="154" r="15" className="full" /><text x="82" y="116">Walk</text>
-        <path d="M190 104c26-24 60-24 86 0m0 0-3-15m3 15-15-1" className="ring" /><text x="234" y="134">Drag to look</text>
-        <circle cx="406" cy="182" r="20" className="full" /><text x="348" y="187">Tap to use</text><circle cx="372" cy="134" r="11" className="ring" /><circle cx="412" cy="134" r="11" className="ring" /><text x="350" y="112">Crouch</text><text x="414" y="112">Jump</text>
+        <circle cx="82" cy="164" r="36" className="stroke" /><circle cx="92" cy="154" r="15" className="full" /><text x="82" y="116">Walk</text>
+        <path d="M190 104c26-24 60-24 86 0m0 0-3-15m3 15-15-1" className="stroke" /><text x="234" y="134">Drag to look</text>
+        <circle cx="406" cy="182" r="20" className="full" /><text x="348" y="187">Tap to use</text><circle cx="372" cy="134" r="11" className="stroke" /><circle cx="412" cy="134" r="11" className="stroke" /><text x="350" y="112">Crouch</text><text x="414" y="112">Jump</text>
         <circle cx="414" cy="52" r="15" className="full" /><text x="374" y="57">Menu</text>
       </svg>
       <p>Drag left to look left. Tap the floor to walk there. Tap a thing to use it. Push the stick right to its edge to run.</p>
@@ -71,10 +71,10 @@ export function Gamepad() {
   return (
     <section className="keymap is-touch is-pad" aria-label="Controller">
       <svg viewBox="100 20 360 200" aria-hidden="true">
-        <path d="M190 46h180c34 0 50 22 60 62 10 42 12 82-12 88-22 6-34-20-54-42-6-6-12-8-20-8H216c-8 0-14 2-20 8-20 22-32 48-54 42-24-6-22-46-12-88 10-40 26-62 60-62z" className="ring" />
-        <circle cx="188" cy="84" r="20" className="ring" /><text x="188" y="89">Walk</text><circle cx="326" cy="128" r="20" className="ring" /><text x="326" y="133">Look</text>
-        <path d="M228 108h13v14h14v13h-14v14h-13v-14h-14v-13h14z" className="ring" />
-        {[[372, 62], [350, 85], [394, 85], [372, 108]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="11" className="ring" />)}
+        <path d="M190 46h180c34 0 50 22 60 62 10 42 12 82-12 88-22 6-34-20-54-42-6-6-12-8-20-8H216c-8 0-14 2-20 8-20 22-32 48-54 42-24-6-22-46-12-88 10-40 26-62 60-62z" className="stroke" />
+        <circle cx="188" cy="84" r="20" className="stroke" /><text x="188" y="89">Walk</text><circle cx="326" cy="128" r="20" className="stroke" /><text x="326" y="133">Look</text>
+        <path d="M228 108h13v14h14v13h-14v14h-13v-14h-14v-13h14z" className="stroke" />
+        {[[372, 62], [350, 85], [394, 85], [372, 108]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="11" className="stroke" />)}
       </svg>
       <ul className="pad-list">{PLACE.map(([id, n]) => <li key={id}><kbd>{pads.name(id)}</kbd><span>{n}</span></li>)}</ul>
     </section>

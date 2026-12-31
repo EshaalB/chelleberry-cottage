@@ -50,9 +50,9 @@ const OWN = [
   { id: 'data', name: 'Your data' },
 ]
 /** One cream card on the left, with the house in view beside it: a name, a row of tabs, and the page you are on.
- *  tabs: pages of its own, [{ id, name, node, rows }]. Left out, it is the options; more: tabs put before those; walk: what comes first under Gameplay.
+ *  tabs: pages of its own, [{ id, name, node, rows }]. Left out, it is the options; more: tabs put before those.
  *  onBack: one step back, to the pause menu. Without it there is only the way out. */
-export default function Settings({ title = 'Settings', tabs = null, more = [], walk = null, first = null, only = null, onTab = null, onBack = null, onClose }) {
+export default function Settings({ title = 'Settings', tabs = null, more = [], first = null, only = null, onTab = null, onBack = null, onClose }) {
   const LIST = tabs ?? (only ? [{ id: only, name: title }] : [...more, ...OWN]), [q, setQ] = useState(''), [tab, setTab] = useState(LIST.some((t) => t.id === first) ? first : LIST[0].id), [mode, setMode] = useState('walk'), [kind, setKind] = useState(null), [sure, setSure] = useState(false), [n, setN] = useState(0), ref = useRef(null), page = useRef(null), from = useRef(null)
   const { world } = useWorld(), i = LIST.findIndex((t) => t.id === tab), here = LIST[i], extra = here.node && here
   const rows = () => (extra && !extra.rows && !q ? [...page.current.querySelectorAll('button:not(:disabled), input:not(:disabled)')] : [...page.current.querySelectorAll('.opt, summary')].filter((r) => r.offsetParent))
@@ -103,7 +103,7 @@ export default function Settings({ title = 'Settings', tabs = null, more = [], w
       </header>
       {LIST.length > 1 && <nav className="gset-tabs" aria-label={title}>{LIST.map((t) => <button key={t.id} type="button" id={`tab-${t.id}`} aria-current={!q && tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>{t.name}</button>)}</nav>}
       <div className="gset-body" ref={page}>
-        <div className="opts" key={`${tab}-${n}`} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here.name}>{q ? <Find.Provider value={q}><div className="cards">{more.map((t) => <div key={t.id} className="found">{t.node}</div>)}{walk}{Object.entries(PAGES).filter(([id]) => id !== 'controls').map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : <><Page mode={mode} setMode={setMode} device={device} setDevice={setKind} />{tab === 'play' && walk}</>}</div>}</div>
+        <div className="opts" key={`${tab}-${n}`} onPointerDownCapture={see} onFocusCapture={see} role="region" aria-label={q ? 'Found' : here.name}>{q ? <Find.Provider value={q}><div className="cards">{more.map((t) => <div key={t.id} className="found">{t.node}</div>)}{Object.entries(PAGES).filter(([id]) => id !== 'controls').map(([id, P]) => <P key={id} mode={mode} setMode={setMode} />)}</div><p className="nothing">Nothing by that name. Try another word, like “volume” or “mouse”.</p></Find.Provider> : <div className="cards">{extra ? extra.node : <><Page mode={mode} setMode={setMode} device={device} setDevice={setKind} /></>}</div>}</div>
         {wide && (device === 'touch' ? <Touch /> : device === 'pad' ? <Gamepad /> : <Pad mode={mode} />)}
       </div>
       {!extra && !q && <footer>{tab !== 'data' ? <button type="button" className="link" onClick={() => restore()}>Reset {here.name.toLowerCase()}</button>

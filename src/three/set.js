@@ -479,7 +479,7 @@ function fringe(K, w, d, seed) {
 }
 const N = '#5a5661', C = '#c4b698', RR = '#8b5648'
 export const runner = (K) => rug(K, 1.02, 3.0, 0.78, 2.5, [[0.06, RR], [0.03, C], [0.08, N], [0.03, C], [0.6, RR], [0.03, C], [0.08, N], [0.03, C], [0.06, RR]], 0, 9)
-const RUG = { x: 5.9, z: 3.5, w: 2.8, d: 2.1 }
+const RUG = { x: 5.9, z: 3.5, w: 3.9, d: 2.2 }
 /** The big red one by the fire, knotted in diamonds. */
 export function sofaRug(K) {
   const { x, z, w, d } = RUG

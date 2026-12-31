@@ -154,7 +154,7 @@ kbd { min-width: 1.9em; height: 1.85em; padding: 0 0.45em; border: 1.5px solid c
   .gset:not(.pause), .sheet { padding-top: 10px; padding-bottom: 10px; }
 }
 
-.keymap .case, .keymap .glass { fill: rgb(255 244 228 / 0.08); } .keymap .ring { stroke: #fff; } .keymap .full { fill: #fff; } .keymap text, .keymap.is-touch text { fill: #fff; } .keymap .lead { stroke: rgb(255 255 255 / 0.4); }
+.keymap .case, .keymap .glass { fill: rgb(255 244 228 / 0.08); } .keymap .stroke { stroke: #fff; } .keymap .full { fill: #fff; } .keymap text, .keymap.is-touch text { fill: #fff; } .keymap .lead { stroke: rgb(255 255 255 / 0.4); }
 .keymap .cap rect, .keymap .cap path { fill: rgb(255 244 228 / 0.14); } .keymap .cap text { fill: rgb(255 255 255 / 0.6); } .keymap .cap.is-lit rect, .keymap .cap.is-lit path { fill: rgb(255 244 228 / 0.9); } .keymap .cap.is-lit text { fill: #2c201b; } .keymap .cap.is-at rect, .keymap .cap.is-at path { fill: #ffd69a; } .keymap .wheel { fill: #fff; }
 .keymap li .is-waiting, .keymap li .is-waiting kbd { background: #f3ecdc; color: #2c201b; }
 .keymap.is-pad svg { grid-row: auto; grid-column: auto; } .keymap.is-pad .pad-list { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 10px 28px; } .pad-list li { display: flex; align-items: center; gap: 8px; }
@@ -164,3 +164,59 @@ kbd { min-width: 1.9em; height: 1.85em; padding: 0 0.45em; border: 1.5px solid c
 .tile .snap.cover { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; border-radius: 3px 8px 8px 3px; box-shadow: inset 6px 0 0 rgb(0 0 0 / 0.22); }
 .tile .snap.cover i { position: absolute; left: auto; right: 14px; top: 0; bottom: auto; width: 7px; height: 22px; border-radius: 0; }
 .tile .snap.cover.is-new { background: rgb(255 255 255 / 0.08); border: 1.5px dashed rgb(255 255 255 / 0.55); box-shadow: none; color: #fff; }
+
+/* ---- a little dusk behind the words in the corners, so they read over a pale wall too ---- */
+.aims, .acts { isolation: isolate; }
+.aims::before, .acts::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -38px -90px -46px -60px; background: radial-gradient(closest-side, rgb(var(--shade) / 0.62), rgb(var(--shade) / 0.42) 55%, transparent); }
+
+/* ---- paused: a quiet label, then one button to go back ---- */
+.pause nav h2 { font: 500 17px var(--sans); color: rgb(255 255 255 / 0.66); margin: 0 0 14px; padding-bottom: 8px; min-width: 210px; border-bottom: 1px solid rgb(255 255 255 / 0.22); }
+.pause .words button.is-main { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 8px 30px 8px 24px; border-radius: 999px; background: #f3ecdc; color: #2c201b; font-size: clamp(22px, 3.2vh, 28px); text-shadow: none; }
+.pause .words button.is-main::before { content: ''; border-style: solid; border-width: 0.36em 0 0.36em 0.6em; border-color: transparent transparent transparent currentColor; }
+.pause .words button.is-main:is(:hover, :focus-visible) { background: #fff; color: #2c201b; outline: none; }
+.pause .words button.is-main:focus-visible { box-shadow: 0 0 0 3px rgb(255 255 255 / 0.45); }
+
+/* ---- sitting down: the same corner and the same shape as the keys while you walk ---- */
+.seated .btn:focus-visible { outline: none; }
+@media (pointer: fine) and (min-width: 701px) {
+  .seated { left: auto; right: 28px; bottom: 26px; transform: none; flex-direction: column; flex-wrap: nowrap; align-items: flex-end; gap: 6px; padding: 0; background: none; isolation: isolate; text-shadow: 0 1px 2px rgb(17 12 10 / 0.9), 0 0 12px rgb(17 12 10 / 0.75); }
+  .seated::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -38px -90px -46px -90px; background: radial-gradient(closest-side, rgb(var(--shade) / 0.66), rgb(var(--shade) / 0.46) 55%, transparent); }
+  .seated .btn { flex-direction: row-reverse; gap: 10px; min-height: 30px; padding: 2px 0; }
+  .seated kbd { margin: 0; }
+}
+
+/* ---- a controller: the picture in the middle, what it all does under it ---- */
+.gset.is-wide .gset-body:has(.is-pad) { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.gset.is-wide .gset-body:has(.is-pad) :is(.opts, .cards) { display: contents; }
+.gset.is-wide .gset-body:has(.is-pad) .cards > * { order: 2; width: min(520px, 100%); flex: none; }
+.gset.is-wide .gset-body:has(.is-pad) .cards > .tabs { order: 0; }
+.gset.is-wide .gset-body:has(.is-pad) .keymap.is-pad { order: 1; width: min(620px, 100%); flex: none; margin: 0; align-self: center; }
+.gset.is-wide .keymap.is-pad svg { max-height: 30vh; }
+
+/* ---- a worry: the paper in front of you, then a match or the bowl ---- */
+.worry { position: fixed; z-index: 5; right: clamp(16px, 7vw, 130px); top: 50%; transform: translateY(-50%); width: min(400px, calc(100vw - 32px)); max-height: 94dvh; overflow-y: auto; display: grid; justify-items: center; gap: 14px; padding: 8px; text-shadow: 0 1px 2px rgb(17 12 10 / 0.9), 0 0 12px rgb(17 12 10 / 0.75); }
+.worry::-webkit-scrollbar { display: none; }
+.worry h2 { font-family: var(--hand); font-weight: 400; font-size: 28px; }
+.worry-paper { position: relative; width: 100%; background: #f1e9d6; border-radius: 3px; rotate: -1.2deg; box-shadow: 0 14px 34px rgb(0 0 0 / 0.45); transition: translate 420ms var(--ease), scale 420ms var(--ease), opacity 420ms linear; }
+.worry-paper textarea { display: block; width: 100%; height: min(260px, 34dvh); resize: none; border: 0; padding: 20px 22px 20px; color: #2c201b; caret-color: #2c201b; font: 20px/32px var(--hand); text-shadow: none; background: repeating-linear-gradient(transparent 0 31px, rgb(70 90 110 / 0.2) 31px 32px) local 0 20px; }
+.worry-paper textarea::placeholder { color: #8a7a6c; }
+.worry-paper textarea:focus-visible { outline: none; }
+.worry-paper.is-dropping { translate: 0 60px; scale: 0.3; opacity: 0; }
+.worry-paper.is-alight { animation: char 2.3s ease-in forwards; }
+.worry-paper.is-alight::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, #16100d 0 30%, #6a2b10 38%, #ff8a2a 43%, #ffd27a 46%, transparent 52%) 0 0 / 100% 300%; animation: creep 2.3s ease-in forwards; }
+@keyframes creep { from { background-position: 0 0; } to { background-position: 0 100%; } }
+@keyframes char { 70% { opacity: 1; filter: none; } 100% { opacity: 0; filter: brightness(0.3); translate: 0 -18px; } }
+@media (prefers-reduced-motion: reduce) { .worry-paper.is-alight, .worry-paper.is-alight::after { animation-duration: 0.4s; } }
+.worry-ways { display: flex; gap: 18px; justify-content: center; }
+.worry-ways button { display: grid; justify-items: center; gap: 6px; width: 150px; padding: 12px 8px 10px; border-radius: 12px; background: rgb(var(--shade) / 0.72); font: 600 15px var(--sans); color: #fff; }
+.worry-ways button:is(:hover, :focus-visible):not(:disabled) { background: rgb(var(--shade) / 0.92); outline: 2px solid #fff; outline-offset: 0; }
+.worry-ways button:disabled { opacity: 0.4; }
+.worry-ways svg { width: 76px; height: 56px; }
+.worry .note { color: rgb(255 255 255 / 0.84); }
+@media (max-width: 700px) { .worry { right: 16px; top: auto; bottom: 8px; transform: none; } .worry h2 { display: none; } .worry-paper textarea { height: 24dvh; } }
+
+/* ---- the candle, on the desk menu ---- */
+.tile .snap.cover.is-candle { display: grid; place-items: center; border: 0; box-shadow: none; }
+.tile .snap.cover.is-candle::before, .tile .snap.cover.is-candle::after { content: none; }
+.tile .snap.cover.is-candle svg { width: 58%; height: 82%; }
+

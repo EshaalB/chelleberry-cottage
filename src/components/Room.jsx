@@ -7,7 +7,6 @@ import { THINGS } from '../three/world'
 import { ROOMS } from '../three/plan'
 import { settings } from '../services/storage'
 import { audio } from '../services/audio'
-import { useLocalState } from '../hooks/usePersistentState'
 import { useGoals } from '../hooks/useGoals'
 import { goals } from '../services/goals'
 import { isPage } from './Menu'
@@ -29,7 +28,7 @@ export const drag = (world, e, x, y) => (e.pointerType === 'mouse' ? world.look(
 export const steers = () => !matchMedia('(pointer: coarse)').matches && settings.get('mouse-look', true)
 
 /** Look by dragging, tap a thing to use it, tap the floor to walk there. */
-function useTaps(world, layer, latest, still, free, setWalked) {
+function useTaps(world, layer, latest, still, free) {
   useEffect(() => {
     if (!world || still) return
     const el = layer.current
@@ -52,20 +51,19 @@ function useTaps(world, layer, latest, still, free, setWalked) {
         if (world.hands.full && !free && world.hands.tap(world.ray(e.clientX, e.clientY).ray.direction)) return
         if (t) return void latest.current(t)
         const p = world.ground(e.clientX, e.clientY)
-        if (p) { world.path?.off?.(); world.walkTo(p.x, p.z); setWalked(true) }
+        if (p) { world.path?.off?.(); world.walkTo(p.x, p.z) }
       }
     }
     const point = (e) => { world.pointer = e.pointerType === 'mouse' && document.pointerLockElement !== el && el.contains(e.target) ? [e.clientX, e.clientY] : null; world.lookT = 0; world.wake() }
     const click = (e) => { if (eat) { e.stopPropagation(); e.preventDefault() } }
     const off = listen([window, { pointermove: point }], [el, { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up }], [el, { click }, true])
     return () => { world.pointer = null; off() }
-  }, [world, still, free, setWalked])
+  }, [world, still, free])
 }
 // The mouse belongs to the camera for as long as you are walking about, so there is never a cursor in the way.
 // A close-up or a menu gives it back, and it is taken again the moment that shuts. Esc is the browser's own way out, and stops the game.
 function useMouse(world, layer, act, release, { still, free, panel, onPanel }) {
   const freed = useRef(-9e9), [held, setHeld] = useState(false) // the mouse is steering
-  const [ask, setAsk] = useState(false) // it could be, but needs a click first
   const esc = useRef(false)
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') esc.current = e.type === 'keydown' }; return listen([window, { keydown: k, keyup: k, blur: () => { esc.current = false } }, true]) }, [])
   useEffect(() => {
@@ -78,13 +76,11 @@ function useMouse(world, layer, act, release, { still, free, panel, onPanel }) {
       asking = true; const ok = await grab(el); asking = false
       if (gone) { if (ok) document.exitPointerLock(); return }
       if (!ok && sure && performance.now() - freed.current > 2000) able = false // this browser or frame doesn't allow it: dragging looks around instead
-      if (!ok && able) t = setTimeout(() => !gone && !document.pointerLockElement && setAsk(true), 500)
-      if (!able) setAsk(false)
     }
     const on = () => {
       const h = document.pointerLockElement === el
       setHeld(h)
-      if (h) { was = true; since = performance.now(); setAsk(false); clearTimeout(t) } else { release.current?.(); if (was) { freed.current = performance.now(); if (freed.current - since > 400) { audio.play('ui-open'); onPanel('menu') } else setAsk(true) } }
+      if (h) { was = true; since = performance.now(); clearTimeout(t) } else { release.current?.(); if (was) { freed.current = performance.now(); if (freed.current - since > 400) { audio.play('ui-open'); onPanel('menu') } } }
     }
     take()
     const move = (e) => {
@@ -97,15 +93,15 @@ function useMouse(world, layer, act, release, { still, free, panel, onPanel }) {
     const key = (e) => { if (e.isTrusted && e.key !== 'Escape' && !e.repeat) take() }
     const off = listen([document, { pointerlockchange: on, mousemove: move }], [window, { pointerdown: press, pointerup: () => { world.using = false } }, true], [window, { keydown: key }])
     return () => {
-      gone = true; off(); clearTimeout(t); setAsk(false); setHeld(false)
+      gone = true; off(); clearTimeout(t); setHeld(false)
       if (document.pointerLockElement === el) document.exitPointerLock()
     }
   }, [world, still, free, panel, onPanel])
-  return { held, ask }
+  return { held }
 }
 const SIPS = { turn: 1, tip: 2 } // with empty hands, these two keys are the second and third thing you can do
 /** Everything the keys do. release: lets go of them all. */
-function useKeys(world, { act, sip, lead, latest, release }, { still, free, onPanel, setWalked, toast }) {
+function useKeys(world, { act, sip, lead, latest, release }, { still, free, onPanel, toast }) {
   useEffect(() => {
     if (!world || still) return
     const once = { tip: () => world.hands.flip(), call: () => world.pets.callAll(), way: () => lead.current(), doll: () => latest.current({ id: 'doll', now: true }), photo: () => latest.current({ id: 'photo', now: true }) }
@@ -144,13 +140,13 @@ function useKeys(world, { act, sip, lead, latest, release }, { still, free, onPa
       if (!WALK[k] || e.defaultPrevented) return
       if (e.target.closest?.('input, .sheet') && k.startsWith('Arrow')) return
       e.preventDefault(); if (document.activeElement?.closest?.('.room')) document.activeElement.blur()
-      held.add(k); sum(); setWalked(true)
+      held.add(k); sum()
     }
     const up = (e) => { const k = keys.of(e) ?? e.key; if (k === 'use') world.using = false; if (k === 'run') { run = false; return sum() } if (k === 'throw' && wind) { world.winding = false; world.hands.throw(Math.min(1, (performance.now() - wind) / 900)); wind = 0; return } if (k === 'turn') { if (world.turning === 1) world.hands.nudge(); world.turning = 0; return } if (held.delete(k)) sum() }
     const clear = () => { held.clear(); run = world.using = world.winding = false; wind = 0; world.turning = 0; sum() }; release.current = clear
     const off = listen([window, { keydown: down, keyup: up, blur: clear }])
     return () => { clear(); off() }
-  }, [world, still, free, onPanel, setWalked, toast]) // nothing here may change while you walk: it would let go of the keys you hold
+  }, [world, still, free, onPanel, toast]) // nothing here may change while you walk: it would let go of the keys you hold
 }
 
 /**
@@ -161,7 +157,6 @@ function useKeys(world, { act, sip, lead, latest, release }, { still, free, onPa
 export default function Room({ onOpen, busy, free, onPanel, panel }) {
   const { world, failed, place, prompt } = useWorld()
   const { toast } = useApp(), opt = useOptions()
-  const [walked, setWalked] = useLocalState('walked', false)
   const layer = useRef(null)
   const paused = isPage(panel), still = busy || paused // the game has stopped for a menu or a close-up
   useEffect(() => { if (world) { world.free = free; world.wake() } }, [world, free])
@@ -173,7 +168,7 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
   const use = async (t) => {
     audio.ensure(); world.press(); audio.play(t.extra ? 'ui-use2' : 'ui-use')
     if (!world.calm) for (const el of main.current?.querySelectorAll('.dot, .act.is-main') ?? []) el.animate([{ scale: 1 }, { scale: 0.84, offset: 0.3, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }, { scale: 1 }], 240)
-    if (await world.approach(t)) { onOpen(t); setWalked(true) }
+    if (await world.approach(t)) { onOpen(t) }
   }
 
   const latest = useRef(null); latest.current = use
@@ -189,9 +184,9 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
   }
   act.current = () => { const t = list.find((q) => q.id === prompt); if (t && !free) { wish.current = 0; use(t) } else if (!free && world?.hands.busy) wish.current = performance.now() }
   useEffect(() => { if (prompt && performance.now() - wish.current < 500) act.current() }, [prompt]) // pressed a moment too soon, while your hands were still at it: it counts
-  useTaps(world, layer, latest, still, free, setWalked)
-  const { held, ask } = useMouse(world, layer, act, release, { still, free, panel, onPanel })
-  useKeys(world, { act, sip, lead, latest, release }, { still, free, onPanel, setWalked, toast })
+  useTaps(world, layer, latest, still, free)
+  const { held } = useMouse(world, layer, act, release, { still, free, panel, onPanel })
+  useKeys(world, { act, sip, lead, latest, release }, { still, free, onPanel, toast })
 
   // the menu button and your goals step back while you walk
   const main = useRef(null)
@@ -221,11 +216,10 @@ export default function Room({ onOpen, busy, free, onPanel, panel }) {
         })}
       </div>
       {opt.dot && !free && (held || coarse || pads.on) && !still && <i className={`dot ${near ? 'is-on' : ''}`} aria-hidden="true" />}
-      {coarse && world && !still && <Stick world={world} onUse={() => setWalked(true)} />}
+      {coarse && world && !still && <Stick world={world} />}
       {fps !== null && <output className="fps" aria-hidden="true">{fps}</output>}
       {coarse && !still && !free && world && !sheet && <Thumb world={world} near={near} name={name} use={use} />}
       {opt.hints && !sheet && !free && !still && world && <Actions coarse={coarse} world={world} near={near} more={more} name={name} use={use} />}
-      {opt.hints && !sheet && !free && !still && world && !near && !more.length && !world.hands.held && (ask && !pads.on ? <p className="prompt is-hint">Click to look around</p> : !walked && <p className="prompt is-hint">{coarse ? 'Move with the left stick. Drag the scene to look. Tap an object or its action to use it.' : pads.on ? `Left stick to walk, right stick to look, ${keys.name('use')} to use or pick up.` : `${['forward', 'left', 'back', 'right'].map((k) => keys.name(k)).join(' ')} to walk, the mouse to look, ${keys.name('use')} to use or pick up.`}</p>)}
       {!free && !still && !sheet && opt.hud !== 'off' && <p key={place} className="place" aria-hidden="true">{ROOMS[place].name}</p>}
       {!free && !still && !sheet && (coarse || opt.hud !== 'off') && <Hud onPanel={onPanel} coarse={coarse} />}
       {world?.yard?.skipping() && <SkipTimer yard={world.yard} coarse={coarse} />}
@@ -299,7 +293,7 @@ function Thumb({ world, near, name, use }) {
   )
 }
 
-function Stick({ world, onUse }) {
+function Stick({ world }) {
   const ref = useRef(null), knob = useRef(null), id = useRef(null)
   const set = (e) => {
     const b = ref.current.getBoundingClientRect(), r = b.width / 2
@@ -316,7 +310,6 @@ function Stick({ world, onUse }) {
       id.current = e.pointerId
       e.currentTarget.setPointerCapture(e.pointerId)
       set(e)
-      onUse()
     }} onPointerMove={(e) => id.current === e.pointerId && set(e)} onPointerUp={e => id.current === e.pointerId && end()} onPointerCancel={e => id.current === e.pointerId && end()} onLostPointerCapture={e => id.current === e.pointerId && end()}>
       <i ref={knob} />
     </div>

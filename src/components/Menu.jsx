@@ -14,7 +14,6 @@ import Settings, { Card, Switch, You } from './Settings'
 import { Snap, Tiles } from './Tiles'
 import { lightAt, SKIES, TIMES } from '../content/weather'
 
-const HOUSE = ['hall', 'living', 'kitchen', 'bath', 'garden']
 const SHOTS = import.meta.glob('../assets/title/*.webp', { eager: true, query: '?url', import: 'default' }), shot = (t) => SHOTS[`../assets/title/${t}-wide.webp`]
 // walls have no picture of their own to take
 const WALLS = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path fill="#d8cdb9" d="M0 0h8v5H0z"/><path fill="#75846f" d="M0 5h8v3H0z"/></svg>')}`
@@ -39,14 +38,7 @@ export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {
   if (!view) return <Pause at={was.current} show={show} onClose={shut} onLeave={onLeave} onPhoto={() => { audio.play('ui-photo'); onOpen({ id: 'photo' }) }} />
   if (view === 'goals') return <Settings title="Goals" tabs={[{ id: 'goals', name: 'Goals', node: <Goals onWay={(g) => { onClose(); world?.guide(g.where, g.at) }} /> }]} onBack={back} onClose={onClose} />
   if (view === 'controls') return <Settings only="controls" title="Controls" onBack={back} onClose={onClose} />
-  if (view === 'options') {
-    const things = world ? world.here().filter((t) => t.go) : []
-    return <Settings onBack={back} onClose={onClose} walk={
-      <Card title="Walk to a room" also="go hall living kitchen bathroom garden">
-        <div className="rooms">{HOUSE.map((id) => <button key={id} type="button" className="btn" aria-current={id === place ? 'location' : undefined} onClick={() => { onClose(); world?.visit(id) }}>{ROOMS[id].name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())}</button>)}</div>
-        {things.length > 0 && <details><summary>Something in this room</summary><div className="rooms">{things.map((t) => <button key={t.id} type="button" className="btn" onClick={async () => { onClose(); if (await world.approach(t)) onOpen(t) }}>{world.label(t)}</button>)}</div></details>}
-      </Card>} />
-  }
+  if (view === 'options') return <Settings onBack={back} onClose={onClose} />
   const fn = (f) => () => { audio.ensure(); audio.play('ui-tile'); f() }
   const piece = (name, D, fnc) => [name, `${D}|`, ofPiece(DECOR[D]), fnc], part = (name, id, key, make) => [name, key, make, () => onStyle(id)]
   const house = [

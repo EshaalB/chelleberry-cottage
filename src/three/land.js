@@ -1,5 +1,6 @@
 // The valley the cottage stands in: foothills with forest on them, then mountains with sharp ridges, branching gullies and snow. The land was worn down by water
 // once, by tools/build-valley.mjs, and arrives as a list of heights and one picture of the finer shape. Fifty-seven thousand points, one draw call; the trees are another.
+import { VIEW } from './look'
 import * as THREE from 'three'
 import { noise, rng } from './geo'
 import { wx } from './weather'
@@ -41,11 +42,11 @@ function stand() {
   return l
 }
 export const AIR = `uniform vec3 uTop, uLow, uSun, uSunC; uniform float uMist;
-vec3 air(vec3 c, vec3 to, float y){ float d = length(to); vec3 haze = mix(uLow, uTop, .32) + uSunC * .14 * pow(max(0., dot(to / d, normalize(uSun))), 4.); c = mix(c, haze, 1. - exp(-d * .0028 * mix(1.5, .62, smoothstep(0., 90., y))));
+vec3 air(vec3 c, vec3 to, float y){ float d = length(to); vec3 haze = mix(uLow, uTop, .32) + uSunC * .14 * pow(max(0., dot(to / d, normalize(uSun))), 4.); c = mix(c, haze, 1. - exp(-d * ${VIEW.haze} * mix(1.5, .62, smoothstep(0., 90., y))));
   // mist lying in the folds between one ridge and the next, so each stands clear of the one behind
   vec2 at = to.xz; /* from the eye: the garden is small beside these distances */ float drift = .65 + .35 * sin(at.x * .031 + sin(at.y * .023) * 2.) * sin(at.y * .027 + 1.7);
   float low = exp(-pow((y - 8. - 9. * drift) / 9., 2.)) * smoothstep(55., 170., d);
-  return mix(c, mix(haze, uLow * 1.12 + uSunC * .08, .6), clamp(low * drift * .6 * uMist, 0., .85)); }
+  return mix(c, mix(haze, uLow * 1.12 + uSunC * .08, .6), clamp(low * drift * .6 * uMist * ${VIEW.mist.toFixed(2)}, 0., .85)); }
 `
 const FRAG = AIR + /* glsl */ `
 varying vec3 vP, vN; uniform vec3 uHere; uniform float uSnow, uCover; uniform sampler2D tShape, tRock;
@@ -60,7 +61,7 @@ void main(){
   // real rock, laid on from the three sides, twice over at different sizes so that it never repeats
   vec3 k = pow(abs(N), vec3(4.)); k /= k.x + k.y + k.z; vec3 q = vP * .034, q2 = vP.yzx * .0113 + .37;
   vec3 rk = texture2D(tRock, q.zy).rgb * k.x + texture2D(tRock, q.xz).rgb * k.y + texture2D(tRock, q.xy).rgb * k.z, rl = texture2D(tRock, q2.xy).rgb * k.x + texture2D(tRock, q2.yz * 1.1).rgb * k.y + texture2D(tRock, q2.zx).rgb * k.z;
-  float g = dot(rk, vec3(.333)), g2 = dot(rl, vec3(.333)), bump = g * .6 + g2 * .4; 
+  float g = mix(.38, dot(rk, vec3(.333)), ${VIEW.rock.toFixed(2)}), g2 = mix(.38, dot(rl, vec3(.333)), ${VIEW.rock.toFixed(2)}), bump = g * .6 + g2 * .4; 
   N = normalize(N + normalize(vec3(rk.r - rl.g, 0., rk.g - rl.r) + 1e-4) * (g - g2) * .9); // small ledges catch the light on their own
   float rocky = smoothstep(.17, .36, steep + (g2 - .38) * .5 + smoothstep(58., 100., vP.y) * .16);
   vec3 stone = mix(vec3(.15, .155, .17), vec3(.40, .385, .37), smoothstep(.12, .62, bump)) * (.8 + .4 * a);

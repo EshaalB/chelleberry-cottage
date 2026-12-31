@@ -24,7 +24,7 @@ export const SHOTS = {
   alarm: { room: 'living', zone: 'bed', c: [0.4, 0.66, 1.72], r: 0.13, dir: [1, 0.42, 0.14], panel: true },
   window: { room: 'living', c: [3.75, 1.5, -0.15], r: 0.83, dir: [0, 0, 1], fov: 34 },
   desk: { room: 'living', zone: 'desk', c: [5.78, 0.75, 0.42], r: 0.82, rw: 0.52, dir: [0, 0.62, 0.78], low: 1.15, panel: true, left: true, fov: 32, key: [[5.0, 2.3, 1.7], 1.6], up: 1 },
-  page: { room: 'living', zone: 'desk', c: [5.75, 0.75, 0.42], r: 0.92, dir: [0, 0.62, 0.78], low: 1.15, up: 1, fov: 32 },
+  page: { room: 'living', zone: 'desk', c: [5.75, 0.75, 0.42], r: 0.19, dir: [0, 1, 0.02], low: 1.4, up: 1, fov: 32 },
   focus: { room: 'living', zone: 'desk', c: [5.4, 0.85, 0.34], r: 0.17, dir: [0.18, 0.2, 1], panel: true },
   bowl: { room: 'living', zone: 'fire', c: [11.83, 0.55, 0.65], r: 0.185, dir: [-0.38, 0.62, 0.8], panel: true, key: [[11.3, 1.9, 1.7], 2.6] },
   books: { room: 'living', zone: 'books', reach: 1.85, c: [7.31, 1.385, 0.2], r: 0.3, dir: [0.12, 0.05, 1], panel: true, key: [[7.5, 2.1, 1.7], 3.2] },

@@ -755,7 +755,7 @@ export class World {
       L.main.intensity = (k ? c.pendant * (this.bright ? 0.6 : 1) : c.fill * 0.8 * this.cur.amb * (1 - 0.75 * shut)) * d; L.fill.color.setHex(0xfdf3ea).lerp(NOON, soft * (1 - k * 0.7)); L.fill.intensity = (c.fill * (k ? 0.5 : 0.24) * soft * (1 - 0.35 * shut) + c.under * 1.9 * k * (this.bright ? 0.4 : 1)) * (0.4 + 0.6 * d) }
     if (o.id === 'living') {
       const f = this.fireK ?? 1, k = on('stand-light')
-      L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * n(2, 2.6 + this.draught * 4, 0.08 + this.draught * 0.3) * n(5, 0.9, 0.05) * (this.shot === 'bowl' ? 1 : d)
+      L.main.intensity = (0.12 + f * 0.88) * c.fire * (1 + this.boost * 0.5) * (1 + (n(2, 2.6 + this.draught * 4, 0.08 + this.draught * 0.3) * n(5, 0.9, 0.05) - 1) * f) * (this.shot === 'bowl' ? 1 : d)
       L.fill.intensity = c.fill * (this.bright ? 1.15 : 2.2) * soft * (0.3 + 0.7 * d); L.lamp.intensity = c.stand * 1.7 * k * d
       L.a.intensity = (c.fairy * 0.5 * on('string-light')) * d; if (L.desk) L.desk.intensity = c.lamp * on('lamp-light') * d
       const glow = this.telly.glow

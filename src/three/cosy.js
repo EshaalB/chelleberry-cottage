@@ -20,7 +20,6 @@ const hills = (cols) => (K, w, h) => cols.forEach((c, i) => K.add(sheet(24, 1, (
 export function living(K) {
   // over the sideboard, and a mat
   print(K, [1.22, 1.66, 5.392], [0, PI, 0], 0.42, 0.3, hills(['#c9b08a', '#a98a62', '#74805f', '#4d5b49']))
-  braided(K, 3.75, 1.35, 0.72, [C, SAGE, C, '#b99a68']) // by the window seat
 }
 /** The small things about the living room: every one of them can be picked up. */
 export function sundries(M) {

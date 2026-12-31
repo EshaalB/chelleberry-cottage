@@ -59,7 +59,7 @@ export default function Start({ onStart }) {
   useEffect(() => begin('auto'), []) // the first visit too: the house is put up while you look at its picture
   useEffect(() => { if (!world) return; world.outside(); world.go(null); world.blend = null; world.paused = true; return () => { world.paused = false } }, [world])
   useEffect(() => { if (world) world.rush = wait }, [world, wait]) // someone is waiting at the door: longer turns
-  useEffect(() => { if (!got || shown) return; const t = setTimeout(() => { seen = true; setShown(true) }, Math.max(250, 1400 - performance.now())); return () => clearTimeout(t) }, [got, shown]) // long enough to read the line, no longer
+  useEffect(() => { if (!got || !(ready || failed) || shown) return; const t = setTimeout(() => { seen = true; setShown(true) }, Math.max(250, 1400 - performance.now())); return () => clearTimeout(t) }, [got, ready, failed, shown]) // one wait, here: the title comes when the house behind it stands
   useEffect(() => { world?.setMode(time, sky, true) }, [world, time, sky])
   useEffect(() => { if (shown && !page && !who) btn.current?.focus({ preventScroll: true, focusVisible: false }) }, [shown, page, who])
   useEffect(() => {
@@ -74,7 +74,7 @@ export default function Start({ onStart }) {
   return (
     <main className={`start is-${time} ${calm ? 'is-calm' : ''}`}>
       <picture className="title-pic" aria-hidden="true"><source media="(max-aspect-ratio: 3/5)" srcSet={pic(time, 'tall')} /><source media="(max-aspect-ratio: 1/1)" srcSet={pic(time, 'mid')} /><img src={pic(time, 'wide')} alt="" onLoad={() => setGot(true)} onError={() => setGot(true)} /></picture>
-      <Loading k={shown ? progress.k / full : got ? 1 : 0.4} failed={failed} gone={!busy} />
+      <Loading k={Math.min(1, progress.k / full)} failed={failed} gone={!busy} />
       {!shown ? null : who ? <form className="who" onSubmit={(e) => { e.preventDefault(); setWait(true) }}>
         <h2>Who’s home?</h2>
         <p>These are the hands and arms you’ll see.</p>
