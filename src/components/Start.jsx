@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import Settings, { Card, Pick, You } from './Settings'
+import { takeShots } from './Menu'
 import { useWorld } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
 import { SKIES, TIMES } from '../content/weather'
@@ -67,6 +68,8 @@ export default function Start({ onStart }) {
     world.shut = !world.whole; world.paused = false; const t = setTimeout(() => { const go = () => onStart(to); document.startViewTransition ? document.startViewTransition(() => flushSync(go)) : go() }, 120)
     return () => clearTimeout(t)
   }, [wait, ready])
+  // as soon as the rooms they are photographed in stand; nothing tells us when, so look once a second
+  useEffect(() => { if (!world) return; const t = setInterval(() => { if (world.rooms.living?.ready && world.pets && world.birds) { clearInterval(t); takeShots(world) } }, 1000); return () => clearInterval(t) }, [world])
   const press = () => { if (wait) return; audio.ensure(); if (s.build) setWait(true); else setWho(true) }, busy = !shown || failed || (wait && !ready)
   return (
     <main className={`start is-${time} ${calm ? 'is-calm' : ''}`}>

@@ -65,7 +65,7 @@ test('a setting survives a reload', async ({ page }) => {
   const options = async () => {
     await page.locator('.pausebtn').click()
     await page.getByRole('button', { name: 'Settings' }).click()
-    return page.locator('.opt', { hasText: 'Goals list' })
+    return page.locator('.opt', { hasText: 'Button hints' })
   }
   let row = await options()
   await expect(row).toContainText('On')

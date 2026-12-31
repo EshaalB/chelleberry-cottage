@@ -28,9 +28,9 @@ export function Closeup({ shot, label, side, strip, onClose, onEscape, children,
   }, [onClose, onEscape])
   return (
     <section ref={ref} className="closeup" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
-      <button type="button" className="back" onClick={onEscape ?? onClose}>
+      {back !== null && <button type="button" className="back" onClick={onEscape ?? onClose}>
         <ArrowLeft size={16} strokeWidth={1.5} /> {back}
-      </button>
+      </button>}
       {children}
       {side && <div className={`side ${light ? 'is-paper' : ''}`}>{side}</div>}
       {strip && <div className="strip">{strip}</div>}

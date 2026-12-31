@@ -125,8 +125,8 @@ export const PLACE = {
       // fruit, piled the way fruit settles
       prop('wooden-bowl', { p: [x, y, z], s: 2.05, loose: { id: 'bowl', name: 'fruit bowl' } }),
       prop('apple', { p: [x - 0.055, y + 0.035, z + 0.03], r: [0.25, 0.4, 0.2], loose: { id: 'apple-1', name: 'apple', on: ['bowl'] } }), prop('apple', { p: [x + 0.03, y + 0.035, z + 0.055], r: [-0.2, 2, -0.15], loose: { id: 'apple-2', name: 'apple', on: ['bowl'] } }),
-      prop('pomegranate', { p: [x + 0.045, y + 0.038, z - 0.04], r: [0.1, 1, -0.3], loose: { id: 'pomegranate', name: 'pomegranate', on: ['bowl'] } }), prop('lime', { p: [x - 0.035, y + 0.095, z - 0.005], r: [1.3, 0.5, 0.3], loose: { id: 'lime', name: 'lime', on: ['bowl','apple-1','apple-2'] } }),
-      prop('bananas', { piece: 'bunch', p: [x - 0.012, y + 0.142, z - 0.035], r: [0, 1.9, 0], s: 0.95, loose: { id: 'bananas', name: 'bananas', on: ['bowl','lime','pomegranate'] } }).then((g) => (w.bananas = bunch(g))),
+      prop('pomegranate', { p: [x + 0.045, y + 0.038, z - 0.04], r: [0.1, 1, -0.3], loose: { id: 'pomegranate', name: 'pomegranate', on: ['bowl'] } }), prop('lime', { p: [x - 0.035, y + 0.072, z - 0.005], r: [1.3, 0.5, 0.3], loose: { id: 'lime', name: 'lime', on: ['bowl','apple-1','apple-2'] } }),
+      prop('bananas', { piece: 'bunch', p: [x - 0.012, y + 0.112, z - 0.035], r: [0, 1.9, 0], s: 0.95, loose: { id: 'bananas', name: 'bananas', on: ['bowl','lime','pomegranate'] } }).then((g) => (w.bananas = bunch(g))),
       volumes(SHELF.x0 + 0.045, SHELF.ys[1], SHELF.z - 0.03, 10).then((g) => ((g.userData.zone = 'books'), g)),
     ])
   },

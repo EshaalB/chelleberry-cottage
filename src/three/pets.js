@@ -21,7 +21,7 @@ const HOME = ['living', 'hall', 'kitchen', 'garden'], BOWL = [4.96, 0.3], WATER 
 // where they are fed (food stays in the kitchen): where the bowls are, where you stand, and which side they come from
 const FEED = { kitchen: { bowl: BOWL, water: WATER, me: [0, 0.75], side: [0, 1.1] } }
 /** How wide each one's bed is, and its colour. There is a bed for whoever sleeps indoors and no more. */
-const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], SPOT = [[6.68, 1.12], [6.68, 2.42], [6.68, 1.77]], SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
+const BED = [[0.3, '#b98474'], [0.27, '#8a9a78'], [0.36, '#c39a5e']], SPOT = [[6.72, 1.22], [6.72, 2.3], [6.12, 1.76]], SOFT = 0.106, RIM = 0.128 // SOFT: the top of the cushion, and the centimetre a curled up pet hangs below its own middle
 /** The rabbit's house on the lawn: where it stands, and where it hops out. */
 const HUTCH = { x: 4.98, z: 1.9, in: [4.96, 1.86], out: [4.24, 1.9], h: 0.075, r: [4.66, 1.42, 5.34, 2.38] }
 /** Round shapes [x,y,z, rx,ry,rz], melted together and skinned by looking outwards from a point inside. */
@@ -46,7 +46,7 @@ export function limb(pts, tone, n = Math.round(6 + 10 * detail.k)) {
 export const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300)) // Safari has no such thing
 const PETS = Object.keys(KINDS)
 /** Soft places up off the floor, in the living room's metres: [x, z, from where they leap]. How high each is comes from the room itself. */
-const PERCH = [[3.75, 0.3, 3.75, 0.95], [2.22, 2.16, 2.22, 1.58], [1.26, 2.16, 1.2, 1.58]] // the window seat, and both ends of the sofa
+const PERCH = [[3.75, 0.3, 3.75, 0.95], [2.14, 1.99, 2.14, 1.5], [1.34, 1.99, 1.34, 1.5]] // the window seat, and both ends of the sofa
 /** A ribbon on a stick. It hangs from the tip and trails where you look, a chain of points that remember how fast they were going. */
 class Ribbon {
   constructor(M) {
@@ -375,7 +375,7 @@ export class Pets {
     const w = this.w, s = w.hands.spaces.living; if (!s?.ready || w.seat || w.onBed || !this.shown(p)) return false
     const [x, z, fx, fz] = PERCH[Math.floor(Math.random() * PERCH.length)], h = Math.max(...[[0, 0], [0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08]].map(([a, b]) => s.under(x + a, z + b, 1.2) ?? 9)); if (!(h > 0.25 && h < 0.8) || this.all.some((q) => q !== p && q.on === x + z)) return false
     const at = toWorld('living', x, z), surface = this.top(...at, h + 0.12)
-    if (Math.abs(surface - h) > 0.1) return false
+    if (Math.abs(surface - h) > 0.05) return false // a cushion leaning there is not a seat: on top of one it looked to be floating
     p.to = { at, h: surface - 0.006, off: toWorld('living', fx, fz), key: x + z }; return this.#go(p, p.to.off, 'perch')
   }
   /** What next. Most of the time, nothing much. */

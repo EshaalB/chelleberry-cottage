@@ -7,7 +7,7 @@ import { goals, guess, REPEATS } from '../services/goals'
 import { money } from '../services/purse'
 import { ROOMS } from '../three/plan'
 import { DECOR } from '../three/props'
-import { ofPiece, ofShape } from '../three/booth'
+import { ofPet, ofPiece, ofShape, photo } from '../three/booth'
 import { audio } from '../services/audio'
 import PetLook, { PetPick } from './PetLook'
 import Settings, { Card, Switch, You } from './Settings'
@@ -20,6 +20,15 @@ const SHOTS = import.meta.glob('../assets/title/*.webp', { eager: true, query: '
 const WALLS = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path fill="#d8cdb9" d="M0 0h8v5H0z"/><path fill="#75846f" d="M0 5h8v3H0z"/></svg>')}`
 /** 'pet-kitten' and the like go straight to what that one looks like. */
 export const isPage = (p) => ['menu', 'goals', 'settings', 'pets'].includes(p) || Boolean(p?.startsWith('pet-'))
+
+/** The pictures Customize will want, taken while you are still at the front door, so none is waited for. */
+export function takeShots(world) {
+  for (const t of Object.keys(SHOTS)) if (t.endsWith('-wide.webp')) new Image().src = SHOTS[t]
+  for (const id of ['armchair', 'quilt', 'bookcase']) photo(world, `${id}|`, ofPiece(DECOR[id]))
+  photo(world, 'bedFrame|spindle|menu', ofShape('bedFrame', 'spindle')); photo(world, 'sofaStyle|loose|menu', ofShape('sofaStyle', 'loose'))
+
+  for (const K of [world.pets, world.birds]) for (const [k, L] of Object.entries(K?.looks ?? {})) photo(world, `${k}|false|${JSON.stringify(L)}`, ofPet(k, L))
+}
 
 /** The game stops and this opens: a short card in the middle, and from it a page for goals, one for how things look, and one for the options. */
 export default function Menu({ page, onClose, onOpen, onStyle, onLeave }) {

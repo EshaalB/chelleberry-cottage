@@ -61,6 +61,7 @@ import { Worry } from './worry'
 import { Together } from './together'
 import { GUIDES } from '../content/guides'
 import { clock } from '../services/clock'
+import { goals } from '../services/goals'
 import { PIGMENT, ROOM_PIGMENT, STYLE_DEFAULT } from '../content/style'
 import { View, wetGlass, canvasTex, sparks, time, air } from './fx'
 import { Weather, wx, foot, ripple } from './weather'
@@ -92,7 +93,7 @@ const over = (a, b, k, way = INTO, room = 'bath') => {
 /** Where you begin: on the garden path, facing the house. */
 const GATE = { x: toWorld('garden', G.pathX(6.9), 0)[0], z: toWorld('garden', 0, 6.9)[1], yaw: Math.PI, pitch: 0.02 }
 const WEST = { dx: 0 } // the far wall of the living room looks straight out into the pines
-const DESK_CLEAR = { lamp: 0.66, pens: 0.42, succulent: 0.42, candle: 0.48 } // how far from the wall each may come, as a share of the desk
+const DESK_CLEAR = { lamp: 0.66, pens: 0.42, candle: 0.48 } // how far from the wall each may come, as a share of the desk
 const CHEW = 2.6 // how long a mouthful takes, in seconds
 const FEET = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] // where the soles are tried
 const EYE = 1.52, LOW = 0.95, WALK = 1.7, RUN = 3.2, CREEP = 0.95, LEAP = 2.7, G9 = 9.8 // metres and seconds
@@ -105,7 +106,7 @@ const ORDER = ['garden', 'hall', 'living', 'kitchen', 'bath'].filter((id, i) => 
 /** Strings of lights: what each colour is called, and the colour of the bulbs, one after the other. */
 const TONES = [['warm gold', [1, 0.6, 0.27]], ['soft pink', [1, 0.42, 0.5]], ['sea blue', [0.3, 0.62, 1]], ['leaf green', [0.42, 0.95, 0.4]], ['many colours', [1, 0.6, 0.27], [1, 0.3, 0.34], [0.32, 0.62, 1], [0.45, 0.95, 0.42]]]
 const WICK = V(0.34, 1.16, 2.33), EMBER = new THREE.Color(1, 0.62, 0.3) // the candle by the basin: a little out from the wall, or it burns a white spot on the tiles
-const KEEP = [...LAMPS, 'curtains', 'curtains-desk', 'pen-gate', 'blind', 'fire', 'tv', 'wardrobe', 'robe-drawer', 'robe-under', 'robe-socks', 'bedside', 'nook-1', 'nook-2', 'nook-3', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door', 'dryer-door']
+const KEEP = [...LAMPS, 'curtains', 'curtains-desk', 'pen-gate', 'blind', 'fire', 'tv', 'wardrobe', 'robe-drawer', 'robe-under', 'robe-socks', 'bedside', 'nook-1', 'nook-2', 'nook-3', 'desk-left', 'desk-right', 'cupboard', 'cupboard-low', 'pantry', 'cleaning', 'cabinet', 'lid', 'shower-door', 'bath-plug', 'basin-plug', 'hall-drawer', 'covers', 'washer-door', 'dryer-door']
 
 /** No graphics chip at all, or one the browser has been told not to use: the processor draws everything. */
 const chipless = (r) => {
@@ -420,7 +421,7 @@ export class World {
     this.setPiece('bedFrame', this.want.style?.bedFrame ?? 'spindle')
     const put = (...a) => this.#put(o, ...a)
     for (const [i, p] of [[3.14, 0.961, 0.07], [7.17, 0.921, 3.85]].entries()) { const g = P.succulent(M); g.position.set(...p); g.scale.setScalar(1.15); g.userData.loose = { id: `sill-plant-${i + 1}`, name: 'little plant' }; o.root.add(g) }
-    put('alarm', digital(M), [0.34, 0.614, 1.72], Math.PI / 2, 'bed'); this.clocks.push(this.alarm); const cv = S.covers(M); this.#parts(o, { covers: cv, ...LV.sideboardParts(M), ...LV.nookParts(M), ...LV.penGate(M) }); this.#gate(); for (const p of S.pillows(M)) { p.position.y += LOFT.top; o.root.add(p) }
+    put('alarm', digital(M), [0.34, 0.614, 1.72], Math.PI / 2, 'bed'); this.clocks.push(this.alarm); const cv = S.covers(M); this.#parts(o, { covers: cv, ...LV.sideboardParts(M), ...LV.deskParts(M), ...LV.nookParts(M), ...LV.penGate(M) }); this.#gate(); for (const p of S.pillows(M)) { p.position.y += LOFT.top; o.root.add(p) }
     cv.g.position.y += LOFT.top
     // whatever lies on the blanket goes with it
     let ride = null, k0 = cv.k
@@ -431,11 +432,11 @@ export class World {
       if (k === 0 || k === 1) { if (k !== k0) { for (const { i } of ride) this.hands.moved(i); this.hands.forget('living') } k0 = k; ride = null }
     }; cv.g.userData.ride(cv.k)
     put('pins', P.pinned(M), [0, 0, 0], 0, 'desk')
+    this.unGoals?.(); const board = () => { this.pins.userData.show(goals.list()); this.wake() }; this.unGoals = goals.subscribe(board); board()
     this.deskThings = new THREE.Group(); o.zone.desk.add(this.deskThings)
-    for (const [id, fn] of Object.entries({ lamp: P.deskLamp, pens: P.pens, candle: P.focusCandle, pencil: P.pencil, tape: P.tapeRoll })) this.#thing(id, fn(M))
-    this.#thing('succulent', await prop('succulent', { s: 0.52 }))
+    for (const [id, fn] of Object.entries({ lamp: P.deskLamp, pens: P.pens, candle: P.focusCandle })) this.#thing(id, fn(M))
     this.deskLamp = this.things.lamp; this.#sw(this.deskLamp, 'lamp-light')
-    this.#thing('mug', this.#plainMug())
+    this.#thing('mug', this.#plainMug()); this.things.mug.visible = false // only there when a drink was put on the desk
     const ch = new THREE.Group(); ch.add(kit(M, S.deskChair)); this.#parts(o, { ...bedroomParts(M), deskchair: part(ch, (k) => ch.position.set(7.28, 0, 4.64 - k * 0.32), { sec: 0.7, on: 'chair', off: 'chair' }), 'lamp-light': part(new THREE.Group(), () => {}, { sec: 0.1, on: 'switch', off: 'switch', live: false }) })
   }
   _kitchen() { return [...KT.jobs, [CZ.kitchen]] }
@@ -1072,7 +1073,7 @@ export class World {
     if (name === 'doll') return this.doll.pose()
     const s = SHOTS[name], a = this.cam.aspect, text = s.panel
     if (s.eye) { const tall = this.portrait; return { pos: point(s.room, s.eye).toArray(), tgt: point(s.room, s.look).toArray(), fov: s.fov + (tall ? 18 : 0), sx: tall ? 0 : 0.17 * this.side, sy: tall ? 0.24 : 0, near: 0.05 } }
-    const rw = text && !this.portrait ? 0.56 : 1, rh = text && this.portrait ? 0.46 : 1
+    const rw = text && !this.portrait ? s.rw ?? 0.56 : 1, rh = text && this.portrait ? 0.46 : 1
     let fov = s.fov ?? 26, v = Math.tan((fov * Math.PI) / 360), d = Math.max(s.r / (v * rh), s.r / (v * a * rw)) * 1.12
     const c = this.#spot(s, s.c), dir = (s.zone ? LV.zdir(s.zone, s.dir) : V(...s.dir)).normalize(), [x0, z0, x1, z1] = ROOMS[s.room].size
     // stay inside the walls: if there's no room to step back, use a wider lens
@@ -1082,7 +1083,7 @@ export class World {
     if (dir.y > 1e-3 && s.up) max = Math.min(max, (s.low ?? 1.75) / dir.y)
     if (s.reach) max = Math.min(max, s.reach) // no further back than this: something stands behind
     if (d > max) { v *= d / max; fov = (Math.atan(v) * 360) / Math.PI; d = max }
-    return { pos: point(s.room, c.clone().addScaledVector(dir, d).toArray()).toArray(), tgt: point(s.room, c.toArray()).toArray(), fov, sx: (1 - rw) / 2, sy: (1 - rh) / 2, near: 0.05 }
+    return { pos: point(s.room, c.clone().addScaledVector(dir, d).toArray()).toArray(), tgt: point(s.room, c.toArray()).toArray(), fov, sx: ((1 - rw) / 2) * (s.left ? -1 : 1), sy: (1 - rh) / 2, near: 0.05 }
   }
   get eyeAt() { return this.eye + this.up + (this.rise ?? 0) + (this.foot ?? 0) }
   /** Standing in the pond, with the water round you. */
@@ -2145,7 +2146,7 @@ export class World {
   setPaused(v) { this.paused = v }
   /** Paused: the picture is still drawn, and the weather and hour can still change behind the menu, but nothing moves and nobody makes a sound. */
   setFrozen(v) { if (Boolean(this.frozen) === v) return; this.frozen = v; if (v) this.hooks.air?.({}); this.wake() }
-  dispose() { this.gone = true; this.off(); for (const k of INPUT) removeEventListener(k, this.onTouch, { capture: true }); cancelAnimationFrame(this.raf); Object.values(this.timers).forEach(clearTimeout); this.outline?.dispose(); this.composer?.dispose(); this.r.dispose() }
+  dispose() { this.gone = true; this.off(); this.unGoals?.(); for (const k of INPUT) removeEventListener(k, this.onTouch, { capture: true }); cancelAnimationFrame(this.raf); Object.values(this.timers).forEach(clearTimeout); this.outline?.dispose(); this.composer?.dispose(); this.r.dispose() }
 
   /* -------------------------------------------------------------- pinning buttons to things */
   /** What can be done in this room right now. */
@@ -2422,8 +2423,8 @@ export class World {
     this.diaries.forEach((b) => { this.deskThings.remove(b); b.userData.dispose() })
     this.diaries = list.slice(0, 4).map((d, i) => {
       const b = P.diaryBook(this.rooms.living.M, d)
-      b.position.set(...this.deskPoint({ x: 0.385 + i * 0.1, y: 0.3 }))
-      b.rotation.y = [0.03, -0.04, 0.02, -0.03][i]
+      b.position.set(...this.deskPoint({ x: 0.075, y: 0.3 })); b.position.y += i * 0.0195 // one on another, out of the way in the corner
+      b.rotation.y = [0.05, -0.09, 0.02, -0.06][i]
       b.userData.id = d.id
       this.deskThings.add(b)
       return b
@@ -2444,6 +2445,7 @@ export class World {
       if (this.servedKind !== (desk?.kind ?? null)) {
         this.#thing('mug', desk ? P.vessel(this.rooms.living.M, desk.kind) : this.#plainMug())
         this.servedKind = desk?.kind ?? null
+        this.things.mug.visible = Boolean(desk)
         this.refresh('living')
       }
       if (desk) this.things.mug.userData.set(0.15 + 0.7 * (desk.left ?? 1), 3)

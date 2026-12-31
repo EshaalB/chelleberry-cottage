@@ -3,6 +3,7 @@ import { useWorld } from '../app/WorldProvider'
 import { Sheet } from './Sheet'
 import { Dots } from './Dots'
 import { Snap, Tiles } from './Tiles'
+import { Check } from 'lucide-react'
 import { Switch } from './Settings'
 import { useOptions } from '../hooks/useOptions'
 import { options } from '../services/options'
@@ -26,7 +27,7 @@ export function PetPick({ now = null, onPick, onGone }) {
   return <div className="pets">{Object.entries(SHORT).map(([k, n]) => { const L = K(k).looks[k], name = K(k).names[k]?.trim() || n; return (
     <div key={k} className="pet">
       <button type="button" className="tile" aria-current={k === now ? 'true' : undefined} aria-label={`Dress ${name}`} onClick={() => { if (!here(k)) set(k, true); onPick(k) }}><Snap id={`${k}|false|${JSON.stringify(L)}`} make={ofPet(k, L)} /><span>{name}</span></button>
-      <button type="button" className="tick" role="checkbox" aria-checked={here(k)} aria-label={`${name} lives here`} title="Lives here" onClick={() => { audio.ensure(); audio.play(here(k) ? 'ui-off' : 'ui-pet'); set(k, !here(k)) }} />
+      <button type="button" className="tick" role="checkbox" aria-checked={here(k)} aria-label={`${name} lives here`} title="Lives here" onClick={() => { audio.ensure(); audio.play(here(k) ? 'ui-off' : 'ui-pet'); set(k, !here(k)) }}>{here(k) && <Check size={18} strokeWidth={3.5} aria-hidden="true" />}</button>
     </div>) })}</div>
 }
 /** What one of them looks like and has on. It sits where you can see it, and changes as you choose. */

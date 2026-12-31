@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Closeup } from './Shell'
+import Settings, { Card } from './Settings'
+import { Plus } from 'lucide-react'
 import { useWorld, Spot } from '../app/WorldProvider'
 import { useApp } from '../app/AppProvider'
 import { useStoredState } from '../hooks/usePersistentState'
@@ -12,9 +14,9 @@ import { DRINK } from './Kitchen'
 import Notebook from './Notebook'
 import Focus from './Focus'
 
-const NAMES = { lamp: 'Lamp', mug: 'Mug', succulent: 'Succulent', pens: 'Pens', candle: 'Focus candle', pencil: 'Pencil', tape: 'Tape' }
+const NAMES = { lamp: 'Lamp', mug: 'Mug', pens: 'Pencil case', candle: 'Focus candle' }
 // big things first, so small ones in front of them can still be picked up
-const ORDER = ['lamp', 'succulent', 'pens', 'tape', 'candle', 'mug', 'pencil']
+const ORDER = ['lamp', 'pens', 'candle', 'mug']
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
 export default function Desk({ onClose, diaries, refresh, served, setServed }) {
@@ -25,6 +27,7 @@ export default function Desk({ onClose, diaries, refresh, served, setServed }) {
   const [form, setForm] = useState(null)
   const [focus, setFocus] = useState(false)
   const [sel, setSel] = useState(null)
+  const [tab, setTab] = useState('diaries')
 
   useEffect(() => { world?.setDesk(layout) }, [world, layout])
   // the diary being made is a real book on the desk while you choose its cloth
@@ -75,33 +78,24 @@ export default function Desk({ onClose, diaries, refresh, served, setServed }) {
 
   if (focus) return <Focus onClose={() => setFocus(false)} />
   const things = !open && !form && world
+  const read = (d) => { audio.play('paper'); setOpen(d) }
+  const tabs = form ? [{ id: 'form', name: 'Cover', node: <DiaryForm value={form} set={setForm} onSave={save} onDelete={form.id ? remove : null} /> }] : [
+    { id: 'diaries', name: 'Diaries', node: <Card><div className="tiles">
+      {diaries.map((d) => <button key={d.id} type="button" className="tile" onClick={() => read(d)}><Cover d={d} /><span>{d.title}</span></button>)}
+      <button type="button" className="tile" onClick={() => setForm({ title: '', color: 'sage', icon: 'leaf', ribbon: 'rose', paper: 'lined' })}><span className="snap cover is-new"><Plus size={34} strokeWidth={1.5} aria-hidden="true" /></span><span>New diary</span></button>
+    </div></Card> },
+    { id: 'focus', name: 'Focus', node: <Card>
+      <p className="note">Light the candle and sit with one thing for a while.</p>
+      <div className="row"><button type="button" className="btn primary" onClick={() => setFocus(true)}>Light the candle</button>
+        {served && DRINK[served.kind] && <button type="button" className="btn" onClick={sip}>{DRINK[served.kind].verb}</button>}</div>
+    </Card> },
+  ]
   return (
-    <Closeup shot="desk" dim={0.75} label="Desk" onClose={onClose} onEscape={form ? () => setForm(null) : open ? () => setOpen(null) : undefined} back={form ? 'Cancel' : 'Back'} side={
-      form ? <DiaryForm value={form} set={setForm} onSave={save} onDelete={form.id ? remove : null} /> : (
-        <>
-          <h2>Diaries</h2>
-          <ul className="list">
-            {diaries.map((d) => <li key={d.id}><button type="button" onClick={() => {
-              audio.play('paper')
-              setOpen(d)
-            }}><i className="cloth" style={{ background: COVERS[d.color] ?? COVERS.sage }} aria-hidden="true" />{d.title}</button></li>)}
-            <li><button type="button" className="is-new" onClick={() => setForm({ title: '', color: 'sage', icon: 'moon', ribbon: 'rose', paper: 'lined' })}>New diary</button></li>
-          </ul>
-          <div className="row">
-            <button type="button" className="btn" onClick={() => setFocus(true)}>Light the focus candle</button>
-            {served && DRINK[served.kind] && <button type="button" className="btn" onClick={sip}>{DRINK[served.kind].verb}</button>}
-          </div>
-          <p className="note">{sel ? <>{NAMES[sel]}: drag to move. <button type="button" className="link" onClick={() => spin(sel, 15)}>Turn it</button></> : 'Anything on the desk can be dragged.'}</p>
-        </>
-      )
-    }>
+    <Closeup shot={open ? 'page' : 'desk'} dim={open ? 1 : 0.85} label="Desk" back={null} onClose={onClose} onEscape={form ? () => setForm(null) : open ? () => setOpen(null) : undefined}>
       <div className="spots">
-        {things && diaries.slice(0, 4).map((d) => {
-          const b = world.diaries.find((x) => x.userData.id === d.id)
-          return b && <Spot key={d.id} id={`diary-${d.id}`} target={b} label={d.title} onClick={() => { audio.play('paper'); setOpen(d) }} tabIndex={-1} />
-        })}
         {things && ORDER.map((id) => <Spot key={`${id}-${id === 'mug' ? served?.kind ?? '' : ''}`} id={`thing-${id}`} target={world.things[id]} label={NAMES[id]} showLabel={false} className={`movable ${sel === id ? 'is-selected' : ''}`} {...hands(id)} />)}
       </div>
+      {!open && <Settings key={form ? 'form' : 'desk'} title={form ? (form.id ? 'Cover' : 'New diary') : 'Desk'} tabs={tabs} first={tab} onBack={form ? () => setForm(null) : null} onClose={onClose} onTab={setTab} />}
       {open && <Notebook diary={diaries.find((d) => d.id === open.id) ?? open} onClose={() => setOpen(null)} onCover={() => {
         setForm(diaries.find((d) => d.id === open.id) ?? open)
         setOpen(null)
@@ -110,6 +104,12 @@ export default function Desk({ onClose, diaries, refresh, served, setServed }) {
   )
 }
 
+/** The diary's own front, drawn small: its cloth, its stamp and its ribbon. */
+const Cover = ({ d }) => <span className="snap cover" style={{ background: COVERS[d.color] ?? COVERS.sage, color: d.color === 'cream' ? '#4b3222' : '#e6c98a' }} aria-hidden="true">
+  <svg viewBox="0 0 60 60" width="44" height="44"><path d={EMBLEM[d.icon] ?? EMBLEM.moon} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <i style={{ background: RIBBON[d.ribbon] ?? RIBBON.rose }} />
+</span>
+
 const IDEAS = ['Daily Thoughts', 'Midnight Vent', 'Dreams & Goals', 'Letters to Myself']
 function DiaryForm({ value: d, set, onSave, onDelete }) {
   const [sure, setSure] = useState(false)
@@ -117,7 +117,6 @@ function DiaryForm({ value: d, set, onSave, onDelete }) {
   const ok = d.title.trim()
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ ...d, title: ok.slice(0, 60) }) }}>
-      <h2>{d.id ? 'Cover' : 'New diary'}</h2>
       <label className="field"><span>Title</span><input value={d.title} maxLength={60} autoFocus onChange={(e) => on({ title: e.target.value })} list="ideas" /></label>
       {!d.id && <div className="picks">{IDEAS.map((t) => <button key={t} type="button" className="btn" onClick={() => on({ title: t })}>{t}</button>)}</div>}
       <fieldset><legend>Cloth</legend><div className="swatches">{Object.entries(COVERS).map(([n, c]) => <button key={n} type="button" style={{ background: c }} aria-label={n} aria-pressed={d.color === n} onClick={() => on({ color: n })} />)}</div></fieldset>

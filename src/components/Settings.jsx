@@ -5,7 +5,6 @@ import { useApp } from '../app/AppProvider'
 import { useWorld } from '../app/WorldProvider'
 import { useAudio } from '../hooks/useAudio'
 import { useOptions } from '../hooks/useOptions'
-import { useGoals } from '../hooks/useGoals'
 import { audio } from '../services/audio'
 import { exportEverything, readBackupFile, restoreBackup, BackupError } from '../services/backup'
 import { storageEstimate } from '../services/db'
@@ -53,11 +52,11 @@ const OWN = [
 /** One cream card on the left, with the house in view beside it: a name, a row of tabs, and the page you are on.
  *  tabs: pages of its own, [{ id, name, node, rows }]. Left out, it is the options; more: tabs put before those; walk: what comes first under Gameplay.
  *  onBack: one step back, to the pause menu. Without it there is only the way out. */
-export default function Settings({ title = 'Settings', tabs = null, more = [], walk = null, first = null, only = null, onBack = null, onClose }) {
+export default function Settings({ title = 'Settings', tabs = null, more = [], walk = null, first = null, only = null, onTab = null, onBack = null, onClose }) {
   const LIST = tabs ?? (only ? [{ id: only, name: title }] : [...more, ...OWN]), [q, setQ] = useState(''), [tab, setTab] = useState(LIST.some((t) => t.id === first) ? first : LIST[0].id), [mode, setMode] = useState('walk'), [kind, setKind] = useState(null), [sure, setSure] = useState(false), [n, setN] = useState(0), ref = useRef(null), page = useRef(null), from = useRef(null)
   const { world } = useWorld(), i = LIST.findIndex((t) => t.id === tab), here = LIST[i], extra = here.node && here
   const rows = () => (extra && !extra.rows && !q ? [...page.current.querySelectorAll('button:not(:disabled), input:not(:disabled)')] : [...page.current.querySelectorAll('.opt, summary')].filter((r) => r.offsetParent))
-  const go = (id) => { audio.play('ui-press'); setTab(id); setSure(false); setQ('') }, turn = (d) => LIST.length > 1 && go(LIST[(i + d + LIST.length) % LIST.length].id)
+  const go = (id) => { audio.play('ui-press'); onTab?.(id); setTab(id); setSure(false); setQ('') }, turn = (d) => LIST.length > 1 && go(LIST[(i + d + LIST.length) % LIST.length].id)
   const back = () => (q ? setQ('') : (onBack ?? onClose)())
   const shut = () => { audio.play('ui-close'); onClose() }
   // the house shows what the line you are on changes; lines that change everything leave you where you were
@@ -68,8 +67,8 @@ export default function Settings({ title = 'Settings', tabs = null, more = [], w
   // this page as it came, or all of them
   const restore = (all) => {
     audio.play('ui-tear'); const t = all ? null : tab
-    if (!t || t === 'graphics') { options.preset('auto'); options.restore(['adapt', 'cap', 'look', 'bright', 'grain']) }
-    if (!t || t === 'play') { options.restore(['fps', 'fov', 'bob', 'hud', 'hints', 'dot', 'body']); setCalm(false); goals.show(true) }
+    if (!t || t === 'graphics') { options.preset('auto'); options.restore(['adapt', 'cap', 'look', 'bright', 'grain', 'fps']) }
+    if (!t || t === 'play') { options.restore(['fov', 'bob', 'hud', 'hints', 'dot', 'body']); setCalm(false); goals.show(true) }
     if (!t) { options.restore(['wind', 'body', 'skin', 'knit']); setWhen('now'); setSky('clear') }
     if (!t || t === 'controls') { keys.reset(); options.restore(['pad', 'padlook', 'rumble', 'tap', 'strength', 'lefty']); for (const k of ['mouse-look', 'look-speed', 'look-invert']) settings.remove(k); if (world) { world.sensitivity = 1; world.invert = false } }
     if (!t || t === 'sound') audio.reset()
@@ -115,57 +114,34 @@ export default function Settings({ title = 'Settings', tabs = null, more = [], w
 
 const DETAIL = [[0, 'Low'], [1, 'Medium'], [2, 'High']]
 function Graphics() {
-  const { world } = useWorld(), q = useContext(Find), s = useOptions(), o = options.all(world?.auto), plain = o.simple
-  const set = (v) => options.set(v), levels = [['auto', 'Automatic'], ...Object.entries(PRESETS).map(([id, p]) => [id, p.name])]
+  const { world } = useWorld(), s = useOptions(), o = options.all(world?.auto)
+  const set = (v) => options.set(v), levels = [['auto', 'Auto'], ...Object.entries(PRESETS).map(([id, p]) => [id, p.name])]
   return (
-    <>
-      <Card title="Picture">
-        <Pick label="Colours" value={s.look} list={Object.entries(LOOKS).map(([id, [n]]) => [id, n])} onChange={(look) => set({ look })} />
-        <Slide label="Brightness" min={0.6} max={1.6} value={s.bright} onChange={(bright) => set({ bright })} />
-        <Slide label="Film grain" max={3} step={0.1} value={s.grain} onChange={(grain) => set({ grain })} />
-      </Card>
-      <Card title="Quality and speed">
-        <Pick label="Graphics quality" note={PRESETS[s.preset]?.note ?? `Finds what runs smoothly here${world ? `. Now ${DETAIL[world.tier][1].toLowerCase()}` : ''}`} value={s.preset} list={levels} onChange={(id) => options.preset(id)} />
-        {world && (Boolean(o.simple) !== world.simple || (o.detail !== world.tier && s.preset !== 'auto')) && <p className="again">Models, light and textures change the next time the house is built.<button type="button" className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={16} strokeWidth={2} />Rebuild now</button></p>}
-        <Pick label="Frame rate limit" note="Lower keeps the device cooler" value={s.cap || 60} list={[[30, '30'], [60, '60'], [999, 'No limit']]} onChange={(cap) => set({ cap })} />
-        <Switch label="Lower quality when it’s slow" note="By itself, until it runs smoothly" value={s.adapt} onChange={(adapt) => set({ adapt })} />
-        <details className="fold" open={q ? true : undefined}><summary>Advanced graphics</summary>
-          <Pick label="Detail" note="Models, textures and lamps" value={o.detail} list={DETAIL} onChange={(detail) => set({ detail })} />
-          <Slide label="Sharpness" note="The biggest difference to speed" min={0.5} max={1.5} step={0.05} value={o.sharp} onChange={(sharp) => set({ sharp })} />
-          <Slide label="Grass" see="see-garden" max={1.5} step={0.1} value={o.grass} onChange={(grass) => set({ grass })} />
-          <Switch label="Shadows" see="see-walls" note={plain ? 'Not without a graphics card' : null} off={plain} value={o.shadows && !plain} onChange={(shadows) => set({ shadows })} />
-          <Switch label="Corner shadows" see="see-wood" note={o.detail < 2 ? 'Needs high detail' : null} off={o.detail < 2} value={o.ao && o.detail > 1} onChange={(ao) => set({ ao })} />
-          <Switch label="Glow round lights" see="see-fire" note={plain ? 'Not without a graphics card' : null} off={plain} value={o.glow && !plain} onChange={(glow) => set({ glow })} />
-          <Switch label="Smooth edges" value={o.edges} onChange={(edges) => set({ edges })} />
-          <Switch label="Garden through the windows" see="see-window" note="Off: plain sky until you go out" value={o.outside} onChange={(outside) => set({ outside })} />
-        </details>
-      </Card>
-    </>
+    <Card>
+      <Pick label="Quality" note={PRESETS[s.preset]?.note ?? `Keeps itself smooth here${world ? `. Now ${DETAIL[world.tier][1].toLowerCase()}` : ''}`} value={s.preset} list={levels} onChange={(id) => options.preset(id)} />
+      {world && (Boolean(o.simple) !== world.simple || (o.detail !== world.tier && s.preset !== 'auto')) && <p className="again">The rest changes when the house is rebuilt.<button type="button" className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={16} strokeWidth={2} />Rebuild now</button></p>}
+      <Pick label="Frame rate limit" note="Lower keeps the device cooler" value={s.cap || 60} list={[[30, '30'], [60, '60'], [999, 'No limit']]} onChange={(cap) => set({ cap })} />
+      <Switch label="Show frame rate" value={s.fps} onChange={(fps) => set({ fps })} />
+      <Slide label="Brightness" min={0.6} max={1.6} value={s.bright} onChange={(bright) => set({ bright })} />
+      <Pick label="Colours" value={s.look} list={Object.entries(LOOKS).map(([id, [n]]) => [id, n])} onChange={(look) => set({ look })} />
+    </Card>
   )
 }
 /** What you see and how it moves. */
 function Play() {
-  const { world } = useWorld(), { calm, setCalm } = useApp(), s = useOptions(), g = useGoals(), set = (v) => options.set(v), [full, setFull] = useState(Boolean(document.fullscreenElement)), [shown, setShown] = useState(() => settings.get('currency', 'auto'))
+  const { calm, setCalm } = useApp(), s = useOptions(), set = (v) => options.set(v), [full, setFull] = useState(Boolean(document.fullscreenElement)), [shown, setShown] = useState(() => settings.get('currency', 'auto'))
   useEffect(() => { const f = () => setFull(Boolean(document.fullscreenElement)); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f) }, [])
   return (
-    <>
-      <Card title="View and motion">
-        {document.fullscreenEnabled && <Switch label="Full screen" value={full} onChange={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})} />}
-        <Slide label="Field of view" note="How much you see at once" min={50} max={90} step={1} k={1} unit="°" value={s.fov} onChange={(fov) => set({ fov })} />
-        <Slide label="Head bob" note="The sway as you walk" max={1.5} step={0.1} value={calm ? 0 : s.bob} off={calm} onChange={(bob) => set({ bob })} />
-        <Switch label="Reduce motion" note="No sway, short fades" value={calm} onChange={setCalm} />
-      </Card>
-      <Card title="Shown while you play">
-        <Switch label="Goals list" value={g.show} onChange={(v) => goals.show(v)} />
-        <Pick label="Money shown as" note={`Play money for the furniture shop. Now ${CURRENCIES.find(([id]) => id === currency())[1]}`} value={shown} list={CURRENCIES} onChange={(v) => { settings.set('currency', v); setShown(v) }} />
-        <Pick label="Menu button and goals" note="While you walk" value={s.hud} list={[['fade', 'Fade away'], ['stay', 'Stay'], ['off', 'Hidden']]} onChange={(hud) => set({ hud })} />
-        <Switch label="Button hints" note="Names of things, and which key uses them" value={s.hints} onChange={(hints) => set({ hints })} />
-        <Switch label="Your hands and legs" value={s.body} onChange={(body) => set({ body })} />
-        <Switch label="Centre dot" value={s.dot} onChange={(dot) => set({ dot })} />
-        <Switch label="Frame rate counter" value={s.fps} onChange={(fps) => set({ fps })} />
-        {!world?.coarse && <p className="note">Lost? Press {keys.name('way')} and the wind carries leaves towards your first goal.</p>}
-      </Card>
-    </>
+    <Card>
+      {document.fullscreenEnabled && <Switch label="Full screen" value={full} onChange={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})} />}
+      <Slide label="Field of view" note="How much you see at once" min={50} max={90} step={1} k={1} unit="°" value={s.fov} onChange={(fov) => set({ fov })} />
+      <Switch label="Reduce motion" note="No sway, short fades" value={calm} onChange={setCalm} />
+      <Pick label="Menu and goals" note="While you walk" value={s.hud} list={[['fade', 'Fade'], ['stay', 'Stay'], ['off', 'Hide']]} onChange={(hud) => set({ hud })} />
+      <Switch label="Button hints" value={s.hints} onChange={(hints) => set({ hints })} />
+      <Switch label="Centre dot" value={s.dot} onChange={(dot) => set({ dot })} />
+      <Switch label="Your hands and legs" value={s.body} onChange={(body) => set({ body })} />
+      <Pick label="Money shown as" value={shown} list={CURRENCIES} onChange={(v) => { settings.set('currency', v); setShown(v) }} />
+    </Card>
   )
 }
 /** Every action and its button. Choose one, then press the button you want on the controller. */
@@ -210,13 +186,15 @@ function Controls({ mode, setMode, device, setDevice }) {
     </>
   )
 }
+/* one slider for each kind of thing you hear, not one for each thing */
+const LEVELS = [[['master'], 'Main volume'], [['ui'], 'Menus'], [['sfx', 'steps', 'clock'], 'Around the house'], [['pets'], 'Pets'], [['rain', 'wind', 'fire'], 'Weather and fire']]
 function Sound() {
   const s = useAudio()
   return (
     <>
-      <Card also="volume audio loud quiet mute">
+      <Card also="volume audio loud quiet mute rain wind fire clock footsteps objects">
       <Switch label="All sound" value={!s.muted} onChange={() => audio.toggleMute()} />
-      {[['master', 'Main volume'], ['ui', 'Menus'], ['sfx', 'Objects'], ['pets', 'Pets'], ['steps', 'Footsteps'], ['rain', 'Rain'], ['wind', 'Wind'], ['fire', 'Fire'], ['clock', 'Clock']].map(([id, n]) => <Slide key={id} label={n} value={s[id]} off={s.muted} onChange={(v) => audio.setLevel(id, v)} />)}
+      {LEVELS.map(([ids, n]) => <Slide key={n} label={n} value={s[ids[0]]} off={s.muted} onChange={(v) => ids.forEach((id) => audio.setLevel(id, v))} />)}
       </Card>
       <Card title="Background sounds, in every room">
       {[['rain', 'Rain'], ['birds', 'Birds'], ['crickets', 'Crickets'], ['brown', 'Soft noise']].map(([id, n]) => <div key={id}><Switch label={n} value={s.playing[id]} onChange={(on) => audio.toggleAmbient(id, on)} />{id !== 'rain' && s.playing[id] && <Slide label={`${n} volume`} value={s[id]} onChange={(v) => audio.setLevel(id, v)} />}</div>)}

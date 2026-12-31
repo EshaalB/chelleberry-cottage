@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import { audio } from '../services/audio'
 import { useWorld } from '../app/WorldProvider'
 import { photo, taken } from '../three/booth'
@@ -12,5 +13,5 @@ export function Snap({ id, make }) {
 /** Choices you can see before you choose. list: [value, name, picture's id, how to make it] */
 export const Tiles = ({ label, value, list, onChange }) => (
   <fieldset><legend>{label}</legend><div className="tiles" role="radiogroup" aria-label={label}>{list.map(([v, n, id, make]) => (
-    <button key={v} type="button" className="tile" role="radio" aria-checked={v === value} onClick={() => { audio.ensure(); audio.play('ui-tile'); onChange(v) }}>{make ? <Snap id={id} make={make} /> : <img className="snap is-shot" src={id} alt="" draggable="false" />}<span>{n}</span>{v === value && <i aria-hidden="true" />}</button>))}</div></fieldset>
+    <button key={v} type="button" className="tile" role="radio" aria-checked={v === value} onClick={() => { audio.ensure(); audio.play('ui-tile'); onChange(v) }}>{make ? <Snap id={id} make={make} /> : <img className="snap is-shot" src={id} alt="" draggable="false" />}<span>{n}</span>{v === value && <i aria-hidden="true"><Check size={14} strokeWidth={3.5} /></i>}</button>))}</div></fieldset>
 )

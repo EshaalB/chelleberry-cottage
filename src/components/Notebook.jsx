@@ -26,9 +26,8 @@ export default function Notebook({ diary, onClose, onCover }) {
   const [dirty, setDirty] = useState(false)
   const [state, setState] = useState('')
   const [q, setQ] = useState('')
-  const [mood, setMood] = useState('')
   const [turn, setTurn] = useState(0)
-  const [list, setList] = useState(false) // phones show one page at a time
+  const [list, setList] = useState(false) // the pages, in place of the one you are on
   const [sure, setSure] = useState(false)
   const timer = useRef(0)
   const now = useRef(draft)
@@ -36,7 +35,7 @@ export default function Notebook({ diary, onClose, onCover }) {
   const body = useRef(null)
 
   // the room can rest while the book covers it
-  useEffect(() => { world?.setPaused(true); return () => world?.setPaused(false) }, [world])
+  useEffect(() => { const t = setTimeout(() => world?.setPaused(true), 1400); return () => { clearTimeout(t); world?.setPaused(false) } }, [world]) // once you have leant in over the desk
 
   useEffect(() => {
     let on = true
@@ -44,6 +43,7 @@ export default function Notebook({ diary, onClose, onCover }) {
       if (!on) return
       setEntries(l)
       if (l.length) setDraft(l[0])
+      requestAnimationFrame(() => body.current?.focus({ preventScroll: true })) // ready to write
       setLoading(false)
     }).catch((e) => { reportError(e, 'This diary couldn’t be opened'); setLoading(false) })
     return () => { on = false }
@@ -92,45 +92,34 @@ export default function Notebook({ diary, onClose, onCover }) {
   }
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase()
-    return entries.filter((e) => (!mood || e.mood === mood) && (!s || `${e.title} ${e.body}`.toLowerCase().includes(s)))
-  }, [entries, q, mood])
-  const i = entries.findIndex((e) => e.id === draft.id)
+    return entries.filter((e) => (!s || `${e.title} ${e.body}`.toLowerCase().includes(s)))
+  }, [entries, q])
 
+  const close = async () => { await flush(); onClose() }
   return createPortal(
-    <div className="book-scene" role="dialog" aria-modal="true" aria-label={diary.title}>
-      <div className={`book ${list ? 'show-list' : ''}`} style={{ '--cloth': COVERS[diary.color] ?? COVERS.sage }}>
-        <div className="leaf leaf-left">
-          <h2>{diary.title}</h2>
-          <div className="find">
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search this diary" />
-            <select value={mood} onChange={(e) => setMood(e.target.value)} aria-label="Filter by mood"><option value="">Any mood</option>{MOODS.map((m) => <option key={m} value={m}>{m[0].toUpperCase() + m.slice(1)}</option>)}</select>
-          </div>
+    <div className="desk-page" role="dialog" aria-modal="true" aria-label={diary.title} onKeyDown={(e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); list ? setList(false) : close() }}>
+      <div className={`sheet-of is-${diary.paper || 'lined'}`} style={{ '--cloth': COVERS[diary.color] ?? COVERS.sage }}>
+        <i className="ribbon" style={{ background: RIBBON[diary.ribbon] ?? RIBBON.rose }} aria-hidden="true" />
+        <header><h2>{diary.title}</h2><button type="button" className="link" aria-expanded={list} onClick={() => setList(!list)}>{list ? 'Back to page' : `All pages${entries.length ? ` (${entries.length})` : ''}`}</button></header>
+        {list ? <div className="page">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search this diary" />
           <ol className="contents">
             {!loading && !shown.length && <li className="empty">{entries.length ? 'No pages match' : 'No pages yet'}</li>}
             {shown.map((e) => <li key={e.id}><button type="button" aria-current={e.id === draft.id} onClick={() => show(e)}><time>{short.format(e.createdAt)}</time><span>{first(e)}</span></button></li>)}
           </ol>
           <div className="row"><button type="button" className="link" onClick={() => exportDiary(key, diary).catch((e) => reportError(e, 'The copy couldn’t be saved'))}>Save a copy</button><button type="button" className="link" onClick={onCover}>Change the cover</button></div>
-        </div>
-        <div className={`leaf leaf-right is-${diary.paper || 'lined'}`}>
-          <i className="ribbon" style={{ background: RIBBON[diary.ribbon] ?? RIBBON.rose }} aria-hidden="true" />
-          <div className="page" key={turn}>
-            <time dateTime={new Date(draft.createdAt).toISOString()}>{day.format(draft.createdAt)}, {hour.format(draft.createdAt)}</time>
-            <input className="title" value={draft.title} onChange={(e) => edit({ title: e.target.value })} placeholder="Title" aria-label="Title" maxLength={120} />
-            <textarea ref={body} value={draft.body} onChange={(e) => edit({ body: e.target.value })} onBlur={flush} aria-label="Page" placeholder="Start writing" />
-          </div>
-          <div className="page-foot">
-            <label className="mood"><span className="sr-only">Mood</span><select value={draft.mood ?? ''} onChange={(e) => edit({ mood: e.target.value || null })}><option value="">Mood</option>{MOODS.map((m) => <option key={m} value={m}>{m[0].toUpperCase() + m.slice(1)}</option>)}</select></label>
-            <span className="state" role="status">{state}</span>
-            {sure ? <><span>Delete this page?</span><button type="button" className="link" onClick={tear}>Delete</button><button type="button" className="link" onClick={() => setSure(false)}>Keep</button></> : <button type="button" className="link" disabled={draft.isNew && !filled(draft)} onClick={() => setSure(true)}>Delete page</button>}
-          </div>
-        </div>
-      </div>
-      <div className="book-bar">
-        <button type="button" className="btn only-phone" onClick={() => setList(!list)}>{list ? 'Back to page' : 'All pages'}</button>
-        <button type="button" className="btn" disabled={i <= 0} onClick={() => show(entries[i - 1])}>Newer</button>
-        <button type="button" className="btn" disabled={i < 0 || i >= entries.length - 1} onClick={() => show(entries[i + 1])}>Older</button>
-        <button type="button" className="btn" onClick={fresh}>New page</button>
-        <button type="button" className="btn primary" onClick={async () => { await flush(); onClose() }}>Close diary</button>
+        </div> : <div className="page" key={turn}>
+          <time dateTime={new Date(draft.createdAt).toISOString()}>{day.format(draft.createdAt)}, {hour.format(draft.createdAt)}</time>
+          <input className="title" value={draft.title} onChange={(e) => edit({ title: e.target.value })} placeholder="Title" aria-label="Title" maxLength={120} />
+          <textarea ref={body} value={draft.body} onChange={(e) => edit({ body: e.target.value })} onBlur={flush} aria-label="Page" placeholder="Start writing" />
+        </div>}
+        <footer className="page-foot">
+          {!list && <label className="mood"><span className="sr-only">Mood</span><select value={draft.mood ?? ''} onChange={(e) => edit({ mood: e.target.value || null })}><option value="">Mood</option>{MOODS.map((m) => <option key={m} value={m}>{m[0].toUpperCase() + m.slice(1)}</option>)}</select></label>}
+          <span className="state" role="status">{state}</span>
+          {!list && (sure ? <><span>Delete this page?</span><button type="button" className="link" onClick={tear}>Delete</button><button type="button" className="link" onClick={() => setSure(false)}>Keep</button></> : <button type="button" className="link" disabled={draft.isNew && !filled(draft)} onClick={() => setSure(true)}>Delete page</button>)}
+          <button type="button" className="link" onClick={fresh}>New page</button>
+          <button type="button" className="link is-done" onClick={close}>Close</button>
+        </footer>
       </div>
     </div>,
     document.body,

@@ -429,15 +429,14 @@ body:has(.strip) .toasts { bottom: 190px; } body:has(.strip.is-tall) .toasts { b
 .toasts .is-error { background: #ffe0cc; color: #7a1509; }
 
 /* ---- the diary ---- */
-.book-scene { position: fixed; inset: 0; z-index: 40; background: #232923; display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 16px; padding: 24px 24px 16px; animation: enter 220ms var(--ease); }
-.book { width: min(1160px, 100%); min-height: 0; padding: 10px; border-radius: 6px; background: var(--cloth); display: grid; grid-template-columns: 5fr 7fr; }
-.leaf { position: relative; min-width: 0; min-height: 0; padding: 32px 40px 20px; background: var(--page); color: var(--ink); display: flex; flex-direction: column; gap: 12px; color-scheme: light; }
-.leaf-left { border-radius: 2px 0 0 2px; border-right: 1px solid rgb(38 42 32 / 0.18); }
-.leaf-right { border-radius: 0 2px 2px 0; }
-.leaf h2 { font: 400 30px/1.2 var(--hand); overflow-wrap: anywhere; }
-.leaf .link { color: var(--ink-soft); text-decoration-color: rgb(38 42 32 / 0.3); }
-.leaf input, .leaf select { background: transparent !important; color: var(--ink) !important; border: 0 !important; border-bottom: 1px solid rgb(38 42 32 / 0.25) !important; border-radius: 0 !important; padding-left: 0 !important; }
-.leaf input::placeholder, .leaf textarea::placeholder { color: #8f777c; }
+/* an open diary on the desk: one sheet, the wood all round it */
+.desk-page { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; animation: enter 500ms var(--ease) 500ms backwards; }
+.sheet-of { position: relative; width: min(620px, 100%); height: min(760px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 26px 40px 16px 52px; background: var(--page); color: var(--ink); color-scheme: light; border-left: 14px solid var(--cloth); border-radius: 4px 10px 10px 4px; box-shadow: 0 2px 0 #e9e0cd, 0 4px 0 var(--cloth), 0 18px 48px rgb(20 12 6 / 0.55); transform: rotate(-0.4deg); }
+.sheet-of header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-right: 36px; }
+.sheet-of h2 { font: 400 24px/1.2 var(--hand); overflow-wrap: anywhere; }
+.sheet-of .link { color: var(--ink-soft); text-decoration-color: rgb(38 42 32 / 0.3); }
+.sheet-of input, .sheet-of select { background: transparent !important; color: var(--ink) !important; border: 0 !important; border-bottom: 1px solid rgb(38 42 32 / 0.2) !important; border-radius: 0 !important; padding-left: 0 !important; }
+.sheet-of input::placeholder, .sheet-of textarea::placeholder { color: #8f777c; }
 .find { display: flex; gap: 16px; }
 .find input { flex: 1; }
 .contents { flex: 1; overflow-y: auto; margin: 0 -8px; }
@@ -457,7 +456,6 @@ body:has(.strip) .toasts { bottom: 190px; } body:has(.strip.is-tall) .toasts { b
 .page-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 16px; }
 .page-foot .state { flex: 1; color: var(--ink-soft); }
 .page-foot select { border: 0 !important; }
-.book-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .only-phone { display: none; }
 
 /* ---- narrow or upright screens ---- */
@@ -490,14 +488,9 @@ body:has(.strip) .toasts { bottom: 190px; } body:has(.strip.is-tall) .toasts { b
   .back { left: 12px; top: 12px; }
   .strip { padding: 16px; }
   .count { font-size: 44px; min-height: 44px; }
-  .book-scene { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
-  .book { grid-template-columns: 1fr; padding: 6px; }
-  .leaf { padding: 20px 20px 8px; border-radius: 2px; }
-  .leaf-left, .book.show-list .leaf-right { display: none; }
-  .book.show-list .leaf-left { display: flex; border: 0; }
+  .desk-page { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); } .sheet-of { height: 100%; padding: 18px 18px 10px 22px; border-left-width: 8px; transform: none; }
   .ribbon { right: 20px; top: -6px; height: 60px; }
   .only-phone { display: inline-flex; }
-  .book-bar .btn { padding: 0 10px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 .calm-motion *, .calm-motion *::before, .calm-motion *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }

@@ -209,7 +209,6 @@ export function windowSet(K) {
   K.add(box(w + 0.24, 0.034, 0.34, { r: 0.01 }), 'wood', OAK, { p: [cx, y0 - 0.017, 0.0] })
   K.add(box(0.012, 0.09, 0.02, { r: 0.004 }), 'brass', '#8f7448', { p: [cx, ty - 0.02, z + 0.04] })
 
-  mug(K, [x0 + 0.26, y0, 0.02], '#b99c8c', -0.7, '#3a2417')
 }
 /** The window seat, drawn under the garden window and stood against the far wall (living.js): panelled in front, an arm at each end to lean on. */
 export function windowSeat(K) {
@@ -265,9 +264,12 @@ const SHELF_AT = 6.5 + SWAP // over the sideboard
 export const DESK = { x0: 5.0, x1: 6.56, z0: 0.05, z1: 0.75, y: 0.75 }
 export function desk(K) {
   const { x0, x1, z0, z1, y } = DESK, cx = (x0 + x1) / 2, w = x1 - x0, d = z1 - z0
-  // three wide boards, slightly proud of one another
-  for (let i = 0; i < 3; i++) K.add(box(w, 0.032, d / 3 - 0.001, { r: 0.004 }), 'wood', `@wood*${[1, 0.93, 1.04][i]}`, { p: [cx, y - 0.016 + [0, 0.0006, -0.0004][i], z0 + (d * (i + 0.5)) / 3] })
-  K.add(box(w - 0.12, 0.09, 0.022, { r: 0.004 }), 'wood', OAK, { p: [cx, y - 0.08, z1 - 0.06] })
+  // one top with soft corners, scooped where you sit so your arms rest on wood and not on an edge
+  const t = 0.032, R = 0.05, dip = 0.06, half = 0.36, top = new THREE.Shape()
+  top.moveTo(x0 + R, z0); top.lineTo(x1 - R, z0); top.quadraticCurveTo(x1, z0, x1, z0 + R); top.lineTo(x1, z1 - R); top.quadraticCurveTo(x1, z1, x1 - R, z1)
+  top.lineTo(cx + half, z1); top.bezierCurveTo(cx + half * 0.5, z1, cx + half * 0.45, z1 - dip, cx, z1 - dip); top.bezierCurveTo(cx - half * 0.45, z1 - dip, cx - half * 0.5, z1, cx - half, z1)
+  top.lineTo(x0 + R, z1); top.quadraticCurveTo(x0, z1, x0, z1 - R); top.lineTo(x0, z0 + R); top.quadraticCurveTo(x0, z0, x0 + R, z0)
+  K.add(new THREE.ExtrudeGeometry(top, { depth: t - 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 2, curveSegments: 16 }).rotateX(Math.PI / 2), 'wood', '@wood', { p: [0, y - 0.004, 0] })
   K.add(box(w - 0.12, 0.09, 0.022, { r: 0.004 }), 'wood', OAK, { p: [cx, y - 0.08, z0 + 0.04] })
   for (const s of [-1, 1]) K.add(box(0.022, 0.09, d - 0.12, { r: 0.004 }), 'wood', OAK, { p: [cx + s * (w / 2 - 0.07), y - 0.08, (z0 + z1) / 2] })
   for (const a of [-1, 1]) for (const zz of [z0 + 0.05, z1 - 0.05]) {
@@ -275,10 +277,6 @@ export function desk(K) {
     const p = g.attributes.position
     for (let i = 0; i < p.count; i++) { const k = 0.62 + 0.38 * Math.min(1, (p.getY(i) + y / 2) / (y * 0.8)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
     K.add(g, 'wood', OAK, { p: [cx + a * (w / 2 - 0.05), (y - 0.032) / 2, zz] })
-  }
-  for (const s of [-1, 1]) {
-    K.add(box(0.46, 0.068, 0.012, { r: 0.003 }), 'wood', '@wood*1.08', { p: [cx + s * 0.36, y - 0.08, z1 - 0.045] })
-    K.add(knob(), 'brass', '#a98652', { p: [cx + s * 0.36, y - 0.08, z1 - 0.04], r: [Math.PI / 2, 0, 0] })
   }
   // cork board
   const bx = BOARD, by = 1.52
@@ -300,21 +298,24 @@ export function desk(K) {
   plantPot(K, [SHELF_AT + 0.16, 1.631, 0.08], 0.045, 0.075, '#a8674a')
   trailing(K, [SHELF_AT + 0.16, 1.7, 0.08], 4, 8, 0.32)
 }
-/** The ladder-back chair at the desk. It faces +z. */
+/** The chair at the desk: a back that follows yours, with a cushion where it dips in. It faces +z. */
 export function deskChair(K) {
-  K.at({}, () => {
-    for (const [a, b] of [[-1, 1], [1, 1]]) K.add(xf(cyl(0.017, 0.013, 0.45, 14), {}), 'wood', WALNUT, { p: [a * 0.18, 0.225, b * 0.17], r: [0.05, 0, a * 0.04] })
-    for (const a of [-1, 1]) K.add(tube([[a * 0.175, 0, -0.22], [a * 0.18, 0.44, -0.18], [a * 0.185, 0.7, -0.2], [a * 0.18, 0.97, -0.27]], 0.0165, { seg: 24, rs: 12, taper: (t) => 1 - t * 0.25 }), 'wood', WALNUT)
-    // each rail has a front and a back
-    for (const [side, dz] of [[1, 0], [-1, -0.006]]) for (const [yy, zz] of [[0.6, -0.188], [0.74, -0.206], [0.89, -0.246]]) {
-      const rail = sheet(20, 6, (u, v) => V(side * (u - 0.5) * 0.35, (v - 0.5) * 0.062 * (1 - Math.pow(Math.abs(u - 0.5) * 2, 4) * 0.4), -0.03 * Math.cos((u - 0.5) * Math.PI)), { lu: 0.35, lv: 0.06 })
-      K.add(rail, 'wood', WALNUT, { p: [0, yy, zz + dz] })
-    }
-    K.add(box(0.41, 0.03, 0.39, { r: 0.012 }), 'wood', WALNUT, { p: [0, 0.445, -0.005] })
-    for (const a of [-1, 1]) K.add(cyl(0.008, 0.008, 0.34, 10), 'wood', WALNUT, { p: [a * 0.18, 0.2, -0.02], r: [Math.PI / 2, 0, 0] })
-    K.add(cyl(0.008, 0.008, 0.36, 10), 'wood', WALNUT, { p: [0, 0.26, 0.17], r: [0, 0, Math.PI / 2] })
-    K.add(pillow(0.38, 0.37, 0.07, { seed: 31 }), 'linen', '#75846f', { p: [0, 0.49, 0.0] })
-  })
+  const spine = [[0, -0.22], [0.44, -0.175], [0.62, -0.15], [0.78, -0.19], [0.99, -0.265]] // [height, how far back]
+  for (const a of [-1, 1]) {
+    K.add(cyl(0.02, 0.015, 0.45, 14), 'wood', WALNUT, { p: [a * 0.185, 0.225, 0.17], r: [0.05, 0, a * 0.04] })
+    K.add(tube(spine.map(([h, z]) => [a * 0.182, h, z]), 0.018, { seg: 36, rs: 12, taper: (v) => 1 - v * 0.22 }), 'wood', WALNUT)
+    K.add(cyl(0.008, 0.008, 0.34, 10), 'wood', WALNUT, { p: [a * 0.182, 0.2, -0.02], r: [Math.PI / 2, 0, 0] })
+  }
+  K.add(cyl(0.008, 0.008, 0.36, 10), 'wood', WALNUT, { p: [0, 0.26, 0.17], r: [0, 0, Math.PI / 2] })
+  // shaped boards across the back, curved round you: a broad one for the shoulders, a low one behind the small of the back
+  for (const [yy, zz, hh, bend] of [[0.91, -0.232, 0.13, 0.05], [0.63, -0.148, 0.07, 0.035]]) for (const [side, dz] of [[1, 0.007], [-1, -0.007]]) {
+    const board = sheet(24, 6, (u, v) => V(side * (u - 0.5) * 0.37, (v - 0.5) * hh * (1 - Math.pow(Math.abs(u - 0.5) * 2, 4) * 0.45), -bend * Math.cos((u - 0.5) * Math.PI)), { lu: 0.37, lv: hh })
+    K.add(board, 'wood', WALNUT, { p: [0, yy, zz + bend + dz] })
+  }
+  for (const a of [-1, 0, 1]) K.add(tube([[a * 0.07, 0.62, -0.148], [a * 0.074, 0.75, -0.176], [a * 0.078, 0.9, -0.228]], 0.009, { seg: 16, rs: 8 }), 'wood', WALNUT)
+  K.add(pillow(0.29, 0.13, 0.055, { seed: 7 }), 'linen', '#75846f', { p: [0, 0.63, -0.125], r: [Math.PI / 2, 0, 0] })
+  K.add(box(0.43, 0.032, 0.41, { r: 0.014 }), 'wood', WALNUT, { p: [0, 0.445, -0.002] })
+  K.add(pillow(0.4, 0.39, 0.085, { seed: 31 }), 'linen', '#75846f', { p: [0, 0.495, 0.008] })
 }
 
 /* ---------------------------------------------------------------- plants */

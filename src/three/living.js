@@ -1,7 +1,7 @@
 // The living room: a fire, the television and a sofa by the door; at the far end the bed loft over the desk, and a window seat.
 import * as THREE from 'three'
 import { V, box, cyl, lathe, round, tube, sheet, pillow, fbm, rng, xf } from './geo'
-import { windowSet, windowSeat, bookshelf, hearth, sofaRug } from './set'
+import { windowSet, windowSeat, bookshelf, hearth, sofaRug, DESK } from './set'
 import { shellOf, floorPlane, vault, casement } from './shell'
 import { carcass, drawer, hinged, kit, tray, part } from './fittings'
 import { ROOMS, WINDOWS, MORE, SWAP, ROOMY, LOFT } from './plan'
@@ -111,6 +111,22 @@ export function sideboardParts(M) {
     K.add(box(third - 0.01, 0.2, 0.02, { r: 0.004 }), 'wood', '@wood*0.92', { p: [0, 0.018, 0.01] }); tray(K, third - 0.05, 0.13, 0.36)
     K.add(new THREE.SphereGeometry(0.014, 18, 12), 'brass', '#c79a5a', { p: [0, 0.03, 0.034] }).add(cyl(0.005, 0.007, 0.02, 10), 'brass', '#c79a5a', { p: [0, 0.03, 0.02], r: [Math.PI / 2, 0, 0] })
   }), [0, 0, -0.27])
+  return out
+}
+
+/** The two drawers under the desk. They open towards you, and what you put in them goes in with them. */
+export function deskParts(M) {
+  const [zx, , zz] = ZONE.desk.p, z = DESK.z1 - 0.075, y = DESK.y - 0.075, out = {}
+  for (const [id, x] of [['desk-left', 5.38], ['desk-right', 6.18]]) {
+    const q = drawer(M, [x, y, z], 0.27, (K) => {
+      K.add(box(0.4, 0.08, 0.018, { r: 0.004 }), 'wood', '@wood*1.08', { p: [0, -0.004, -0.009] })
+      K.add(new THREE.SphereGeometry(0.012, 18, 12), 'brass', '#c79a5a', { p: [0, -0.004, 0.018] }).add(cyl(0.004, 0.006, 0.016, 10), 'brass', '#c79a5a', { p: [0, -0.004, 0.006], r: [Math.PI / 2, 0, 0] })
+      tray(K, 0.38, 0.07, 0.34)
+    })
+    const g = new THREE.Group(); g.position.set(zx, 0, zz); g.rotation.y = Math.PI; g.add(q.g)
+    const at = zx - x, front = zz - z // the same drawer, measured the way the room is
+    out[id] = { ...q, g, travel: [0, 0, -0.27], stow: { set: 'study', T: -0.27, x0: at - 0.19, x1: at + 0.19, z0: front, z1: front + 0.34, lip: zz - DESK.z1 + 0.04, y: y - 0.027, h: 0.072 } }
+  }
   return out
 }
 

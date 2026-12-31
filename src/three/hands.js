@@ -10,6 +10,7 @@ import { BATH } from './bath'
 import { SINK } from './kitchen'
 import { SETS as HOUSE, stood } from './sets'
 import { SHUT } from './things'
+import { unstood } from './sets'
 import { spill } from './fittings'
 import { ripple } from './weather'
 import { DISP, RACK, SERVED, slot, soil, holds } from './dishes'
@@ -85,7 +86,15 @@ export class Hands {
     for (const p of Object.values(this.w.parts)) if ((p.travel || p.swing) && p.room === o.id) this.slide(p.id, p.k); this.settle() }
   /** What lies in a drawer goes in and out with it, and so does the place it belongs. */
   slide(id, k) {
-    const { travel: t, swing: s } = this.w.parts[id] ?? {}; if (!t && !s) return
+    const part = this.w.parts[id], { travel: t, swing: s, stow: S } = part ?? {}; if (!t && !s) return
+    if (S) { // a drawer you fill yourself: whatever is lying in it rides along. S is where it was drawn; the desk may stand elsewhere
+      const was = part.at ?? (k || 1), by = k - was, z = S.T * was; part.at = k
+      if (by) for (const it of this.items.values()) {
+        const q = it.g.position; if (it.room !== part.room || it.fly || it === this.held?.it || Math.abs(q.y + it.low - S.y) > 0.025) continue
+        const [x, , a] = unstood(S.set, q.toArray()); if (x < S.x0 || x > S.x1 || a < S.z0 + z - 0.02 || a > S.z1 + z || (!k && a >= S.z0)) continue
+        q.x += t[0] * by; q.z += t[2] * by; this.moved(it)
+      }
+    }
     const turn = s && new THREE.Quaternion().setFromAxisAngle(UP, s.max * k), pin = s && V3(s.at[0], 0, s.at[1]) // on a door it goes round the hinge
     for (const it of this.items.values()) if (it.drawer === id) {
       if (s) { it.home.p.copy(it.base).sub(pin).applyQuaternion(turn).add(pin); it.home.q.copy(turn).multiply(it.baseQ) } else it.home.p.copy(it.base).add(V3(...t).multiplyScalar(k))
@@ -805,6 +814,11 @@ export class Hands {
     const w = this.w, room = w.place, s = this.space(room), it = this.held.it; if (!s) return null
     const eye = w.cam.position, [ox, oz] = toLocal(room, eye.x, eye.z), o = V3(ox, eye.y, oz), d = vector(room, (dir ?? w.cam.getWorldDirection(V3())).toArray())
     if (this.oRoom !== room) { this.oRoom = room; this.near = this.#others(room) }
+    // an open desk drawer takes what you point into the part of it that shows
+    for (const p of Object.values(w.parts)) if (p.stow && p.room === room && p.k > 0.9 && d.y < -0.05 && it.tall < p.stow.h) {
+      const S = p.stow, from = unstood(S.set, o.toArray()), along = unstood(S.set, o.clone().add(d).toArray()).map((v, i) => v - from[i]), t = (S.y - from[1]) / d.y, a = from[0] + along[0] * t, b = from[2] + along[2] * t
+      if (t > 0 && t < REACH && a > S.x0 && a < S.x1 && b > S.z0 + S.T && b < S.lip) { const [x, y, z] = stood(S.set, [Math.max(S.x0 + it.r, Math.min(S.x1 - it.r, a)), S.y, b]); return { room, x, y, z, direct: true } }
+    }
     const wall = (x, y, z) => this.#closed(room, x, y, z), hit = s.ray(o, d, REACH, wall)
     let x, y, z, direct = false
     if (dir && !hit?.top) return null

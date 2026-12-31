@@ -152,6 +152,10 @@ export function focusCandle(M) {
   const pool = kit(M, (K) => K.add(lathe([[0, 0.004], [0.8, 0.004], [1, 0.0015], [1, 0], [0, 0]].reverse(), { seg: 40, wobble: 0.12 }), 'wax', '#e6d8bb'))
   pool.position.y = 0.0035
   g.add(pool)
+  // a glass chimney round it, open at the top: the flame cannot be touched
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.23, 32, 1, true), new THREE.MeshStandardMaterial({ color: '#dfeff0', transparent: true, opacity: 0.17, roughness: 0.04, metalness: 0.35, side: THREE.DoubleSide, depthWrite: false }))
+  glass.position.y = 0.12; glass.userData.air = true; g.add(glass)
+  for (const [y, r] of [[0.006, 0.0465], [0.235, 0.0432]]) g.add(kit(M, (K) => K.add(new THREE.TorusGeometry(r, 0.0022, 8, 40), 'brass', '#96764a', { p: [0, y, 0], r: [Math.PI / 2, 0, 0] })))
   g.userData.set = (left, lit = true) => {
     const k = 0.1 + 0.9 * left
     wax.scale.y = k
@@ -163,21 +167,6 @@ export function focusCandle(M) {
   }
   g.userData.set(0.82)
   return g
-}
-export function pencil(M) {
-  return kit(M, (K) => K.at({ p: [0, 0.0038, 0], r: [0, 0, Math.PI / 2] }, () => {
-    K.add(cyl(0.0037, 0.0037, 0.15, 6), 'enamel', '#a86a2e')
-    K.add(new THREE.ConeGeometry(0.0037, 0.015, 6), 'wood', '#d9b88c', { p: [0, 0.0825, 0] })
-    K.add(new THREE.ConeGeometry(0.0012, 0.005, 6), 'soil', '#201d1c', { p: [0, 0.0885, 0] })
-    K.add(cyl(0.004, 0.004, 0.012, 14), 'brass', '#a98652', { p: [0, -0.081, 0] })
-    K.add(cyl(0.0037, 0.0037, 0.009, 14), 'paper', '#b0685c', { p: [0, -0.0915, 0] })
-  }))
-}
-export function tapeRoll(M) {
-  return kit(M, (K) => {
-    K.add(lathe([[0.021, 0], [0.033, 0], [0.033, 0.015], [0.021, 0.015], [0.021, 0]], { seg: 44 }), 'paper', '#8d9b86')
-    K.add(lathe([[0.02, 0], [0.0215, 0], [0.0215, 0.0152], [0.02, 0.0152], [0.02, 0]], { seg: 36 }), 'cork', '#fff')
-  })
 }
 const ruled = (g, w, h, c = 'rgba(70,90,110,.28)', gap = 34, top = 60) => {
   g.strokeStyle = c
@@ -237,19 +226,26 @@ export function pinned(M) {
     return [6.64 + x + Math.sin(r) * -h * 0.44, 1.52 + y + h * 0.44]
   }
   const pins = []
-  pins.push(put(canvasTex(300, 380, (q, w, h) => {
+  // today's list, as it really stands
+  const card = canvasTex(360, 460, (q, w, h, list = []) => {
     paperFill(q, w, h, '#e6dcc5')
-    ruled(q, w, h)
-    q.fillStyle = '#2f3b4a'
-    q.font = `40px ${HAND}`;
-    ['Flour, eggs, oranges', 'Library by Friday', 'Ring Nani', 'Stamps', 'New bulb for the hall'].forEach((s, i) => q.fillText(s, 26, 88 + i * 68))
-    q.strokeStyle = '#2f3b4a'
-    q.lineWidth = 3
-    q.beginPath()
-    q.moveTo(22, 82)
-    q.lineTo(272, 74)
-    q.stroke()
-  }), 0.15, 0.19, -0.33, 0.06, -0.04))
+    ruled(q, w, h, 'rgba(70,90,110,.16)', 40, 96)
+    q.fillStyle = q.strokeStyle = '#2f3b4a'
+    q.font = `600 38px ${HAND}`; q.fillText('Goals', 28, 62)
+    q.font = `27px ${HAND}`; q.lineWidth = 2.5
+    let y = 122
+    for (const g of list.slice(0, 7)) {
+      q.strokeRect(28, y - 21, 22, 22)
+      if (g.done) { q.beginPath(); q.moveTo(32, y - 11); q.lineTo(39, y - 3); q.lineTo(55, y - 27); q.stroke() }
+      const lines = ['']
+      for (const word of g.text.split(' ')) { const n = (lines.at(-1) + ' ' + word).trim(); if (q.measureText(n).width > w - 96 && lines.at(-1)) lines.push(word); else lines[lines.length - 1] = n }
+      for (const l of lines.slice(0, 2)) { q.fillText(l, 66, y, w - 90); y += 34 }
+      y += 14
+      if (y > h - 30) break
+    }
+    if (!list.length) { q.fillText('Nothing on it yet.', 28, 124); q.fillText('Write one in the pause menu.', 28, 160, w - 48) }
+  })
+  pins.push(put(card, 0.33, 0.42, -0.25, 0.01, -0.02))
   // a photograph of the hills, printed small
   pins.push(put(canvasTex(360, 300, (q, w, h) => {
     q.fillStyle = '#e9e2d2'; q.fillRect(0, 0, w, h); const W = w - 32, H = h - 32
@@ -263,12 +259,6 @@ export function pinned(M) {
       q.fill()
     }
   }), 0.17, 0.142, -0.1, 0.12, 0.05))
-  pins.push(put(canvasTex(300, 300, (q, w, h) => {
-    paperFill(q, w, h, '#c9b9b0')
-    q.fillStyle = '#3a2f2c'
-    q.font = `46px ${HAND}`;
-    ['the green one', 'from the market', '(ask about the', 'smaller size)'].forEach((s, i) => q.fillText(s, 28, 76 + i * 56))
-  }), 0.115, 0.115, -0.12, -0.14, -0.06))
   pins.push(put(canvasTex(260, 400, (q, w, h) => {
     paperFill(q, w, h, '#ded6c4')
     q.strokeStyle = '#4f5f45'
@@ -287,23 +277,6 @@ export function pinned(M) {
       q.stroke()
     }
   }), 0.1, 0.154, 0.12, 0.04, 0.03))
-  pins.push(put(canvasTex(420, 200, (q, w, h) => {
-    q.fillStyle = '#7c8a78'
-    q.fillRect(0, 0, w, h)
-    q.fillStyle = '#ece3cf'
-    q.font = `500 40px ${SERIF}`
-    q.fillText('Coast line', 30, 72)
-    q.font = `400 27px ${SERIF}`
-    q.fillText('Two, by the window', 30, 116)
-    q.fillText('Change at the harbour', 30, 152)
-    q.setLineDash([5, 7])
-    q.strokeStyle = '#ece3cf'
-    q.lineWidth = 3
-    q.beginPath()
-    q.moveTo(312, 0)
-    q.lineTo(312, h)
-    q.stroke()
-  }), 0.15, 0.071, 0.31, 0.16, -0.05))
   pins.push(put(canvasTex(300, 300, (q, w, h) => {
     paperFill(q, w, h, '#e6dcc5')
     q.strokeStyle = '#4b4038'
@@ -313,9 +286,20 @@ export function pinned(M) {
   }), 0.12, 0.12, 0.32, -0.08, 0.07))
   const r = rng(2)
   g.add(kit(M, (K) => pins.forEach(([x, y], i) => {
-    const c = ['#8b5648', '#b98336', '#3e4652', '#75846f', '#8b5648', '#c0b096'][i]
+    const c = ['#8b5648', '#b98336', '#75846f', '#c0b096'][i]
     K.add(lathe([[0, 0], [0.0035, 0], [0.0028, 0.006], [0.0052, 0.0095], [0.004, 0.0125], [0, 0.013]], { seg: 16 }), 'enamel', c, { p: [x, y, 0.038], r: [Math.PI / 2 + r(-0.15, 0.15), 0, r(-0.2, 0.2)] })
   })))
+  // stickers: one goes up for each goal you finish
+  const stickers = ['#e2a93b', '#c8705f', '#7f9a72', '#8d86a8', '#d98a4e', '#6f93a8'].map((c, i) => {
+    const m = flat(M, 0.058, 0.058, canvasTex(128, 128, (q) => {
+      const star = new Path2D(EMBLEM[['star', 'heart', 'leaf', 'sun', 'flower', 'cloud'][i]])
+      q.scale(2.13, 2.13); q.lineJoin = q.lineCap = 'round'; q.strokeStyle = '#f6efdc'; q.lineWidth = 9; q.stroke(star); q.fillStyle = q.strokeStyle = c; q.fill(star); q.lineWidth = 3; q.stroke(star)
+    }), { transparent: true, curl: 0.001 })
+    m.position.set(6.64 + 0.02 + (i % 3) * 0.075, 1.52 - 0.12 - Math.floor(i / 3) * 0.085, 0.031); m.rotation.z = [0.2, -0.15, 0.08, -0.22, 0.12, -0.06][i]; m.visible = false
+    g.add(m)
+    return m
+  })
+  g.userData.show = (list) => { card.userData.redraw(list); const done = list.filter((x) => x.done).length; stickers.forEach((m, i) => (m.visible = i < done)) }
   return g
 }
 
@@ -709,31 +693,6 @@ export const DECOR = {
       for (let i = 0; i < 11; i++) K.at({ p: [0.006, 0.036, 0.0095], r: [0, 0, (i / 11) * 6.283] }, () => K.add(xf(leaf(r(0.026, 0.032), 0.0105, { droop: 0, cup: 0.06, nu: 3, nv: 6 }), { r: [-Math.PI / 2, 0, 0] }), 'leaf', new THREE.Color('#7f6a86').lerp(new THREE.Color('#a98f9c'), r()))) 
       K.add(new THREE.SphereGeometry(0.0055, 12, 8), 'soil', '#8a6a2a', { p: [0.006, 0.036, 0.0095], s: [1, 1, 0.4] }) })
     g.scale.setScalar(1.4); G.add(g); return G
-  } },
-  'poster-moon': { name: 'Moon chart', on: 'wall', build(M) {
-    const g = print(M, 0.3, 0.42, canvasTex(480, 672, (q, w, h) => {
-      q.fillStyle = '#232936'; q.fillRect(0, 0, w, h); q.fillStyle = q.strokeStyle = '#d6c8a6'; q.font = `500 30px ${SERIF}`; q.fillText('Phases of the moon', 40, 66)
-      q.lineWidth = 1.5; q.strokeRect(20, 20, w - 40, h - 40)
-      for (let i = 0; i < 20; i++) {
-        const x = 84 + (i % 4) * 104, y = 158 + Math.floor(i / 4) * 104, R = 32, ph = i / 20
-        q.save()
-        q.beginPath()
-        q.arc(x, y, R, 0, 7)
-        q.globalAlpha = 0.16
-        q.fill()
-        q.globalAlpha = 1
-        q.clip()
-        q.beginPath()
-        const k = Math.cos(ph * 6.283)
-        const lit = ph < 0.5 ? 1 : -1
-        q.arc(x, y, R, -Math.PI / 2, Math.PI / 2, lit < 0)
-        q.ellipse(x, y, Math.abs(k) * R, R, 0, Math.PI / 2, -Math.PI / 2, (k > 0) === (lit > 0))
-        q.fill()
-        for (let c = 0; c < 9; c++) { q.globalAlpha = 0.14; q.fillStyle = '#232936'; q.beginPath(); q.arc(x - 22 + ((c * 17) % 44), y - 22 + ((c * 29) % 44), 3 + (c % 4) * 2, 0, 7); q.fill() }
-        q.restore()
-      }
-    }), 0.003)
-    const G = new THREE.Group(); G.add(g); return G
   } },
   polaroids: { name: 'Photo string', on: 'wall', build(M) {
     const g = new THREE.Group(), y = (x) => -0.05 * (1 - (x / 0.36) ** 2)
