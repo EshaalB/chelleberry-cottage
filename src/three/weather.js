@@ -7,7 +7,7 @@ import { noise } from './geo'
 const HEADING = [0.83, 0.56] // where the wind blows to: across the garden and down the lane
 export const wx = {
   uWind: { value: new THREE.Vector3(...HEADING, 0.3) }, // direction, strength
-  uTall: { value: 1 }, uMist: { value: 1 }, uWave: { value: 1 }, // how big the clouds stand, how thick the mist lies in the valley, how brightly a gust shows in the grass
+  uTall: { value: 1 }, uMist: { value: 1 }, uDense: { value: 1 }, uAmbient: { value: 0.55 }, uRelief: { value: 1.2 }, uWave: { value: 1 }, // how big the clouds stand, how thick the mist lies in the valley, how brightly a gust shows in the grass
   uGust: { value: new THREE.Vector3() }, // how far the slow gusts, the quick ones and the flutter have come. Added up as they go: multiplying the clock by a wind that changes would throw every blade about
   uDay: { value: new THREE.Vector4(1, 1, 1, 0) }, // what the light outside does to anything green, and how much of its colour is left
   uDap: { value: 0 }, // how strongly the light falls through leaves in the place being drawn: 0 indoors

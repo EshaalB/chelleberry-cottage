@@ -113,6 +113,8 @@ export function vault(K, x0, x1) {
   for (const x of xs.filter((v) => v < x1 - 0.05)) K.add(box(0.12, 0.15, 2.8, { r: 0.012, grain: 'z' }), 'wood', OAK, { p: [x, 3.055, 1.3], r: [-sl, 0, 0] })
   beams(K, xs.filter((v) => v < x1 - 0.05), 2.58, 5.4, H, 0.15)
   K.add(box(w, 0.2, 0.15, { r: 0.014 }), 'wood', OAK, { p: [cx, H - 0.09, 2.62] })
+  // never seen: the outside of the eaves. The soft shadows let sun through where the roof boards lie close over a rafter; this stops it further back
+  K.add(box(w, 0.9, 0.04, { r: 0 }), 'wood', OAK, { p: [cx, 3.1, -0.16] })
 }
 
 /** Oak beams under a ceiling. Along z from z0 to z1, one at each x. */

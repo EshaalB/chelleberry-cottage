@@ -25,7 +25,9 @@ function Loading({ k, failed, gone }) {
   const light = () => { options.preset('low'); window.location.reload() }
   // over the window of the house in the wide picture (1440 by 810, kept 72% along); in the middle when the screen is upright
   const W = window.innerWidth, H = window.innerHeight, s = Math.max(W / 1440, H / 810), wide = W > H, cx = wide ? (W - 1440 * s) * 0.72 + 1098 * s : W / 2, cy = wide ? (H - 810 * s) / 2 + 470 * s : H * 0.56
-  const p = Math.max(20, Math.min(W, H) * 0.045), g = p * 0.18, done = gone ? 1 : Math.max(0.04, Math.min(1, k)), tall = 2 * p + g
+  const p = Math.max(20, Math.min(W, H) * 0.045), g = p * 0.18, [count, setCount] = useState(0), goal = useRef(0); goal.current = k
+  useEffect(() => { if (gone || failed) return; const t = setInterval(() => setCount((n) => Math.max(n, Math.min(goal.current >= 1 ? 1 : 0.99, goal.current + 0.12, n + Math.max(0.002, Math.min(0.012, (goal.current - n) * 0.08))))), 100); return () => clearInterval(t) }, [gone, failed])
+  const done = gone ? 1 : count, tall = 2 * p + g
   const panes = (gone ? [[0, 0, cx, cy], [cx, 0, W - cx, cy], [0, cy, cx, H - cy], [cx, cy, W - cx, H - cy]] : [[cx - p - g / 2, cy - p - g / 2], [cx + g / 2, cy - p - g / 2], [cx - p - g / 2, cy + g / 2], [cx + g / 2, cy + g / 2]].map((q) => [...q, p, p]))
     .map(([x, y, w, h]) => ({ x: `${x}px`, y: `${y}px`, width: `${w + 0.6}px`, height: `${h + 0.6}px` }))
   return (
@@ -41,6 +43,7 @@ function Loading({ k, failed, gone }) {
       </svg>
       {failed ? <div role="alert"><p>The house couldn’t load.</p><button type="button" className="btn" onClick={light}>Try lighter graphics</button></div>
         : <div className="load-at"><p role="progressbar" aria-label="Getting the house ready" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)}><b>{Math.round(done * 100)}%</b> {done >= 1 ? 'Come in' : DOING[Math.floor(done * DOING.length)]}</p>
+          <i className="load-run" aria-hidden="true" />
           {slow && !gone && options.s.preset !== 'low' && <button type="button" className="btn" onClick={light}>Taking long? Use lighter graphics</button>}</div>}
     </div>
   )
@@ -57,6 +60,7 @@ export default function Start({ onStart }) {
   const full = { living: 0.63, kitchen: 0.8 }[to] ?? 0.45 // how much of the whole house that is
   const [wait, setWait] = useState(false), [got, setGot] = useState(seen), [shown, setShown] = useState(seen)
   useEffect(() => begin('auto'), []) // the first visit too: the house is put up while you look at its picture
+  useEffect(() => { import('zzfx') }, []) // the button sound's maker takes most of a second to wake: better here than on your first press
   useEffect(() => { if (!world) return; world.outside(); world.go(null); world.blend = null; world.paused = true; return () => { world.paused = false } }, [world])
   useEffect(() => { if (world) world.rush = wait }, [world, wait]) // someone is waiting at the door: longer turns
   useEffect(() => { if (!got || !(ready || failed) || shown) return; const t = setTimeout(() => { seen = true; setShown(true) }, Math.max(250, 1400 - performance.now())); return () => clearTimeout(t) }, [got, ready, failed, shown]) // one wait, here: the title comes when the house behind it stands

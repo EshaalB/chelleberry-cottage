@@ -8,9 +8,8 @@
 import * as THREE from 'three'
 import { fbm } from './geo'
 import { wx, foot, GUST, DAYLIT, WHITE, DAPPLE, DOWN } from './weather'
-import { GRASS } from './look'
 
-const TILE = 1.5, CLUMP = GRASS.clump, TALL = GRASS.tall
+const TILE = 1.5, CLUMP = 0.26, TALL = 0.21
 const DENSE = [1275, 1725, 2250] // blades to a square metre at each level; fewer, and a little wider for it
 const LODS = [[[3, 5, 5], 1], [[2, 3, 4], 0.62], [[2, 2, 3], 0.38], [[1, 2, 2], 0.23], [[1, 1, 1], 0.14], [[1, 1, 1], 0.09]] // pieces along a blade at each level, share of the blades
 const keep = (d) => 1 / (1 + Math.max(0, d - 1.2) * 0.62)
@@ -62,7 +61,7 @@ vec3 grown = vec3(0.); vec3 objectNormal = vec3(0., 1., 0.); vTint = vec3(0.); v
     float crest = smoothstep(.45, 1.05, gust) * min(1., s * 1.6) * uWave * t; // the back of a bent blade catches the light: that is the wave you see run over a field
     vTint = mix(vTint * (1. + .9 * crest), vec3(.42, .38, .17), .28 * min(1., crest));
     vTint = mix(vTint, vec3(.15, .19, .066), .5 * vFar); // further off the greens come together: a quiet place for the eye, and the detail stays near you
-    vTint = mix(vTint, vec3(.15, .205, .066), ${GRASS.soft.toFixed(2)}); // one green, when a calm lawn is wanted
+    vTint = mix(vTint, vec3(.15, .205, .066), .6); // mostly one green: a calm lawn
     if (uDap > .01) vTint *= dappled(at + uRoot.xz - base.y * ${DOWN}, uDap);
   } }
 #ifdef USE_TANGENT
@@ -95,7 +94,7 @@ export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
     s.vertexShader = HEAD + s.vertexShader.replace('#include <beginnormal_vertex>', GROW).replace('#include <begin_vertex>', 'vec3 transformed = grown;')
     s.fragmentShader = 'uniform float uWet, uSnow; uniform vec4 uDay; varying vec3 vTint; varying float vUp, vFar;\n' + s.fragmentShader
       // dark between the blades, light at the tips; far off that would be finer than a pixel, so it evens out
-      .replace('#include <color_fragment>', `diffuseColor.rgb = vTint * mix(mix(vec3(${GRASS.root}), vec3(.98, 1., .8), pow(max(vUp, 0.), 1.15)), vec3(.44, .5, .46) + .62 * vUp, vFar * .8) * mix(1., .92, uWet); ` + DAYLIT + WHITE('smoothstep(-.35, .3, vUp)'))
+      .replace('#include <color_fragment>', `diffuseColor.rgb = vTint * mix(mix(vec3(.46, .54, .36), vec3(.98, 1., .8), pow(max(vUp, 0.), 1.15)), vec3(.44, .5, .46) + .62 * vUp, vFar * .8) * mix(1., .92, uWet); ` + DAYLIT + WHITE('smoothstep(-.35, .3, vUp)'))
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
       // sun comes through it when you look toward the light
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -108,7 +107,7 @@ export function lawn({ rect: [x0, z0, x1, z1], land, tier, root, y = 0 }) {
   const tiles = [], nx = Math.ceil(W / TILE), nz = Math.ceil(D / TILE)
   /** much: 0 none, 1 as this level has it, up to 1.5. */
   const plant = (much) => {
-    geo.forEach((q) => q.dispose()); per = Math.round(dense * much * TILE * TILE); u.uN.value = Math.max(1, per); u.uWide.value = Math.sqrt(1900 / Math.max(1, dense * much)) * GRASS.wide
+    geo.forEach((q) => q.dispose()); per = Math.round(dense * much * TILE * TILE); u.uN.value = Math.max(1, per); u.uWide.value = Math.sqrt(1900 / Math.max(1, dense * much)) * 1.6
     geo = LODS.map(([n, k]) => { const q = blade(n[tier]); const n1 = Math.max(1, Math.ceil(per * k)), at = new THREE.InstancedBufferAttribute(new Float32Array(tiles.length * 3), 3, false, n1); at.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aTile', at); q.userData.per = n1; q.instanceCount = 0; return q }); g.visible = much > 0
     geo.forEach((q, l) => { meshes[l].geometry = q }); shown = null; step(0, 0, 0)
   }

@@ -1,10 +1,10 @@
 // The valley the cottage stands in: foothills with forest on them, then mountains with sharp ridges, branching gullies and snow. The land was worn down by water
 // once, by tools/build-valley.mjs, and arrives as a list of heights and one picture of the finer shape. Fifty-seven thousand points, one draw call; the trees are another.
-import { VIEW } from './look'
 import * as THREE from 'three'
 import { noise, rng } from './geo'
 import { wx } from './weather'
-import { forest } from './fir'
+import { forest, firs } from './fir'
+import { detail } from './geo'
 import { nature } from './nature'
 import { C, IN, OUT, A, R, HIGH, view } from './valley'
 import { GARDEN } from './garden'
@@ -34,19 +34,28 @@ function read(d, a) {
 function stand() {
   if (trees) return trees
   const r = rng(202), l = []; trees = l
-  for (let i = 0; i < 26000 && l.length < 9000; i++) {
-    const d = 21 + 165 * r() ** 0.72, a = r(6.28319), x = C[0] + Math.sin(a) * d, z = C[1] + Math.cos(a) * d
-    const [h, steep] = read(d, a), open = noise(x * 0.035, z * 0.035, 40); if (steep > 0.36 || h > r(40, 66) || open < -0.42 - 0.3 * r() || (d < 48 && view(a) > r(0.12, 0.5))) continue
-    l.push([x, h - 0.4, z, r(4.5, 8.5) * (r() < 0.2 ? 1.55 : 1) * (0.72 + 0.28 * step(24, 60, d)) * (1 - 0.35 * step(30, 58, h)), r(6.28), r()])
+  const most = detail.k >= 1 ? 20000 : 12000
+  for (let i = 0; i < most * 3 && l.length < most; i++) {
+    const d = 21 + 165 * r() ** 0.85, a = r(6.28319), x = C[0] + Math.sin(a) * d, z = C[1] + Math.cos(a) * d
+    const [h, steep] = read(d, a), open = noise(x * 0.035, z * 0.035, 40); if (steep > 0.36 || h > r(40, 66) || open < -0.72 - 0.2 * r() || (d < 48 && view(a) > r(0.12, 0.5))) continue
+    if (d > 44 && Math.sin((d + 26 * noise(x * 0.018, z * 0.018, 40)) * 0.185) < -0.35) continue // rows of forest, with gaps between for the mist to lie in
+    l.push([x, h - 0.4, z, r(5, 10) * (r() < 0.18 ? 1.7 : 1) * (0.72 + 0.28 * step(24, 60, d)) * (1 - 0.35 * step(30, 58, h)), r(6.28), r()])
   }
   return l
 }
-export const AIR = `uniform vec3 uTop, uLow, uSun, uSunC; uniform float uMist;
-vec3 air(vec3 c, vec3 to, float y){ float d = length(to); vec3 haze = mix(uLow, uTop, .32) + uSunC * .14 * pow(max(0., dot(to / d, normalize(uSun))), 4.); c = mix(c, haze, 1. - exp(-d * ${VIEW.haze} * mix(1.5, .62, smoothstep(0., 90., y))));
-  // mist lying in the folds between one ridge and the next, so each stands clear of the one behind
-  vec2 at = to.xz; /* from the eye: the garden is small beside these distances */ float drift = .65 + .35 * sin(at.x * .031 + sin(at.y * .023) * 2.) * sin(at.y * .027 + 1.7);
-  float low = exp(-pow((y - 8. - 9. * drift) / 9., 2.)) * smoothstep(55., 170., d);
-  return mix(c, mix(haze, uLow * 1.12 + uSunC * .08, .6), clamp(low * drift * .6 * uMist * ${VIEW.mist.toFixed(2)}, 0., .85)); }
+export const AIR = `uniform vec3 uTop, uLow, uSun, uSunC; uniform float uMist, uDense;
+float fog1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float fog3(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fog1(i), fog1(i + vec2(1., 0.)), f.x), mix(fog1(i + vec2(0., 1.)), fog1(i + vec2(1., 1.)), f.x), f.y); }
+vec3 air(vec3 c, vec3 to, float y){ float d = length(to), toSun = max(0., dot(to / d, normalize(uSun)));
+  // distance has colour: cool blue between the near ridges, turning to the light of the horizon far off
+  vec3 horizon = mix(uLow, uTop, .14) + uSunC * .17 * pow(toSun, 3.), deep = mix(uTop, uLow, .08) * vec3(.62, .76, 1.08);
+  vec3 haze = mix(deep, horizon, smoothstep(100., 260., d));
+  float thin = 1. - exp(-max(0., d - 22.) * .0036 * uDense * mix(1.45, .3, smoothstep(5., 85., y))); // the peaks stay sharp
+  c = mix(c, haze, thin);
+  // and it pools in the valleys, so each line of trees stands dark against the pale one behind it
+  vec2 at = to.xz, q = at * .03 + vec2(y * .02, -y * .015); float puff = fog3(q) * .65 + fog3(q * 2.6 + 7.1) * .35;
+  float pool = (1. - smoothstep(-2., 17. + 20. * puff, y)) * smoothstep(40., 105., d);
+  return mix(c, mix(deep, horizon, .42), clamp(pool * uDense * (.24 + uMist), 0., .6)); }
 `
 const FRAG = AIR + /* glsl */ `
 varying vec3 vP, vN; uniform vec3 uHere; uniform float uSnow, uCover; uniform sampler2D tShape, tRock;
@@ -61,7 +70,7 @@ void main(){
   // real rock, laid on from the three sides, twice over at different sizes so that it never repeats
   vec3 k = pow(abs(N), vec3(4.)); k /= k.x + k.y + k.z; vec3 q = vP * .034, q2 = vP.yzx * .0113 + .37;
   vec3 rk = texture2D(tRock, q.zy).rgb * k.x + texture2D(tRock, q.xz).rgb * k.y + texture2D(tRock, q.xy).rgb * k.z, rl = texture2D(tRock, q2.xy).rgb * k.x + texture2D(tRock, q2.yz * 1.1).rgb * k.y + texture2D(tRock, q2.zx).rgb * k.z;
-  float g = mix(.38, dot(rk, vec3(.333)), ${VIEW.rock.toFixed(2)}), g2 = mix(.38, dot(rl, vec3(.333)), ${VIEW.rock.toFixed(2)}), bump = g * .6 + g2 * .4; 
+  float g = mix(.38, dot(rk, vec3(.333)), .45), g2 = mix(.38, dot(rl, vec3(.333)), .45), bump = g * .6 + g2 * .4; 
   N = normalize(N + normalize(vec3(rk.r - rl.g, 0., rk.g - rl.r) + 1e-4) * (g - g2) * .9); // small ledges catch the light on their own
   float rocky = smoothstep(.17, .36, steep + (g2 - .38) * .5 + smoothstep(58., 100., vP.y) * .16);
   vec3 stone = mix(vec3(.15, .155, .17), vec3(.40, .385, .37), smoothstep(.12, .62, bump)) * (.8 + .4 * a);
@@ -80,9 +89,10 @@ void main(){
 }`
 /** sky: the uniforms of the sky over it. p: where the room it is seen from stands, so every room sees the same mountains. */
 export function valley(sky, p = [0, 0]) {
-  const g = new THREE.Group(), u = { uSnow: wx.uSnow, uMist: wx.uMist, uCover: sky.uCloud, tShape: { value: nature.valley }, tRock: { value: nature.rock } }; for (const k of ['uTop', 'uLow', 'uSun', 'uSunC']) u[k] = sky[k]
+  const g = new THREE.Group(), u = { uSnow: wx.uSnow, uMist: wx.uMist, uDense: wx.uDense, uCover: sky.uCloud, tShape: { value: nature.valley }, tRock: { value: nature.rock } }; for (const k of ['uTop', 'uLow', 'uSun', 'uSunC']) u[k] = sky[k]
   const m = new THREE.Mesh(mesh(), new THREE.ShaderMaterial({ uniforms: u, fog: false, vertexShader: 'varying vec3 vP, vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FRAG.replace('cameraPosition', '(cameraPosition - uHere)') }))
   u.uHere = { value: new THREE.Vector3() }; m.onBeforeRender = () => u.uHere.value.setFromMatrixPosition(m.matrixWorld)
-  const f = forest(stand(), u); f.name = 'far trees'; m.userData.air = f.userData.air = true; m.raycast = f.raycast = () => {}; g.add(m, f); g.position.set(-p[0], 0, -p[1]); g.name = 'valley'
+  // the ones nearest you are real trees with boughs; only those beyond are flat pictures
+  const near = detail.k >= 1 /* High only */ ? stand().filter(([x, , z]) => Math.hypot(x - C[0], z - C[1]) < 32) : [], f = forest(near.length ? stand().filter((t) => !near.includes(t)) : stand(), u); f.name = 'far trees'; if (near.length) { for (const [level, some] of [[3, near.filter(([x, , z]) => Math.hypot(x - C[0], z - C[1]) < 24)], [1, near.filter(([x, , z]) => Math.hypot(x - C[0], z - C[1]) >= 24)]]) if (some.length) { const n = firs(null, some, level, false, u); n.traverse((o) => { o.raycast = () => {} }); g.add(n) } }; m.userData.air = f.userData.air = true; m.raycast = f.raycast = () => {}; g.add(m, f); g.position.set(-p[0], 0, -p[1]); g.name = 'valley'
   return g
 }

@@ -16,7 +16,7 @@ export function zoned(zone, [x, y, z]) { const o = ZONE[zone]; return V(x, y, z)
 export const zdir = (zone, [x, y, z]) => V(x, y, z).applyAxisAngle(yAx, ZONE[zone].r)
 
 function livingShell(K) {
-  floorPlane(K, ROOMS.living.size, 'pine', '@floor')
+  floorPlane(K, ROOMS.living.size, 'floor', '@floor')
   shellOf(K, 'living', { ceiling: false, finish: 'oak', mat: 'pine' })
 }
 /** The bed loft: a plank floor on beams, one post, an open rail with a gap for the ladder, a bright blanket over it and a lantern underneath. */

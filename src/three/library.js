@@ -18,7 +18,7 @@ const loader = new GLTFLoader(), got = {}
 const dress = (m, out) => {
   const q = m.clone(); q.name = m.name
   if (lite.on) { q.normalMap = q.roughnessMap = q.metalnessMap = q.aoMap = null; q.roughness = Math.max(q.roughness * 0.7, 0.4); q.metalness *= 0.5 } // the light picture: colour only
-  for (const t of [q.map, q.normalMap, q.roughnessMap, q.metalnessMap, q.aoMap]) if (t) t.anisotropy = 8 // steady when seen at a slant
+  for (const t of [q.map, q.normalMap, q.roughnessMap, q.metalnessMap, q.aoMap]) if (t) t.anisotropy = 16 // steady when seen at a slant
   if (q.transparent) { q.depthWrite = false; if (/glass/i.test(q.name)) { q.opacity = Math.min(q.opacity, 0.22); q.roughness = 0.06; q.envMapIntensity = 1.8 } return q }
   if (out) q.userData.wet = () => [wx.uWet, 0]
   return vary(q, 0.35)

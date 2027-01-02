@@ -121,6 +121,7 @@ function Graphics() {
       <Pick label="Quality" note={PRESETS[s.preset]?.note ?? `Keeps itself smooth here${world ? `. Now ${DETAIL[world.tier][1].toLowerCase()}` : ''}`} value={s.preset} list={levels} onChange={(id) => options.preset(id)} />
       {world && (Boolean(o.simple) !== world.simple || (o.detail !== world.tier && s.preset !== 'auto')) && <p className="again">The rest changes when the house is rebuilt.<button type="button" className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={16} strokeWidth={2} />Rebuild now</button></p>}
       <Pick label="Frame rate limit" note="Lower keeps the device cooler" value={s.cap || 60} list={[[30, '30'], [60, '60'], [999, 'No limit']]} onChange={(cap) => set({ cap })} />
+      <Switch label="Soft background" note="High quality: what is behind the thing you look at softens a little" value={s.dof} onChange={(dof) => set({ dof })} />
       <Switch label="Show frame rate" value={s.fps} onChange={(fps) => set({ fps })} />
       <Slide label="Brightness" min={0.6} max={1.6} value={s.bright} onChange={(bright) => set({ bright })} />
       <Pick label="Colours" value={s.look} list={Object.entries(LOOKS).map(([id, [n]]) => [id, n])} onChange={(look) => set({ look })} />

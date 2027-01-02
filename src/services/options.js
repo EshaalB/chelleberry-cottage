@@ -10,7 +10,7 @@ export const PRESETS = {
 }
 /** With no graphics card at all, Low goes without shadows and glow as well: the processor draws every dot by itself there. */
 const BARE = { sharp: 0.9, grass: 0.35, shadows: false, ao: false, glow: false, edges: false, simple: true }
-const DEFAULT = { preset: 'auto', tap: 1, strength: 0.9, lefty: false, adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, knit: 'honey', pets: true, theme: 'green', pad: {}, padlook: 1, rumble: true }
+const DEFAULT = { preset: 'auto', tap: 1, strength: 0.9, lefty: false, adapt: true, cap: 60, look: 'house', bright: 1, grain: 0.3, wind: 1, fov: 62, bob: 1, dof: true, fps: false, dot: true, hud: 'fade', hints: true, body: true, build: null, skin: 2, knit: 'honey', pets: true, theme: 'green', pad: {}, padlook: 1, rumble: true }
 export const SKINS = ['#ecd0bf', '#d8b098', '#b6876a', '#875d47', '#54382b'], TONES = ['Fair', 'Light', 'Medium', 'Brown', 'Deep']
 /** The cardigan you wear at home. */
 export const KNITS = { honey: ['Honey', '#b0803f'], terracotta: ['Terracotta', '#a0604c'], moss: ['Moss', '#66784f'], slate: ['Slate', '#7d9aa0'], oat: ['Oat', '#b9aa8d'], plum: ['Plum', '#745063'] }

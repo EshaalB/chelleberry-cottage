@@ -23,7 +23,10 @@ export const base = { map: { value: null }, at: { value: new THREE.Vector4() }, 
 /** craft: 1 while a room of the house is drawn, whose lines all lean a little. The world sets it before each room. */
 export const cut = { value: 99 }, craft = { value: 0 }, craftIn = { value: new THREE.Vector4() }, keep = { value: new THREE.Vector4(-1e3, -1e3, 1e3, 1e3) } // the room's own walls: x0, z0, x1, z1. cut: nothing stands higher than this, as when you lower the walls of a doll's house. keep: what lies outside these lines is folded flat, so the garden brings no wall or roof of its own
 /** Where daylight comes into the room being drawn: up to two openings, each with how much it lets in. k: how much of the soft light is daylight. Near a window a room is bright, and it gets darker the further in you go. */
-export const ports = { at: { value: [new THREE.Vector4(), new THREE.Vector4()] }, k: { value: 0 } }
+export const ports = { at: { value: [new THREE.Vector4(), new THREE.Vector4()] }, k: { value: 0 }, sky: { value: new THREE.Vector3() } }
+/** The baked light of one room (bake.js). to: from the world into that room's own metres. */
+const none = new THREE.Data3DTexture(new Uint8Array([255, 0]), 1, 1, 1); none.format = THREE.RGFormat; none.needsUpdate = true
+export const bake = { map: { value: none }, min: { value: new THREE.Vector3() }, inv: { value: new THREE.Vector3() }, to: { value: new THREE.Matrix4() }, k: { value: 0 } }
 /**
  * One shader for nearly everything. What differs (wear, cloth pattern, nap) is a number, not
  * a new program, because compiling programs is what makes a 3D page slow to open.
@@ -41,7 +44,7 @@ const drawn = (kind) => ({ kind: { value: kind }, color: { value: new THREE.Colo
 /** How an anime background is painted: true material and true light, simply put. The colour of a surface is one calm colour carrying the grain of
  *  the real thing, planks and bricks are drawn as shapes, light turns warm where it ends, and shade is filled by the sky above and the floor below. */
 export const FLAT = {
-  head: `uniform sampler2D uBrush, uTread; uniform vec4 uFootAt; uniform float uFootK; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust; uniform vec4 uPort[2]; uniform float uPortK, uPlaster; float crease = 1.;\n#define ROOMY\n`, tail: `// tiles set by hand: each a touch off level and rounded at its edge. Plaster: the sweeps of the trowel. Both in metres
+  head: `uniform highp sampler3D uBake; uniform mat4 uBakeTo; uniform vec3 uBakeMin, uBakeInv; uniform float uBakeK; uniform vec3 uPortSky; uniform sampler2D uBrush, uTread; uniform vec4 uFootAt; uniform float uFootK; uniform vec4 uIn; uniform vec3 uLift; uniform float uGrain, uDap; uniform vec3 uGust; uniform vec4 uPort[2]; uniform float uPortK, uPlaster, uRelief; float crease = 1.;\n#define ROOMY\n`, tail: `// tiles set by hand: each a touch off level and rounded at its edge. Plaster: the sweeps of the trowel. Both in metres
     float tileH(vec2 uv){ vec2 g = uv * 6., f = fract(g) - .5, id = floor(g); return dot(f, vec2(vh(vec3(id, 1.)), vh(vec3(id, 2.))) - .5) * .0042 + .0013 * smoothstep(0., .014, (.5 - max(abs(f.x), abs(f.y))) * .1); }
     float wallH(vec3 p){ return vn(p * vec3(4.4, 5.6, 4.4)) * .0062 + vn(p * vec3(19., 15., 19.)) * .0009; }
     float N(vec2 p){ return vn(vec3(p, 2.)); }
@@ -71,7 +74,7 @@ export const FLAT = {
       if (uNap > .001 && uPat < 8.5) { float f = length(fwidth(vPat)) * 150., k = 1. - smoothstep(.45, 1.5, f); if (k > .01) diffuseColor.rgb *= 1. + (vn(vec3(vPat * vec2(11., 150.), 1.)) + vn(vec3(vPat * vec2(150., 11.), 5.)) - 1.) * .2 * k; } // thick and thin yarn, both ways: what you see of a weave from across the room
 
       #ifdef USE_MAP
-      if (uPlaster > 1.5) { vec2 g = vMapUv * 6., f = abs(fract(g) - .5), id = floor(g); float e = .5 - max(f.x, f.y); diffuseColor.rgb *= .9 + .17 * vh(vec3(id, 3.)); diffuseColor.rgb *= mix(vec3(1.03, 1., .95), vec3(.97, 1., 1.02), vh(vec3(id, 4.))) * mix(.8, 1., smoothstep(.02, .16, e)) * (.95 + .1 * vn(vec3(g * 2.3, 6.))); } // every tile fired a little differently, the glaze thicker and darker toward its edge
+      if (uPlaster > 1.5) { vec2 g = vMapUv * 6., f = abs(fract(g) - .5), id = floor(g); float e = .5 - max(f.x, f.y); diffuseColor.rgb *= .95 + .08 * vh(vec3(id, 3.)); diffuseColor.rgb *= mix(vec3(1.03, 1., .95), vec3(.97, 1., 1.02), vh(vec3(id, 4.))) * mix(.8, 1., smoothstep(.02, .16, e)) * (.95 + .1 * vn(vec3(g * 2.3, 6.))); } // every tile fired a little differently, the glaze thicker and darker toward its edge
       #endif
       if (uPlaster > .5 && uPlaster < 1.5) { vec3 q = vWp * vec3(2.2, 2.6, 2.2); float n = vn(q) * .6 + vn(q * 2.7 + 3.) * .4; diffuseColor.rgb *= 1. + (n - .5) * .085; } // laid on with a trowel, in sweeps about an arm long
       if (uPat > 8.5) {} else if (uPat > 7.5) { vec2 q = vPat * vec2(1.6, 34.); float f = fwidth(q.y); diffuseColor.rgb *= 1. - .09 * smoothstep(.52, .66, vn(vec3(q, 3.))) * (1. - smoothstep(.3, .9, f)); }
@@ -98,8 +101,10 @@ export const FLAT = {
   /** Close to a lamp it gets brighter slowly, the way a painter would do it, and never burns out. */
   soft: `\n{ float l = dot(reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.04)), vec3(.3, .6, .1)); reflectedLight.directDiffuse *= 1.22 / (1. + .62 * l); reflectedLight.indirectDiffuse *= mix(1., crease, uPat > 8.5 && uPat < 9.5 ? .75 : .5);
   vec3 Pn = (vec4(normalize(normal), 0.) * viewMatrix).xyz; float up = Pn.y;
+  float shade = 1.; if (uBakeK > 0.) { vec3 u = ((uBakeTo * vec4(vWp + Pn * .24, 1.)).xyz - uBakeMin) * uBakeInv; if (all(greaterThan(u, vec3(0.))) && all(lessThan(u, vec3(1.)))) { vec2 b = texture(uBake, u).rg; // corners and undersides gather shade, what sees a window is lit by it
+    float open = smoothstep(.16, .8, b.r);\n    reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(.22 + .9 * open) + b.g * vec3(.34, .32, .27) * uPortK, uBakeK); reflectedLight.directDiffuse *= 1. + uBakeK * (open - .68) * .5; shade = mix(1., .45 + .8 * open, uBakeK); } }
 #ifdef ROOMY
-  if (uPortK > .01) { float g = 0.; for (int i = 0; i < 2; i++) { vec3 d = uPort[i].xyz - vWp; float q = dot(d, d); g += uPort[i].w * (.3 + .8 * max(0., dot(Pn, d) * inversesqrt(q + .01))) / (1. + q * .16); } reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(.7, .69, .68) + g * vec3(1.12, 1.17, 1.22), uPortK); }
+  if (uPortK > .01) { float g = 0.; for (int i = 0; i < 2; i++) { vec3 d = uPort[i].xyz - vWp; float q = dot(d, d); g += uPort[i].w * (.3 + .8 * max(0., dot(Pn, d) * inversesqrt(q + .01))) / (1. + q * .16); } reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(.7, .69, .68) + g * vec3(1.12, 1.17, 1.22), uPortK); reflectedLight.indirectDiffuse += diffuseColor.rgb * uPortSky * (.4 + .6 * g) * shade; } // and the sky's own light, which is there with every lamp off
 #endif
   reflectedLight.indirectDiffuse *= mix(vec3(1., .985, .97), vec3(.97, .995, 1.05), up * .5 + .5); } // from above the shade takes the sky, from below the floor`,
   /** What you eat has to look good to eat: its own skin and crumb, light glowing a little way into it, a wet shine, and the thinnest brown edge. */
@@ -119,12 +124,12 @@ const absent = ({ userData: { wet, trowel } }) => [...(wet ? [] : ['uOut > .5', 
 export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
   mat.userData.vary = [amount, nap]; const lift = { value: new THREE.Vector3(...(mat.userData.lift ?? [1, 1, 1])) }; const grain = mat.userData.grain ?? 0, food = mat.userData.food; if (pat === PLAIN) pat = mat.userData.drawn ? drawn(mat.userData.drawn) : PLAIN
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uCraft = craft; s.uniforms.uPort = ports.at; s.uniforms.uPlaster = { value: mat.userData.trowel ?? 0 }; s.uniforms.uPortK = ports.k; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
+    s.uniforms.uCraft = craft; s.uniforms.uRelief = wx.uRelief; s.uniforms.uPort = ports.at; s.uniforms.uPlaster = { value: mat.userData.trowel ?? 0 }; s.uniforms.uPortK = ports.k; s.uniforms.uPortSky = ports.sky; s.uniforms.uBake = bake.map; s.uniforms.uBakeMin = bake.min; s.uniforms.uBakeInv = bake.inv; s.uniforms.uBakeTo = bake.to; s.uniforms.uBakeK = bake.k; s.uniforms.uBrush = brush; s.uniforms.uDap = wx.uDap; s.uniforms.uLift = lift; s.uniforms.uGust = wx.uGust; s.uniforms.uCut = cut; s.uniforms.uKeep = keep; s.uniforms.uIn = craftIn; s.uniforms.uTread = base.map; s.uniforms.uFootAt = base.at; s.uniforms.uFootK = base.k; s.uniforms.uWear = { value: amount }; s.uniforms.uNap = { value: nap }
     // outdoors: how wet it is, and whether water stands on it
     const [wet, pool] = mat.userData.wet?.() ?? [DRY, 0]
     s.uniforms.uOut = { value: mat.userData.wet ? 1 : 0 }; s.uniforms.uWet = wet; s.uniforms.uPool = { value: pool }; s.uniforms.uFall = wx.uFall; s.uniforms.uSnow = mat.userData.wet ? wx.uSnow : DRY; s.uniforms.uTime ??= time
     if (food) { s.uniforms.uShine = { value: food.shine }; s.uniforms.uEdge = { value: food.edge } }
-    s.uniforms.uGrain = { value: grain }; s.uniforms.uPat = pat.kind; s.uniforms.uPatC = pat.color
+    s.uniforms.uGrain = { value: grain * 0.55 }; s.uniforms.uPat = pat.kind; s.uniforms.uPatC = pat.color
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWp, vLp; varying vec2 vPat; uniform float uCraft, uCut; uniform vec4 uIn, uKeep;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -176,7 +181,7 @@ export function vary(mat, amount = 1, pat = PLAIN, nap = 0) {
           vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * (1. - smoothstep(.003, .012, max(length(px), length(py)))); if (dot(q, q) > 1e-20) normal = normalize(q); }
         #if defined(USE_MAP) && !defined(USE_NORMALMAP)
         if (uGrain > .01 && uWear > .01) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv); float b = uNap > .001 ? .9 : .35, h = dot(texture2D(map, vMapUv, b).rgb, vec3(.33)), p = max(length(px), length(py)), hx = dot(texture2D(map, vMapUv + ux, b).rgb, vec3(.33)) - h, hy = dot(texture2D(map, vMapUv + uy, b).rgb, vec3(.33)) - h; // the grain stands up: light catches threads, brick and wood
-          vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * (uPat > 8.5 && uPat < 9.5 ? .017 : uPat > 7.5 && uPat < 8.5 ? .008 : .0045) * uGrain * (1. - (uNap > .001 ? smoothstep(.0007, .0024, p) : smoothstep(.006, .022, p))); if (dot(q, q) > 1e-20) normal = normalize(q); }
+          vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 q = abs(det) * normal + sign(det) * (hx * r1 + hy * r2) * (uPat > 8.5 && uPat < 9.5 ? .017 : uPat > 7.5 && uPat < 8.5 ? .008 : .0045) * uRelief * uGrain * (1. - (uNap > .001 ? smoothstep(.0007, .0024, p) : smoothstep(.006, .022, p))); if (dot(q, q) > 1e-20) normal = normalize(q); }
         #endif`)
       // the soft pale edge that wool and linen have where they turn away from you
       .replace('#include <opaque_fragment>', `outgoingLight += reflectedLight.indirectDiffuse * (.3 + uNap * (1. + uCraft)) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6);
@@ -229,7 +234,9 @@ export function kinds() {
 }
 
 export function makeMaterials(tex, tier, slots, out, room) {
-  for (const t of Object.values(tex)) t.map.repeat.set(1 / t.size[0], 1 / t.size[1])
+  for (const t of Object.values(tex)) for (const m of [t.map, t.normal, t.rough]) { const size = (m === t.map && t.mapSize) || t.size; m?.repeat.set(1 / size[0], 1 / size[1]) }
+  // indoors: which painted surface takes which scan
+  const SCAN = ['living', 'hall', 'kitchen', 'bath'].includes(room) && tex['scan-planks'] && !new URLSearchParams(location.search).has('painted') /* add ?painted to the address to compare */ ? { floor: 'planks', pine: 'planks', linen: 'fabric', knit: 'fabric', rug: 'wool' } : {}
 
   const std = (name, o = {}) => {
     const { sheen, vary: v = 1, grain = 0.8, drawn: d = 0, flat = 0.92, lift, ...rest } = o
@@ -240,12 +247,17 @@ export function makeMaterials(tex, tier, slots, out, room) {
       vertexColors: true,
       ...rest,
     })
-    Object.assign(m.userData, { grain, drawn: d, lift, shade: name === 'needles' ? [0.4, 0.46, 0.55] : undefined })
+    const key = Object.keys(SCAN).find((k) => k === name), s = tex['scan-' + SCAN[key]], whole = Boolean(s?.rough)
+    if (s) { m.normalMap = s.normal; m.normalScale.setScalar(whole ? 1 : 0.7) }
+    if (whole) { // wood: the scan takes over; its picture was already tinted to match the painted one
+      m.map = s.map; m.roughnessMap = s.rough; m.roughness = Math.min(1, flat + (name === 'floor' ? 0.28 : 0.35)); m.normalScale.setScalar(1.8)
+    }
+    Object.assign(m.userData, { grain: whole ? 0.15 : grain, drawn: whole ? 0 : d, lift, shade: name === 'needles' ? [0.4, 0.46, 0.55] : undefined })
     return vary(m, v, undefined, sheen ? sheen * 3 : 0)
   }
 
   const M = {
-    floor: std('floor', { flat: 0.52, grain: 0.9, lift: [1.3, 1.31, 1.24] }),
+    floor: room === 'living' && !SCAN.floor ? std('pine', { drawn: 9, flat: 0.6, grain: 1 }) : std('floor', { flat: 0.52, grain: 0.9, lift: [1.3, 1.31, 1.24] }),
     wood: std('wood', { drawn: 8, flat: 0.72, grain: 1, lift: out ? [1.38, 1.42, 1.46] : undefined }),
     pine: std('pine', { drawn: 9, flat: 0.6, grain: 1 }),
     slate: std('slate', { drawn: 9, flat: 0.6, grain: 1, lift: out ? [1.36, 1.33, 1.28] : [0.68, 0.64, 0.585], shadowSide: THREE.DoubleSide }),

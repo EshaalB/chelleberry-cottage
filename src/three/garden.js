@@ -166,10 +166,22 @@ function shed(K) {
   for (const y of [0.64, 1.15]) K.add(box(0.56, 0.028, 0.86, { r: 0.004 }), 'wood', '#9a8262', { p: [x + 0.01, y, 3.2] })
   K.add(box(0.86, 0.05, z1 - z0 + 0.2, { r: 0.008 }), 'slab', '#6d6a66', { p: [x - 0.04, 1.84, m], r: [0, 0, 0.14] })
 }
+/** Pushes a wall's painted stones out of it and its joints back in, by how light the painting is at each point, so the relief matches what you see. */
+export const wallArt = {} // the painting on the wall, handed over by whoever makes the materials
+function raise(g, map, deep) {
+  const img = map?.image; if (!img?.width || typeof document === 'undefined') return g
+  const n = 128, c = document.createElement('canvas'); c.width = c.height = n
+  const x = c.getContext('2d', { willReadFrequently: true }); x.filter = 'blur(1px)'; x.drawImage(img, 0, 0, n, n)
+  const d = x.getImageData(0, 0, n, n).data, at = (u, v) => { const i = Math.min(n - 1, Math.floor((u - Math.floor(u)) * n)), j = Math.min(n - 1, Math.floor((1 - (v - Math.floor(v))) * n)), k = (j * n + i) * 4; return (d[k] + d[k + 1] + d[k + 2]) / 765 }
+  let mean = 0; for (let i = 0; i < d.length; i += 4) mean += (d[i] + d[i + 1] + d[i + 2]) / 765; mean /= n * n
+  g.computeVertexNormals(); const p = g.attributes.position, m = g.attributes.normal, uv = g.attributes.uv
+  for (let i = 0; i < p.count; i++) { const h = Math.max(-1, Math.min(1, (at(uv.getX(i) * map.repeat.x, uv.getY(i) * map.repeat.y) - mean) * 3.5)) * deep; p.setXYZ(i, p.getX(i) + m.getX(i) * h, p.getY(i) + m.getY(i) * h, p.getZ(i) + m.getZ(i) * h) }
+  g.computeVertexNormals(); return g
+}
 /** The hill on the east side, held up by a wall laid without mortar, with a green railing along the top. */
 function* terrace(K) {
   const { x1, z1 } = GARDEN, r = rng(47), H = 1.95, GREEN = '#35705e', face = (v, z) => x1 - 0.1 + v * 0.24 + fbm(z * 0.7, v * 1.3, 4, 3) * 0.12
-  K.add(sheet(130, 14, (u, v) => { const z = z1 + 0.1 - u * (z1 + 0.2); return V(face(v, z), -0.1 + v * (H + 0.1), z) }, { lu: z1, lv: H }), 'drystone', '#fff')
+  K.add(raise(sheet(320, 56, (u, v) => { const z = z1 + 0.1 - u * (z1 + 0.2); return V(face(v, z), -0.1 + v * (H + 0.1), z) }, { lu: z1, lv: H }), wallArt.map, 0.055), 'drystone', '#fff')
   for (let z = 0.1; z < z1; z += r(0.34, 0.5)) { K.add(rock(Math.round(z * 40) + 600, { size: [r(0.2, 0.26), r(0.06, 0.1), r(0.22, 0.3)], flat: true, n: 9, moss: r(0.3, 0.9), lichen: 0.6, sunk: -0.4 }), 'stone', '#c9c7bf', { p: [face(1, z) + 0.1, H - 0.01, z], r: [r(-0.05, 0.05), r(-0.3, 0.3), r(-0.05, 0.05)] }); yield }
   const X = x1 + 0.36, bar = (w, h, d, y, z, X1 = X) => K.add(box(w, h, d, { r: 0.004, seg: 1 }), 'iron', GREEN, { p: [X1, y, z] })
   for (const y of [H + 0.2, H + 0.98]) bar(0.04, 0.04, z1, y, z1 / 2)
@@ -265,38 +277,12 @@ export function* gardenSet(K) {
   // bench
   K.at({ p: [bench[0], 0, bench[1]], r: [0, Math.PI, 0] }, () => slatBench(K)) // facing the water
   yield
-  // the pond: a stone basin with a ledge to sit on, and stones round the edge
-  { const P = BASIN
-    K.add(sheet(72, 44, (u, v) => {
-      const t = v * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, a = u * Math.PI * 2 /* this way round, or the floor faces down and cannot be seen */, q = P[i][0] + (P[i + 1][0] - P[i][0]) * f, y = P[i][1] + (P[i + 1][1] - P[i][1]) * f, n = fbm(Math.cos(a) * 3 + 5, y * 5, Math.sin(a) * 3, 3) * 0.05 * Math.min(1, q * 2)
-      const [x, z] = pondAt(a, q + n / wob(a)); return V(x, y + n * 0.25, z)
-    }, { lu: 11, lv: 3.4 }), 'stone', '#b3a98e')
+  // the pool: a smooth lined basin with a ledge to step down on to and sit on, and a flat stone edge. Nothing in it or round it to land on
+  { const P = BASIN, ring = (v, u) => { const t = v * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, q = P[i][0] + (P[i + 1][0] - P[i][0]) * f, [x, z] = pondAt(u * Math.PI * 2 /* this way round, or the floor faces down and cannot be seen */, q); return V(x, P[i][1] + (P[i + 1][1] - P[i][1]) * f, z) }
+    K.add(sheet(96, 44, (u, v) => ring(v, u), { lu: 11, lv: 3.4 }), 'plaster', '#b9d6cf')
+    K.add(sheet(96, 2, (u, v) => { const [x, z] = pondAt(u * Math.PI * 2, 1.14 - v * 0.17); return V(x, hill(x, z) + 0.035 - (v > 0.99 ? 0.09 : 0), z) }, { lu: 14, lv: 0.4 }), 'slab', '#cfc6b2') // its inner lip turns down into the water
   }
-  // pebbles and gravel on the bank and the ledge, thinning towards the deep
-  { const pebble = new THREE.IcosahedronGeometry(1, 0); for (let i = 0; i < 900; i++) {
-    const a = r(6.283), q = i < 620 ? 0.6 + 0.38 * Math.sqrt(r()) : 0.6 * Math.sqrt(r()), j = BASIN.findIndex(([b]) => b <= q), [q0, y0] = BASIN[j - 1], [q1, y1] = BASIN[j], [x, z] = pondAt(a, q), s = r(0.016, 0.045) * (i % 17 ? 1 : 2.6)
-    K.add(pebble, 'stone', ['#d8d0bd', '#a89d88', '#c4b49a', '#8f948a'][i % 4], { p: [x, y0 + (y1 - y0) * (q0 - q) / (q0 - q1) + s * 0.3, z], r: [r(6), r(6), 0], s: [s, s * 0.55, s * r(0.7, 1.3)] })
-  } }
-  // boulders lying where they rolled, against the sides and on the bottom
-  for (let i = 0; i < 22; i++) {
-    const a = (i + r(-0.3, 0.3)) / 22 * 6.283, q = i % 3 ? r(0.55, 0.72) : r(0.15, 0.45), j = BASIN.findIndex(([b]) => b <= q), [q0, y0] = BASIN[j - 1], [q1, y1] = BASIN[j], [x, z] = pondAt(a, q), s = r(0.14, 0.34)
-    K.add(rock(i + 560, { size: [s, s * r(0.5, 0.8), s * r(0.7, 1.1)], n: 11, moss: r(0.6, 1), sunk: 0.1 }), 'stone', i % 2 ? '#c9c6b0' : '#a9ab93', { p: [x, y0 + (y1 - y0) * (q0 - q) / (q0 - q1) + s * 0.15, z], r: [r(-0.3, 0.3), r(6.28), r(-0.3, 0.3)] }); yield
-  }
-  // water weed in clumps on the bottom, bending this way and that
-  for (let i = 0; i < 26; i++) {
-    const a = r(6.283), q = r(0.2, 0.62), j = BASIN.findIndex(([b]) => b <= q), [q0, y0] = BASIN[j - 1], [q1, y1] = BASIN[j], [x, z] = pondAt(a, q), y = y0 + (y1 - y0) * (q0 - q) / (q0 - q1)
-    for (let k = 0; k < 5; k++) { const dx = r(-0.12, 0.12), dz = r(-0.12, 0.12), h = r(0.2, 0.55); K.add(tube([[x + dx * 0.3, y, z + dz * 0.3], [x + dx * 0.8, y + h * 0.6, z + dz * 0.8], [x + dx * 1.6, y + h, z + dz * 1.6]], 0.012, { seg: 6, rs: 4, taper: (t) => 1 - t * 0.8 }), 'leaf', k % 2 ? '#4d6b3c' : '#5f7a41') }
-  }
-  yield
-  // flat ones laid round the rim, then rounder ones pushed into the gaps from outside
-  for (let i = 0; i < 28; i++) {
-    const a = (i + r(-0.12, 0.12)) / 28 * 6.283, k = r(1.055, 1.08), [x, z] = pondAt(a, k)
-    K.add(rock(i + 200, { size: i % 5 === 2 ? [r(0.2, 0.26), r(0.15, 0.2), r(0.24, 0.3)] : [r(0.1, 0.17), r(0.06, 0.13), r(0.18, 0.34)], flat: i % 5 !== 2, n: 14, moss: r(0.5, 0.95), sunk: -0.5 }), 'stone', '#b9b5aa' /* darker: the water's edge */, { p: [x, hill(x, z) + r(0, 0.02), z], r: [r(-0.05, 0.05), -a, r(-0.02, 0.07)] }); yield
-  }
-  for (let i = 0; i < 36; i++) {
-    const a = r(6.283), k = r(1.16, 1.25), [x, z] = pondAt(a, k), s = r(0.05, i < 6 ? 0.19 : 0.11)
-    K.add(rock(i + 240, { size: [s, s * r(0.6, 0.9), s * r(0.75, 1)], n: s > 0.1 ? 11 : 7, moss: r(0.4, 1), sunk: 0 }), 'stone', '#fff', { p: [x, hill(x, z) + s * 0.2, z], r: [r(-0.2, 0.2), r(6.28), r(-0.2, 0.2)] }); yield
-  }
+  for (let i = 0; i < 6616; i++) r() // the rocks and weeds that were here drew this many: everything planted after them stays where it was
   // the fall: rocks heaped on the far side of the pond, with a flat one jutting out for the water to run off
   for (const [i, [x, y, z, sx, sy, sz, flat]] of FALL.entries()) { K.add(rock(i + 520, { size: [sx, sy, sz], flat: Boolean(flat), n: flat ? 14 : 18, moss: 0.75, lichen: 0.6, sunk: flat ? -0.4 : 0.1 }), 'stone', i % 2 ? '#bab6a9' : '#a5a298' /* wet */, { p: [pond[0] + x, y, pond[1] + z], r: [0.05, i * 1.7 * (flat ? 0 : 1), -0.04] }); yield }
   // apple tree
@@ -397,8 +383,10 @@ function maples(M, tier) {
   const r = rng(71), g = new THREE.Group(), [px, pz] = ROOMS.garden.p, { z1 } = GARDEN, clumps = []
   for (const [x, far, c] of [[-5.2, 1.6, 0], [-9, 3, 1], [7.5, 2, 1], [11.5, 1.4, 0], [16, 3.2, 1]].slice(0, tier ? 5 : 3)) {
     const z = z1 + far, y = height(x + px, z + pz), top = y + r(3.9, 4.6), [a, b] = [['#6e2f17', '#a9551f'], ['#755016', '#ae8128']][c]
-    for (let i = 0; i < 13; i++) clumps.push([[x + r(-1.3, 1.3), top + r(-1.5, 0.9), z + r(-0.8, 0.8)], [r(0.45, 0.8), r(0.35, 0.6), r(0.45, 0.8)], a, b]) // spread down as well as out, or each is a ball on a stick
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, top - y, 7), M.stem ?? new THREE.MeshLambertMaterial({ color: '#4a3426' })); trunk.position.set(x, (top + y) / 2, z); trunk.userData.air = true; g.add(trunk)
+    for (let i = 0; i < 24; i++) clumps.push([[x + r(-1.5, 1.5), top + r(-2.1, 1), z + r(-0.9, 0.9)], [r(0.45, 0.8), r(0.35, 0.6), r(0.45, 0.8)], a, b]) // spread down as well as out, or each is a ball on a stick
+    const wood = new THREE.MeshLambertMaterial({ color: '#8a6a52', emissive: '#2a1d14' }), limb = (from, to, r0, r1) => { const d = to.clone().sub(from), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 8), wood); m.position.copy(from).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.userData.air = true; g.add(m) }
+    const fork = new THREE.Vector3(x, y + (top - y) * 0.45, z); limb(new THREE.Vector3(x, y, z), fork, 0.2, 0.13)
+    for (const [dx, dz] of [[-0.9, 0.1], [0.8, -0.2], [0.05, 0.5]]) limb(fork, new THREE.Vector3(x + dx, top + r(-0.5, 0.2), z + dz), 0.11, 0.03)
   }
   return g.add(crowns(clumps, { size: 0.42, thick: 1.3, tier, seed: 72, own: true }))
 }
@@ -411,7 +399,7 @@ export function foliage(M, tier) {
   const grass = grassland({ rect: [x0, 0, x1, z1], land: turf, tier, root: ROOMS.garden.p }); g.add(grass)
   // the meadow behind the house, which only its own windows look at
   const back = grassland({ rect: [-15, -20, 5, -5.7], land: (x, z) => { const y = height(x + ROOMS.garden.p[0], z + ROOMS.garden.p[1]) + 0.7, wild = fbm(x * 0.4, z * 0.4, 7, 3); return [(0.45 + wild * 0.8) * step(0.1, 0.9, Math.max(x + 0.35, -10.6 - x, -8.9 - z)), y, Math.min(1, Math.max(0, wild + 0.45))] }, tier, root: ROOMS.garden.p, y: -0.7 }); g.add(back)
-  g.userData.lawns = [grass.userData, back.userData]; g.add(maples(M, tier), susuki(drifts(tier), ROOMS.garden.p), leafFall([30, 60, 90][tier], [x0, 2.5, x1 - x0, z1 - 2.5], ROOMS.garden.p)); g.add(Object.assign(firs(M, behind(), tier, true), { name: 'behind' })); { const w = wood(), pine = (t) => t[3] > 5 && t[5] < 0.72; g.add(Object.assign(new THREE.Group().add(firs(M, w.filter((t) => !pine(t)), tier), firs(M, w.filter(pine).map(([x, y, z, h, a, t]) => [x, y, z, h * 1.25, a, t]), tier, true)), { name: 'wood' })) }
+  g.userData.lawns = [grass.userData, back.userData]; g.add(maples(M, tier), susuki(drifts(tier), ROOMS.garden.p), leafFall([30, 60, 90][tier], [x0, 2.5, x1 - x0, z1 - 2.5], ROOMS.garden.p)); g.add(Object.assign(firs(M, behind(), tier === 2 ? 3 : tier, false), { name: 'behind' })); { const w = wood(), pine = (t) => t[3] > 5 && t[5] < 0.72; g.add(Object.assign(new THREE.Group().add(firs(M, w.filter((t) => !pine(t)), tier), firs(M, w.filter(pine).map(([x, y, z, h, a, t]) => [x, y, z, h * 1.25, a, t]), tier, true)), { name: 'wood' })) }
   const A = new Kit(M); gable(A); veranda(A); annex(A); g.add(Object.assign(A.build(), { name: 'eaves' })) // whatever would hide the garden from above is taken away together
   // gravel trodden into the path, thinning out into the grass, and washed up along the pond and the paving
   const loose = strew(rng(77), 4400 * k, (q) => {
@@ -459,14 +447,19 @@ export function foliage(M, tier) {
     for (let i = 0; i < blade.count; i++) { tip.fromBufferAttribute(blade, i).applyMatrix4(o.matrix); if (inPond(tip.x, tip.z, 1.04)) return false }
     return true
   }))
-  // flowers: petals in a ring, a few kinds of colour, planted in drifts
-  const pet = merge(Array.from({ length: 6 }, (_, i) => xf(leaf(0.026, 0.016, { nu: 2, nv: 3, droop: 0.25, cup: 0.4 }), { r: [-0.35, i * 1.047, 0] })))
-  const bloom = [], stem = []
+  // flowers: planted as bushes, not single stalks. A mound of leaves, and over it several heads of two rings of petals round a yellow eye
+  const ring = (n, l, w, lift, turn) => Array.from({ length: n }, (_, i) => xf(leaf(l, w, { nu: 2, nv: 3, droop: 0.25, cup: 0.45 }), { r: [-lift, turn + i * 6.283 / n, 0] }))
+  const pet = merge([...ring(7, 0.032, 0.022, 0.28, 0), ...ring(5, 0.022, 0.016, 0.7, 0.45)]), eye = new THREE.SphereGeometry(0.008, 7, 5).scale(1, 0.6, 1).translate(0, 0.008, 0)
+  const bloom = [], heart = [], stem = [], mound = []
   const drift = (n, cx, cz, rx, rz, cols, h) => {
-    for (let i = 0; i < n * (0.5 + k * 0.5); i++) {
-      const x = cx + r(-rx, rx), z = cz + r(-rz, rz), y = ground(x, z), H = h * r(0.7, 1.25)
-      bloom.push([[x, y + H, z], [r(-0.5, 0.3), r(6.28), r(-0.4, 0.4)], r(0.9, 1.5), cols[Math.floor(r(cols.length))]])
-      stem.push([[x, y, z], [r(-0.06, 0.06), 0, r(-0.06, 0.06)], [1, H / 0.3, 1], '#5f7a41'])
+    for (let i = 0; i < n * (0.5 + k * 0.5) / 5; i++) {
+      const bx = cx + r(-rx, rx), bz = cz + r(-rz, rz), col = cols[Math.floor(r(cols.length))]
+      for (let j = 0; j < 7; j++) {
+        const x = bx + r(-0.11, 0.11), z = bz + r(-0.11, 0.11), y = ground(x, z), H = h * r(0.55, 1.05), tilt = [(z - bz) * 2.2, r(6.28), -(x - bx) * 2.2], size = r(0.85, 1.35)
+        bloom.push([[x, y + H, z], tilt, size, col]); heart.push([[x, y + H, z], tilt, size, '#d9a32c'])
+        stem.push([[x, y, z], [r(-0.06, 0.06), 0, r(-0.06, 0.06)], [1, H / 0.3, 1], '#557238'])
+      }
+      for (let j = 0; j < 16; j++) { const x = bx + r(-0.15, 0.15), z = bz + r(-0.15, 0.15); mound.push([[x, ground(x, z) + r(0.02, h * 0.55), z], [r(-0.7, 0.1), r(6.28), r(-0.3, 0.3)], r(1.4, 2.6), mix('#46682f', '#6f8c45', r())]) }
     }
   }
   drift(120, -5.1, 5.2, 0.45, 2.3, ['#c9b9d6', '#9d86b4', '#e6dcec'], 0.5)
@@ -474,7 +467,7 @@ export function foliage(M, tier) {
   drift(120, -5.35, 14.0, 0.3, 2.6, ['#e9e2d2', '#d8a9a0', '#c9b9d6'], 0.42); drift(60, -5.25, 13.2, 0.25, 1.6, ['#c9b9d6', '#e9e2d2'], 0.4)
   drift(90, 0, GARDEN.z1 - 0.9, 4.6, 0.3, ['#e9e2d2', '#d8a9a0', '#9d86b4'], 0.45)
   drift(46, -1.0, 11.6, 0.4, 0.35, ['#e9e2d2', '#c9b9d6'], 0.36)
-  inst(pet, leafM, bloom, false); inst(cyl(0.0022, 0.003, 0.3, 5).translate(0, 0.15, 0), leafM, stem, false)
+  inst(pet, leafM, bloom, false); inst(eye, leafM, heart, false); inst(cyl(0.0032, 0.0045, 0.3, 5).translate(0, 0.15, 0), leafM, stem, false); inst(leaf(0.05, 0.024, { nu: 2, nv: 3, droop: 0.45, cup: 0.4 }), leafM, mound, false)
   return g
 }
 

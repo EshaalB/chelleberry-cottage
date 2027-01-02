@@ -9,7 +9,8 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js'
 import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { surfaces } from './textures'
-import { craft, craftIn, ports, base, cut, keep, makeMaterials, dyed, Slots, lite, alike, kinds } from './materials'
+import { craft, craftIn, ports, base, cut, keep, bake, makeMaterials, dyed, Slots, lite, alike, kinds } from './materials'
+import { bakeRoom } from './bake'
 import { Kit, box, cyl, lathe, noise, detail, V, sheet, fbm, tint, clamp, damp, ease, turn } from './geo'
 import * as S from './set'
 import * as LV from './living'
@@ -32,7 +33,9 @@ import { leavesOnTheWind } from './way'
 import { simply, around } from './simple'
 import { inkFor } from './petbody'
 import { beam } from './air'
+import { TAAPass } from './taa'
 import { LOOKS, options } from '../services/options'
+import { settings } from '../services/storage'
 import { COLD, HOB, ROOMS, DOORS, WINDOWS, PORCH, SWING, rect as rectOf, T, toWorld, toLocal, point, vector, worldBox, side, seated, LOFT } from './plan'
 import { arrive } from '../content/weather'
 import { light, mix, LAMPS, lampOn, graded, crisp, sunAt } from './modes'
@@ -91,6 +94,8 @@ const over = (a, b, k, way = INTO, room = 'bath') => {
   return { pos: [x, y, z], tgt: [x + Math.sin(yaw) * c, y + Math.sin(up), z + Math.cos(yaw) * c] }
 }
 /** Where you begin: on the garden path, facing the house. */
+/** How much of the all-round light each room keeps, so that you do not step from a dim one into a glaring one. */
+const EVEN = { living: 0.75, kitchen: 0.5, hall: 0.7, bath: 1.05 }
 const GATE = { x: toWorld('garden', G.pathX(6.9), 0)[0], z: toWorld('garden', 0, 6.9)[1], yaw: Math.PI, pitch: 0.02 }
 const WEST = { dx: 0 } // the far wall of the living room looks straight out into the pines
 const DESK_CLEAR = { lamp: 0.66, pens: 0.42, candle: 0.48 } // how far from the wall each may come, as a share of the desk
@@ -203,7 +208,7 @@ export class World {
     this.slots.own = (name, v, room) => (MADE.includes(room) && v === STYLE_DEFAULT.color[name] ? ROOM_PIGMENT[room]?.[name] ?? PIGMENT[name] : null)
     for (const [k, v] of Object.entries(STYLE_DEFAULT.color)) this.slots.set(k, v, STYLE_DEFAULT.pattern[k])
     this.hot = new Map(); this.listeners = new Set(); this.tweens = new Set(); this.hooks = {}
-    this.rooms = {}; this.parts = {}; this.doors = makeDoors(); this.glass = []; this.dirty = new Set(); this.todo = new Set(); this.busyIds = new Set(); this.loops = new Map(); this.timers = {}
+    this.rooms = {}; this.parts = {}; this.doors = makeDoors(); this.glass = []; this.dirty = new Set(); this.todo = new Set(); this.todo.add = (id) => { const o = this.rooms[id]; if (o?.half) { o.half.dispose(); o.half = null } return Set.prototype.add.call(this.todo, id) } /* a lamp switched between the two halves of the relighting left the old one to be built on: the same room, lit differently each time */; this.busyIds = new Set(); this.loops = new Map(); this.timers = {}
     this.on_ = { fire: true, 'bath-plug': true }; this.want = {}
     this.laundry = new Laundry(this); this.grub = new Grub(this); this.bin = new Bin(this); this.jug = new Blender(this); this.knit = new Knitting(this); this.body = new Body(this); this.pets = new Pets(this); this.signs = new Signs(this); this.prints = new Prints(this); this.doll = new Doll(this); this.birds = new Birds(this); this.yard = new Yard(this)
     this.house = new House((id) => this.doors[id].k, () => (this.parts['shower-door']?.k ?? 0) < 0.6, (id) => this.doors[id].way)
@@ -236,7 +241,7 @@ export class World {
     this.pm = new THREE.PMREMGenerator(this.r)
     this.to = this.cur = structuredClone(light(...arrive())); this.mode = 'dark'; this.view.paint(this.cur.view, this.cur.snow, this.cur.out.sunC)
     this.#post()
-    this.wear = makeMaterials(this.tex, this.tier, this.slots, false, 'living') // what you wear and carry looks the same wherever you are
+    this.wear = makeMaterials(Object.fromEntries(Object.entries(this.tex).filter(([k]) => !k.startsWith('scan-'))), this.tier, this.slots, false, 'living') // what you wear and carry looks the same wherever you are
     // the garden first: that is where you begin, and enough to be let in
     await this.#room('garden', rest); if (this.gone) return; this.resize(); await this.#settle('garden')
     // the first full picture is the slowest one, so it is drawn here, behind the welcome, and not on your first step
@@ -272,7 +277,9 @@ export class World {
     const scene = new THREE.Scene(), root = new THREE.Group(), { p, r } = ROOMS[id]
     root.position.set(p[0], 0, p[1]); root.rotation.y = r; scene.add(root)
     scene.fog = new THREE.FogExp2(0x000000, 0.02)
+    if (import.meta.env?.DEV && !window.__tune) { window.__tune = true; import('three/addons/libs/lil-gui.module.min.js').then(({ GUI }) => { const g = new GUI({ title: 'Try the look (temporary)' }); g.add(this.r, 'toneMapping', { 'now (gentle)': THREE.NeutralToneMapping, 'film (ACES)': THREE.ACESFilmicToneMapping, 'camera (AgX)': THREE.AgXToneMapping }).name('colour').onChange(() => { for (const o of Object.values(this.rooms)) if (o.ready) this.dirty.add(o.id ?? this.eyeRoom); this.wake() }); g.add(wx.uRelief, 'value', 0, 6, 0.1).name('surface relief'); g.add(wx.uDense, 'value', 0, 2.5, 0.05).name('fog').onChange(() => { for (const o of Object.values(this.rooms)) if (o.ready) this.#env(o); this.wake() }); g.add(wx.uAmbient, 'value', 0.15, 1.3, 0.05).name('room brightness').onChange(() => { for (const o of Object.values(this.rooms)) if (o.ready) this.#env(o); this.wake() }); g.close() }) } // TEMP
     const M = makeMaterials(this.tex, this.tier, this.slots, ROOMS[id].out, id), o = (this.rooms[id] = { id, scene, root, M, L: {}, zone: { n: root } })
+    if (id === 'garden' && this.tier) G.wallArt.map = M.drystone.map
     for (const [k, S] of Object.entries(SETS)) if (S.room === id) root.add((o.zone[k] = new THREE.Group()))
     o.ok = new Promise((done) => (o.done = done))
     const jobs = await this[`_${id}`](o), said = ROOMS[id].name.replace(/^The /, 'the ')
@@ -282,6 +289,7 @@ export class World {
     if (this.gone) return
     this.#lights(o)
     for (const d of Object.values(this.doors)) if (d.def.a === id || d.def.b === id) d.hang(id, scene, M)
+    if (DAY[id] && this.tier && !new URLSearchParams(location.search).has('nobake')) this.#bake(id, root)
     this.laundry.build(id, o); this.grub.build(id); this.jug.build(id, o); this.knit.build(id, o); this.pets.build(id, o); this.birds.build(id, o); root.updateMatrixWorld(true); this.sets.gather(id); await this.hands.learn(o); this.bin.settle()
   }
   async #settle(id, rest) {
@@ -573,6 +581,9 @@ export class World {
     }
     for (const q of all) { q.material.transparent = true; q.material.depthWrite = false; q.userData.u.uThru.value = 1 }
     this.glass.push(...all); g.add(...all)
+    const kept = settings.get('window') // what was written or drawn last time
+    if (kept?.pens) { this.pens = kept.pens; this.draw0({ lines: kept.pens.lines }) }
+    if (kept?.marks) { this.marks = kept.marks; if (this.marked) this.mist0(false) }
   }
   #plainMug() { const K = new Kit(this.rooms.living.M); S.mug(K, [0, 0, 0], '#75846f', 0, '#2f1a10'); return K.build() }
   #thing(id, g) {
@@ -633,7 +644,7 @@ export class World {
     craft.value = MADE.includes(id) ? 1 : 0; wx.uDap.value = ROOMS[id].out ? this.cur.out.dap : 0
     if (craft.value) { const { size: [, , l, d] } = ROOMS[id], a = point(id, [0, 0, 0]), b = point(id, [l, 0, d]); craftIn.value.set(Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)) }
     { const f = (this.rooms[id].foot ??= footOf(id, this.house.rooms.find((q) => q.id === id).s)); base.map.value = f.map; base.at.value.copy(f.at); base.k.value = this.ao?.enabled ? 0 : 1 }
-    ports.k.value = DAY[id] && on ? this.cur.amb : 0; DAY[id]?.forEach(([p, w], i) => { const v = point(id, p); ports.at.value[i].set(v.x, v.y, v.z, w) })
+    ports.k.value = DAY[id] && on ? this.cur.amb : 0; ports.sky.value.fromArray(this.cur.port); const lit = this.bakes[id]; bake.k.value = lit ? 1 : 0; if (lit) { bake.map.value = lit.map; bake.min.value.copy(lit.min); bake.inv.value.copy(lit.inv); bake.to.value.copy(lit.to) } DAY[id]?.forEach(([p, w], i) => { const v = point(id, p); ports.at.value[i].set(v.x, v.y, v.z, w) })
   }
   /** Every window as a sheet of daylight, there only while a room's reflection is taken: so the light in it comes from where the window is, and shiny things have a window to catch. */
   #panes(id) {
@@ -663,8 +674,18 @@ export class World {
     for (const m of small) m.visible = true; panes?.removeFromParent()
     r.toneMapping = tm; D.on = on; open?.(); this.#env(o); this.dirty.add(id)
   }
+  /** The room's light, worked out once in the background when everything in it has arrived. */
+  bakes = {}
+  async #bake(id, root) {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
+    let s = null; while (!this.gone && !(s = this.rooms[id].ready && this.hands.space(id))) await wait(400) // it can only be read once the room is up
+    if (this.gone) return
+    const lit = await bakeRoom(s, ROOMS[id].size, DAY[id].filter(([, w]) => w).map(([p]) => p), () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok() }; c.port2.postMessage(0) })) // a timer would be slowed to a crawl in a tab left in the background
+    if (this.gone) return lit.map.dispose()
+    root.updateMatrixWorld(true); lit.to = root.matrixWorld.clone().invert(); this.bakes[id]?.map.dispose(); this.bakes[id] = lit; this.dirty.add(id); this.wake()
+  }
   /** Draws something that stands in no room: nothing cut away, no floor under it to be in shade. */
-  alone(fn) { const was = [cut.value, keep.value.clone(), craft.value, base.k.value, ports.k.value]; cut.value = 99; keep.value.set(-1e3, -1e3, 1e3, 1e3); craft.value = base.k.value = ports.k.value = 0; try { fn() } finally { cut.value = was[0]; keep.value.copy(was[1]); craft.value = was[2]; base.k.value = was[3]; ports.k.value = was[4] } }
+  alone(fn) { const was = [cut.value, keep.value.clone(), craft.value, base.k.value, ports.k.value, bake.k.value]; bake.k.value = 0; cut.value = 99; keep.value.set(-1e3, -1e3, 1e3, 1e3); craft.value = base.k.value = ports.k.value = 0; try { fn() } finally { cut.value = was[0]; keep.value.copy(was[1]); craft.value = was[2]; base.k.value = was[3]; ports.k.value = was[4]; bake.k.value = was[5] } }
   /** time: day, sunset, night. sky: clear, rain, snow. waiting: you are still outside the door, and the lamps are on for you. */
   setMode(time, sky, waiting = false) {
     const first = this.mode === 'dark' && !waiting
@@ -680,8 +701,8 @@ export class World {
   }
   #env(o) {
     const c = this.cur, out = ROOMS[o.id].out, q = out ? c.out : c
-    o.scene.fog.color.setRGB(...q.fog); o.scene.fog.density = q.fogD
-    o.scene.environmentIntensity = q.env * (out ? 1 : 0.35 + 0.65 * this.dim) * (o.id === 'bath' ? 0.92 : o.id === 'kitchen' && !this.simple ? 1.2 + 0.2 * Math.min(1, c.sun / 30) : 1) // white tiles throw it back at each other; dark cupboards swallow the light; the lightest setting has none of that
+    o.scene.fog.color.setRGB(...q.fog); o.scene.fog.density = q.fogD * (out && this.tier < 2 ? 2.2 : 1)
+    o.scene.environmentIntensity = q.env * (out ? 1 : (0.35 + 0.65 * this.dim) * wx.uAmbient.value * (EVEN[o.id] ?? 1) * (this.time === 'night' ? 0.7 : 1)) * (o.id === 'bath' ? 0.92 : o.id === 'kitchen' && !this.simple ? 1.2 + 0.2 * Math.min(1, c.sun / 30) : 1) // white tiles throw it back at each other; dark cupboards swallow the light; the lightest setting has none of that
   }
   lit(id) { return lampOn(this.on_, id, this.bright) }
   #bulbs(o) {
@@ -766,6 +787,9 @@ export class World {
       } else { L.b.position.copy(this.tvAt); L.b.color.setRGB(...this.telly.now.col); L.b.intensity = glow * 2.2 * n(7, 0.7, 0.16) * d }
       this.bowl.userData.glow(this.bowlGlow)
     }
+    // the light that comes from nowhere in particular: turned well down, and further at night with the lamps off
+    if (L.fill) L.fill.intensity *= Math.min(1.2, wx.uAmbient.value * 1.15) * (EVEN[o.id] ?? 1) * (this.time === 'night' ? 0.5 + 0.5 * Math.min(1, [L.lamp, L.desk, L.a].reduce((n, l) => n + (l?.intensity ?? 0), o.id === 'living' ? 0 : 8) / 8) * (o.id === 'living' ? 0.4 : 1) : 1) // the living room's is strong: left alone at night it lit the whole floor as if by day
+    if (o.id === 'living') { if (L.sun) L.sun.intensity = c.sun * 1.35; if (L.lamp) L.lamp.intensity *= 1.25; if (L.desk) L.desk.intensity *= 1.25 }
     if (this.doll.on) { L.fill.intensity += { day: 4.5, night: 0.5 }[this.time] ?? 2 // with the roof off, light falls in from above
     }
     if (L.key) {
@@ -807,6 +831,7 @@ export class World {
       this.plain = new RoomsPass(this); this.plain.enabled = false; c.addPass(this.plain) // stands in for the corner shading if that proves too much
     } else c.addPass(new RoomsPass(this))
     this.film = graded(this.tier, this.tier < 2 && !this.simple)
+    if (this.tier === 2 && !this.simple) c.addPass((this.taa = new TAAPass(this.cam, this.film.uniforms.tDepth))) // before the glow, so that a shimmering glint does not make one that flickers
     if (this.simple) { c.addPass(this.film); c.addPass(crisp(new FXAAPass())); return this.setOptions(true) }
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.7, 1.35); const sized = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => sized(w / 2, h / 2) // a glow has no detail in it: a quarter of the dots look the same
     if (this.coarse) { const b = this.bloom, size = b.setSize; b.setSize = (w, h) => size.call(b, w / 2, h / 2) } // glow is a blur anyway
@@ -830,7 +855,7 @@ export class World {
       } else if (this.crisp.samples !== (o.edges ? this.fine : 0)) this.#samples(o.edges ? this.fine : 0)
       this.scale = 1; if (!first) { const b = this.blend; this.resize(); this.blend = b }
     }
-    if (first && this.bloom) Object.assign(this.bloom, { strength: 0.34, radius: 0.95, threshold: 1.05 }) // light spreads like it does through mist
+    if (first && this.bloom) Object.assign(this.bloom, { strength: 0.32, radius: 0.9, threshold: 1.08 }) // light spreads like it does through mist
     if (!eq('grass')) this.#sow()
     if (!eq('shadows')) { for (const l of this.shades ?? []) l.shadow.intensity = o.shadows ? l.userData.deep ?? 1 : 0; for (const id of Object.keys(this.rooms)) this.dirty.add(id) }
     if (!first) this.wake()
@@ -951,19 +976,59 @@ export class World {
   draw() {
     this.r.info.reset()
     this.#lens()
+    this.taa?.nudge()
     if (this.ao?.enabled) this.drawRooms(this.ao.beautyRenderTarget)
-    this.composer.render(); this.#line()
+    this.composer.render(); this.taa?.settle(); this.#line()
   }
   // in a handmade room they move like little models, twelve poses a second. In your arms, or at play, they stay smooth
   #pets(dt) {
     const p = this.pets; this.petT = (this.petT ?? 0) + dt
     p.step(this.petT); this.petT = 0
   }
+  // Where the shadow falls from: the sun out of doors, indoors the light that is strongest where you stand. Your own body
+  // is not in the shadow maps (they are only redrawn when a room changes), so its shape is worked out as the picture is made.
+  #shade(u, sun) {
+    const room = ROOMS[this.eyeRoom], L = this.rooms[this.eyeRoom]?.L, floor = this.foot ?? 0, high = this.cam.position.y - floor
+    const chest = (this.chest ??= V()).set(this.cam.position.x, floor + high * 0.6, this.cam.position.z), to = (this.toLight ??= V()), at = (this.lightAt ??= V())
+    let best = 0
+    if (room?.out && sun) { to.copy(sun.position).sub(sun.target.position).normalize(); best = 1 }
+    else for (const l of Object.values(L ?? {})) {
+      if (l.isDirectionalLight || !(l.intensity > 0.3)) continue
+      l.getWorldPosition(at).sub(chest); const w = l.intensity / (1.5 + at.lengthSq()); if (w <= best) continue
+      best = w; to.copy(at).normalize()
+    }
+    to.normalize(); const low = room?.out ? 0.4 : 0.82; if (to.y < low) { const flat = Math.sqrt((1 - low * low) / Math.max(1e-6, to.x * to.x + to.z * to.z)); to.set(to.x * flat, low, to.z * flat) } // indoors it stays on the floor: up a wall it looked like someone standing there
+    u.uContact.value = this.opt.shadows && best > 0 ? (room?.out ? 0.38 : 0.26) : 0
+    u.uSunV.value.copy(to).transformDirection(this.cam.matrixWorldInverse)
+    u.uBody.value = this.opt.shadows && best > 0 && !this.shot && !this.seat && !this.free && high > 0.7 ? (room?.out ? 0.8 : 0.74) : 0
+    u.uToLight.value.copy(to)
+    const yaw = this.me.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw)
+    u.uFeet.value.set(this.cam.position.x - fx * 0.1, floor, this.cam.position.z - fz * 0.1, Math.min(1.1, high / 1.6)); u.uSide.value.set(-fz, fx)
+  }
   // close up, the lens settles on the thing itself and lets the edges of the picture go soft
   #lens() {
     const u = this.film?.material.uniforms, s = SOFT.includes(this.shot) && SHOTS[this.shot]; if (!u?.uSoft) return
     const k = damp(u.uSoft.value, s ? 1 : 0, 3, this.dt ?? 0.016); u.uSoft.value = k < 0.004 ? 0 : k; u.uAspect.value = this.w / this.h
-    const on = !this.ao?.enabled || Boolean(s) || u.uSoft.value > 0, t = this.composer.renderTarget1, px = Math.max(1, t.height / 850), out = ROOMS[this.eyeRoom]?.out
+    const wider = damp(this.wide ?? 0, this.pets?.game ? 14 : 0, 3.5, this.dt ?? 0.016); this.wide = wider < 0.05 ? 0 : wider
+    const fine = this.tier === 2 && !this.shot, yard = this.rooms.garden?.L.sun
+    u.uAuto.value = damp(u.uAuto.value, fine && this.opt.dof !== false && this.near ? 0.24 : 0, 5, this.dt ?? 0.016); if (u.uAuto.value < 0.004) u.uAuto.value = 0
+    const traced = this.taa?.u
+    if (traced) {
+      this.taa.smooth = Boolean(this.opt.edges); this.taa.moving = this.tweens.size > 0 || Boolean(this.pets?.game || this.pets?.arms || this.body?.act || this.hands?.held) /* hands and animals move without a tween: less history, no trails */
+      this.#shade(traced, yard)
+      // stepping through a doorway changes which light counts: come round to it, do not jump
+      const t = 1 - Math.exp(-5 * (this.dt ?? 0.016)), was = (this.shaded ??= { contact: 0, body: 0, to: traced.uToLight.value.clone() })
+      was.contact += (traced.uContact.value - was.contact) * t; was.body += (traced.uBody.value - was.body) * t; was.to.lerp(traced.uToLight.value, t).normalize()
+      traced.uContact.value = was.contact; traced.uBody.value = was.body; traced.uToLight.value.copy(was.to); traced.uSunV.value.copy(was.to).transformDirection(this.cam.matrixWorldInverse)
+    }
+    u.uTan.value.set(1 / this.cam.projectionMatrix.elements[0], 1 / this.cam.projectionMatrix.elements[5]); traced?.uTan.value.copy(u.uTan.value)
+    const q = this.cur.out
+    u.uRays.value = 0
+    if (this.tier === 2 && this.opt.glow && yard && ROOMS[this.eyeRoom]?.out) {
+      const d = (this.sunSeen ??= V()).copy(yard.position).sub(yard.target.position).transformDirection(this.cam.matrixWorldInverse)
+      if (d.z < -0.15) { u.uSunUv.value.set((d.x / -d.z) / u.uTan.value.x * 0.5 + 0.5, (d.y / -d.z) / u.uTan.value.y * 0.5 + 0.5); u.uRays.value = 0.09 * Math.min(1, -d.z * 1.5) * Math.min(1, yard.intensity / 8); u.uRayC.value.copy(yard.color) }
+    }
+    const on = !this.ao?.enabled || Boolean(s) || u.uSoft.value > 0 || u.uAuto.value > 0 || u.uRays.value > 0 || Boolean(this.taa), t = this.composer.renderTarget1, px = Math.max(1, t.height / 850), out = ROOMS[this.eyeRoom]?.out
     u.uInk.value.set(px / t.width, px / t.height, out ? 0 : 0.16, 9); u.uFocus.value.z = this.cam.near; u.uFocus.value.w = this.cam.far // leaves are all edges, so the line is thinner out there
     if (this.cur.tint) { u.uDark.value.fromArray(this.cur.tint); u.uLight.value.fromArray(this.cur.tint, 3) }
     u.uLook.value.y = (LOOKS[this.opt.look] ?? LOOKS.house)[2] + (ROOMS[this.eyeRoom]?.out ? 0 : this.cur.wb ?? 0) // your eyes get used to lamplight: by day white is white, and only the evening stays gold
@@ -1067,7 +1132,7 @@ export class World {
     if (A?.kind === 'sluice') pitch += 0.42 * Math.sin(Math.min(1, A.t / 3) * Math.PI)
     const c = Math.cos(pitch)
     if (this.perched || this.up > 0) p[1] = Math.min(p[1], this.#head(p)) // your head stays under the ceiling
-    return { pos: p, tgt: [p[0] + Math.sin(yaw) * c, p[1] + Math.sin(pitch), p[2] + Math.cos(yaw) * c], fov: ((f) => f - (s?.watch ? (f - s.watch) * (this.zoom ?? 0) : 0))(this.lens ?? this.opt.fov + (this.portrait ? 12 : 0)), sx: 0, sy: 0, near: 0.05 }
+    return { pos: p, tgt: [p[0] + Math.sin(yaw) * c, p[1] + Math.sin(pitch), p[2] + Math.cos(yaw) * c], fov: ((f) => f - (s?.watch ? (f - s.watch) * (this.zoom ?? 0) : 0))(this.lens ?? this.opt.fov + (this.portrait ? 12 : 0) + (this.wide ?? 0)), sx: 0, sy: 0, near: 0.05 }
   }
   #close(name) {
     if (name === 'doll') return this.doll.pose()
@@ -1440,6 +1505,7 @@ export class World {
     await this.animate(open ? 1.25 : 0.95, (k) => {
       const press = open ? 0.12 : 0, q = clamp((k - press) / (1 - press), 0, 1), e = open ? 1 - Math.pow(1 - q, 3) : q * q * (3 - 2 * q)
       d.pose(from + (to - from) * clamp(e, 0, 1), open ? Math.sin(Math.min(1, k / 0.34) * Math.PI) : Math.sin(clamp((k - 0.8) / 0.2, 0, 1) * Math.PI) * 0.4)
+      this.dirty.add(d.def.a); this.dirty.add(d.def.b) // its shadow swings with it: redrawn only at the end, the light jumped as the door stopped
       const p = d.shove(this.me.x, this.me.z, open)
       if (p && !this.shot && !this.seat) { if (this.house.free(...p)) { this.me.x += (p[0] - this.me.x) * 0.45; this.me.z += (p[1] - this.me.z) * 0.45 } }
     }, 'door-' + id)
@@ -1451,7 +1517,6 @@ export class World {
   #built(id) { return new Promise((ok) => { const t = setInterval(() => { if (this.rooms[id]?.ready || this.gone) { clearInterval(t); ok() } }, 60) }) }
   /** Back out in the garden, with the door shut. */
   outside() {
-    this.wipe(); this.clear0(); if (this.pane) this.pane.userData.u.uInkOn.value = 0
     const d = this.doors.back; d.open = false; d.pose(0); this.hands.drop(); this.low = this.aloft = false; this.up = this.vy = this.dip = 0
     Object.assign(this.me, GATE)
     this.place = 'garden'
@@ -2028,7 +2093,7 @@ export class World {
       }
       back?.()
     }
-    this.beam?.userData.step(this.opt.glow ? this.cur.sun * 0.002 * (1 - (this.parts.curtains?.k ?? 0)) : 0, this.cam.position) // no shaft of light through drawn curtains
+    this.beam?.userData.step(this.opt.glow ? this.cur.sun * 0.0028 * (1 - (this.parts.curtains?.k ?? 0)) : 0, this.cam.position) // no shaft of light through drawn curtains
     {
       const o = this.rooms[this.eyeRoom], w = this.way
       if (o?.scene) { if (w.parent !== o.scene) o.scene.add(w); if (w.userData.step(dt, this.cam.position, ROOMS[this.eyeRoom].out && !this.calm, this.foot ?? 0)) this.wake() }
@@ -2036,12 +2101,21 @@ export class World {
     if (this.sparks) this.sparks.userData.u.uPx.value = this.px / 0.6
     // one room's reflections at a time, the one you are in first
     const quiet = performance.now()
-    if (this.todo.size && !this.path && !this.busyDoor && quiet - this.went > 350 && (this.todo.has(this.place) || quiet - (this.lastBounce ?? 0) > 500)) {
+    if (this.todo.size && !this.path && !this.busyDoor && quiet - this.went > 350 && (this.todo.has(this.place) || quiet - (this.lastBounce ?? 0) > 500) && this.#compiled()) {
       const id = this.todo.has(this.place) ? this.place : [...this.todo][0]
       if (this.simple || ROOMS[id].out || this.rooms[id].half) { this.lastBounce = quiet; this.todo.delete(id); this.bounce(id, ROOMS[id].out ? 0 : 1) } else this.bounce(id, 0) // the two halves in two frames
     }
     if (!this.blind) { this.#timed(); this.#project() }
     if (!this.proved && this.whole && !this.todo.size && performance.now() - this.went > 2500) this.#prove()
+  }
+  /** Whether every shader asked for so far is built and has been looked over, without ever waiting for one. Lighting a room uses nearly all
+   *  of them at once: done while the other rooms are still compiling, the whole game stood still for seconds. */
+  #compiled() {
+    const r = this.r; if (!r.extensions.has('KHR_parallel_shader_compile')) return true
+    const P = r.info.programs, seen = (this.lookedAt ??= new WeakSet()); if (!P.every((p) => p.isReady())) return false
+    const t = performance.now()
+    for (const p of P) { if (seen.has(p)) continue; p.getUniforms(); seen.add(p); if (performance.now() - t > 6) return false }
+    return true
   }
   /** Draws, and now and then has the graphics chip time itself. A picture that only just arrives in time keeps the chip flat out and the laptop hot,
    *  so one that takes more than about 11 of its 18 thousandths of a second is drawn a little softer, and sharpened again where there is room. */
@@ -2500,9 +2574,12 @@ export class World {
     })
   }
 
-  /** Your own words on the glass, typed or drawn. They stay until you wipe them or lock the house, and are never saved. */
+  /** What is on the window is kept on this device, a moment after your hand stops. */
+  #keepGlass() { clearTimeout(this.glassT); this.glassT = setTimeout(() => settings.set('window', { pens: this.pens, marks: this.marks }), 300) }
+  /** Your own words on the glass, typed or drawn. They stay until you wipe them. */
   mark({ lines, start, at } = {}) {
     const m = (this.marks ??= { lines: [], strokes: [] }), u = this.pane?.userData.u; if (!u) return false
+    this.#keepGlass()
     if (at) {
       const hit = this.ray(...at).intersectObject(this.pane)[0]; if (!hit) return false
       const x = hit.uv.x, y = 1 - hit.uv.y
@@ -2534,6 +2611,7 @@ export class World {
   /** A coloured marker on dry glass, or the rubber. Kept apart from what a finger does in the mist, so rain takes neither away. */
   draw0({ lines, start, at, c } = {}) {
     const m = (this.pens ??= { lines: [], strokes: [], color: PENS.blue }), u = this.pane?.userData.u; if (!u) return false
+    this.#keepGlass()
     u.uPenOn.value = 1; this.wake()
     if (lines) { m.lines = lines; m.color = PENS[c] ?? m.color; this.penned.userData.redraw(m); return true }
     const hit = this.ray(...at).intersectObject(this.pane)[0]; if (!hit) return false
@@ -2548,7 +2626,7 @@ export class World {
     for (const [k, m] of Object.entries(this.nibs)) m.visible = k === c
     n.position.copy(hit.point); n.parent.worldToLocal(n.position); n.position.z += 0.004; if (c === 'rub') n.rotation.set(0, 0, 0.2); else n.rotation.set(0.95, 0, -0.5)
   }
-  clear0() { this.pens = null; const u = this.pane?.userData.u; if (!u) return; u.uPenOn.value = 0; this.penned.userData.redraw(); this.wake() }
+  clear0() { this.pens = null; this.#keepGlass(); const u = this.pane?.userData.u; if (!u) return; u.uPenOn.value = 0; this.penned.userData.redraw(); this.wake() }
   get marked() { return Boolean(this.marks && (this.marks.lines.length || this.marks.strokes.length)) }
   /** Breathe on the pane so that it can be written on; or let it clear, unless something is written there. */
   mist0(on) {
@@ -2560,7 +2638,7 @@ export class World {
     }
     return this.write(null)
   }
-  wipe() { this.marks = null; const u = this.pane?.userData.u; if (!u) return; this.ink.userData.redraw(); this.wake() }
+  wipe() { this.marks = null; this.#keepGlass(); const u = this.pane?.userData.u; if (!u) return; this.ink.userData.redraw(); this.wake() }
 
   /* -------------------------------------------------------------- kitchen */
   cook(kind) {
